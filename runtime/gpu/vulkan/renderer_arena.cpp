@@ -6,6 +6,7 @@
 #include "../memory_watch.h"
 #include "../../guest.h"
 #include "../../kernel/physical.h"
+#include "../../log.h"
 
 #include <algorithm>
 #include <bit>
@@ -713,8 +714,18 @@ namespace vk::renderer::detail
             // buffer. A draw without an offset is placed as it always was;
             // either is counted where its copy is named so (`before`).
             const uint32_t least = gpu::IndexOffset(r) ? vertex_window::LeastPlace(span) : 0;
+            // The first is said as it happens, so a run on a phone that
+            // never reaches its report shows it too.
             const auto before = [&](uint32_t at) {
-                if (diag::kOn && at < vertex_window::LeastPlace(span)) g.windowsBeforeShare++;
+                if (!diag::kOn || at >= vertex_window::LeastPlace(span)) return;
+                if (!g.windowsBeforeShare++)
+                    LOGW("renderer: a copy of a vertex window stands %u bytes into its share and the window is %u"
+                         " bytes into its buffer (frame %llu, fetch slot %u, stride %u, vertices %u to %u, %s a vertex"
+                         " index offset): the place the vertex program is handed for the buffer's first vertex"
+                         " wrapped below nought. Read right only where the driver's address wraps back; the end"
+                         " of the run counts them (docs/rendering.md, The vertex index offset)",
+                         at, vertex_window::LeastPlace(span), (unsigned long long)g.frames, slot, stride,
+                         lowestVertex, highestVertex, gpu::IndexOffset(r) ? "under" : "without");
             };
             if (g.drawRecord) NoteVertexWindow(guest::Base() + va + first * 4, words * 4);
 

@@ -248,8 +248,19 @@ walls and people are. The rules are `vertex_window.h`'s
   back (an RTX 5080's did). So such a draw's copy is made no nearer the
   start than its window is into the buffer (`LeastPlace`,
   `AllocateBeyond`); what lies between is stepped over, not written. A draw
-  without an offset is placed as it always was. The end of a run counts both
-  ("copies of a vertex window").
+  without an offset is placed as it always was, and may still stand so: the
+  shipped titles measured had none (Modern Warfare 3 in 110 s of Hunter
+  Killer, Advanced Warfare in 170 s of Seoul, by the end-of-run count), a
+  title brought up since had 4 in 130 s of its first level. What can go
+  wrong there: the dword the program names is 2^30 past the right one, and
+  a driver that forms the byte address in 64 bits, not 32, reads 4 GB past
+  the arena: nothing or the buffer's last dword with robust buffer access
+  (that draw's mesh missing or pulled to a point for the frame), anything
+  without it. Which phone drivers do is not known; only an RTX 5080's has
+  been seen to wrap. The end of a run counts both ("copies of a vertex
+  window"), and a diagnostic build says the first such copy as it is made
+  ("a copy of a vertex window stands ..."), so a phone's log has it
+  whether or not the run reaches its report.
 - **The bounds.** The chip then holds the index between `VGT_MIN_VTX_INDX`
   and `VGT_MAX_VTX_INDX`. The renderer does not: the copy is sized by the
   vertices the indices name, never by the bounds, so a draw that reaches

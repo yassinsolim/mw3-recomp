@@ -96,6 +96,15 @@ if(BUILD_TESTING)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
     mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp runtime/kernel/dirty_disc.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)
+    # The kernel's waits again with an event's set letting the waiting
+    # threads go itself, as the console's kernel does (T_SET_LETS_GO in
+    # runtime/title.h, which the titles shipped before it have off): the
+    # objects' test then checks that too.
+    foreach(setTest objects threads sync dpc)
+        add_test(NAME kernel_${setTest}_set_lets_go_test COMMAND kernel_${setTest}_test)
+        set_tests_properties(kernel_${setTest}_set_lets_go_test PROPERTIES TIMEOUT 60
+                             ENVIRONMENT "MW2_SET_LETS_GO=1")
+    endforeach()
     mw3_runtime_test(kernel_input_test runtime/kernel/input.cpp runtime/console_queue.cpp)
     mw3_runtime_test(kernel_profile_test runtime/kernel/profile.cpp runtime/kernel/durable.cpp)
     add_test(NAME kernel-input-scripted COMMAND kernel_input_test scripted)
