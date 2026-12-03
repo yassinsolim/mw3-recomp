@@ -2,6 +2,7 @@
 // its entries in the draw table -- copied out of guest memory and the register
 // file into the frame arena.
 #include "renderer_state.h"
+#include "vertex_window.h"
 #include "../memory_watch.h"
 #include "../../guest.h"
 #include "../../kernel/physical.h"
@@ -28,6 +29,21 @@ namespace vk::renderer::detail
         g.arenaWritten[kind] += bytes;
         // Relative to the slot: set 2 is bound at the slot's base (renderer.cpp).
         return aligned;
+    }
+
+    // What lies between is stepped over, not written: the share is memory
+    // either way. A share too small to have such a place at all gives the
+    // copy the next place it has, as Allocate does.
+    uint32_t AllocateBeyond(uint32_t least, uint32_t bytes, ArenaKind kind)
+    {
+        if (least > g.arenaUsed && uint64_t(least) + bytes <= g.arenaSlotBytes)
+        {
+            if (uint64_t(least) + bytes > g.arenaSlotBytes - g.slots[g.slot].keptBytes) return UINT32_MAX;
+            g.windowsMovedUp++;
+            g.windowBytesSkipped += least - g.arenaUsed;
+            g.arenaUsed = least;
+        }
+        return Allocate(bytes, kind);
     }
 
     // The next `bytes` of a stream (State::Stream): straight after what it
@@ -667,27 +683,39 @@ namespace vk::renderer::detail
                 static std::vector<uint32_t> corners;
                 corners.assign(size_t(total) * stride, 0);
                 uint32_t* vertices = corners.data();
-                const uint32_t have = std::min(given * stride, declared);
-                std::memcpy(vertices, guest::Base() + va, have * 4);
+                // From the draw's first vertex: the buffer's, but under a
+                // vertex index offset.
+                const vertex_window::Span source =
+                    vertex_window::ReadRectangles(lowestVertex, given, stride, declared);
+                const uint32_t have = source.words;
+                std::memcpy(vertices, guest::Base() + va + source.first * 4, have * 4);
                 for (uint32_t rect = 0; rect < rectangles; rect++)
                     BuildFourthCorner(vertices, stride, rect, given + rect);
                 CopyVertices(ArenaAt(at), reinterpret_cast<const uint8_t*>(vertices),
                              uint32_t(corners.size() * 4), endian);
-                if (g.drawRecord) NoteVertexWindow(guest::Base() + va, have * 4);
+                if (g.drawRecord) NoteVertexWindow(guest::Base() + va + source.first * 4, have * 4);
                 entry[0] = at | type;
                 return true;
             }
 
-            const uint64_t from = uint64_t(lowestVertex) * stride;
-            const uint64_t to = uint64_t(highestVertex) * stride +
-                                program.vertexFetchTail[slot];
             // The copy stops at the end of the buffer the fetch constant
             // declares; a window that starts past it has nothing to copy.
-            if (from >= declared) { entry[0] = 0; return true; }
-            const uint32_t first = uint32_t(from);
-            const uint32_t last = uint32_t(std::min<uint64_t>(to, declared));
-            if (last <= first) { entry[0] = 0; return true; }
-            const uint32_t words = last - first;
+            const vertex_window::Span span = vertex_window::Read(
+                lowestVertex, highestVertex, stride, program.vertexFetchTail[slot], declared);
+            if (!span.words) { entry[0] = 0; return true; }
+            const uint32_t first = span.first, words = span.words, last = first + words;
+            // Under a vertex index offset nearly every window is far into
+            // its buffer, and a copy of it made near the share's start is
+            // named by a place before the share (vertex_window.h): a number
+            // that wrapped below nought, which reads the right dword only
+            // where the driver's own address wraps back the same way. Such
+            // a copy stands no nearer the start than its window is into the
+            // buffer. A draw without an offset is placed as it always was;
+            // either is counted where its copy is named so (`before`).
+            const uint32_t least = gpu::IndexOffset(r) ? vertex_window::LeastPlace(span) : 0;
+            const auto before = [&](uint32_t at) {
+                if (diag::kOn && at < vertex_window::LeastPlace(span)) g.windowsBeforeShare++;
+            };
             if (g.drawRecord) NoteVertexWindow(guest::Base() + va + first * 4, words * 4);
 
             // Pages the title has not written since the shadow copied them
@@ -715,9 +743,10 @@ namespace vk::renderer::detail
             if (KeepingVertices() && va == guest::kPhysicalBase + physical)
             {
                 const uint32_t at = KeptWindow(physical + first * 4, words * 4, endian);
-                if (at != UINT32_MAX && !(texels && ((at - first * 4) & 15)))
+                if (at != UINT32_MAX && at >= least && !(texels && ((at - first * 4) & 15)))
                 {
-                    entry[0] = (at - first * 4) | type;
+                    before(at);
+                    entry[0] = vertex_window::Named(at, span) | type;
                     return true;
                 }
             }
@@ -745,11 +774,12 @@ namespace vk::renderer::detail
                 // Never the union with what was cached: draws reaching into a
                 // shared heap from both ends would ratchet it out to the whole
                 // buffer, and every later miss would copy all of it.
-                const uint32_t at = Allocate(words * 4, kArenaVertices);
+                const uint32_t at = AllocateBeyond(least, words * 4, kArenaVertices);
                 if (at == UINT32_MAX) return false;
+                before(at);
                 CopyVertices(ArenaAt(at), guest::Base() + va + first * 4, words * 4, endian);
                 if (!found) found = &made[madeCount++];
-                *found = { physical, at - first * 4, first, words, endian };
+                *found = { physical, vertex_window::Named(at, span), first, words, endian };
             }
             entry[0] = found->base | type;
             return true;
@@ -971,9 +1001,10 @@ namespace vk::renderer::detail
     }
 
     // Indices are big-endian in guest memory and the hardware reads them that
-    // way; Vulkan does not. `lowest` and `highest` bound the window of the vertex
-    // buffer the draw can reach.
-    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide,
+    // way; Vulkan does not. `lowest` and `highest` come back as the first and
+    // last vertex the draw reaches: the least and greatest index it names,
+    // and `offset` (gpu::IndexOffset) added to each as the chip adds it.
+    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide, int32_t offset,
                            uint32_t& lowest, uint32_t& highest)
     {
         // Copied afresh for every draw. One call is one draw, so a cache here
@@ -987,7 +1018,10 @@ namespace vk::renderer::detail
             ScanIndices32(source, count, lowest, highest);
             if (lowest > highest) lowest = highest;
         }
-        DrawPlace place = wide ? PlaceInTable(highest - lowest, lowest) : PlaceInTable(0, 0);
+        // The indices stay the title's, and an entry counts from the vertex
+        // its first index names: that is where the offset goes.
+        DrawPlace place = wide ? PlaceInTable(highest - lowest, vertex_window::TableBase(lowest, offset))
+                               : PlaceInTable(0, vertex_window::TableBase(0, offset));
         if (place.refused) return place;
         place.indices = AllocateFrom(g.indexStream, count * 4, kIndexChunk, kArenaIndices);
         if (place.indices == UINT32_MAX)
@@ -1006,6 +1040,7 @@ namespace vk::renderer::detail
             highest = high;
             if (lowest > highest) lowest = highest;
         }
+        if (!vertex_window::Reach(lowest, highest, offset)) place.refused = kIndexOutOfReach;
         return place;
     }
 

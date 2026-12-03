@@ -186,6 +186,17 @@ add_executable(miss-budget-test
 target_include_directories(miss-budget-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME miss-budget COMMAND miss-budget-test)
 
+# ---- which vertices a draw reaches ---------------------------------------------
+# The vertex index offset the chip adds to every index of a draw
+# (runtime/gpu/vulkan/vertex_window.h): the vertices reached, what of a
+# vertex buffer is copied for them, where the copy has to stand, and the
+# vertex stage's arithmetic over all three; nothing changed where the offset
+# is nought.
+add_executable(vertex-window-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/vertex_window_test.cpp")
+target_include_directories(vertex-window-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME vertex-window COMMAND vertex-window-test)
+
 # ---- what a ring batch that has run for seconds is ----------------------------
 # The hang monitor's rule (runtime/gpu/batch_watch.h): a batch that took its
 # seconds standing still for a level's pipelines is not a hang, whatever stage
