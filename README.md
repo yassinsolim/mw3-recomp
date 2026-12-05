@@ -49,7 +49,7 @@ on the device (the Downloads folder is fine) or on its SD card.
 2. **Pick your disc image.** An `.iso` in Downloads is usually found by
    itself: tap **USE THIS FILE**. Otherwise tap **CHOOSE THE .ISO FILE** and
    tap it. The app checks that it is the right game, and only reads it.
-3. **Build the game.** Tap **BUILD THE GAME** and wait: about 5 minutes on
+3. **Build the game.** Tap **BUILD THE GAME** and wait: about 4 minutes on
    the AYN Thor, 8 on the Retroid Pocket Flip 2. The campaign and the
    multiplayer are built together. The first time, Android asks to allow
    notifications and to install the app's build tools: the screen says what
