@@ -226,7 +226,8 @@ GENERAL_DECODERS = {
     # element accesses a title with a WMV decoder and skinning code in vector form has.
     "vpkuwus128": vector128("PpcVpkuwus"), "vpkuhus128": vector128("PpcVpkuhus"), "vnor128": vector128("PpcVnor"),
     "vrfip128": vector128_unary_shared("PpcVrfip"), "vsl": vector("PpcVsl"), "vcmpgtuw": vector("PpcVcmpgtuw"),
-    "stvebx": stvebx_any, "lvehx": lvehx,
+    "stvebx": stvebx_any, "lvehx": lvehx, "vslo128": vector128("PpcVslo"), "vpkuwum128": vector128("PpcVpkuwum"),
+    "vmaxuh": vector("PpcVmaxuh"), "vminuh": vector("PpcVminuh"),
 }
 if title.NAME in GENERAL:
     DECODERS = GENERAL_DECODERS
