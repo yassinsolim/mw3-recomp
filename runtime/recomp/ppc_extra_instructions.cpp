@@ -284,6 +284,7 @@ PPC_CROR(eq, lt, eq)
 PPC_CROR(eq, gt, eq)
 PPC_CRORC(eq, eq, lt)
 
+
 #elif defined(AW_TITLE) || defined(BO3_TITLE) || defined(BO1_TITLE)
 // (Black Ops uses three of them: lvehx, bdnzt and vaddsws; config/BO1.toml.)
 // Advanced Warfare, and Black Ops III with six more (at the end): twelve instructions, most of them integer AltiVec

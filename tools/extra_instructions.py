@@ -95,6 +95,15 @@ def vector128_unary(name):
     return decode
 
 
+def vector128_unary_shared(name):
+    """vD,vB of a VMX128 instruction with one operand, in place or not (`_aa`)."""
+    def decode(address, x):
+        d = ((x >> 21) & 31) | ((x & 0xC) << 3)
+        b = ((x >> 11) & 31) | ((x & 3) << 5)
+        return forms(name, [f"v{d}", f"v{b}"]), None
+    return decode
+
+
 def mulhd(address, x):
     if x & 1:
         raise SystemExit(f"{address:08X}: mulhd. sets cr0, which the hook does not")
@@ -114,6 +123,15 @@ def stvebx(address, x):
     if a != 0:
         raise SystemExit(f"{address:08X}: stvebx with two address registers, for which the runtime has no form")
     return ("PpcStvebx", [f"v{s}", f"r{b}"]), None
+
+
+def stvebx_any(address, x):
+    """stvebx with rA of zero (`PpcStvebx`) or with two address registers (`PpcStvebxIndexed`, `_abb` for one
+    register named twice)."""
+    s, a, b = (x >> 21) & 31, (x >> 16) & 31, (x >> 11) & 31
+    if a == 0:
+        return ("PpcStvebx", [f"v{s}", f"r{b}"]), None
+    return forms("PpcStvebxIndexed", [f"v{s}", f"r{a}", f"r{b}"]), None
 
 
 def bdnzt(address, x):
@@ -204,6 +222,11 @@ GENERAL_DECODERS = {
     "mulhd": mulhd, "mfctr": mfctr, "bdnzt": bdnzt,
     "bso": summary_branch(True), "bns": summary_branch(False), "bsolr": summary_branch(True, returns=True),
     "cror": condition_or("PpcCror"), "crorc": condition_or("PpcCrorc"),
+    # The VMX128 packs, nor and rounding, the shift of the whole vector, an unsigned word compare and the two
+    # element accesses a title with a WMV decoder and skinning code in vector form has.
+    "vpkuwus128": vector128("PpcVpkuwus"), "vpkuhus128": vector128("PpcVpkuhus"), "vnor128": vector128("PpcVnor"),
+    "vrfip128": vector128_unary_shared("PpcVrfip"), "vsl": vector("PpcVsl"), "vcmpgtuw": vector("PpcVcmpgtuw"),
+    "stvebx": stvebx_any, "lvehx": lvehx,
 }
 if title.NAME in GENERAL:
     DECODERS = GENERAL_DECODERS
