@@ -4,6 +4,7 @@
 // written to <file> at exit, one "microseconds event value thread" a line.
 // Off, a Note is a call and a load of a flag; without diagnostics, nothing.
 #include <cstdint>
+#include <ctime>
 #include "diagnostics.h"
 
 namespace pacing
@@ -38,6 +39,18 @@ namespace pacing
         uint32_t hash = 2166136261u;
         for (; *text; text++) hash = (hash ^ uint8_t(*text)) * 16777619u;
         return hash;
+    }
+    // The calling thread's processor time in microseconds (low 32 bits): kThreadTime notes before and after a stretch
+    // say whether the thread ran through it or was waiting, or runnable and not given a processor.
+    inline uint32_t ThreadMicroseconds()
+    {
+#ifdef _WIN32
+        return 0;
+#else
+        timespec cpu{};
+        clock_gettime(CLOCK_THREAD_CPUTIME_ID, &cpu);
+        return uint32_t(uint64_t(cpu.tv_sec) * 1000000 + cpu.tv_nsec / 1000);
+#endif
     }
     // Microseconds since the start, on the clock the trace is written in.
     int64_t Microseconds();

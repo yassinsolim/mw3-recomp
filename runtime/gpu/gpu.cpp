@@ -165,6 +165,7 @@ namespace
                 std::chrono::steady_clock::time_point began;
                 if constexpr (diag::kOn) began = std::chrono::steady_clock::now();
                 pacing::Note(pacing::kBatchBegin, available);
+                if (pacing::On()) pacing::Note(pacing::kThreadTime, pacing::ThreadMicroseconds());
                 g_batchAvailable.store(available, std::memory_order_relaxed);
                 g_batchReadIndex.store(g.ring.readIndex, std::memory_order_relaxed);
                 g_batchWptr.store(wptr, std::memory_order_relaxed);
@@ -187,6 +188,7 @@ namespace
                 g_inBatch.store(false, std::memory_order_release);
                 gpu::stream::AfterBatch();
                 pacing::Note(pacing::kBatchEnd);
+                if (pacing::On()) pacing::Note(pacing::kThreadTime, pacing::ThreadMicroseconds());
                 if constexpr (diag::kOn)
                 {
                     // A batch slow enough to notice is the consumer wedged, not busy.
