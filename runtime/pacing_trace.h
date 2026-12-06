@@ -23,7 +23,22 @@ namespace pacing
         kPresent = 'P',      // the title's D3D present, in
         kFrame = 'F',        // the renderer finished a frame; `value` 1 when it drew the world
         kPresentEnd = 'p',
+        kStage = 'T',        // the window thread began stage `value` (Hash of the text of presenter.cpp's Stage)
+        kTakenBegin = 'U',   // the consumer waits for the window to take frame `value` (vk::WaitUntilTaken)
+        kTakenEnd = 'u',
+        kBlankBegin = 'V',   // the blank thread is about to raise the blank's interrupt
+        kBlankLocked = 'G',  // ... holds the lock the interrupts are raised under
+        kBlankEnd = 'v',     // ... and the title's handler has returned
+        kCpIrqBegin = 'I',   // the consumer is about to raise a command-processor interrupt
+        kCpIrqEnd = 'i',
     };
+    // FNV-1a of a text: what a kStage's `value` is, so that the trace names its stages with no table of ids.
+    inline uint32_t Hash(const char* text)
+    {
+        uint32_t hash = 2166136261u;
+        for (; *text; text++) hash = (hash ^ uint8_t(*text)) * 16777619u;
+        return hash;
+    }
     // Microseconds since the start, on the clock the trace is written in.
     int64_t Microseconds();
 #if MW2_DIAGNOSTICS

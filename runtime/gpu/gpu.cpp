@@ -277,8 +277,11 @@ namespace
                                   (*GuestPtr<be32>(kCpRbWptr) & g.ring.mask) ==
                                       g_batchWptr.load(std::memory_order_relaxed);
             *GuestPtr<be32>(kDisplayStatus) = kDisplayStatusVBlank;
+            pacing::Note(pacing::kBlankBegin);
             std::lock_guard<std::mutex> turn(g.guestCall);
+            pacing::Note(pacing::kBlankLocked);
             RaiseInterrupt(kVBlankSource);
+            pacing::Note(pacing::kBlankEnd);
             hold.Raised(swaps, ringRead);
         }
     }
@@ -357,6 +360,7 @@ bool gpu::detail::Running() { return g.running.load(std::memory_order_relaxed); 
 // reports each one in turn.
 void gpu::detail::RaiseCommandProcessorInterrupt(uint32_t cpuMask)
 {
+    pacing::Note(pacing::kCpIrqBegin);
     std::lock_guard<std::mutex> turn(g.guestCall);
     constexpr uint32_t kProcessorOffset = 268;   // KPCR.CurrentProcessorNumber
     uint8_t* processor = GuestPtr<uint8_t>(t_guestPcr + kProcessorOffset);
@@ -368,6 +372,7 @@ void gpu::detail::RaiseCommandProcessorInterrupt(uint32_t cpuMask)
             RaiseInterrupt(kCommandProcessorSource);
         }
     *processor = saved;
+    pacing::Note(pacing::kCpIrqEnd);
 }
 
 double gpu::detail::Seconds()
