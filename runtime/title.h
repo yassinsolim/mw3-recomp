@@ -333,6 +333,19 @@
 #define T_Live_VerifySignedFile 8256A100  // the multiplayer's below
 #define T_D3D_Present          826EAD10   // the one caller of VdSwap
 #define T_D3D_ArenaWait        826F0530
+// The routines every shader the title loads goes through (shader_preload.cpp),
+// in title update 5's executable (the one this block is of): sub_826EF850 is
+// Modern Warfare 3's sub_820984F0 word for word (the leaf of fourteen that
+// clears the 40-byte resource header and stores the program at +24), and
+// sub_826FC948 its sub_820A4468 (393 instructions, equal but for what the
+// linker fills, with the four large immediates 22413312, 3145728,
+// -1077542912 and -1077936128), each the only match in the image and called
+// from three places. Handed over for the app's list of the pipelines a level
+// is known to be drawn with (T_SHADERS_KNOWN, gpu/vulkan/known_pipelines.h);
+// where no list is in use nothing is done with them, as before.
+#define T_D3D_InitPixelShader  826EF850
+#define T_D3D_PatchVertexFetches 826FC948
+#define T_SHADERS_KNOWN        1
 #define T_DEV_PresentInterval  14000u     // the flip packet writer, sub_826EA850
 #define T_DEV_ProgressBlock    11024u
 // The streamed images' move, as the multiplayer's: the same function with
@@ -1053,6 +1066,17 @@
 // MW3's sub_8209B5E8 instruction for instruction (and MW2's, by
 // tools/port_hooks.py): the first load is [device+11024].
 #define T_D3D_ArenaWait        820DD7F8
+// The routines every shader the title loads goes through (shader_preload.cpp):
+// sub_820DB2B8 is MW3's sub_820984F0 word for word (the leaf of fourteen),
+// called from two places, and sub_820E54C0 its sub_820A4468 (393
+// instructions, equal but for what the linker fills, with its four large
+// immediates), called from three, each the only match in the image. For the
+// app's list of a level's pipelines (T_SHADERS_KNOWN,
+// gpu/vulkan/known_pipelines.h); where no list is in use nothing is done with
+// the programs, as before the title had the hooks.
+#define T_D3D_InitPixelShader  820DB2B8
+#define T_D3D_PatchVertexFetches 820E54C0
+#define T_SHADERS_KNOWN        1
 // The device structure, from the flip packet writer (sub_820D82E8, MW3's
 // sub_820A11B8), which reads 11028, the present interval, 12284 (MW3: 12156),
 // 11028 and 11069 in MW3's order.
@@ -2928,6 +2952,13 @@
 // large immediates (22413312, 3145728, -1077542912, -1077936128), 1572 bytes in
 // both, with the same sequence of structure accesses.
 #define T_D3D_PatchVertexFetches 820A4468
+// A level's pipelines are built from the app's list as these two hand over
+// their programs, as the multiplayer's are (T_SHADERS_KNOWN,
+// gpu/vulkan/known_pipelines.h); where the list is not in use every program
+// goes to the workers, as it did before the campaign had a list
+// (T_SHADERS_ELSE_PREPARED, shader_preload.cpp).
+#define T_SHADERS_KNOWN        1
+#define T_SHADERS_ELSE_PREPARED 1
 // MW2's sub_823A52F8 (destination, source, size, r6): the same 20 calls in the
 // same order (the callees map one to one, e.g. 820B9230 -> 82098BC8), the same
 // bit-field extracts on destination and size, and one device offset that moved
