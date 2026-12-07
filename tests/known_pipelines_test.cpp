@@ -198,8 +198,8 @@ int main()
     }
 
     // A pixel program drawn with the generated parameter in a temporary (bindings::ParamGenProgram): Black Ops III
-    // draws most of its programs so (294 of Shadows of Evil's recorded pipelines were of programs it went on to draw
-    // with the parameter), and a list that could not name them would have half of that level built at the draw.
+    // draws many of its programs so (294 of the 836 records of a Thor's Shadows of Evil cache were of programs it went
+    // on to draw with the parameter), and a list that could not name them would have those built at the draw.
     // The name differs from the program's (or its name with slots) in the top half alone, so a program whose hash
     // is near the end of its low half, with slots that carry into the top, is found as well.
     {
