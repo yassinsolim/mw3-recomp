@@ -353,6 +353,10 @@ namespace vk::renderer::detail
         // a tile-based GPU loads and stores every tile of the area, drawn
         // into or not. A Mali's default; MW2_TIGHT_PASSES=1 or 0 says.
         bool tightPasses = false;
+        bool smallMaliFrame = false;  // the 960x540 CoD4 campaign configuration
+        // CoD4's 960-wide frame passes need no depth/stencil attachment for
+        // draws that neither use nor update it. Zero keeps the old path.
+        uint32_t maliFramePitch = 0;
         // A pixel program drawn with the alpha test off is the one built
         // without it (bindings::UntestedProgram): no discard, so the depth
         // is tested and written before the program runs and hidden pixels
@@ -794,6 +798,7 @@ namespace vk::renderer::detail
             // the usual ones, and on a Mali the three below (MW2_SCENE_FLOOR
             // and MW2_SCENE_CEILING say; scene_share::Plan).
             uint32_t levels = scene_share::kUsualLevels, top = 0;
+            uint32_t usualLevels = scene_share::kUsualLevels;
             bool on = false;
             // MW2_SCENE_SHARE: no stepping, one step, or it and the whole
             // scene in turn every so many frames.
@@ -1298,10 +1303,9 @@ namespace vk::renderer::detail
     void DestroyTarget(Target& target);
     // A new target leaves UNDEFINED and is cleared before a pass loads it.
     void ClearNewTarget(Target& target);
-    // Opens a rendering instance over the two targets (closing the one open,
-    // if it is another), with the barriers a render pass's dependencies were.
-    void BeginRendering(Target& colour, const Target& depth, uint32_t width,
-                        uint32_t height);
+    // Opens a rendering instance over colour and (when used) depth/stencil,
+    // closing the previous instance.
+    void BeginRendering(Target& colour, const Target* depth, uint32_t width, uint32_t height);
     // After a segment boundary left to the recorder: opens the instance the
     // consumer has open again, if the boundary closed it.
     void ResumeRendering();

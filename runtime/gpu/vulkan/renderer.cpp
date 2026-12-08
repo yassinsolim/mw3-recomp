@@ -269,6 +269,16 @@ bool vk::renderer::Initialise()
         g.stencilUnresolved = depthResolve && (resolve.independentResolveNone || resolve.independentResolve);
         {
             constexpr uint32_t kArm = 0x13B5;
+#if defined(COD4_TITLE) && !defined(COD4_TITLE_MP)
+            g.smallMaliFrame = properties.vendorID == kArm && SmallMali() &&
+                               !vk::pipeline::LegacyMode() && render::Frame() == render::kSmallFrame;
+            const char* const framePass = env::Text("MW2_MALI_FRAME_PASS");
+            g.maliFramePitch = g.smallMaliFrame && (!framePass || env::Flag("MW2_MALI_FRAME_PASS"))
+                ? render::kSmallFrame.width : 0;
+            if (g.maliFramePitch)
+                LOGI("renderer: CoD4's small Mali frame draws without unused depth/stencil (%s)",
+                     framePass ? "MW2_MALI_FRAME_PASS" : "default");
+#endif
             const char* const asked = env::Text("MW2_TIGHT_PASSES");
             g.tightPasses = asked ? env::Flag("MW2_TIGHT_PASSES") : properties.vendorID == kArm;
             if (g.tightPasses)

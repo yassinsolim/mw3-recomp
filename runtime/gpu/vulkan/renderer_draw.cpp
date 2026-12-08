@@ -661,6 +661,21 @@ namespace vk::renderer::detail
                AlphaFunction(r, mode) == 7;
     }
 
+    bool ColourOnlyFrameDraw(const gpu::RegisterFile& r, uint32_t pitch, uint32_t samples,
+                             const shader::Translation& pixel)
+    {
+#if !defined(COD4_TITLE) || defined(COD4_TITLE_MP)
+        return false;
+#endif
+        if (pitch != g.maliFramePitch || samples || pixel.writesDepth) return false;
+        const gpu::DepthControl depth{ r[gpu::RB_DEPTHCONTROL] };
+        // The format also determines the units of depth bias, even with
+        // depth testing off: don't remove it from a draw that asks for bias.
+        const gpu::ModeCntl mode{ r[gpu::PA_SU_SC_MODE_CNTL] };
+        return !depth.ZEnable() && !depth.ZWrite() && !depth.StencilEnable() &&
+               !mode.PolyOffsetFront() && !mode.PolyOffsetBack() && !mode.PolyOffsetPara();
+    }
+
     // Why the shaders an object was drawn with, `beforeVertex` and
     // `beforePixel`, cannot be drawn in place of this draw's, or null when
     // they can. They read the vertex constants and fetch window written
@@ -1255,6 +1270,18 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     Target* colourTarget = EnsureTarget(colourKey, width, colourHeight, colour.Format());
     Target* depthTarget = EnsureTarget(depthKey, width, depthHeight, depthInfo.Format());
     if (!colourTarget || !depthTarget) return;
+    const bool colourOnly = ColourOnlyFrameDraw(r, surface.Pitch(), surface.MsaaSamples(), pixel->translation);
+    // CoD4 brackets the frame with point draws that leave no pixels or
+    // memory writes. Don't open a pass just for those; keep any points the
+    // guest is counting in an occlusion query.
+    if (colourOnly && edramMode == gpu::EdramMode::ColorDepth && !g.guestCounting &&
+        topology == VK_PRIMITIVE_TOPOLOGY_POINT_LIST && !r[gpu::RB_COLOR_MASK] &&
+        !vertex->translation.writesMemory && !pixel->translation.writesMemory)
+    {
+        PassTimesCount("inert frame-target points left undrawn");
+        return;
+    }
+
     // A draw that writes no colour, in an instance over its own depth
     // surface and a colour surface of the same shape, is drawn there, not
     // in one of its own: the title names another colour surface for the
@@ -1294,7 +1321,8 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                          depthTarget->stretches;
     colourTarget->drawnWidth = depthTarget->drawnWidth = ofScene ? g.scene.drawnWidth : 0;
     colourTarget->drawnHeight = depthTarget->drawnHeight = ofScene ? g.scene.drawnHeight : 0;
-    if (colourTarget->view != g.currentColour || depthTarget->view != g.currentDepth)
+    const VkImageView passDepth = colourOnly ? VK_NULL_HANDLE : depthTarget->view;
+    if (colourTarget->view != g.currentColour || passDepth != g.currentDepth)
     {
         gpu::detail::SetCurrentDrawStage("Draw_BeginRendering");
         if (diag::kOn && TracePasses() && DiagnoseHere() && g.passFrames <= TracePasses())
@@ -1309,9 +1337,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                  depthInfo.BaseTile(), unsigned(depthTarget->samples),
                  (unsigned long long)depthTarget->draws,
                  depthTarget->depthClearedIn == g.frames ? "this frame" : "not this frame");
-        depthTarget->depthEmpty = false;
+        if (!colourOnly) depthTarget->depthEmpty = false;
         g.currentColourKey = passColourKey;
-        BeginRendering(*colourTarget, *depthTarget, passWidth, passHeight);
+        BeginRendering(*colourTarget, colourOnly ? nullptr : depthTarget, passWidth, passHeight);
     }
     else if (g.passUnsure) ResumeRendering();
 
@@ -1499,7 +1527,8 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
 
     // Named as a draw foreseen is (NameOf), from the targets it is drawn into.
     const Named pipelineName = NameOf(r, vertexName, pixelName, depthOnly, colourTarget->format,
-                                      depthTarget->format, colourTarget->samples, topology);
+                                      colourOnly ? VK_FORMAT_UNDEFINED : depthTarget->format,
+                                      colourTarget->samples, topology);
     const PipelineKey& key = pipelineName.key;
     // The depth and stencil tests and the culling are set per draw (below),
     // not built into the pipeline.
@@ -2141,7 +2170,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     colourTarget->draws++;
     // The depth target too, so a dump can tell a depth buffer some pass is
     // testing against from one no pass has ever bound.
-    depthTarget->draws++;
+    if (!colourOnly) depthTarget->draws++;
     if (edramMode == gpu::EdramMode::ColorDepth && key.colourMask &&
         !colourTarget->colourDrawsThisFrame++)
         colourTarget->framesWithColour++;
@@ -2263,8 +2292,9 @@ void vk::renderer::Foresee(const gpu::RegisterFile& r, const DrawCall& call)
     const uint32_t samples = clearRectangles ? SurfaceOfClear(r, ahead.clearHalf, ahead.passed).samples
                                              : surface.MsaaSamples();
 
-    const Named named = NameOf(r, vertexName, pixelName, depthOnly, colourFormat, g.depthFormat,
-                               HostSamples(samples), topology);
+    const bool colourOnly = ColourOnlyFrameDraw(r, surface.Pitch(), samples, pixel->translation);
+    const Named named = NameOf(r, vertexName, pixelName, depthOnly, colourFormat,
+                               colourOnly ? VK_FORMAT_UNDEFINED : g.depthFormat, HostSamples(samples), topology);
     // The pipelines the consumer makes at the draw are not asked of the workers.
     if (!AsyncPipelines() || named.noColour || (vertex->library && pixel->library)) return;
     if (!ahead.seen.insert(named.key).second) return;
