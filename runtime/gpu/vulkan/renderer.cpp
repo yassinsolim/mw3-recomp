@@ -317,16 +317,22 @@ bool vk::renderer::Initialise()
             // The pipelines the title's levels are known to be drawn with are
             // compiled as its loader hands over their programs
             // (known_pipelines.h, State::knownPipelines). Unset: on the
-            // class of device the lists were made and measured on, where a
-            // first visit compiles its pipelines one at a time for a tenth
-            // to a third of a second each; every other device compiles each
-            // at its first draw, as before. MW2_KNOWN_PIPELINES=1 or 0 says
-            // otherwise, and StartKnown has the rest of what a list needs.
+            // classes of device the lists were measured on -- a Mali of one or
+            // two shader cores, where a first visit compiles its pipelines for
+            // a tenth to a third of a second each, and an Adreno under Turnip,
+            // which builds whole pipelines -- and every other device compiles
+            // each at its first draw, as before. MW2_KNOWN_PIPELINES=1 or 0
+            // says otherwise, and StartKnown has the rest of what a list needs.
+            // The list's entries drawn only with the sun's shadows on are
+            // asked for where the shadows may come on (vk::known::ShadowEntries).
             {
                 const char* const known = env::Text("MW2_KNOWN_PIPELINES");
                 g.knownPipelines = AsyncPipelines() && (known ? env::Flag("MW2_KNOWN_PIPELINES")
                                                               : vk::known::OnByDefault(properties.vendorID == kArm, SmallMali(),
+                                                                                       vk::pipeline::Turnip(),
                                                                                        vk::known::ThisTitle()));
+                const int shadows = env::Text("MW2_SHADOWS") ? (env::Flag("MW2_SHADOWS") ? 1 : 0) : -1;
+                g.knownShadows = vk::known::ShadowEntries(shadows, SmallMali());
             }
             g.paramGen = !env::Flag("MW2_NO_PARAM_GEN");
             if (!g.paramGen)

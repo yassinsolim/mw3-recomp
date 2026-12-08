@@ -209,6 +209,13 @@ namespace vk::renderer::detail
         // microcode built to undo the curve in them
         // (bindings::ReadBackProgram). The consumer's thread only.
         uint32_t readBack = 0;
+        // A pixel program built with the generated parameter ahead of any
+        // draw with it (ShaderAhead, for a pipeline of the level's list):
+        // the temporary, until the first draw that asks for it has the
+        // program without it superseded as a draw's own build of it does
+        // (ShaderFor, Supersede); shader::kNoParamGen otherwise. Under
+        // the shaders' lock.
+        uint32_t paramGenAhead = shader::kNoParamGen;
     };
 
     // What a pipeline's output stage is built from: the blend, the write mask,
@@ -354,9 +361,13 @@ namespace vk::renderer::detail
         bool untestedPrograms = false;
         // The pipelines the title's levels are known to be drawn with
         // (known_pipelines.h) are compiled as its loader hands over their
-        // programs. On by default on the class of device the lists were
-        // made on (renderer.cpp); MW2_KNOWN_PIPELINES=0|1 says.
+        // programs. On by default on the classes of device the lists were
+        // measured on (renderer.cpp); MW2_KNOWN_PIPELINES=0|1 says.
         bool knownPipelines = false;
+        // And of them the ones the lists' runs drew only with the sun's
+        // shadows on, where the shadows may come on in this run
+        // (vk::known::ShadowEntries).
+        bool knownShadows = false;
         // A pixel program drawn where the title asks for the generated
         // parameter and reads its temporary is the one built with it
         // (bindings::ParamGenProgram). On unless MW2_NO_PARAM_GEN=1.
