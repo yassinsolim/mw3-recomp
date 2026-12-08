@@ -345,12 +345,19 @@ bool vk::renderer::Initialise()
                 LOGI("renderer: barriers name the fragment stage alone for what shaders sample, until a vertex"
                      " program samples a texture (%s)", reads ? "MW2_FRAGMENT_READS" : "a Mali");
             }
+            // A tiler's default: on an Adreno 650 (Retroid Pocket Flip 2) the
+            // copy and the compute pass were 1.37 of 8.22 ms of the chip a
+            // frame, and with the one instance The Bog ran 158.4 frames a
+            // second uncapped against 142.5; the picture is the same
+            // (docs/rendering.md, "Gamma": the display colour table).
+            constexpr uint32_t kQualcomm = 0x5143;
             const char* const drawn = env::Text("MW2_FRAME_DRAWN");
-            g.frameDrawn = drawn ? env::Flag("MW2_FRAME_DRAWN") : properties.vendorID == kArm;
+            g.frameDrawn = drawn ? env::Flag("MW2_FRAME_DRAWN")
+                                 : properties.vendorID == kArm || properties.vendorID == kQualcomm;
             if (g.frameDrawn) vk::display::WillDraw();
             if (g.frameDrawn)
                 LOGI("renderer: the frame is drawn through the display's colour table into the image the window"
-                     " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : "a Mali");
+                     " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : properties.vendorID == kArm ? "a Mali" : "an Adreno");
             // A Mali's alone: the switch turns it off there and on nowhere (bind_state.h).
             g.stateAfterBind = vk::bind_state::SetAgain(
                 properties.vendorID, env::Text("MW2_STATE_AFTER_BIND") && !env::Flag("MW2_STATE_AFTER_BIND"));
