@@ -49,6 +49,30 @@ add_executable(durable-test
 target_include_directories(durable-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME durable COMMAND durable-test)
 
+# ---- a checkpoint's file waits for its save to be whole --------------------
+# World at War's saves are made in two halves, the client's a frame or more
+# after the server's, and a script's SaveGame commits between them: a file
+# written at that commit has no second half and the title cannot read it back
+# (Resume Game: "Unable to read from memory device", C0262). The rule that
+# holds such a commit's file until the client's half is made
+# (runtime/checkpoint_gate.h).
+add_executable(checkpoint-gate-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/checkpoint_gate_test.cpp")
+target_include_directories(checkpoint-gate-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+add_test(NAME checkpoint-gate COMMAND checkpoint-gate-test)
+
+# ---- a save package the title cannot read back -----------------------------
+# What is judged unreadable of World at War's save file (a length of 0, a
+# file shorter than its header says, another version left alone) and what is
+# done with the package: the backup takes its place when it is whole, the
+# broken one is kept aside, the files are made here
+# (runtime/kernel/save_mend.h).
+add_executable(save-mend-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/save_mend_test.cpp"
+    "${MW2_RUNTIME}/kernel/save_mend.cpp")
+target_include_directories(save-mend-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+add_test(NAME save-mend COMMAND save-mend-test)
+
 # ---- the commit of a file written beside its place -------------------------
 # The shader cache is saved as "<cache>.tmp" renamed onto the cache. std::rename
 # fails on Windows when the cache is there, so a Windows run saved it once and
