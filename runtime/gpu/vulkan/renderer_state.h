@@ -379,8 +379,8 @@ namespace vk::renderer::detail
         bool depthOnlyStays = false;
         // The frame reaches the image the window is shown through the
         // display's colour table in one rendering instance
-        // (vk::display::Draw), not a copy and a compute pass over it: a
-        // Mali's default, MW2_FRAME_DRAWN=0|1 for any chip.
+        // (vk::display::Draw), not a copy and a compute pass over it: the
+        // default on a Mali and an Adreno, MW2_FRAME_DRAWN=0|1 for any chip.
         bool frameDrawn = false;
         // A draw that binds another pipeline sets the depth and stencil
         // tests, the stencil reference and masks, culling and the depth bias
