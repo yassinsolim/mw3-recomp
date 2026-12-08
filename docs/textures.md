@@ -398,6 +398,23 @@ next time. The uploads stop at three quarters of the texture budget; what is
 uploaded is what the first frames would have uploaded.
 `MW2_TEXTURES_AHEAD=0` turns it off; unset it is on on a phone.
 
+On the Flip 2, eight warm starts each way into The Bog alternated (the list
+of 1,039 to 1,058 entries, 76 KB, was there for each start with it): 1,027 to
+1,046 textures (107 to 109 MB) went up during the loading screen in 148 to
+156 ms of the renderer's thread spread over its frames, the last 20.5 to
+20.8 s before the first world frame, and the first full view took 36.9 to
+84.2 ms (median 42.7) against 185.6 to 216.0 (median 190.1) without, the
+frame after it 32 to 34 ms against 52 to 59. The largest a slot's staging
+buffer was made fell from 91 MB (757 uploads overflowed the slot's) to 16 MB
+(one); the level's first full view came 0.14 s sooner after the `devmap`,
+the time its own frame saved, and the frames per second after it were the
+same (59.8 and 59.9). The first full view and the two frames after it still
+take about twice a later frame's time (33 to 43 ms against 16 to 18): in a
+profile of those frames without the list, 16 ms of the vertex copies were
+spent in the kernel and 16 ms in `mprotect`, the cost of a frame slot's first
+heavy frame in its share of the arena and of the watch's first registrations
+of the vertex data it meets, which no list of textures takes away.
+
 ## Texture replacement (skins)
 
 A player's picture can be uploaded in place of one of the title's textures.
