@@ -303,7 +303,7 @@ class GameBuildService : Service() {
 
         /**
          * The word for what a step builds: a title of the disc, or one a title update adds ([fromUpdate]), which is
-         * the update's campaign ([updateCampaign]: Black Ops II's update makes both of its executables) or its
+         * the update's campaign ([updateCampaign]: an update that makes both of a game's executables another) or its
          * multiplayer. The text said "multiplayer with your title update" of the campaign's library too.
          */
         @StringRes

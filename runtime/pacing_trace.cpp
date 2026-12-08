@@ -42,8 +42,8 @@ namespace
 
     // MW2_TRACE_PACING_MIN_US=<n>: a kernel wait or a sleep shorter than n
     // microseconds is left out, with its callers. A guest thread that polls an
-    // object with a timeout of nothing (Black Ops II's main thread: 800,000 a
-    // second) otherwise fills the table in four seconds.
+    // object with a timeout of nothing (one title's main thread does so
+    // 800,000 times a second) otherwise fills the table in four seconds.
     int64_t MinWaitUs()
     {
         static const int64_t us = int64_t(diag::Number("MW2_TRACE_PACING_MIN_US"));
