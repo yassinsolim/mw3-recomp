@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Jede Einstellung einer Voreinstellung einzeln: Auflösung, Bildratenlimit, Sonnenschatten, Render-Faktor, dynamische Auflösung und Grafiktreiber. Änderst du eine, wird die Voreinstellung zu Benutzerdefiniert.</string>
     <string name="section_advanced">Erweiterte Grafik</string>
     <string name="advanced_intro">Auflösung, Bildratenlimit und Sonnenschatten kannst du auch beim Spielen im Menü des Spiels ändern; sie wirken sofort. Render-Faktor, dynamische Auflösung und Grafiktreiber wirken beim nächsten Spielstart.</string>
+    <string name="advanced_intro_mali">Bildratenlimit und Sonnenschatten kannst du auch beim Spielen im Menü des Spiels ändern; sie wirken sofort. Auflösungsskalierung (sie bestimmt bei diesem Chip die Größe der 3D-Szene), Render-Faktor, dynamische Auflösung und Grafiktreiber wirken beim nächsten Spielstart.</string>
     <string name="advanced_back">Zurück zur Grafik</string>
     <string name="resolution">Auflösungsskalierung: %1$d%%</string>
     <string name="resolution_hint">Der Anteil der Bildschirmpixel, in dem das Bild berechnet wird; der Bildschirm vergrößert es. 60 bis 75% ist nah am Bild der Konsole.</string>
+    <string name="resolution_mali">Auflösungsskalierung (3D-Szene): %1$d%%</string>
+    <string name="resolution_hint_mali">Bei diesem Grafikchip (einer Mali) bestimmt dieser Wert die Größe der 3D-Szene und nicht die des ganzen Bildes: die größte Breite, in der die Szene gezeichnet wird. Solange du den Regler nicht bewegst, wird die Szene wie bisher gezeichnet: ganz, und nur kleiner, solange der Grafikchip nicht hinterherkommt. Niedrigere Werte starten sie kleiner, bis hinunter zu 35%. Menüs und HUD bleiben scharf. Erfordert einen Neustart des Spiels.</string>
     <string name="render_scale">Render-Multiplikator: %1$dx</string>
     <string name="render_scale_hint">Zeichnet alles zwei- oder dreimal so breit und hoch wie die Konsole, für schärfere Kanten, bei zwei- bis vierfacher Arbeit für den Grafikchip. Erfordert einen Neustart des Spiels.</string>
     <string name="scene">Dynamische Auflösung: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">Das Drehen des Handys dreht die Ansicht, zusätzlich zu deinem Finger oder dem Stick eines Controllers: seitlich wie eine Kompassnadel, hoch und runter durch Kippen der Oberkante. Bei Beim Zielen nur, solange Zielen gehalten wird.</string>
     <string name="gyro_sensitivity">Gyro-Empfindlichkeit: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Gyroskop: Blick nach links/rechts umkehren</string>
+    <string name="invert_gyro_hint">Kehrt nur links und rechts beim Gyroskop um, zusätzlich zu den beiden Schaltern oben (die den Finger und das Gyroskop gemeinsam umkehren). Für eine Konsole, deren Gyroskop die Ansicht seitlich falsch herum dreht: Dreht man die Konsole nach rechts, geht die Ansicht nach links, während oben und unten stimmen, wie beim Retroid Pocket Flip 2. Standardmäßig aus.</string>
     <string name="gyro_missing">Dieses Gerät hat kein Gyroskop, das die App auslesen kann.</string>
     <string name="edit_controls_where">Das Bildschirm-Gamepad wird im Spiel bearbeitet: pausiere und wähle „Steuerung bearbeiten“.</string>
     <string name="forget_install">Installierte Dateien vergessen</string>
@@ -426,6 +431,7 @@
     <string name="menu_bots">Bots in meinen Matches</string>
     <string name="menu_bots_none">Keine</string>
     <string name="menu_resolution">Auflösungsskalierung</string>
+    <string name="menu_resolution_mali">Auflösungsskalierung (3D-Szene)</string>
     <string name="menu_percent">%1$d %%</string>
     <string name="menu_sharpening">Schärfung</string>
     <string name="menu_fps_limit">Bildratenlimit</string>
@@ -531,6 +537,12 @@
     <string name="stats_line">%1$.0f FPS   %2$d MB Texturen   %3$d×%4$d</string>
     <string name="run_channel">Ein Spiel läuft</string>
     <string name="run_working">Läuft. Wenn du die App verlässt, wird das Spiel nicht beendet.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">Pausiert, solange du weg bist. Öffne das Spiel, um weiterzumachen.</string>
+    <string name="run_kept_host">Dein Match läuft für die anderen Spieler weiter, solange du weg bist. Es endet in %1$d Min.</string>
+    <string name="run_kept_guest">Du bist weiter im Match, solange du weg bist. Du verlässt es in %1$d Min.</string>
+    <string name="run_ended">Das Match wurde beendet: Es lässt sich nur begrenzt halten, solange du weg bist. Öffne das Spiel, um weiterzumachen.</string>
+    <string name="run_end_match">Match beenden</string>
     <string name="edit_pick_one">Tippe ein Steuerelement an, um es auszuwählen. Ziehen zum Verschieben, mit zwei Fingern zum Ändern der Größe.</string>
     <string name="edit_selected">%1$s – ziehen zum Verschieben, zwei Finger zum Skalieren</string>
     <string name="edit_selected_fixed">%1$s – ziehen zum Verschieben</string>
@@ -774,7 +786,8 @@
     <string name="hud_lan">Spieler im lokalen Netzwerk gefunden: %1$d</string>
     <string name="console_title">Konsolenbefehl</string>
     <string name="console_run">Ausführen</string>
-    <string name="console_hint">z. B. god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">z. B. god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">z. B. cg_fov 85…</string>
     <string name="console_fov_wide">Weite Sicht (85°)</string>
     <string name="console_fov_default">Standardsicht (65°)</string>
     <string name="console_show_fps">FPS anzeigen</string>
@@ -809,4 +822,8 @@
     <string name="graphics_check_title">Dieses Handy kann das Spiel nicht ausführen</string>
     <string name="graphics_check_message">Keine Einstellung und kein anderer Grafiktreiber kann nachliefern, was der Renderer des Spiels hier braucht. Die Spiele brauchen einen Snapdragon 865 oder besser oder eine Mali-G57 oder neuer.\n\nGrafikchip: %1$s\nTreiber: %2$s\nFehlt: %3$s\n\nWenn du glaubst, dass das nicht stimmt, tippe auf „Trotzdem fortfahren“.</string>
     <string name="graphics_check_continue">Trotzdem fortfahren</string>
+    <string name="device_lost_message">Der Treiber %1$s hat den Grafikchip verloren.\nWähle einen anderen Treiber oder den des Handys: Hilfe und Einstellungen › Grafiktreiber.\n\nDas Spiel wurde beendet, weil der Treiber den Chip zurückgesetzt hat, während das Spiel zeichnete, und nichts, was danach an ihn geschickt wurde, konnte noch fertig werden. Das ist nicht der eigene Treiber des Handys; ein anderer verhält sich vielleicht anders.</string>
+    <string name="device_lost_message_own">Das Spiel wurde beendet, weil der Grafiktreiber den Grafikchip verloren hat: Der Treiber hat den Chip zurückgesetzt, während das Spiel zeichnete, und nichts, was danach an ihn geschickt wurde, konnte noch fertig werden.\n\nVerwendet wurde der eigene Treiber des Handys.</string>
+    <string name="driver_status_lost">In einem Spiel auf diesem Handy den Grafikchip verloren</string>
+    <string name="driver_status_lost_times">In einem Spiel auf diesem Handy den Grafikchip verloren (×%1$d)</string>
 </resources>

@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Bir hazır ayarın her bir ayarı tek tek: çözünürlük, kare hızı sınırı, güneş gölgeleri, çizim çarpanı, dinamik çözünürlük ve grafik sürücüsü. Birini değiştirince hazır ayar Özel olur.</string>
     <string name="section_advanced">Gelişmiş grafikler</string>
     <string name="advanced_intro">Çözünürlük, kare hızı sınırı ve güneş gölgeleri oynarken oyunun kendi menüsünden de değiştirilebilir ve hemen etkili olur. Çizim çarpanı, dinamik çözünürlük ve grafik sürücüsü oyun bir sonraki açılışında etkili olur.</string>
+    <string name="advanced_intro_mali">Kare hızı sınırı ve güneş gölgeleri oynarken oyunun kendi menüsünden de değiştirilebilir ve hemen etkili olur. Çözünürlük ölçeği (bu çipte 3D sahnenin boyutunu belirler), çizim çarpanı, dinamik çözünürlük ve grafik sürücüsü oyun bir sonraki açılışında etkili olur.</string>
     <string name="advanced_back">Grafiklere dön</string>
     <string name="resolution">Çözünürlük ölçeği: %%%1$d</string>
     <string name="resolution_hint">Görüntünün, ekran piksellerinin ne kadarıyla oluşturulduğu; ekran onu büyütür. Bu değer 60 ile 75% iken görüntü konsolun kendi görüntüsüne yakındır.</string>
+    <string name="resolution_mali">Çözünürlük ölçeği (3D sahne): %%%1$d</string>
+    <string name="resolution_hint_mali">Bu grafik çipinde (Mali) bu ayar, görüntünün tamamını değil 3D sahnenin boyutunu belirler: sahnenin çizildiği en büyük genişlik. Kaydırıcıyı oynatmadığın sürece sahne eskisi gibi çizilir: tam boyutta, yalnızca grafik çipi geciktiğinde küçülerek. Daha düşük değerler sahneyi daha küçük başlatır, en düşük 35%. Menüler ve HUD net kalır. Oyunun yeniden başlatılması gerekir.</string>
     <string name="render_scale">Render çarpanı: %1$dx</string>
     <string name="render_scale_hint">Her şeyi konsoldakinden iki ya da üç kat daha geniş ve uzun çizer; kenarlar daha keskin olur ama grafik çipinin yükü iki ila dört katına çıkar. Oyunun yeniden başlatılması gerekir.</string>
     <string name="scene">Dinamik çözünürlük: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">Telefonu çevirmek, parmağının ya da kontrolcü çubuğunun yaptığına ek olarak görüşü döndürür: yana doğru pusula iğnesi gibi, yukarı ve aşağı üst kenarı eğerek. Nişan alırken: yalnızca Nişan basılı tutulduğu sürece.</string>
     <string name="gyro_sensitivity">Jiroskop hassasiyeti: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Jiroskop: sola ve sağa bakmayı ters çevir</string>
+    <string name="invert_gyro_hint">Yalnızca jiroskobun solunu ve sağını ters çevirir; yukarıdaki iki anahtara ek olarak (onlar parmağı ve jiroskobu birlikte çevirir). Jiroskobu görüntüyü yatayda yanlış yöne döndüren bir konsol için: konsolu sağa çevirince görüntü sola gider, yukarı ve aşağı ise doğrudur; Retroid Pocket Flip 2\'de olduğu gibi. Varsayılan olarak kapalı.</string>
     <string name="gyro_missing">Bu cihazda uygulamanın okuyabileceği bir jiroskop yok.</string>
     <string name="edit_controls_where">Ekrandaki tuş takımı oyunda düzenlenir: duraklat ve “Kontrolleri düzenle”yi seç.</string>
     <string name="forget_install">Kurulu dosyaları unut</string>
@@ -426,6 +431,7 @@
     <string name="menu_bots">Maçlarımdaki botlar</string>
     <string name="menu_bots_none">Yok</string>
     <string name="menu_resolution">Çözünürlük ölçeği</string>
+    <string name="menu_resolution_mali">Çözünürlük ölçeği (3D sahne)</string>
     <string name="menu_percent">%%%1$d</string>
     <string name="menu_sharpening">Keskinleştirme</string>
     <string name="menu_fps_limit">Kare hızı sınırı</string>
@@ -531,6 +537,12 @@
     <string name="stats_line">%1$.0f fps   %2$d MB doku   %3$d×%4$d</string>
     <string name="run_channel">Bir oyun çalışıyor</string>
     <string name="run_working">Çalışıyor. Uygulamadan çıkmak oyunu kapatmaz.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">Sen yokken duraklatıldı. Devam etmek için oyunu aç.</string>
+    <string name="run_kept_host">Sen yokken maçın diğer oyuncular için devam ediyor. %1$d dk sonra bitecek.</string>
+    <string name="run_kept_guest">Sen yokken hâlâ maçtasın. %1$d dk sonra maçtan ayrılacaksın.</string>
+    <string name="run_ended">Maç bitirildi: sen yokken yalnızca sınırlı bir süre sürdürülebilir. Devam etmek için oyunu aç.</string>
+    <string name="run_end_match">Maçı bitir</string>
     <string name="edit_pick_one">Bir kontrolü seçmek için ona dokun. Taşımak için sürükle, boyutlandırmak için iki parmakla sıkıştır.</string>
     <string name="edit_selected">%1$s — taşımak için sürükle, boyutlandırmak için iki parmakla sıkıştır</string>
     <string name="edit_selected_fixed">%1$s — taşımak için sürükle</string>
@@ -774,7 +786,8 @@
     <string name="hud_lan">Yerel ağda görülen oyuncular: %1$d</string>
     <string name="console_title">Konsol komutu</string>
     <string name="console_run">Çalıştır</string>
-    <string name="console_hint">ör. god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">ör. god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">ör. cg_fov 85…</string>
     <string name="console_fov_wide">Geniş görüş (85°)</string>
     <string name="console_fov_default">Varsayılan görüş (65°)</string>
     <string name="console_show_fps">FPS\'yi göster</string>
@@ -809,4 +822,8 @@
     <string name="graphics_check_title">Bu telefon oyunu çalıştıramıyor</string>
     <string name="graphics_check_message">Hiçbir ayar ya da başka bir grafik sürücüsü, oyunun işleyicisinin burada ihtiyaç duyduğunu ekleyemez. Oyunlar Snapdragon 865 veya daha iyisini ya da Mali-G57 veya daha yenisini gerektirir.\n\nGrafik çipi: %1$s\nSürücü: %2$s\nEksik: %3$s\n\nBunun yanlış olduğunu düşünüyorsan Yine de devam et\'e dokun.</string>
     <string name="graphics_check_continue">Yine de devam et</string>
+    <string name="device_lost_message">%1$s sürücüsü grafik çipini kaybetti.\nBaşka bir sürücü ya da telefonun kendi sürücüsünü seç: Yardım ve ayarlar › Grafik sürücüsü.\n\nOyun kapandı çünkü oyun çizim yaparken sürücü çipi sıfırladı ve ona bundan sonra gönderilen hiçbir şey tamamlanamadı. Bu, telefonun kendi sürücüsü değil; başka bir sürücü farklı davranabilir.</string>
+    <string name="device_lost_message_own">Oyun kapandı çünkü grafik sürücüsü grafik çipini kaybetti: oyun çizim yaparken sürücü çipi sıfırladı ve ona bundan sonra gönderilen hiçbir şey tamamlanamadı.\n\nKullanılan sürücü telefonun kendi sürücüsüydü.</string>
+    <string name="driver_status_lost">Bu telefonda bir oyunda grafik çipini kaybetti</string>
+    <string name="driver_status_lost_times">Bu telefonda bir oyunda grafik çipini kaybetti (×%1$d)</string>
 </resources>

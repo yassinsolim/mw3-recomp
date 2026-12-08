@@ -23,6 +23,7 @@
 #include "util.h"
 #include "../registers.h"
 #include "../texture.h"
+#include "../../scene_share.h"
 #include "../../adaptive.h"
 #include "../../env.h"
 #include "../../stutters.h"
@@ -56,6 +57,17 @@ namespace vk::renderer::detail
     // run of merged draws ends where a chunk does, so a chunk is many runs.
     constexpr uint32_t kIndexChunk = 1u << 20;
     constexpr uint32_t kTableChunk = 64u << 10;
+    // MW2_DEBUG_INDEX_CHUNK=<KB>, in a build with diagnostics: the index
+    // stream's chunk, 16 to 1,024 KB, in place of kIndexChunk. A smaller one
+    // cuts the runs of merged draws in two that many times more often: for
+    // telling what a driver makes of a draw sent nothing since the draw
+    // before it (bind_state.h, "Every hardware draw").
+    uint32_t IndexChunk();
+    // MW2_DEBUG_CUT_RUNS=<n>, in a build with diagnostics: every nth draw
+    // that would go into the hardware draw before it begins one of its own
+    // instead, sent nothing, as the draw after a chunk's end does -- with no
+    // chunk ended. 0 for none.
+    uint32_t CutRuns();
     // The most entries one draw table has: an index names its entry above
     // its low kTableIndexBits (bindings.h), and stays below 2^31 with this
     // many.
@@ -340,6 +352,15 @@ namespace vk::renderer::detail
         // are not shaded. Off unless MW2_UNTESTED_PROGRAMS=1, a Mali
         // included (renderer.cpp).
         bool untestedPrograms = false;
+        // The pipelines the title's levels are known to be drawn with
+        // (known_pipelines.h) are compiled as its loader hands over their
+        // programs. On by default on the class of device the lists were
+        // made on (renderer.cpp); MW2_KNOWN_PIPELINES=0|1 says.
+        bool knownPipelines = false;
+        // A pixel program drawn where the title asks for the generated
+        // parameter and reads its temporary is the one built with it
+        // (bindings::ParamGenProgram). On unless MW2_NO_PARAM_GEN=1.
+        bool paramGen = true;
         // A draw that writes no colour stays in the open instance where its
         // depth surface is that instance's (renderer_draw.cpp), by the key
         // of the colour surface open. A Mali's default;
@@ -754,20 +775,14 @@ namespace vk::renderer::detail
         // of its surfaces while the graphics chip is late with a frame.
         struct Scene
         {
-            // The shares of the scene's width and height it is drawn at.
-            // The last two are for a chip nobody here has measured, which
-            // starts at the console's scene whatever it is: at 58% that
-            // scene is the 582x336 an Adreno 650's own smaller one comes
-            // down to.
-            // The two after those are for a chip still far behind at 58%,
-            // and only where the scene may go that far (`levels`): 50% is
-            // the 512x300 the smallest scene a title is given is.
-            static constexpr float kShares[] = { 1.0f, 0.92f, 0.84f, 0.76f, 0.70f, 0.64f, 0.58f, 0.50f, 0.42f };
-            static constexpr uint32_t kLevels = uint32_t(std::size(kShares));
-            static constexpr uint32_t kUsualLevels = 7;
-            // How many of the shares this run steps through: the usual ones,
-            // and on a Mali the two below (MW2_SCENE_FLOOR=<percent> says).
-            uint32_t levels = kUsualLevels;
+            // The shares of the scene's width and height it is drawn at
+            // (runtime/scene_share.h).
+            static constexpr uint32_t kLevels = scene_share::kLevels;
+            // How many of the shares this run steps through, and which is
+            // the first, where the scene starts and the most it is drawn at:
+            // the usual ones, and on a Mali the three below (MW2_SCENE_FLOOR
+            // and MW2_SCENE_CEILING say; scene_share::Plan).
+            uint32_t levels = scene_share::kUsualLevels, top = 0;
             bool on = false;
             // MW2_SCENE_SHARE: no stepping, one step, or it and the whole
             // scene in turn every so many frames.
@@ -863,6 +878,10 @@ namespace vk::renderer::detail
         std::map<FramebufferKey, VkFramebuffer> legacyFramebuffers;
 
         uint64_t frames = 0, draws = 0, drawsRecorded = 0;
+        // Hardware draws of a cutout that writes its depth and sent no tests
+        // of its own (bind_state.h, "Every hardware draw"), and the frames
+        // that had one.
+        uint64_t cutoutsOwed = 0, cutoutsOwedFrames = 0, cutoutsOwedFrame = UINT64_MAX;
 
         // ---- counted for the report only; kept through Shutdown ----
         uint64_t resolves = 0, submits = 0;
@@ -1153,6 +1172,10 @@ namespace vk::renderer::detail
         PFN_vkCmdSetStencilOpEXT setStencilOp = nullptr;
         PFN_vkCmdDrawMultiEXT drawMulti = nullptr;   // null without VK_EXT_multi_draw
         uint32_t multiDraw = 0;                      // the most one call may make
+        // No hardware draw is made without the depth and stencil tests sent
+        // since the draw before it (bind_state.h, AtDraws): 0 off, 1 on a
+        // Mali, 2 and 3 with more sent (MW2_STATE_AT_DRAWS).
+        uint32_t stateAtDraws = 0;
     };
     inline Dispatch dispatch;
 
@@ -1384,10 +1407,14 @@ namespace vk::renderer::detail
     inline uint8_t* ArenaAt(uint32_t at) { return g.arenaMapped + g.arenaBase + at; }
     // On the recorder: makes the draws DrawOp held back (vk::record::Joining).
     void MakeGatheredDraws();
+    void SettleGatheredDraws();
     // Written by the recorder alone, read by the report.
     struct GatheredCounts
     {
         std::atomic<uint64_t> draws{ 0 }, alone{ 0 }, runs{ 0 }, inRuns{ 0 };
+        // Hardware draws sent the tests again because they were owed them (bind_state.h, Since),
+        // and those begun by a draw that sent nothing of its own: a run cut in two.
+        std::atomic<uint64_t> testsAgain{ 0 }, bare{ 0 };
         static void Add(std::atomic<uint64_t>& counter, uint64_t n = 1)
         {
             counter.store(counter.load(std::memory_order_relaxed) + n, std::memory_order_relaxed);
@@ -1458,9 +1485,10 @@ namespace vk::renderer::detail
     // them, its stage's pipeline library. `readBack`: the slots a pixel
     // program undoes the console's gamma curve in; `untested`: without the
     // alpha test; `unclipped`: a vertex program with its depth clamped into
-    // the clip volume. Any thread.
+    // the clip volume; `paramGen`: the temporary a pixel program's generated
+    // parameter is in. Any thread.
     Shader BuildShader(shader::Type type, const uint32_t* code, size_t words, uint32_t readBack = 0,
-                       bool untested = false, bool unclipped = false);
+                       bool untested = false, bool unclipped = false, uint32_t paramGen = shader::kNoParamGen);
     // A shader compiled since the title loaded it, moved into `out`; waits for
     // one still compiling. False if it was never handed over.
     bool TakePrepared(uint64_t hash, Shader& out);
@@ -1540,6 +1568,12 @@ namespace vk::renderer::detail
     // pipelines, or what the driver's cache holds. Any thread.
     void NoteUnsaved();
     void WriteShaderCache();
+    // The interpolators a pixel program read that a program with the
+    // generated parameter has taken the place of, from the cache's note or
+    // the module, where the module need not be made again to know it; false
+    // for any other program, and for one with a read-back
+    // (superseded_records.h). Consumer's thread.
+    bool SupersededMask(uint64_t pixel, uint32_t& interpolatorMask);
     // Both written whole, once the threads that add to them have stopped.
     void SaveCachesAtEnd();
     void PrewarmFromCache();
@@ -1563,6 +1597,13 @@ namespace vk::renderer::detail
     void SetCutsceneActive(bool active);
     void StartWarmupScheduler();
     void StopWarmupScheduler();
+    // The list of known pipelines (known_pipelines.h): whether this run uses
+    // it, once the device is known, and the programs handed over before
+    // then; nothing more asked of the warm-up, before its threads stop; and
+    // what the run made of the list, for the log.
+    void StartKnown();
+    void StopKnown();
+    void ReportKnown();
     // Called by renderer_frame after each vkQueueSubmit so the warmup worker
     // can throttle pipeline compilation during active rendering.
     void NoteRenderSubmit();

@@ -338,6 +338,22 @@ namespace vk::renderer::detail
         uint32_t firstIndex = 0, indexCount = 0, table = 0;
         VkMultiDrawInfoEXT draws[kLongestRun];
         GatheredCounts counts;
+        // What the command buffer `sentTo` was sent since its last hardware
+        // draw, and what it was last sent of the state a Mali's draw is sent
+        // again (bind_state.h, "Every hardware draw"): `have` is the DrawOp
+        // bits of what it was sent at all.
+        VkCommandBuffer sentTo = VK_NULL_HANDLE;
+        vk::bind_state::Since since;
+        struct Sent
+        {
+            uint32_t have = 0;
+            VkPipeline pipeline = VK_NULL_HANDLE;
+            float depthBias[2]{};
+            VkCullModeFlags cullMode = 0;
+            VkFrontFace frontFace = VK_FRONT_FACE_COUNTER_CLOCKWISE;
+            DepthTests tests{};
+            uint32_t stencil[2]{};
+        } sent;
     };
     Gathering gathering;
 
@@ -387,6 +403,39 @@ namespace vk::renderer::detail
         uint32_t pixelConstants = 0;
         bool joins = false;
 
+        static void SendBias(VkCommandBuffer command, const float* bias)
+        {
+            vkCmdSetDepthBias(command, bias[0], 0.0f, bias[1]);
+        }
+        static void SendFaces(VkCommandBuffer command, VkCullModeFlags cull, VkFrontFace front)
+        {
+            if (dispatch.setCullMode) dispatch.setCullMode(command, cull);
+            if (dispatch.setFrontFace) dispatch.setFrontFace(command, front);
+        }
+        static void SendTests(VkCommandBuffer command, const DepthTests& d)
+        {
+            if (!dispatch.setDepthTestEnable) return;
+            dispatch.setDepthTestEnable(command, d.depthTest);
+            dispatch.setDepthWriteEnable(command, d.depthWrite);
+            dispatch.setDepthCompareOp(command, d.depthCompare);
+            dispatch.setStencilTestEnable(command, d.stencilTest);
+            dispatch.setStencilOp(command, VK_STENCIL_FACE_FRONT_BIT, d.front.failOp,
+                                  d.front.passOp, d.front.depthFailOp, d.front.compareOp);
+            dispatch.setStencilOp(command, VK_STENCIL_FACE_BACK_BIT, d.back.failOp,
+                                  d.back.passOp, d.back.depthFailOp, d.back.compareOp);
+        }
+        static void SendStencil(VkCommandBuffer command, const uint32_t* stencil)
+        {
+            const VkStencilFaceFlags faces[2] = { VK_STENCIL_FACE_FRONT_BIT, VK_STENCIL_FACE_BACK_BIT };
+            for (uint32_t i = 0; i < 2; i++)
+            {
+                const gpu::StencilRefMask state{ stencil[i] };
+                vkCmdSetStencilCompareMask(command, faces[i], state.Mask());
+                vkCmdSetStencilWriteMask(command, faces[i], state.WriteMask());
+                vkCmdSetStencilReference(command, faces[i], state.Reference());
+            }
+        }
+
         void operator()(VkCommandBuffer command) const
         {
             Gathering& run = gathering;
@@ -394,58 +443,81 @@ namespace vk::renderer::detail
             GatheredCounts::Add(run.counts.draws);
             // A draw that changes no state joins the run before it. The draws
             // held back before one that does were made under the state before
-            // its own.
+            // its own. Draws without indices are an entry each of one call,
+            // with nothing sent between them: each is made alone where every
+            // hardware draw is sent the tests (bind_state.h).
             if (!(set & ~uint32_t(kIndexed)) && run.count && run.command == command &&
                 run.indexed == indexed &&
-                (indexed ? joins : run.count + 1 < std::min(dispatch.multiDraw, kLongestRun)))
+                (indexed ? joins
+                         : !dispatch.stateAtDraws && run.count + 1 < std::min(dispatch.multiDraw, kLongestRun)))
             {
                 Join(run);
                 return;
             }
             MakeGatheredDraws();
+            // Another command buffer: nothing is known of what it was sent.
+            Gathering::Sent& sent = run.sent;
+            if (run.sentTo != command)
+            {
+                run.sentTo = command;
+                run.since.Begin();
+                sent.have = 0;
+            }
+            if (!(set & ~uint32_t(kIndexed))) GatheredCounts::Add(run.counts.bare);
             if (set & kPipeline)
+            {
                 vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
+                run.since.Bound();
+                sent.pipeline = pipeline;
+            }
             if (set & kViewport) vkCmdSetViewport(command, 0, 1, &viewport);
             if (set & kScissor) vkCmdSetScissor(command, 0, 1, &scissor);
-            if (set & kDepthBias) vkCmdSetDepthBias(command, depthBias[0], 0.0f, depthBias[1]);
+            if (set & kDepthBias)
+            {
+                SendBias(command, depthBias);
+                std::memcpy(sent.depthBias, depthBias, sizeof depthBias);
+            }
             if (set & kFaces)
             {
-                if (dispatch.setCullMode) dispatch.setCullMode(command, cullMode);
-                if (dispatch.setFrontFace) dispatch.setFrontFace(command, frontFace);
+                SendFaces(command, cullMode, frontFace);
+                sent.cullMode = cullMode;
+                sent.frontFace = frontFace;
             }
             if (set & kDepthTests)
             {
-                const DepthTests& d = depthTests;
-                if (dispatch.setDepthTestEnable)
-                {
-                    dispatch.setDepthTestEnable(command, d.depthTest);
-                    dispatch.setDepthWriteEnable(command, d.depthWrite);
-                    dispatch.setDepthCompareOp(command, d.depthCompare);
-                    dispatch.setStencilTestEnable(command, d.stencilTest);
-                    dispatch.setStencilOp(command, VK_STENCIL_FACE_FRONT_BIT, d.front.failOp,
-                                          d.front.passOp, d.front.depthFailOp, d.front.compareOp);
-                    dispatch.setStencilOp(command, VK_STENCIL_FACE_BACK_BIT, d.back.failOp,
-                                          d.back.passOp, d.back.depthFailOp, d.back.compareOp);
-                }
+                SendTests(command, depthTests);
+                sent.tests = depthTests;
+                run.since.Tests();
             }
             if (set & kStencil)
             {
-                const VkStencilFaceFlags faces[2] = { VK_STENCIL_FACE_FRONT_BIT,
-                                                      VK_STENCIL_FACE_BACK_BIT };
-                for (uint32_t i = 0; i < 2; i++)
-                {
-                    const gpu::StencilRefMask state{ stencil[i] };
-                    vkCmdSetStencilCompareMask(command, faces[i], state.Mask());
-                    vkCmdSetStencilWriteMask(command, faces[i], state.WriteMask());
-                    vkCmdSetStencilReference(command, faces[i], state.Reference());
-                }
+                SendStencil(command, stencil);
+                std::memcpy(sent.stencil, stencil, sizeof stencil);
             }
+            sent.have |= set & (kPipeline | kDepthBias | kFaces | kDepthTests | kStencil);
             // The whole arena, as 32-bit indices (EncodeIndices16).
             if (set & kIndexBuffer) vkCmdBindIndexBuffer(command, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
             if (set & kPixelConstants)
                 vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                         static_cast<VkPipelineLayout>(vk::pipeline::Layout()),
                                         bindings::kArenaSet, 1, &memorySet, 1, &pixelConstants);
+            // A hardware draw begins here. On a Mali it is not made without
+            // the tests sent since the draw before it (bind_state.h, "Every
+            // hardware draw"): where this draw sent none they go again, as
+            // the command buffer was last given them -- alone (1), with the
+            // other sections a bind's draw sets again (2), or after the
+            // pipeline bound again (3).
+            if (const uint32_t level = dispatch.stateAtDraws; run.since.Owed(level != 0))
+            {
+                if (level >= 3 && (sent.have & kPipeline))
+                    vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, sent.pipeline);
+                if (level >= 2 && (sent.have & kDepthBias)) SendBias(command, sent.depthBias);
+                if (level >= 2 && (sent.have & kFaces)) SendFaces(command, sent.cullMode, sent.frontFace);
+                SendTests(command, sent.tests);
+                if (level >= 2 && (sent.have & kStencil)) SendStencil(command, sent.stencil);
+                run.since.Tests();
+                GatheredCounts::Add(run.counts.testsAgain);
+            }
             run.command = command;
             run.indexed = indexed;
             Join(run);
@@ -485,6 +557,17 @@ void vk::renderer::detail::MakeGatheredDraws()
     else
         dispatch.drawMulti(run.command, run.count, run.draws, 1, 0, sizeof(VkMultiDrawInfoEXT));
     run.count = 0;
+    run.since.Drawn();
+}
+
+// Before every other call the recorder makes: the draws held back are made,
+// and whatever the call is -- a rendering instance begun or ended, a copy, a
+// barrier -- the tests sent before it are not taken to stand for the draw
+// after it (bind_state.h, "Every hardware draw").
+void vk::renderer::detail::SettleGatheredDraws()
+{
+    MakeGatheredDraws();
+    gathering.since.Bound();
 }
 
 const vk::renderer::detail::GatheredCounts& vk::renderer::detail::Gathered() { return gathering.counts; }
@@ -752,6 +835,60 @@ namespace vk::renderer::detail
         return primitive == 8 && !viewportControl.XScale() && !viewportControl.YScale() &&
                (r[gpu::PA_CL_CLIP_CNTL] & 0x10000);
     }
+
+    // The temporary the title has the console put a pixel program's
+    // generated parameter in for this draw (SQ_PROGRAM_CNTL bit 18,
+    // SQ_CONTEXT_MISC bits 8 to 15), where the program reads that temporary
+    // and is run at all (not in depth-only mode); kNoParamGen for any other
+    // draw, whose program is the one without. One answer for the draw and
+    // for the draw foreseen, as DrawnUnclipped's.
+    uint32_t ParamGenOf(const gpu::RegisterFile& r, uint32_t interpolatorMask)
+    {
+        if (!g.paramGen || !(r[gpu::SQ_PROGRAM_CNTL] >> 18 & 1) ||
+            gpu::EdramMode(r[gpu::RB_MODECONTROL] & 7) != gpu::EdramMode::ColorDepth)
+            return shader::kNoParamGen;
+        const uint32_t reg = r[gpu::SQ_CONTEXT_MISC] >> 8 & 0xFF;
+        return reg < 16 && (interpolatorMask >> reg & 1) ? reg : shader::kNoParamGen;
+    }
+
+    // A pixel program a cache's note says is superseded, drawn with the
+    // generated parameter: the program with it, found without making the one
+    // without (superseded_records.h). Null where the note does not answer
+    // (no note, a read-back, or the draw does not ask for it), and the draw
+    // goes the way it always went. `paramGen`: the temporary.
+    const Shader* PixelFromNote(const gpu::RegisterFile& r, const DrawCall& call, uint64_t& pixelName, uint32_t& paramGen)
+    {
+        uint32_t mask = 0;
+        if (!vk::renderer::detail::SupersededMask(call.pixelHash, mask)) return nullptr;
+        const uint32_t reg = ParamGenOf(r, mask);
+        if (reg == shader::kNoParamGen) return nullptr;
+        const uint64_t name = bindings::ParamGenProgram(call.pixelHash, reg);
+        const Shader* generated = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords);
+        if (!generated) return nullptr;
+        pixelName = name;
+        paramGen = reg;
+        return generated;
+    }
+
+    // MW2_TRACE_PARAM_GEN: each pixel program a draw asks the generated
+    // parameter for, once for each temporary, primitive and mode it is asked
+    // with: which of a title's programs read the pixel's position.
+    void TraceParamGen(const gpu::RegisterFile& r, const DrawCall& call, const shader::Translation& pixel)
+    {
+        static const bool traced = diag::Flag("MW2_TRACE_PARAM_GEN");
+        if (!traced || !(r[gpu::SQ_PROGRAM_CNTL] >> 18 & 1)) return;
+        const uint32_t reg = r[gpu::SQ_CONTEXT_MISC] >> 8 & 0xFF, mode = r[gpu::RB_MODECONTROL] & 7;
+        static std::unordered_set<uint64_t> told;
+        const uint64_t key = call.pixelHash ^ uint64_t(reg) << 56 ^ uint64_t(call.primitive) << 48 ^ uint64_t(mode) << 44;
+        if (told.size() >= 8192 || !told.insert(key).second) return;
+        const gpu::SurfaceInfo surface{ r[gpu::RB_SURFACE_INFO] };
+        const char* primitive = gpu::PrimitiveName(call.primitive);
+        LOGI("param gen: pixel %016llX (vertex %016llX) is asked for with it in r%u, %s, %s, pitch %u %ux;"
+             " the program %s that temporary", (unsigned long long)call.pixelHash,
+             (unsigned long long)call.vertexHash, reg, primitive ? primitive : "unknown primitive",
+             gpu::EdramModeName(gpu::EdramMode(mode)), surface.Pitch(), 1u << surface.MsaaSamples(),
+             reg < 16 && (pixel.interpolatorMask >> reg & 1) ? "reads" : "does not read");
+    }
 }
 
 void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall& call, bool& full)
@@ -766,21 +903,40 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     gpu::detail::SetCurrentDrawStage("Draw_ShaderFor");
     const Shader* vertex = ShaderFor(shader::Type::Vertex, call.vertexHash,
                                      call.vertexCode, call.vertexWords);
-    const Shader* pixel = ShaderFor(shader::Type::Pixel, call.pixelHash,
-                                    call.pixelCode, call.pixelWords);
+    uint64_t pixelName = call.pixelHash;
+    uint32_t paramGen = shader::kNoParamGen;
+    const Shader* pixel = PixelFromNote(r, call, pixelName, paramGen);
+    const bool fromNote = pixel != nullptr;
+    if (!fromNote) pixel = ShaderFor(shader::Type::Pixel, call.pixelHash, call.pixelCode, call.pixelWords);
     if (!vertex || !pixel) { Skip("shader not translated"); return; }
     // A pixel program whose draws read a copy back through the console's
     // gamma curve is drawn with the one built to undo the curve in those
     // slots (bindings::ReadBackProgram); were that one not usable, with its
     // own, which reads the copy through the sRGB view.
-    uint64_t pixelName = call.pixelHash;
-    if (pixel->readBack)
+    if (!fromNote && pixel->readBack)
     {
         const uint64_t name = bindings::ReadBackProgram(call.pixelHash, pixel->readBack);
         if (const Shader* undoes = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
         {
             pixel = undoes;
             pixelName = name;
+        }
+    }
+    // And one that reads the generated parameter, with the one built to
+    // find it in the temporary the title names (bindings::ParamGenProgram).
+    if (!fromNote)
+    {
+        if constexpr (diag::kOn) TraceParamGen(r, call, pixel->translation);
+        paramGen = ParamGenOf(r, pixel->translation.interpolatorMask);
+        if (paramGen != shader::kNoParamGen)
+        {
+            const uint64_t name = bindings::ParamGenProgram(pixelName, paramGen);
+            if (const Shader* generated = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
+            {
+                pixel = generated;
+                pixelName = name;
+            }
+            else paramGen = shader::kNoParamGen;
         }
     }
     // A vertex program that samples a texture: barriers name its stage from
@@ -1656,6 +1812,19 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         }
         std::memcpy(values + bindings::kRecordNdc, ndc, sizeof ndc);
     }
+    // The generated parameter's: a pixel of the image to the title's, and
+    // what the primitive is. Nought for a program without one, so that its
+    // draws go on sharing a record.
+    if (paramGen != shader::kNoParamGen)
+    {
+        const bool smaller = ofScene && DrawnSmaller(*colourTarget);
+        const bindings::ParamGenPixel pixelOf = bindings::ParamGenPixelFor(
+            passScale, g.scene.width, g.scene.height, smaller ? colourTarget->drawnWidth : 0,
+            smaller ? colourTarget->drawnHeight : 0);
+        const struct { float x, y; uint32_t flags; } generated{ pixelOf.x, pixelOf.y,
+                                                                bindings::ParamGenFlags(call.primitive) };
+        std::memcpy(values + bindings::kRecordParamGen, &generated, sizeof generated);
+    }
 
     if (g.scale > 1 || g.shadowScale > 1)
     {
@@ -1956,6 +2125,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         // a gap, and a new command buffer has every state to set.
         op.joins = MergingDraws() && !(op.set & ~uint32_t(DrawOp::kIndexed)) &&
                    bound.runEnd == op.firstIndex && bound.runTable == op.table;
+        // MW2_DEBUG_CUT_RUNS: every nth of them begins a hardware draw of its
+        // own all the same, sent nothing.
+        if (static uint32_t joined = 0; op.joins && CutRuns() && ++joined % CutRuns() == 0) op.joins = false;
         // Only a list of whole primitives can be run on from: a strip or a
         // fan would go on into the next draw's vertices, and a list cut
         // short would take its last corners from them.
@@ -1970,6 +2142,20 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         op.count = call.indexCount;
         op.table = place.table + place.slot * TableWords();
         bound.runEnd = UINT32_MAX;
+    }
+    // A hardware draw of a cutout that writes its depth and sends no tests of
+    // its own: the draw a Mali's driver gets wrong unless the recorder sends
+    // them again (bind_state.h, "Every hardware draw"). Counted for the
+    // report: how often a run had what makes a black patch.
+    if (!op.joins && !(op.set & DrawOp::kDepthTests) && (depthControl & 6) == 6 &&
+        (pixel->translation.kills || AlphaFunction(r, edramMode) != 7))
+    {
+        g.cutoutsOwed++;
+        if (g.cutoutsOwedFrame != g.frames)
+        {
+            g.cutoutsOwedFrame = g.frames;
+            g.cutoutsOwedFrames++;
+        }
     }
     if (vk::pipeline::ShaderStats()) NoteVertexWeight(call.vertexHash, vertex->translation, op.count);
     if (CountingPrimitives())
@@ -2032,7 +2218,10 @@ void vk::renderer::Foresee(const gpu::RegisterFile& r, const DrawCall& call)
     const uint32_t state[std::size(ahead.lastState)] = {
         r[gpu::RB_SURFACE_INFO], r[gpu::RB_COLOR_INFO], r[gpu::RB_DEPTH_INFO], r[gpu::RB_MODECONTROL],
         r[gpu::RB_COLOR_MASK], r[gpu::RB_BLENDCONTROL0], r[gpu::RB_COLORCONTROL], r[gpu::RB_DEPTHCONTROL],
-        r[gpu::PA_SU_SC_MODE_CNTL], r[gpu::PA_CL_VTE_CNTL], r[gpu::PA_CL_CLIP_CNTL] & 0x10000, call.primitive };
+        r[gpu::PA_SU_SC_MODE_CNTL], r[gpu::PA_CL_VTE_CNTL],
+        // With whether the pixel program is given the generated parameter, and where.
+        (r[gpu::PA_CL_CLIP_CNTL] & 0x10000) | (r[gpu::SQ_PROGRAM_CNTL] & 0x40000) | (r[gpu::SQ_CONTEXT_MISC] & 0xFF00),
+        call.primitive };
     if (!clearRectangles && ahead.lastValid && ahead.lastVertex == call.vertexHash &&
         ahead.lastPixel == call.pixelHash && !std::memcmp(state, ahead.lastState, sizeof state))
         return;
@@ -2042,7 +2231,11 @@ void vk::renderer::Foresee(const gpu::RegisterFile& r, const DrawCall& call)
     ahead.lastValid = true;
 
     const Shader* vertex = ShaderFor(shader::Type::Vertex, call.vertexHash, call.vertexCode, call.vertexWords);
-    const Shader* pixel = ShaderFor(shader::Type::Pixel, call.pixelHash, call.pixelCode, call.pixelWords);
+    uint64_t pixelName = call.pixelHash;
+    uint32_t noted = shader::kNoParamGen;
+    const Shader* pixel = PixelFromNote(r, call, pixelName, noted);
+    const bool fromNote = pixel != nullptr;
+    if (!fromNote) pixel = ShaderFor(shader::Type::Pixel, call.pixelHash, call.pixelCode, call.pixelWords);
     if (!vertex || !pixel) return;
     // The vertex program the draw is made with, as DrawInSlot chooses it.
     uint64_t vertexName = call.vertexHash;
@@ -2056,13 +2249,22 @@ void vk::renderer::Foresee(const gpu::RegisterFile& r, const DrawCall& call)
         }
     }
     // The pixel program the draw is made with, as DrawInSlot chooses it.
-    uint64_t pixelName = call.pixelHash;
-    if (pixel->readBack)
+    if (!fromNote && pixel->readBack)
     {
         const uint64_t name = bindings::ReadBackProgram(call.pixelHash, pixel->readBack);
         if (const Shader* undoes = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
         {
             pixel = undoes;
+            pixelName = name;
+        }
+    }
+    if (const uint32_t paramGen = fromNote ? shader::kNoParamGen : ParamGenOf(r, pixel->translation.interpolatorMask);
+        paramGen != shader::kNoParamGen)
+    {
+        const uint64_t name = bindings::ParamGenProgram(pixelName, paramGen);
+        if (const Shader* generated = ShaderFor(shader::Type::Pixel, name, call.pixelCode, call.pixelWords))
+        {
+            pixel = generated;
             pixelName = name;
         }
     }

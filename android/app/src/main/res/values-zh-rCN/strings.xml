@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">逐项调整预设的设置：分辨率、帧率上限、阳光阴影、渲染倍数、动态分辨率和图形驱动。修改任意一项后，预设会变为“自定义”。</string>
     <string name="section_advanced">高级画面设置</string>
     <string name="advanced_intro">分辨率、帧率上限和阳光阴影也可以在游戏中通过游戏自己的菜单修改，并立即生效。渲染倍数、动态分辨率和图形驱动会在下次启动游戏时生效。</string>
+    <string name="advanced_intro_mali">帧率上限和阳光阴影也可以在游戏中通过游戏自己的菜单修改，并立即生效。分辨率缩放（在这款芯片上决定 3D 场景的大小）、渲染倍数、动态分辨率和图形驱动会在下次启动游戏时生效。</string>
     <string name="advanced_back">返回画面设置</string>
     <string name="resolution">分辨率缩放：%1$d%%</string>
     <string name="resolution_hint">画面按屏幕像素的这一比例渲染，再由屏幕放大显示。设为 60 到 75% i.e. 接近主机原本的画面。</string>
+    <string name="resolution_mali">分辨率缩放（3D 场景）：%1$d%%</string>
+    <string name="resolution_hint_mali">在这款图形芯片（Mali）上，这一项决定的是 3D 场景的大小，而不是整个画面：场景绘制时最大的宽度。在你拖动滑块之前，场景和以前一样绘制：完整大小，只有图形芯片跟不上时才会缩小。值越低，场景一开始就越小，最低 35%。菜单和 HUD 保持清晰。需要重启游戏。</string>
     <string name="render_scale">渲染倍数：%1$dx</string>
     <string name="render_scale_hint">以主机两到三倍的宽度和高度渲染所有内容，边缘更锐利，但图形芯片负载会增加到两到四倍。需要重启游戏。</string>
     <string name="scene">动态分辨率：%1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">转动手机即可转动视角，与手指或手柄摇杆的操作叠加：左右像指南针一样转动，上下通过倾斜手机顶边。选择“瞄准时”则仅在按住瞄准时生效。</string>
     <string name="gyro_sensitivity">陀螺仪灵敏度：%1$.2f×</string>
+    <string name="invert_gyro_horizontal">陀螺仪：反转左右视角</string>
+    <string name="invert_gyro_hint">只反转陀螺仪的左右方向，作用在上面两个开关（同时作用于手指和陀螺仪）之上。适用于陀螺仪左右方向转反的设备：把设备向右转，画面却向左转，而上下方向正确，例如 Retroid Pocket Flip 2。默认关闭。</string>
     <string name="gyro_missing">此设备没有可供应用读取的陀螺仪。</string>
     <string name="edit_controls_where">屏幕按键需在游戏中编辑：暂停并选择“编辑操控”。</string>
     <string name="forget_install">忘记已安装的文件</string>
@@ -425,6 +430,7 @@
     <string name="menu_bots">我的对局中的机器人</string>
     <string name="menu_bots_none">无</string>
     <string name="menu_resolution">分辨率缩放</string>
+    <string name="menu_resolution_mali">分辨率缩放（3D 场景）</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">锐化</string>
     <string name="menu_fps_limit">帧率上限</string>
@@ -530,6 +536,12 @@
     <string name="stats_line">%1$.0f fps   纹理 %2$d MB   %3$d×%4$d</string>
     <string name="run_channel">游戏正在运行</string>
     <string name="run_working">运行中。离开应用不会结束游戏。</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">你不在时已暂停。打开游戏即可继续。</string>
+    <string name="run_kept_host">你离开期间，对局会继续为其他玩家保留。%1$d 分钟后结束。</string>
+    <string name="run_kept_guest">你离开期间仍留在对局中。%1$d 分钟后你将退出。</string>
+    <string name="run_ended">对局已结束：你离开期间只能保留一段时间。打开游戏即可继续。</string>
+    <string name="run_end_match">结束对局</string>
     <string name="edit_pick_one">点按按键即可选中，拖动可移动，双指缩放可调整大小。</string>
     <string name="edit_selected">%1$s — 拖动可移动，双指缩放可调整大小</string>
     <string name="edit_selected_fixed">%1$s — 拖动可移动</string>
@@ -773,7 +785,8 @@
     <string name="hud_lan">局域网中发现的玩家：%1$d</string>
     <string name="console_title">控制台命令</string>
     <string name="console_run">运行</string>
-    <string name="console_hint">例如 god、give all、cg_fov 85、cg_drawFPS 1…</string>
+    <string name="console_hint">例如 god、give all、cg_fov 85…</string>
+    <string name="console_hint_no_cheats">例如 cg_fov 85…</string>
     <string name="console_fov_wide">广视角（85°）</string>
     <string name="console_fov_default">默认视角（65°）</string>
     <string name="console_show_fps">显示 FPS</string>
@@ -808,4 +821,8 @@
     <string name="graphics_check_title">此手机无法运行游戏</string>
     <string name="graphics_check_message">任何设置或其他图形驱动都无法补上游戏渲染器在这里需要的功能。这些游戏需要骁龙 865 或更高，或 Mali-G57 或更新的芯片。\n\n图形芯片：%1$s\n驱动：%2$s\n缺少：%3$s\n\n如果你认为判断有误，请点按“仍然继续”。</string>
     <string name="graphics_check_continue">仍然继续</string>
+    <string name="device_lost_message">图形驱动 %1$s 丢失了图形芯片。\n请在“帮助与设置 › 图形驱动”中选择其他驱动，或手机自带驱动。\n\n游戏已关闭：游戏绘制时驱动重置了芯片，此后发给它的任何内容都无法完成。这不是手机自带驱动，换一个驱动，表现可能不同。</string>
+    <string name="device_lost_message_own">游戏已关闭，因为图形驱动丢失了图形芯片：游戏绘制时驱动重置了芯片，此后发给它的任何内容都无法完成。\n\n当时使用的是手机自带驱动。</string>
+    <string name="driver_status_lost">在这部手机的游戏中丢失了图形芯片</string>
+    <string name="driver_status_lost_times">在这部手机的游戏中丢失了图形芯片（×%1$d）</string>
 </resources>

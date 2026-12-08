@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Poszczególne opcje ustawienia wstępnego: rozdzielczość, limit klatek, cienie od słońca, mnożnik renderowania, dynamiczna rozdzielczość i sterownik grafiki. Zmiana którejkolwiek z nich przełącza ustawienie wstępne na Własny.</string>
     <string name="section_advanced">Zaawansowana grafika</string>
     <string name="advanced_intro">Rozdzielczość, limit klatek i cienie od słońca możesz też zmienić w menu gry podczas rozgrywki. Zmiany działają od razu. Mnożnik renderowania, dynamiczna rozdzielczość i sterownik grafiki zaczną działać przy następnym uruchomieniu gry.</string>
+    <string name="advanced_intro_mali">Limit klatek i cienie od słońca możesz też zmienić w menu gry podczas rozgrywki. Zmiany działają od razu. Skala rozdzielczości (przy tym układzie określa rozmiar sceny 3D), mnożnik renderowania, dynamiczna rozdzielczość i sterownik grafiki zaczną działać przy następnym uruchomieniu gry.</string>
     <string name="advanced_back">Wróć do grafiki</string>
     <string name="resolution">Skala rozdzielczości: %1$d%%</string>
     <string name="resolution_hint">Część pikseli ekranu, w jakiej powstaje obraz. Ekran go potem powiększa. Ustaw 60–75% i uzyskasz obraz zbliżony do tego z konsoli.</string>
+    <string name="resolution_mali">Skala rozdzielczości (scena 3D): %1$d%%</string>
+    <string name="resolution_hint_mali">Przy tym układzie graficznym (Mali) ustawia to rozmiar sceny 3D, a nie całego obrazu: największą szerokość, w jakiej rysowana jest scena. Dopóki nie ruszysz suwaka, scena jest rysowana jak dawniej: w całości, a mniejsza tylko wtedy, gdy układ graficzny nie nadąża. Niższe wartości zaczynają od mniejszej sceny, aż do 35%. Menu i HUD pozostają ostre. Wymaga ponownego uruchomienia gry.</string>
     <string name="render_scale">Mnożnik renderowania: %1$dx</string>
     <string name="render_scale_hint">Renderuje wszystko w dwu- lub trzykrotnie większej szerokości i wysokości niż konsola, co daje ostrzejsze krawędzie, ale wymaga od układu graficznego dwa do czterech razy więcej pracy. Wymaga ponownego uruchomienia gry.</string>
     <string name="scene">Dynamiczna rozdzielczość: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">Obracanie telefonu obraca widok, dodatkowo do ruchów palca lub gałki kontrolera: na boki jak igła kompasu, w górę i w dół przez przechylanie górnej krawędzi. Podczas celowania – tylko dopóki trzymasz Celowanie.</string>
     <string name="gyro_sensitivity">Czułość żyroskopu: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Żyroskop: odwróć patrzenie w lewo i w prawo</string>
+    <string name="invert_gyro_hint">Odwraca tylko lewo i prawo żyroskopu, oprócz dwóch przełączników powyżej (które działają razem na palec i żyroskop). Dla konsoli, której żyroskop obraca widok w poziomie w złą stronę: po obróceniu konsoli w prawo widok idzie w lewo, a góra i dół są poprawne, jak w Retroid Pocket Flip 2. Domyślnie wyłączone.</string>
     <string name="gyro_missing">To urządzenie nie ma żyroskopu, który aplikacja może odczytać.</string>
     <string name="edit_controls_where">Ekranowy pad edytujesz w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
     <string name="forget_install">Zapomnij zainstalowane pliki</string>
@@ -428,6 +433,7 @@
     <string name="menu_bots">Boty w moich meczach</string>
     <string name="menu_bots_none">Brak</string>
     <string name="menu_resolution">Skala rozdzielczości</string>
+    <string name="menu_resolution_mali">Skala rozdzielczości (scena 3D)</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">Wyostrzanie</string>
     <string name="menu_fps_limit">Limit klatek</string>
@@ -533,6 +539,12 @@
     <string name="stats_line">%1$.0f fps   %2$d MB tekstur   %3$d×%4$d</string>
     <string name="run_channel">Gra jest uruchomiona</string>
     <string name="run_working">Gra działa. Wyjście z aplikacji nie zamyka gry.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">Wstrzymano, gdy cię nie ma. Otwórz grę, aby kontynuować.</string>
+    <string name="run_kept_host">Twój mecz trwa dla pozostałych graczy, gdy cię nie ma. Zakończy się za %1$d min.</string>
+    <string name="run_kept_guest">Nadal jesteś w meczu, gdy cię nie ma. Opuścisz go za %1$d min.</string>
+    <string name="run_ended">Mecz zakończono: gdy cię nie ma, można go utrzymać tylko przez ograniczony czas. Otwórz grę, aby kontynuować.</string>
+    <string name="run_end_match">Zakończ mecz</string>
     <string name="edit_pick_one">Dotknij elementu sterowania, aby go chwycić. Przeciągnij, aby przesunąć, zsuń lub rozsuń palce, aby zmienić rozmiar.</string>
     <string name="edit_selected">%1$s — przeciągnij, aby przesunąć, zsuń palce, aby zmienić rozmiar</string>
     <string name="edit_selected_fixed">%1$s — przeciągnij, aby przesunąć</string>
@@ -776,7 +788,8 @@
     <string name="hud_lan">Gracze wykryci w sieci lokalnej: %1$d</string>
     <string name="console_title">Polecenie konsoli</string>
     <string name="console_run">Wykonaj</string>
-    <string name="console_hint">np. god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">np. god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">np. cg_fov 85…</string>
     <string name="console_fov_wide">Szeroki widok (85°)</string>
     <string name="console_fov_default">Domyślny widok (65°)</string>
     <string name="console_show_fps">Pokaż FPS</string>
@@ -811,4 +824,8 @@
     <string name="graphics_check_title">Ten telefon nie uruchomi gry</string>
     <string name="graphics_check_message">Żadne ustawienie ani inny sterownik grafiki nie doda tego, czego tu potrzebuje renderer gry. Gry wymagają Snapdragona 865 lub lepszego albo Mali-G57 lub nowszego.\n\nUkład graficzny: %1$s\nSterownik: %2$s\nBrakuje: %3$s\n\nJeśli uważasz, że to błąd, dotknij Kontynuuj mimo to.</string>
     <string name="graphics_check_continue">Kontynuuj mimo to</string>
+    <string name="device_lost_message">Sterownik %1$s utracił układ graficzny.\nWybierz inny sterownik albo wbudowany sterownik telefonu: Pomoc i ustawienia › Sterownik grafiki.\n\nGra została zamknięta, ponieważ sterownik zresetował układ, gdy gra rysowała, a nic, co zostało do niego wysłane później, nie mogło się zakończyć. To nie jest wbudowany sterownik telefonu; inny może zachowywać się inaczej.</string>
+    <string name="device_lost_message_own">Gra została zamknięta, ponieważ sterownik grafiki utracił układ graficzny: sterownik zresetował układ, gdy gra rysowała, a nic, co zostało do niego wysłane później, nie mogło się zakończyć.\n\nUżywany był wbudowany sterownik telefonu.</string>
+    <string name="driver_status_lost">Utracił układ graficzny w grze na tym telefonie</string>
+    <string name="driver_status_lost_times">Utracił układ graficzny w grze na tym telefonie (×%1$d)</string>
 </resources>

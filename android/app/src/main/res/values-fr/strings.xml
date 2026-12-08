@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Chaque réglage d\'un préréglage séparément : résolution, limite d\'images par seconde, ombres du soleil, multiplicateur de rendu, résolution dynamique et pilote graphique. En modifier un fait passer le préréglage sur Personnalisé.</string>
     <string name="section_advanced">Graphismes avancés</string>
     <string name="advanced_intro">La résolution, la limite d\'images par seconde et les ombres du soleil peuvent aussi être modifiées dans le menu du jeu en cours de partie, avec effet immédiat. Le multiplicateur de rendu, la résolution dynamique et le pilote graphique prennent effet au prochain lancement du jeu.</string>
+    <string name="advanced_intro_mali">La limite d\'images par seconde et les ombres du soleil peuvent aussi être modifiées dans le menu du jeu en cours de partie, avec effet immédiat. L\'échelle de résolution (sur cette puce, elle règle la taille de la scène 3D), le multiplicateur de rendu, la résolution dynamique et le pilote graphique prennent effet au prochain lancement du jeu.</string>
     <string name="advanced_back">Retour aux graphismes</string>
     <string name="resolution">Échelle de résolution : %1$d %%</string>
     <string name="resolution_hint">La part des pixels de l\'écran utilisée pour créer l\'image ; l\'écran l\'agrandit ensuite. De 60 à 75 % imite l\'image d\'origine de la console.</string>
+    <string name="resolution_mali">Échelle de résolution (scène 3D) : %1$d %%</string>
+    <string name="resolution_hint_mali">Sur cette puce graphique (un Mali), ce réglage détermine la taille de la scène 3D et non celle de toute l\'image : la largeur maximale à laquelle la scène est dessinée. Tant que vous ne touchez pas au curseur, la scène est dessinée comme avant : entière, réduite seulement quand la puce graphique prend du retard. Les valeurs plus basses la font démarrer plus petite, jusqu\'à 35 %. Les menus et le HUD restent nets. Nécessite de redémarrer le jeu.</string>
     <string name="render_scale">Multiplicateur de rendu : %1$dx</string>
     <string name="render_scale_hint">Affiche tout deux ou trois fois plus large et plus haut que la console, pour des contours plus nets, avec deux à quatre fois plus de travail pour la puce graphique. Nécessite de redémarrer le jeu.</string>
     <string name="scene">Résolution dynamique : %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">Tourner le téléphone fait tourner la vue, en plus de votre doigt ou du stick d\'une manette : latéralement comme une aiguille de boussole, haut et bas en inclinant le bord supérieur. En visant : seulement tant que Viser est maintenu.</string>
     <string name="gyro_sensitivity">Sensibilité du gyroscope : %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Gyroscope : inverser le regard gauche/droite</string>
+    <string name="invert_gyro_hint">N\'inverse que la gauche et la droite du gyroscope, en plus des deux réglages ci-dessus (qui s\'appliquent ensemble au doigt et au gyroscope). Pour une console dont le gyroscope tourne la vue du mauvais côté en latéral : on tourne la console vers la droite et la vue part à gauche, alors que le haut et le bas sont corrects, comme sur la Retroid Pocket Flip 2. Désactivé par défaut.</string>
     <string name="gyro_missing">Cet appareil n\'a pas de gyroscope lisible par l\'app.</string>
     <string name="edit_controls_where">Les commandes tactiles se modifient dans le jeu : mettez en pause et choisissez « Modifier les commandes ».</string>
     <string name="forget_install">Oublier les fichiers installés</string>
@@ -427,6 +432,7 @@
     <string name="menu_bots">Bots dans mes parties</string>
     <string name="menu_bots_none">Aucun</string>
     <string name="menu_resolution">Échelle de résolution</string>
+    <string name="menu_resolution_mali">Échelle de résolution (scène 3D)</string>
     <string name="menu_percent">%1$d %%</string>
     <string name="menu_sharpening">Netteté</string>
     <string name="menu_fps_limit">Limite d\'images par seconde</string>
@@ -532,6 +538,12 @@
     <string name="stats_line">%1$.0f FPS   %2$d MB de textures   %3$d×%4$d</string>
     <string name="run_channel">Un jeu est en cours</string>
     <string name="run_working">En cours. Quitter l\'app ne ferme pas le jeu.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">En pause pendant votre absence. Ouvrez le jeu pour reprendre.</string>
+    <string name="run_kept_host">Votre partie continue pour les autres joueurs pendant votre absence. Elle se termine dans %1$d min.</string>
+    <string name="run_kept_guest">Vous restez dans la partie pendant votre absence. Vous la quittez dans %1$d min.</string>
+    <string name="run_ended">La partie est terminée : elle ne peut être maintenue que pour un temps limité pendant votre absence. Ouvrez le jeu pour reprendre.</string>
+    <string name="run_end_match">Terminer la partie</string>
     <string name="edit_pick_one">Touchez une commande pour la sélectionner. Faites-la glisser pour la déplacer, pincez pour la redimensionner.</string>
     <string name="edit_selected">%1$s — faites glisser pour déplacer, pincez pour redimensionner</string>
     <string name="edit_selected_fixed">%1$s — faites glisser pour déplacer</string>
@@ -775,7 +787,8 @@
     <string name="hud_lan">Joueurs détectés sur le réseau local : %1$d</string>
     <string name="console_title">Commande console</string>
     <string name="console_run">Exécuter</string>
-    <string name="console_hint">ex. : god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">ex. : god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">ex. : cg_fov 85…</string>
     <string name="console_fov_wide">Vue large (85°)</string>
     <string name="console_fov_default">Vue par défaut (65°)</string>
     <string name="console_show_fps">Afficher les FPS</string>
@@ -810,4 +823,8 @@
     <string name="graphics_check_title">Ce téléphone ne peut pas faire tourner le jeu</string>
     <string name="graphics_check_message">Aucun réglage ni aucun autre pilote graphique ne peut ajouter ce dont le moteur de rendu du jeu a besoin ici. Les jeux demandent un Snapdragon 865 ou mieux, ou un Mali-G57 ou plus récent.\n\nPuce graphique : %1$s\nPilote : %2$s\nManquant : %3$s\n\nSi vous pensez que c\'est une erreur, appuyez sur Continuer quand même.</string>
     <string name="graphics_check_continue">Continuer quand même</string>
+    <string name="device_lost_message">Le pilote %1$s a perdu la puce graphique.\nChoisissez un autre pilote, ou celui du téléphone : Aide et réglages › Pilote graphique.\n\nLe jeu s’est fermé parce que le pilote a réinitialisé la puce pendant que le jeu dessinait, et rien de ce qui lui a été envoyé ensuite n’a pu se terminer. Ce n’est pas le pilote du téléphone ; un autre peut se comporter autrement.</string>
+    <string name="device_lost_message_own">Le jeu s’est fermé parce que le pilote graphique a perdu la puce graphique : le pilote l’a réinitialisée pendant que le jeu dessinait, et rien de ce qui lui a été envoyé ensuite n’a pu se terminer.\n\nLe pilote utilisé était celui du téléphone.</string>
+    <string name="driver_status_lost">A perdu la puce graphique dans une partie sur ce téléphone</string>
+    <string name="driver_status_lost_times">A perdu la puce graphique dans une partie sur ce téléphone (×%1$d)</string>
 </resources>

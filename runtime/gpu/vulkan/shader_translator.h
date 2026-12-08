@@ -13,10 +13,13 @@
 //
 // What comes out has a fixed interface, which is what lets one pipeline layout
 // serve every shader: a vertex shader writes gl_Position and its interpolators
-// to locations 0..15; a pixel shader reads those and writes colours to 0..3.
+// to locations 0..15; a pixel shader reads those and writes colours to 0..3,
+// and gl_FragDepth where its program exports a depth.
 namespace shader
 {
     enum class Type { Vertex, Pixel };
+    // No generated parameter (Translate's `paramGen`).
+    inline constexpr uint32_t kNoParamGen = UINT32_MAX;
 
     // What a program loads from the frame arena each time it runs, counted
     // as the loads are emitted (MW2_SHADER_STATS): the draw table's entry,
@@ -87,6 +90,9 @@ namespace shader
         uint32_t constantsRead = 0;
         bool addressedConstants = false;
         uint32_t colourMask = 0;            // colour targets a pixel shader writes
+        // A pixel shader that exports its depth (the x of export 61): its module
+        // writes gl_FragDepth, kept 0 to 1, and until an export runs the depth is
+        // the rasteriser's.
         bool writesDepth = false;
         // A pixel shader with a kill instruction of its own: it decides which
         // pixels there are even where nothing it computes is kept.
@@ -196,6 +202,15 @@ namespace shader
     // the console clips nothing and clamps the depth to the viewport's range
     // (bindings::UnclippedProgram). Off, the module is what it was without
     // the option.
+    // `paramGen`: the temporary a pixel program finds its generated
+    // parameter in (bindings::ParamGenProgram), for the draws the title
+    // asks for one in: in place of that interpolator, x and y the pixel's
+    // place on the title's surface, whole pixels (the record's
+    // bindings::kRecordParamGen takes the image's to the title's), with the
+    // primitive's kind in the signs: x negative on a polygon's back face, y
+    // on a point, z on a line; z and w nought, where the console has a
+    // point sprite's coordinates. kNoParamGen, the module is what it was
+    // without the option.
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
@@ -204,7 +219,7 @@ namespace shader
                           PixelArena pixels = PixelArena::Storage,
                           uint32_t readBack = 0, bool finitePosition = false, bool untested = false,
                           bool relaxed = false, uint32_t images = vk::bindings::kImageCount,
-                          bool unclipped = false);
+                          bool unclipped = false, uint32_t paramGen = kNoParamGen);
 
     std::string Describe(const Translation& result);
 }

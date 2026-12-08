@@ -54,6 +54,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var quitButton: Button
     private lateinit var detailTitle: TextView
     private lateinit var detailText: TextView
+    private lateinit var detailScroll: android.widget.ScrollView
     private lateinit var versionTag: TextView
     private lateinit var directLaunchSwitch: androidx.appcompat.widget.SwitchCompat
     /** The disc image an app of one title would install from: a path, or the document the player chose for the build. */
@@ -154,6 +155,7 @@ class MainActivity : AppCompatActivity() {
         quitButton = findViewById(R.id.entry_quit)
         detailTitle = findViewById(R.id.detail_title)
         detailText = findViewById(R.id.detail_text)
+        detailScroll = findViewById(R.id.detail_scroll)
         versionTag = findViewById(R.id.version_tag)
         directLaunchSwitch = findViewById(R.id.direct_launch_switch)
         displayNotice = findViewById(R.id.display_notice)
@@ -483,11 +485,13 @@ class MainActivity : AppCompatActivity() {
         driverBusy = true
         thread(name = "driver-auto", isDaemon = true) {
             var after: String? = null
+            var lost: DriverAuto.LostTold? = null
             var outcome: DriverAuto.Outcome? = null
             var rescue: DriverRescue.Offer? = null
             var unsupported = false
             try {
                 after = DriverAuto.afterRun(this, prefs)
+                lost = DriverAuto.afterLostDevice(this, prefs)
                 outcome = DriverAuto.run(this, prefs, allowMetered, force)
                 rescue = DriverRescue.offer(this, prefs)
                 // A phone the first-screen check told that no driver can run the game gets that screen, and not this pass's
@@ -506,14 +510,23 @@ class MainActivity : AppCompatActivity() {
                 waiting?.invoke()
                 val notice = prefs.driverNotice
                 if (notice.isNotEmpty()) prefs.driverNotice = ""
-                val message = listOfNotNull(notice.ifEmpty { null }, after, outcome?.message.takeIf { !unsupported }).distinct().joinToString("\n\n")
+                val told = lost
+                val message = listOfNotNull(notice.ifEmpty { null }, after, told?.message, outcome?.message.takeIf { !unsupported }).distinct().joinToString("\n\n")
                 if (message.isNotEmpty() && gateDialog?.isShowing != true) {
                     refresh()
-                    AlertDialog.Builder(this)
+                    val dialog = AlertDialog.Builder(this)
                         .setTitle(R.string.graphics_driver)
                         .setMessage(message)
                         .setPositiveButton(R.string.close, null)
+                        .also { builder -> if (told != null) builder.setNeutralButton(R.string.share_log, null) }
                         .show()
+                    if (told != null) {
+                        // Told: not again. Sharing leaves the message up; the report carries the driver's own error file.
+                        prefs.deviceLostTold = told.key
+                        dialog.getButton(AlertDialog.BUTTON_NEUTRAL).setOnClickListener {
+                            LogShare.share(this, LogSummary.whole(this, safely("") { NativeBridge.nativeLogTail() }))
+                        }
+                    }
                 }
                 val wanted = outcome?.wantsDownload
                 if (wanted != null && wanted.id != driverAskedFor) {
@@ -1237,6 +1250,7 @@ class MainActivity : AppCompatActivity() {
     private fun showDetail(title: String, text: String) {
         detailTitle.text = title
         detailText.text = text
+        detailScroll.scrollTo(0, 0)
         detailIsPlay = false
     }
 

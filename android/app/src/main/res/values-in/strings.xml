@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Setiap pengaturan preset secara terpisah: resolusi, batas frame rate, bayangan matahari, pengali render, resolusi dinamis, dan driver grafis. Mengubah salah satunya akan menjadikan preset Kustom.</string>
     <string name="section_advanced">Grafis lanjutan</string>
     <string name="advanced_intro">Resolusi, batas frame rate, dan bayangan matahari juga bisa diubah di menu game saat Anda bermain, dan langsung berlaku. Pengali render, resolusi dinamis, dan driver grafis berlaku saat game dijalankan berikutnya.</string>
+    <string name="advanced_intro_mali">Batas frame rate dan bayangan matahari juga bisa diubah di menu game saat Anda bermain, dan langsung berlaku. Skala resolusi (pada chip ini mengatur ukuran adegan 3D), pengali render, resolusi dinamis, dan driver grafis berlaku saat game dijalankan berikutnya.</string>
     <string name="advanced_back">Kembali ke Grafis</string>
     <string name="resolution">Skala resolusi: %1$d%%</string>
     <string name="resolution_hint">Persentase piksel layar yang dipakai untuk membuat gambar; layar lalu memperbesarnya. 60 hingga 75% itu mendekati gambar asli konsol.</string>
+    <string name="resolution_mali">Skala resolusi (adegan 3D): %1$d%%</string>
+    <string name="resolution_hint_mali">Pada chip grafis ini (Mali), pengaturan ini menentukan ukuran adegan 3D, bukan seluruh gambar: lebar terbesar yang dipakai untuk menggambar adegan. Selama slider belum Anda geser, adegan digambar seperti sebelumnya: penuh, dan diperkecil hanya saat chip grafis tertinggal. Nilai yang lebih rendah membuatnya mulai lebih kecil, sampai 35%. Menu dan HUD tetap tajam. Game perlu dimulai ulang.</string>
     <string name="render_scale">Pengali render: %1$dx</string>
     <string name="render_scale_hint">Menggambar semuanya dua atau tiga kali lebih lebar dan tinggi daripada konsol, untuk tepi yang lebih tajam, dengan beban chip grafis dua hingga empat kali lipat. Game perlu dimulai ulang.</string>
     <string name="scene">Resolusi dinamis: %1$s</string>
@@ -200,6 +203,8 @@
     <string name="reset_graphics_hint">Mengembalikan semua yang ada di halaman ini seperti saat aplikasi baru dipasang, dan preset ke Otomatis.</string>
     <string name="reset_graphics_done">Pengaturan ini kembali otomatis.</string>
     <string name="msaa">Tepi halus (multisampling)</string>
+    <string name="uclamp">Batas frekuensi scheduler (uClamp)</string>
+    <string name="uclamp_hint">Menjaga frekuensi CPU thread game tetap tinggi, bukan membiarkan scheduler menurunkannya saat mengharapkan kondisi idle. Membantu menjaga 30 atau 60 fps tetap stabil. Nonaktif bawaan; pada perangkat dengan kernel yang tidak memilikinya, runtime mengabaikan ini dan game berjalan normal.</string>
     <string name="detail">Detail jarak jauh: %1$s</string>
     <string-array name="detail_biases">
         <item>Seperti di konsol</item>
@@ -289,6 +294,8 @@
     </string-array>
     <string name="gyro_hint">Memutar ponsel memutar pandangan, sebagai tambahan dari jari atau stik controller: ke samping seperti jarum kompas berputar, atas dan bawah dengan memiringkan tepi atas. Saat membidik: hanya selama Bidik ditahan.</string>
     <string name="gyro_sensitivity">Sensitivitas giroskop: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Giroskop: balik arah lihat kiri dan kanan</string>
+    <string name="invert_gyro_hint">Hanya membalik kiri dan kanan giroskop, di atas dua sakelar di atas (yang membalik jari dan giroskop sekaligus). Untuk konsol yang giroskopnya memutar tampilan ke arah yang salah secara menyamping: konsol diputar ke kanan, tampilan bergerak ke kiri, sedangkan atas dan bawah sudah benar, seperti pada Retroid Pocket Flip 2. Nonaktif secara bawaan.</string>
     <string name="gyro_missing">Perangkat ini tidak memiliki giroskop yang dapat dibaca aplikasi.</string>
     <string name="edit_controls_where">Kontrol di layar diubah di dalam game: jeda lalu pilih “Ubah kontrol”.</string>
     <string name="forget_install">Lupakan file yang terpasang</string>
@@ -425,6 +432,7 @@
     <string name="menu_bots">Bot di pertandingan saya</string>
     <string name="menu_bots_none">Tidak ada</string>
     <string name="menu_resolution">Skala resolusi</string>
+    <string name="menu_resolution_mali">Skala resolusi (adegan 3D)</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">Penajaman</string>
     <string name="menu_fps_limit">Batas frame rate</string>
@@ -530,6 +538,12 @@
     <string name="stats_line">%1$.0f fps   tekstur %2$d MB   %3$d×%4$d</string>
     <string name="run_channel">Game sedang berjalan</string>
     <string name="run_working">Sedang berjalan. Keluar dari aplikasi tidak akan menghentikan game.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">Dijeda saat kamu pergi. Buka game untuk melanjutkan.</string>
+    <string name="run_kept_host">Pertandinganmu tetap berjalan untuk pemain lain saat kamu pergi. Berakhir dalam %1$d mnt.</string>
+    <string name="run_kept_guest">Kamu masih ada di pertandingan saat pergi. Kamu keluar dalam %1$d mnt.</string>
+    <string name="run_ended">Pertandingan telah diakhiri: hanya bisa dipertahankan selama waktu terbatas saat kamu pergi. Buka game untuk melanjutkan.</string>
+    <string name="run_end_match">Akhiri pertandingan</string>
     <string name="edit_pick_one">Sentuh kontrol untuk memilihnya. Seret untuk memindahkan, cubit untuk mengubah ukuran.</string>
     <string name="edit_selected">%1$s — seret untuk memindahkan, cubit untuk mengubah ukuran</string>
     <string name="edit_selected_fixed">%1$s — seret untuk memindahkan</string>
@@ -773,7 +787,8 @@
     <string name="hud_lan">Pemain terdeteksi di jaringan lokal: %1$d</string>
     <string name="console_title">Perintah konsol</string>
     <string name="console_run">Jalankan</string>
-    <string name="console_hint">mis. god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">mis. god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">mis. cg_fov 85…</string>
     <string name="console_fov_wide">Pandangan lebar (85°)</string>
     <string name="console_fov_default">Pandangan default (65°)</string>
     <string name="console_show_fps">Tampilkan FPS</string>
@@ -808,4 +823,17 @@
     <string name="graphics_check_title">Ponsel ini tidak bisa menjalankan game</string>
     <string name="graphics_check_message">Tidak ada pengaturan atau driver grafis lain yang bisa menambahkan apa yang dibutuhkan renderer game di sini. Game ini membutuhkan Snapdragon 865 atau lebih baik, atau Mali-G57 atau lebih baru.\n\nChip grafis: %1$s\nDriver: %2$s\nTidak ada: %3$s\n\nJika Anda merasa ini keliru, ketuk Lanjutkan saja.</string>
     <string name="graphics_check_continue">Lanjutkan saja</string>
+    <string name="device_lost_message">Driver %1$s kehilangan chip grafis.\nPilih driver lain, atau driver bawaan ponsel: Bantuan dan pengaturan › Driver grafis.\n\nGame ditutup karena driver mereset chip itu saat game sedang menggambar, dan tidak ada perintah yang dikirim setelahnya yang bisa selesai. Ini bukan driver bawaan ponsel; driver lain mungkin berperilaku berbeda.</string>
+    <string name="device_lost_message_own">Game ditutup karena driver grafis kehilangan chip grafis: driver mereset chip itu saat game sedang menggambar, dan tidak ada perintah yang dikirim setelahnya yang bisa selesai.\n\nDriver yang dipakai adalah driver bawaan ponsel.</string>
+    <string name="driver_status_lost">Kehilangan chip grafis di dalam game di ponsel ini</string>
+    <string name="driver_status_lost_times">Kehilangan chip grafis di dalam game di ponsel ini (×%1$d)</string>
+    <string name="game_bo3">Black Ops III</string>
+    <string name="setup_update_heading">Tambahkan title update Anda</string>
+    <string name="setup_update_name">Title update 5</string>
+    <string name="setup_update_files">Pilih file</string>
+    <string name="setup_update_folder">PILIH FOLDER 4156091D</string>
+    <string name="setup_update_copying">Menyalin file Anda: %1$d%%</string>
+    <string name="setup_update_missing">Masih dibutuhkan: %1$s.</string>
+    <string name="status_setup_update">Disk Anda sudah disiapkan. Selanjutnya: tambahkan title update dan Compatibility Pack Anda.</string>
+    <string name="setup_update_sentence">Disk saja tidak punya peta: game ini juga butuh title update 5 dan Compatibility Pack 1 dan 2 dari Xbox 360 milik Anda sendiri, yang gratis.\n\nTitle update 5 ada di hard drive konsol di Content\\0000000000000000\\4156091D\\000B0000: sambungkan drive ke PC, buka dengan alat FATX (FATXplorer, Xplorer360) dan salin folder 4156091D ke perangkat ini.\n\nCompatibility Pack 1 dan 2 ada di folder yang sama, di 4156091D\\00000002 di samping pack peta Anda (konsol mengunduhnya bersama pembaruan; Pengaturan, Penyimpanan di konsol juga bisa menyalinnya ke drive USB).\n\nLalu pilih folder 4156091D di sini. File hanya dibaca.</string>
 </resources>

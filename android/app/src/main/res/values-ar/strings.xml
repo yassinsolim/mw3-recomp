@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">كل إعداد من الإعداد المسبق على حدة: الدقة، وحد معدل الإطارات، وظلال الشمس، ومضاعِف العرض، والدقة الديناميكية، وبرنامج تشغيل الرسومات. تغيير أي منها يجعل الإعداد المسبق مخصصًا.</string>
     <string name="section_advanced">إعدادات الرسومات المتقدمة</string>
     <string name="advanced_intro">يمكن أيضًا تغيير الدقة وحد معدل الإطارات وظلال الشمس من قائمة اللعبة أثناء اللعب، ويسري التغيير فورًا. أما مضاعِف العرض والدقة الديناميكية وبرنامج تشغيل الرسومات فتسري عند تشغيل اللعبة في المرة التالية.</string>
+    <string name="advanced_intro_mali">يمكن أيضًا تغيير حد معدل الإطارات وظلال الشمس من قائمة اللعبة أثناء اللعب، ويسري التغيير فورًا. أما مقياس الدقة (وهو يحدد هنا حجم المشهد ثلاثي الأبعاد) ومضاعِف العرض والدقة الديناميكية وبرنامج تشغيل الرسومات فتسري عند تشغيل اللعبة في المرة التالية.</string>
     <string name="advanced_back">العودة إلى الرسومات</string>
     <string name="resolution">مقياس الدقة: %1$d%%</string>
     <string name="resolution_hint">نسبة بكسلات الشاشة التي تُنشأ بها الصورة، ثم تكبّرها الشاشة. النسبة من 60 إلى 75% i قريبة من صورة جهاز الألعاب الأصلية.</string>
+    <string name="resolution_mali">مقياس الدقة (مشهد ثلاثي الأبعاد): %1$d%%</string>
+    <string name="resolution_hint_mali">على شريحة الرسومات هذه (Mali) يحدد هذا الإعداد حجم المشهد ثلاثي الأبعاد وليس الصورة كلها: أقصى عرض يُرسم به المشهد. ما دمت لم تحرّك المنزلق يُرسم المشهد كما كان من قبل: كاملًا، ولا يصغر إلا عندما تتأخر شريحة الرسومات. والقيم الأقل تجعله يبدأ أصغر، حتى 35%. تبقى القوائم والواجهة (HUD) واضحة. يتطلب إعادة تشغيل اللعبة.</string>
     <string name="render_scale">مضاعف العرض: %1$dx</string>
     <string name="render_scale_hint">يرسم كل شيء بعرض وارتفاع أكبر مرتين أو ثلاثًا مما كان عليه جهاز الألعاب، لحواف أوضح، مقابل عمل أكبر لشريحة الرسومات بمرتين إلى أربع. يتطلب إعادة تشغيل اللعبة.</string>
     <string name="scene">الدقة الديناميكية: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">تدوير الهاتف يدير المنظر، إضافةً إلى ما يفعله إصبعك أو عصا وحدة التحكم: أفقيًا كما تدور إبرة البوصلة، ولأعلى ولأسفل بإمالة الحافة العلوية. في وضع أثناء التصويب، يعمل فقط طوال الضغط على زر التصويب.</string>
     <string name="gyro_sensitivity">حساسية الجيروسكوب: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">الجيروسكوب: عكس النظر لليمين واليسار</string>
+    <string name="invert_gyro_hint">يعكس يمين الجيروسكوب ويساره فقط، إضافةً إلى المفتاحين أعلاه (اللذين يعكسان الإصبع والجيروسكوب معًا). لجهاز يدير جيروسكوبه المنظر في الاتجاه الخاطئ أفقيًا: عند تدوير الجهاز إلى اليمين يتجه المنظر إلى اليسار بينما الأعلى والأسفل صحيحان، كما في Retroid Pocket Flip 2. متوقف افتراضيًا.</string>
     <string name="gyro_missing">لا يحتوي هذا الجهاز على جيروسكوب يمكن للتطبيق قراءته.</string>
     <string name="edit_controls_where">تُعدَّل لوحة التحكم على الشاشة داخل اللعبة: أوقف اللعبة مؤقتًا واختر «تعديل عناصر التحكم».</string>
     <string name="forget_install">نسيان الملفات المثبّتة</string>
@@ -430,6 +435,7 @@
     <string name="menu_bots">البوتات في مبارياتي</string>
     <string name="menu_bots_none">لا شيء</string>
     <string name="menu_resolution">مقياس الدقة</string>
+    <string name="menu_resolution_mali">مقياس الدقة (مشهد ثلاثي الأبعاد)</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">زيادة الحدة</string>
     <string name="menu_fps_limit">حد معدل الإطارات</string>
@@ -535,6 +541,12 @@
     <string name="stats_line">%1$.0f FPS   %2$d MB للخامات   %3$d×%4$d</string>
     <string name="run_channel">هناك لعبة قيد التشغيل</string>
     <string name="run_working">قيد التشغيل. الخروج من التطبيق لا يُنهي اللعبة.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">متوقفة مؤقتًا أثناء غيابك. افتح اللعبة للمتابعة.</string>
+    <string name="run_kept_host">تستمر مباراتك للاعبين الآخرين أثناء غيابك. تنتهي بعد %1$d دقيقة.</string>
+    <string name="run_kept_guest">ما زلت في المباراة أثناء غيابك. ستغادرها بعد %1$d دقيقة.</string>
+    <string name="run_ended">أُنهيت المباراة: لا يمكن إبقاؤها إلا لفترة محدودة أثناء غيابك. افتح اللعبة للمتابعة.</string>
+    <string name="run_end_match">إنهاء المباراة</string>
     <string name="edit_pick_one">المس عنصر تحكم لتحديده. اسحبه لتحريكه، واقرص لتغيير حجمه.</string>
     <string name="edit_selected">%1$s — اسحب للتحريك، وقرّب إصبعيك أو باعد بينهما لتغيير الحجم</string>
     <string name="edit_selected_fixed">%1$s — اسحب للتحريك</string>
@@ -778,7 +790,8 @@
     <string name="hud_lan">اللاعبون المرصودون على الشبكة المحلية: %1$d</string>
     <string name="console_title">أمر وحدة التحكم</string>
     <string name="console_run">تشغيل</string>
-    <string name="console_hint">مثال: god، give all، cg_fov 85، cg_drawFPS 1…</string>
+    <string name="console_hint">مثال: god، give all، cg_fov 85…</string>
+    <string name="console_hint_no_cheats">مثال: cg_fov 85…</string>
     <string name="console_fov_wide">رؤية واسعة (85°)</string>
     <string name="console_fov_default">الرؤية الافتراضية (65°)</string>
     <string name="console_show_fps">إظهار FPS</string>
@@ -813,4 +826,8 @@
     <string name="graphics_check_title">لا يمكن لهذا الهاتف تشغيل اللعبة</string>
     <string name="graphics_check_message">لا يمكن لأي إعداد ولا لأي برنامج تشغيل رسومات آخر إضافة ما يحتاجه مُصيِّر اللعبة هنا. تحتاج الألعاب إلى Snapdragon 865 أو أفضل، أو Mali-G57 أو أحدث.\n\nشريحة الرسومات: %1$s\nبرنامج التشغيل: %2$s\nالمفقود: %3$s\n\nإذا كنت تعتقد أن هذا خطأ، فاضغط «المتابعة على أي حال».</string>
     <string name="graphics_check_continue">المتابعة على أي حال</string>
+    <string name="device_lost_message">برنامج تشغيل الرسومات %1$s فقد شريحة الرسومات.\nاختر برنامج تشغيل آخر، أو برنامج الهاتف المدمج: المساعدة والإعدادات › برنامج تشغيل الرسومات.\n\nأُغلقت اللعبة لأن برنامج التشغيل أعاد ضبط الشريحة أثناء رسم اللعبة، ولم يعد بالإمكان إكمال أي شيء أُرسل إليها بعد ذلك. هذا ليس برنامج التشغيل المدمج في الهاتف؛ وقد يتصرف برنامج آخر بشكل مختلف.</string>
+    <string name="device_lost_message_own">أُغلقت اللعبة لأن برنامج تشغيل الرسومات فقد شريحة الرسومات: أعاد برنامج التشغيل ضبط الشريحة أثناء رسم اللعبة، ولم يعد بالإمكان إكمال أي شيء أُرسل إليها بعد ذلك.\n\nبرنامج التشغيل المستخدم كان برنامج التشغيل المدمج في الهاتف.</string>
+    <string name="driver_status_lost">فقد شريحة الرسومات في لعبة على هذا الهاتف</string>
+    <string name="driver_status_lost_times">فقد شريحة الرسومات في لعبة على هذا الهاتف (×%1$d)</string>
 </resources>

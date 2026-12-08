@@ -26,9 +26,12 @@ def shows(text, phrase):
     """Whether the words of a screen show the phrase, to the letters the recognition gets wrong.
 
     A phrase that starts with `!` is shown when the screen does not show the rest of it. Several phrases
-    separated by `|` are shown when any one is."""
+    separated by `|` are shown when any one is; separated by `&` (binding closer than `|`), when all are:
+    `choose class|!choose team&!yes no` is a class menu, or a screen with neither the team menu nor a dialog."""
     if "|" in phrase:
         return any(shows(text, part) for part in phrase.split("|"))
+    if "&" in phrase:
+        return all(shows(text, part) for part in phrase.split("&"))
     if phrase.startswith("!"):
         return not shows(text, phrase[1:])
     words = normalise(text).split()
@@ -42,6 +45,13 @@ def shows(text, phrase):
         if all(difflib.SequenceMatcher(None, words[start + at], word).ratio() >= 0.75 for at, word in enumerate(wanted)):
             return True
     return False
+
+
+def absent(phrase):
+    """The phrase a screen shows when it shows none of the alternatives of `phrase` (`a|b` -> `!a&!b`): a menu
+    known by several of its words is gone only when every one of them is. `!` before a list would only negate its
+    first alternative."""
+    return "&".join("!" + part for part in phrase.split("|"))
 
 
 def read(device, folder=None):

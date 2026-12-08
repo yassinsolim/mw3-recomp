@@ -77,11 +77,31 @@ class Prefs(context: Context) {
      * compositor scales it up, which costs nothing: the phone's display
      * pipeline does that anyway. At 0.7 a 1080p phone renders 756p, close to
      * the console's own, and it is the single biggest thing a weak device can
-     * be given.
+     * be given. Not on a Mali, whose swapchain is the title's own frame
+     * whatever the surface's size: there it is the 3D scene's size instead
+     * (ResolutionScale).
      */
     var resolutionScale: Float
         get() = store.getFloat(KEY_RESOLUTION, 0f).let { if (it <= 0f) 0.7f else it }
-        set(value) = custom().putFloat(KEY_RESOLUTION, value.coerceIn(0.35f, 1.0f)).apply()
+        set(value) = custom().putFloat(KEY_RESOLUTION, value.coerceIn(0.35f, 1.0f)).putBoolean(KEY_RESOLUTION_SET, true).apply()
+
+    /** Whether the resolution is one the player set himself, as far as the stored settings say (ResolutionScale.setByPlayer). */
+    private val resolutionSetByPlayer: Boolean
+        get() = ResolutionScale.setByPlayer(storedResolution, storedMark)
+
+    private val storedResolution: Int?
+        get() = store.getFloat(KEY_RESOLUTION, 0f).takeIf { it > 0f }?.let { Math.round(it * 100f) }
+
+    private val storedMark: Boolean?
+        get() = if (store.contains(KEY_RESOLUTION_SET)) store.getBoolean(KEY_RESOLUTION_SET, false) else null
+
+    /**
+     * The resolution the scene is sized by on a Mali: what the player set, and 100% (the scene as a Mali ran
+     * before) for one who never moved the slider -- a fresh install, an update with nothing stored or with the old
+     * default stored (ResolutionScale.effective).
+     */
+    val sceneResolution: Int
+        get() = ResolutionScale.effective(storedResolution, storedMark)
 
     /**
      * Internal Vulkan render scale multiplier (MW2_SCALE):
@@ -128,6 +148,24 @@ class Prefs(context: Context) {
     var multisampling: Boolean
         get() = store.getBoolean(KEY_MSAA, false)
         set(value) = store.edit().putBoolean(KEY_MSAA, value).apply()
+
+    /**
+     * The scheduler's utilization clamp on the game thread (uClamp,
+     * MW2_UCLAMP). Off by default, and shown only on an Adreno 6xx gen1, the
+     * class it was written for (FrameRates.adreno6xxGen1): a clamp is meant
+     * to keep the frame loop's frequency up instead of letting the scheduler
+     * drop it when it estimates the thread's load is light. Whether the
+     * kernel takes it is the runtime's to find out: where it has no task
+     * uclamp the syscall fails and the run is as it was. What a run is given
+     * is [uclampForRun], never this alone.
+     */
+    var uclampEnabled: Boolean
+        get() = store.getBoolean(KEY_UCLAMP, false)
+        set(value) = store.edit().putBoolean(KEY_UCLAMP, value).apply()
+
+    /** What the run is told (MW2_UCLAMP): the switch, on the class that shows it only. */
+    val uclampForRun: Boolean
+        get() = FrameRates.uclampWanted(uclampEnabled, FrameRates.adreno6xxGen1Chip)
 
     /**
      * Modern Warfare 2, detail at distance: how many times nearer than on
@@ -218,11 +256,12 @@ class Prefs(context: Context) {
 
     /**
      * Frame-rate cap (MW2_FPS_LIMIT), one of [fpsLimits]. Until the player
-     * chooses, the screen's own fastest rate (displayLimit), and the run may
+     * chooses, where a run that follows the device starts ([autoLimit]: the
+     * screen's own fastest rate, 60 on an Adreno 6xx gen1), and the run may
      * go under it by itself ([fpsFollowsDevice]).
      */
     var fpsLimit: Int
-        get() = savedLimit.let { if (it > 0) it else displayLimit }
+        get() = savedLimit.let { if (it > 0) it else autoLimit }
         set(value) {
             custom().putInt(KEY_FPS_LIMIT, value.coerceAtLeast(FrameRates.LEAST))
                 .putBoolean(KEY_CAP_FOLLOWS_SCREEN, true).apply()
@@ -244,6 +283,16 @@ class Prefs(context: Context) {
     }
 
     /**
+     * Where a run that follows the device starts (FrameRates.start): the
+     * first of [fpsSteps]. The runtime starts its governor at the first of
+     * MW2_FPS_STEPS but leaves the frame limiter at MW2_FPS_LIMIT until the
+     * governor changes it, so the two must say the same: the screen's fastest
+     * rate on every chip but an Adreno 6xx gen1, whose run starts at 60.
+     */
+    private val autoLimit: Int
+        get() = FrameRates.start(displayModes, FrameRates.adreno6xxGen1Chip)
+
+    /**
      * The rates a run that follows the device may be held to, fastest first
      * (MW2_FPS_STEPS, FrameRates.steps): the cap it starts at, and under it
      * every rate the screen has a mode for and the half of each, down to 30.
@@ -251,7 +300,16 @@ class Prefs(context: Context) {
      * for two.
      */
     val fpsSteps: List<Int>
-        get() = FrameRates.steps(displayModes)
+        get() = FrameRates.steps(displayModes, FrameRates.adreno6xxGen1Chip)
+
+    /**
+     * The rates of the screen's modes, slowest first (MW2_DISPLAY_MODES): what
+     * the native surface's vote for a display rate is made of, so that it
+     * names the rate of the mode DisplayRate asks for and not the limit
+     * itself (a limit of 90 on a 60 and 120 Hz screen is 120).
+     */
+    val displayModeRates: List<Int>
+        get() = displayModes.map { Math.round(it) }.distinct().sorted()
 
     /**
      * The sun's shadows (MW2_SHADOWS): 0 leaves the choice to the runtime,
@@ -324,9 +382,16 @@ class Prefs(context: Context) {
                     own.resolution, own.fpsLimit, own.sunShadows, own.renderScale, own.scene,
                     if (own.depthOfField) 1 else 0,
                 ).joinToString(","),
-            )
+            ).putBoolean(KEY_CUSTOM_RESOLUTION_SET, resolutionSetByPlayer)
         }
-        (if (preset == GraphicsPresets.CUSTOM) keptCustom() else GraphicsPresets.values(preset))?.let { put(edit, it) }
+        val values = if (preset == GraphicsPresets.CUSTOM) keptCustom() else GraphicsPresets.values(preset)
+        if (values != null) {
+            // A preset's resolution is not the player's; what he had set by hand comes back as his.
+            val players = preset == GraphicsPresets.CUSTOM && (
+                if (store.contains(KEY_CUSTOM_RESOLUTION_SET)) store.getBoolean(KEY_CUSTOM_RESOLUTION_SET, false)
+                else values.resolution != ResolutionScale.DEFAULT)
+            put(edit, values, players)
+        }
         edit.apply()
     }
 
@@ -347,8 +412,9 @@ class Prefs(context: Context) {
         return GraphicsPresets.Values(kept[0], kept[1], kept[2], kept[3], kept[4], kept.getOrElse(5) { 1 } != 0)
     }
 
-    private fun put(edit: SharedPreferences.Editor, values: GraphicsPresets.Values) {
+    private fun put(edit: SharedPreferences.Editor, values: GraphicsPresets.Values, resolutionIsPlayers: Boolean = false) {
         edit.putFloat(KEY_RESOLUTION, values.resolution / 100f)
+            .putBoolean(KEY_RESOLUTION_SET, resolutionIsPlayers)
             .putInt(KEY_SUN_SHADOWS, values.sunShadows)
             .putInt(KEY_RENDER_SCALE, values.renderScale)
             .putInt(KEY_SCENE, values.scene)
@@ -392,6 +458,7 @@ class Prefs(context: Context) {
      */
     fun resetGraphics() {
         val edit = store.edit().putInt(KEY_PRESET, GraphicsPresets.AUTOMATIC).remove(KEY_CUSTOM)
+            .remove(KEY_CUSTOM_RESOLUTION_SET)
         GraphicsPresets.values(GraphicsPresets.AUTOMATIC)?.let { put(edit, it) }
         for (title in Title.entries) edit.remove(KEY_CHIP_MS + title.name).remove(KEY_TWICE_FAILED + title.name)
         edit.putBoolean(KEY_DRIVER_CHOICE_MADE, false).putString(KEY_DRIVER_DIR, "").putString(KEY_DRIVER_LIB, "")
@@ -445,7 +512,9 @@ class Prefs(context: Context) {
      */
     fun driverResults(): List<String> =
         driverChecks.lineSequence().filter { it.isNotEmpty() }.map { "driver self-test $it" }.toList() +
-            driverVerdicts.map { "driver result ${it.key}: ${it.value}" }
+            (driverVerdicts.keys + driverLostDevices.keys).map { id ->
+                "driver result $id: ${DeviceLost.record(driverVerdicts[id], driverLostDevices[id] ?: 0)}"
+            }
 
     // ---- sound ------------------------------------------------------------
 
@@ -531,8 +600,22 @@ class Prefs(context: Context) {
         get() = LookInvert.verticalIn(store)
         set(value) = store.edit().putBoolean(LookInvert.KEY_VERTICAL, value).apply()
 
+    /** What a finger turns by: the two switches. */
     val lookInvert: LookInvert
-        get() = store.let { LookInvert(it.getBoolean(LookInvert.KEY_HORIZONTAL, false), LookInvert.verticalIn(it)) }
+        get() = LookInvert.forFingerIn(store)
+
+    /**
+     * The gyroscope's own left and right, turned round on top of
+     * [invertLookHorizontal] (LookInvert.forGyroscope): for a console whose
+     * gyroscope turns the view the wrong way sideways. A finger never reads it.
+     */
+    var invertGyroHorizontal: Boolean
+        get() = store.getBoolean(LookInvert.KEY_GYRO_HORIZONTAL, false)
+        set(value) = store.edit().putBoolean(LookInvert.KEY_GYRO_HORIZONTAL, value).apply()
+
+    /** What the gyroscope turns by: the two switches a finger has, and its own left and right on top. */
+    val gyroInvert: LookInvert
+        get() = LookInvert.forGyroscopeIn(store)
 
     /**
      * A physical controller's right stick, left and right turned round. The
@@ -661,6 +744,7 @@ class Prefs(context: Context) {
      * What this phone has found out about each driver, by the catalog's name
      * for it or "dir:<folder>" for one the player imported: "ok" (the
      * self-test passed), "good" (a run showed a picture; a failure stays), or "fail: <why>".
+     * A game that lost the graphics chip is counted apart ([driverLostDevices]).
      * They are forgotten when the app, the catalog or the system changes
      * ([driverVerdictsKey]): what failed may not fail now, and what drew is
      * shown again.
@@ -672,6 +756,33 @@ class Prefs(context: Context) {
     fun noteDriverVerdict(id: String, verdict: String) {
         driverVerdicts = driverVerdicts + (id to verdict)
     }
+
+    /**
+     * How many games have lost the graphics chip on each driver (DeviceLost), by the names
+     * [driverVerdicts] uses; forgotten with them. A record kept beside the verdicts and not in
+     * them: what the verdict says ("good" for a driver that drew the game's picture) and what
+     * DriverGate does with it do not change.
+     */
+    var driverLostDevices: Map<String, Int>
+        get() = readMap(KEY_DRIVER_LOST_DEVICES).mapNotNull { (id, count) -> count.toIntOrNull()?.let { id to it } }.toMap()
+        set(value) = writeMap(KEY_DRIVER_LOST_DEVICES, value.mapValues { it.value.toString() })
+
+    /** One more lost device on [id]; returns how many that driver has lost on this phone. */
+    fun noteLostDevice(id: String): Int {
+        val count = (driverLostDevices[id] ?: 0) + 1
+        driverLostDevices = driverLostDevices + (id to count)
+        return count
+    }
+
+    /** The last lost-device run the launcher counted against its driver (DeviceLost.Marker.key; DriverAuto.afterLostDevice), or "". */
+    var deviceLostCounted: String
+        get() = store.getString(KEY_DEVICE_LOST_COUNTED, "") ?: ""
+        set(value) = store.edit().putString(KEY_DEVICE_LOST_COUNTED, value).commit().let { }
+
+    /** The last lost-device run the launcher has told the player of, or "". */
+    var deviceLostTold: String
+        get() = store.getString(KEY_DEVICE_LOST_TOLD, "") ?: ""
+        set(value) = store.edit().putString(KEY_DEVICE_LOST_TOLD, value).commit().let { }
 
     /** A run on [id] showed a picture in its first frames: "good", but never over a failure (DriverGate.afterFirstFrames). */
     fun noteDriverPicture(id: String) {
@@ -1146,17 +1257,22 @@ class Prefs(context: Context) {
         private const val KEY_SUN_SHADOWS = "sunShadows"
         private const val KEY_SMALL_GPU = "smallGpu"
         private const val KEY_RESOLUTION = "resolutionScale"
+        /** The player has set the resolution himself: written by its setter, cleared by a preset (ResolutionScale.effective). */
+        private const val KEY_RESOLUTION_SET = "resolutionScaleSet"
         private const val KEY_RENDER_SCALE = "renderScale"
         private const val KEY_SCENE = "scene"
         private const val KEY_DEPTH_OF_FIELD = "depthOfField"
         private const val KEY_PRESET = "graphicsPreset"
         /** The Advanced page's five settings as the player last set them by hand (choosePreset). */
         private const val KEY_CUSTOM = "graphicsCustom"
+        /** Whether the resolution kept with KEY_CUSTOM was the player's own (ResolutionScale.setByPlayer). */
+        private const val KEY_CUSTOM_RESOLUTION_SET = "graphicsCustomResolutionSet"
         /** With a title's name after it: what Best looking has measured of that title (settleBestLooking). */
         private const val KEY_CHIP_MS = "bestLookingChipMs."
         private const val KEY_TWICE_FAILED = "bestLookingTwiceFailed."
         private const val KEY_SHARPENING = "sharpening"
         private const val KEY_MSAA = "multisampling"
+        private const val KEY_UCLAMP = "uclamp"
         private const val KEY_DETAIL_BIAS = "detailBias"
         /** As on the console, reduced, low: what the slider stops at. */
         val DETAIL_BIASES = intArrayOf(1, 2, 4)
@@ -1201,6 +1317,9 @@ class Prefs(context: Context) {
         private const val KEY_DRIVER_PICKED = "driverPicked"
         private const val KEY_DRIVER_VERDICTS = "driverVerdicts"
         private const val KEY_DRIVER_FORMS = "driverForms"
+        private const val KEY_DRIVER_LOST_DEVICES = "driverLostDevices"
+        private const val KEY_DEVICE_LOST_COUNTED = "deviceLostCounted"
+        private const val KEY_DEVICE_LOST_TOLD = "deviceLostTold"
         private const val KEY_DRIVER_UNSETTLED = "driverUnsettled"
         private const val KEY_DRIVER_ACCEPTED = "driverAccepted"
         private const val KEY_DRIVER_VERDICTS_KEY = "driverVerdictsKey"

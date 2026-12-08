@@ -63,7 +63,7 @@ reads to choose a language.
 | Game | The disc this port takes | Languages on it | How the title chooses | What the port does |
 |---|---|---|---|---|
 | Modern Warfare 2 | USA/Europe | English: the text is inside each zone (`common.ff`, the levels'), with no language folders | `XGetLanguage` (an import of the executable) | English. A disc of another language is another pressing; none was on the development PC, so whether its executable is the same is not known. The runtime takes only the executable it was built from (by its SHA-256): a pressing with another one is refused, and one with the same would play in its own language |
-| Modern Warfare 3 | USA/Europe (and one other packaging of the campaign) | English, as Modern Warfare 2 | `XGetLanguage` | English, as Modern Warfare 2 |
+| Modern Warfare 3 | USA/Europe (executable version 2; the campaign's other packaging, version 22, only in an app built on a PC that has it) | English, as Modern Warfare 2 | `XGetLanguage` | English, as Modern Warfare 2 |
 | Call of Duty 4 | USA/Europe | Not looked at: its game files were not on the development PC. The engine before Modern Warfare 2's keeps its text in its zones the same way, so one language a pressing is expected | not looked at | English, as before |
 | Advanced Warfare | USA/Europe game disc and install disc | The game disc has its levels' text only in English (`english/eng_<level>.ff`, 95 files); the install disc has `code_post_gfx`, `common`, `ui` in nine languages and a sound pack each, which is not enough for a level in another language. A title update of another pressing (Latin American, Spanish) has its patch's text in that language only, which the runtime already reads for its tables (`aw_update_language.cpp`) | `XamGetLocaleEx` (campaign), `XamGetLanguage` and `XamGetLocaleEx` (multiplayer) | English |
 | Black Ops III | USA/Europe (En, Fr, De, Es, It, Pt, Pl, Ru) | Nine: `<xx>_core_*.ff` and `<xx>_mp_gfx.ff` for `en`, `fr`, `ge`, `it`, `es`, `ms` (the Americas' Spanish), `po` (Polish), `ru`, `bp` (Brazilian Portuguese); voices in `snd/<xx>/` for all but Polish. Title update 5 and Compatibility Pack 1 have the same nine (31 and 22 fastfiles each), Compatibility Pack 2, The Giant and Awakening those and `ja`, `fj`, `ea` | `XGetLanguage` (the XConfig user language, setting 9): German, French, Italian, Portuguese, Polish and Russian are theirs; Spanish is `mexicanspanish` with a locale of the Americas (`XamGetLocaleEx`: Canada, Chile, Colombia, Mexico, the United States, Argentina) and `spanish` otherwise; Japanese, Korean and Chinese are English on this pressing (sub_826D8900) | The phone's language |
@@ -207,3 +207,34 @@ second 70 to 205, ran at 119.8 frames a second told Spanish and 120.0 told
 English. Fusion opened with `spa_fusion.ff` answered with English's;
 title update 17's multiplayer looked for `spa_code_post_gfx_mp.ff`, did not
 find it, and took a System Link match on Riot in English.
+
+### Ghosts' voice language
+
+Ghosts is built as Advanced Warfare is (`AW_TITLE`), so it has the same
+**Voice language** setting (`GameLanguage.forThisGame`: `Title.isAw` is true
+for it) and the same answers: told Russian (`MW2_LANGUAGE=12`, locale 37) the
+title reads `russian\rus_code_post_gfx.ff`, `rus_common.ff` and `rus_ui.ff` of
+the install disc (menus, tips, the films' voice track), and for a level asks
+for `russian\rus_<level>.ff` and `rus_soundfile<n>.pak`, which no disc has: the
+game disc is English only. `LanguageName` answers them with English's, so the
+levels' text, subtitles and voices are English while the menus are Russian.
+Seen on the AYN Thor on 4 December with English's files copied under
+`russian\` (`rus_code_post_gfx.ff`, `rus_common.ff`, `rus_ui.ff`,
+`rus_soundfile1.pak`) and the setting on Russian: `android: MW2_LANGUAGE=12`,
+`language: russian has no russian\rus_patch_code_post_gfx.ff; English's answers
+it`, `russian\rus_prologue.ff -> english\eng_prologue.ff`,
+`russian\rus_soundfile20.pak -> english\eng_soundfile20.pak`.
+
+What the localised `soundfile1.pak` holds (English's, 11,968,512 bytes, read
+on the Thor): 268 XMA2 clips of 4 to 41 KB, then, from 2,314,132 bytes in, one
+stereo stream (299 KB) and 20 mono ones (174 to 813 KB). By their length and
+number they are the audio of the 18 slots of the Campaign menu's RORKE FILES
+[inferred: no file was played, all 18 slots are locked on a new profile and the
+first file is in Ghost Stories after the hill and the scene in space]. Which
+clips a level names in this pack is not known: the prologue read none of a
+language's. Advanced Warfare's rule of answering a language's `soundfile1.pak`
+from English's pack past 3,071,908 bytes once a level has been English's
+(`kEnglishChatterAt`) is not Ghosts' layout: it lands inside the second long
+stream and takes 19 of the 21 from English's pack at the language's places.
+`LANGUAGE_CHATTER_PACK` in `runtime/kernel/files.cpp` leaves Ghosts out
+(`kernel_files_ghosts_test`).

@@ -74,7 +74,7 @@ namespace
 
 bool settings::IsDriverVariable(const std::string& name)
 {
-    for (const char* prefix : { "FD_", "TU_", "IR3_", "MESA_" })
+    for (const char* prefix : kDriverVariablePrefixes)
         if (StartsWith(name, prefix)) return WellFormed(name);
     return false;
 }
@@ -96,10 +96,25 @@ bool settings::IsDiagnosticSwitch(const std::string& name)
                                "MW2_FORCE_PIPELINE_LIBRARIES", "MW2_FORCE_LEGACY_RENDERING", "MW2_NO_SHADOW",
                                "MW2_NO_CULL", "MW2_NO_DEPTH_TEST", "MW2_NO_STENCIL_TEST", "MW2_NO_MERGE",
                                "MW2_JOIN_SEGMENTS", "MW2_TIGHT_PASSES", "MW2_DEPTH_ONLY_STAYS", "MW2_UNTESTED_PROGRAMS",
-                               "MW2_FRAME_DRAWN", "MW2_FRAGMENT_READS", "MW2_STATE_AFTER_BIND", "MW2_RELAXED_PIXELS",
+                               "MW2_NO_PARAM_GEN",
+                               "MW2_FRAME_DRAWN", "MW2_FRAGMENT_READS", "MW2_STATE_AFTER_BIND", "MW2_STATE_AT_DRAWS", "MW2_RELAXED_PIXELS",
                                "MW2_TEXTURE_PARTS", "MW2_TEXTURES_AT_BIND", "MW2_ONE_PIPELINE_CREATION",
+                               "MW2_PARALLEL_PIPELINES",
                                "MW2_POLL_YIELD", "MW2_SHARE_PROCESSOR", "MW2_RECORD_THREAD", "MW2_ONLY_SHADER",
                                "MW2_SKIP_SHADER" })
+        if (name == exact) return true;
+    // What the screen-off pause came with (runtime/away.cpp): how long a game
+    // with other players in it is kept, dark, after the screen is lost, before
+    // it leaves their match. A player is asked to shorten it for a test of the
+    // end (docs/switches.md); the app has no setting of it for the file to
+    // override.
+    if (name == "MW2_AWAY_KEEP") return true;
+    // What came in from the K56 contest's entry c3 in December 2026, each a
+    // switch a player may be asked to turn off or on (docs/switches.md): the
+    // software decoder's rows of blocks, a title's busy waits that sleep
+    // (MW2_POLL_YIELD is above), and the lists of known pipelines.
+    for (const char* exact : { "MW2_BC_ROWS", "MW2_YIELD_SLEEP_US", "MW2_SLEEP0_YIELD", "MW2_JQ_WAIT_US", "MW2_JQ_LAPS",
+                               "MW2_JQ_GAP_US", "MW2_JQ_TRACE", "MW2_KNOWN_PIPELINES", "MW2_WARMUP_SPRINT" })
         if (name == exact) return true;
     return false;
 }

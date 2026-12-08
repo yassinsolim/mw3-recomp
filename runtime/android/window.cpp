@@ -16,6 +16,7 @@
 #include "android.h"
 #include "../adaptive.h"
 #include "../away.h"
+#include "../frame_rate.h"
 #include "../log.h"
 #include "../gpu/vulkan/renderer.h"
 
@@ -61,10 +62,14 @@ namespace
         // ANATIVEWINDOW_FRAME_RATE_COMPATIBILITY_DEFAULT: a game's frames,
         // which may be shown at a multiple of the rate; FIXED_SOURCE is for video.
         constexpr int8_t kCompatibilityDefault = 0;
-        // A limit of 0 is no limit, and 0 here is no preference.
-        const float rate = float(adaptive::DisplayRate());
+        // A limit of 0 is no limit, and 0 here is no preference. The vote is
+        // the rate of the mode the app asks the system for (ModeRate), not
+        // the limit: 120 for a limit of 90 on a panel with 60 and 120 Hz modes.
+        const uint32_t asked = adaptive::DisplayRate();
+        const float rate = float(frame_rate::ModeRate(asked));
         const int32_t result = setFrameRate(window, rate, kCompatibilityDefault);
         if (result) LOGW("android: the surface's frame rate vote of %.0f was refused (%d)", rate, result);
+        else if (uint32_t(rate) != asked) LOGI("android: the surface votes for a display rate of %.0f, the mode that shows %u", rate, asked);
         else LOGI("android: the surface votes for a display rate of %.0f", rate);
     }
 }
@@ -189,14 +194,30 @@ namespace android::detail
         LOGI("android: surface destroyed");
     }
 
-    void SetPaused(bool paused)
+    void SetPaused(bool paused, bool hidden)
     {
-        away::Set(paused);
-        if (paused && away::OnlineWithOthers())
-            LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
-                 " unseen and unheard, until they are gone");
-        else
-            LOGI("android: %s", paused ? "paused" : "resumed");
+        away::Set(paused, hidden);
+        if (!paused)
+        {
+            LOGI("android: resumed");
+            return;
+        }
+        const char* why = hidden ? "the screen is not showing it" : "paused by the app";
+        switch (away::Current())
+        {
+        case away::Action::Keep:
+            if (hidden)
+                LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
+                     " undrawn, unseen and unheard, for %.0f s at most (%s), then it leaves their match",
+                     away::detail::keepSeconds.load(std::memory_order_relaxed), why);
+            else
+                LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
+                     " undrawn, until they are gone (%s)", why);
+            break;
+        default:
+            LOGI("android: paused (%s)", why);
+            break;
+        }
     }
 
     void SetRunning(bool running)

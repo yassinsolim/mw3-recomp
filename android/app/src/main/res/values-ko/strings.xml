@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">프리셋의 각 설정을 하나씩 바꿀 수 있어요: 해상도, 프레임 제한, 태양 그림자, 렌더링 배율, 동적 해상도, 그래픽 드라이버. 하나라도 바꾸면 프리셋이 사용자 지정으로 바뀌어요.</string>
     <string name="section_advanced">고급 그래픽</string>
     <string name="advanced_intro">해상도, 프레임 제한, 태양 그림자는 플레이 중에 게임 메뉴에서도 바꿀 수 있고 바로 적용돼요. 렌더링 배율, 동적 해상도, 그래픽 드라이버는 다음에 게임을 시작할 때 적용돼요.</string>
+    <string name="advanced_intro_mali">프레임 제한과 태양 그림자는 플레이 중에 게임 메뉴에서도 바꿀 수 있고 바로 적용돼요. 해상도 배율(이 칩에서는 3D 화면의 크기), 렌더링 배율, 동적 해상도, 그래픽 드라이버는 다음에 게임을 시작할 때 적용돼요.</string>
     <string name="advanced_back">그래픽으로 돌아가기</string>
     <string name="resolution">해상도 배율: %1$d%%</string>
     <string name="resolution_hint">화면 픽셀 중 몇 퍼센트로 화면을 그릴지 정해요. 그린 화면은 디스플레이에 맞게 확대돼요. 추천 값은 60~75% i.e. 콘솔 원래 화질 수준이에요.</string>
+    <string name="resolution_mali">해상도 배율 (3D 화면): %1$d%%</string>
+    <string name="resolution_hint_mali">이 그래픽 칩(Mali)에서는 화면 전체가 아니라 3D 화면의 크기를 정해요. 3D 화면을 그리는 가로 크기의 최대치예요. 슬라이더를 움직이기 전에는 예전처럼 전체 크기로 그리고, 그래픽 칩이 버거울 때만 작아져요. 값을 낮추면 처음부터 더 작게 그리고, 최소는 35%예요. 메뉴와 HUD는 선명하게 유지돼요. 게임을 다시 시작해야 해요.</string>
     <string name="render_scale">렌더 배수: %1$dx</string>
     <string name="render_scale_hint">모든 것을 콘솔보다 가로세로 두세 배 크게 그려서 테두리가 더 선명해지지만, 그래픽 칩 부담은 두 배에서 네 배로 늘어나요. 게임을 다시 시작해야 해요.</string>
     <string name="scene">동적 해상도: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">휴대폰을 돌리면 손가락이나 컨트롤러 스틱 조작에 더해 시점도 돌아가요. 좌우는 나침반 바늘이 도는 것처럼, 상하는 위쪽 가장자리를 기울여서 움직여요. 조준 중으로 설정하면 조준 버튼을 누르고 있는 동안에만 작동해요.</string>
     <string name="gyro_sensitivity">자이로 감도: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">자이로: 좌우 시점 반전</string>
+    <string name="invert_gyro_hint">자이로의 좌우만 반전합니다. 위의 두 스위치(손가락과 자이로에 함께 적용됨)에 더해 적용됩니다. 자이로가 시점을 좌우로 반대로 돌리는 기기용입니다. 기기를 오른쪽으로 돌리면 시점이 왼쪽으로 가고 상하는 맞는 경우에 사용하세요(Retroid Pocket Flip 2 등). 기본값은 꺼짐입니다.</string>
     <string name="gyro_missing">이 기기에는 앱이 읽을 수 있는 자이로스코프가 없어요.</string>
     <string name="edit_controls_where">화면 패드는 게임 안에서 편집해요. 일시정지한 뒤 “컨트롤 편집”을 고르세요.</string>
     <string name="forget_install">설치된 파일 정보 지우기</string>
@@ -425,6 +430,7 @@
     <string name="menu_bots">내 매치의 봇</string>
     <string name="menu_bots_none">없음</string>
     <string name="menu_resolution">해상도 배율</string>
+    <string name="menu_resolution_mali">해상도 배율 (3D 화면)</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">선명도</string>
     <string name="menu_fps_limit">프레임 제한</string>
@@ -530,6 +536,12 @@
     <string name="stats_line">%1$.0f fps   텍스처 %2$d MB   %3$d×%4$d</string>
     <string name="run_channel">게임 실행 중</string>
     <string name="run_working">실행 중이에요. 앱을 나가도 게임은 종료되지 않아요.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">자리를 비운 동안 일시정지돼요. 게임을 열면 이어서 할 수 있어요.</string>
+    <string name="run_kept_host">자리를 비운 동안에도 매치는 다른 플레이어를 위해 계속돼요. %1$d분 뒤에 종료돼요.</string>
+    <string name="run_kept_guest">자리를 비운 동안에도 매치에 남아 있어요. %1$d분 뒤에 나가요.</string>
+    <string name="run_ended">매치가 종료됐어요. 자리를 비운 동안에는 정해진 시간만 유지할 수 있어요. 게임을 열면 이어서 할 수 있어요.</string>
+    <string name="run_end_match">매치 종료</string>
     <string name="edit_pick_one">버튼을 터치해서 선택하세요. 드래그하면 이동하고, 두 손가락으로 벌리거나 오므리면 크기가 바뀌어요.</string>
     <string name="edit_selected">%1$s — 드래그로 이동, 핀치로 크기 조절</string>
     <string name="edit_selected_fixed">%1$s — 드래그로 이동</string>
@@ -773,7 +785,8 @@
     <string name="hud_lan">로컬 네트워크에서 감지된 플레이어: %1$d명</string>
     <string name="console_title">콘솔 명령어</string>
     <string name="console_run">실행</string>
-    <string name="console_hint">예: god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">예: god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">예: cg_fov 85…</string>
     <string name="console_fov_wide">넓은 시야 (85°)</string>
     <string name="console_fov_default">기본 시야 (65°)</string>
     <string name="console_show_fps">FPS 표시</string>
@@ -808,4 +821,8 @@
     <string name="graphics_check_title">이 휴대폰에서는 게임을 실행할 수 없어요</string>
     <string name="graphics_check_message">어떤 설정이나 다른 그래픽 드라이버로도 게임 렌더러에 필요한 기능을 추가할 수 없어요. 이 게임들은 Snapdragon 865 이상 또는 Mali-G57 이상이 필요해요.\n\n그래픽 칩: %1$s\n드라이버: %2$s\n없는 기능: %3$s\n\n판정이 틀렸다고 생각되면 그래도 계속을 탭하세요.</string>
     <string name="graphics_check_continue">그래도 계속</string>
+    <string name="device_lost_message">그래픽 칩을 잃어버린 드라이버: %1$s\n도움말 및 설정 › 그래픽 드라이버에서 다른 드라이버나 휴대폰 기본 드라이버를 선택하세요.\n\n게임이 그리는 도중 드라이버가 칩을 리셋했고, 그 뒤에 보낸 작업은 끝나지 않아서 게임이 종료됐어요. 휴대폰 기본 드라이버가 아니라서 다른 드라이버는 다르게 동작할 수 있어요.</string>
+    <string name="device_lost_message_own">그래픽 드라이버가 그래픽 칩을 잃어버려서 게임이 종료됐어요. 게임이 그리는 도중 드라이버가 칩을 리셋했고, 그 뒤에 보낸 작업은 끝나지 않았어요.\n\n사용한 드라이버: 휴대폰 기본 드라이버.</string>
+    <string name="driver_status_lost">이 휴대폰의 게임에서 그래픽 칩을 잃어버렸어요</string>
+    <string name="driver_status_lost_times">이 휴대폰의 게임에서 그래픽 칩을 잃어버렸어요 (×%1$d)</string>
 </resources>

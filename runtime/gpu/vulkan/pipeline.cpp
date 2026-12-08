@@ -3,7 +3,10 @@
 #include "bc_decoder.h"
 #include "../../env.h"
 #include "../../log.h"
+#include "../../platform.h"
 #include "../../report.h"
+#include "parallel_pipelines.h"
+#include "lose_device.h"
 #include "pipeline_cache_rules.h"
 
 #ifndef MW2_HAVE_VULKAN
@@ -13,6 +16,7 @@ bool vk::pipeline::Initialise(void*, void*, void*, uint32_t, void*) { return fal
 void vk::pipeline::Shutdown() {}
 void vk::pipeline::SaveCache() {}
 bool vk::pipeline::OneCreation() { return true; }
+bool vk::pipeline::ParallelBuild() { return false; }
 bool vk::pipeline::Ready() { return false; }
 const char* vk::pipeline::DeviceName() { return "none"; }
 std::string vk::pipeline::DriverName() { return {}; }
@@ -67,10 +71,13 @@ bool vk::pipeline::CreationFeedback() { return false; }
 bool vk::pipeline::ShaderStats() { return false; }
 uint32_t vk::pipeline::CaptureFlags() { return 0; }
 void vk::pipeline::LogShaderStats(void*, uint64_t, uint64_t) {}
-bool vk::pipeline::CreateDevice(void*, uint32_t, const char* const*, uint32_t, void**, void**, void*)
+bool vk::pipeline::CreateDevice(void*, uint32_t, uint32_t, const char* const*, uint32_t, void**, void**, void*)
 {
     return false;
 }
+vk::device_commands::Route vk::pipeline::CommandRoute() { return {}; }
+vk::device_commands::Function vk::pipeline::DeviceCommand(void*, device_commands::Id) { return nullptr; }
+uint32_t vk::pipeline::ApiVersion() { return 0; }
 bool vk::pipeline::Failed(int vkResult, const char*) { return vkResult != 0; }
 void vk::pipeline::OnDeviceLost(void (*)(const char*)) {}
 #else
@@ -129,6 +136,9 @@ namespace
         bool creationFeedback = false;
         // The driver is given one pipeline creation at a time (CreationLock).
         bool oneCreation = false;
+        // A Mali builds a first visit's pipelines side by side, with the
+        // look-ahead (parallel_pipelines.h).
+        bool parallelBuild = false;
         // A creation can be asked of a cache without being compiled
         // (pipelineCreationCacheControl): what lets the cache be several.
         bool cacheControl = false;
@@ -151,6 +161,10 @@ namespace
         bool hasDynamicRendering = false;
         bool hasExtendedDynamicState = false;
         bool legacyMode = false;
+        // What the device was created with, which decides the names its
+        // dynamic rendering and dynamic state commands are asked for by
+        // (device_commands.h).
+        vk::device_commands::Route route;
         bool textureCompressionBC = false;
         bool subgroupPixelRecords = false;
         uint32_t imageCount = vk::bindings::kImageCount;
@@ -201,22 +215,70 @@ namespace
 
 }
 
-namespace { std::atomic<void (*)(const char*)> g_deviceLost{ nullptr }; }
+namespace
+{
+    std::atomic<void (*)(const char*)> g_deviceLost{ nullptr };
 
-void vk::pipeline::OnDeviceLost(void (*handler)(const char*)) { g_deviceLost = handler; }
+    // MW2_DEBUG_LOSE_DEVICE (lose_device.h): the seconds it names, and the steady
+    // clock's nanoseconds when the renderer said it was ready (OnDeviceLost); 0
+    // while there is nothing to count from, which is also the key unset.
+    double g_loseAfter = -1.0;
+    std::atomic<int64_t> g_loseFrom{ 0 };
+
+    int64_t SteadyNanoseconds()
+    {
+        return std::chrono::duration_cast<std::chrono::nanoseconds>(
+                   std::chrono::steady_clock::now().time_since_epoch()).count();
+    }
+
+    bool LosingDevice()
+    {
+        const int64_t from = g_loseFrom.load(std::memory_order_acquire);
+        return from != 0 && vk::lose_device::Begun(g_loseAfter, double(SteadyNanoseconds() - from) / 1e9);
+    }
+}
+
+void vk::pipeline::OnDeviceLost(void (*handler)(const char*))
+{
+    g_deviceLost = handler;
+    // The clock of MW2_DEBUG_LOSE_DEVICE starts where the run can end by itself.
+    const double after = lose_device::ParseSeconds(env::Text("MW2_DEBUG_LOSE_DEVICE"));
+    if (!handler || after < 0.0) return;
+    g_loseAfter = after;
+    g_loseFrom.store(SteadyNanoseconds(), std::memory_order_release);
+    LOGW("vulkan: MW2_DEBUG_LOSE_DEVICE=%g: the device is lost %g seconds from now, on purpose", after, after);
+}
 
 bool vk::pipeline::Failed(int vkResult, const char* where)
 {
+    if (vkResult == VK_SUCCESS && LosingDevice())
+    {
+        static std::atomic<bool> said{ false };
+        if (!said.exchange(true))
+            LOGW("vulkan: MW2_DEBUG_LOSE_DEVICE: from here (%s) the driver's answers are VK_ERROR_DEVICE_LOST, on purpose", where);
+        vkResult = VK_ERROR_DEVICE_LOST;
+    }
     if (vkResult == VK_SUCCESS) return false;
     if (vkResult == VK_ERROR_DEVICE_LOST)
     {
         static std::atomic<bool> reported{ false };
         if (!reported.exchange(true))
         {
-            LOGE("vulkan: the device was lost at %s -- the driver reset the GPU under this"
-                 " run (after a GPU page fault or a hang; `journalctl -k | grep amdgpu` has"
-                 " the fault), and nothing submitted from here on will finish. Ending the run.",
-                 where);
+            // What the reader can do about it is the host's: the kernel's log on a
+            // Linux desktop, a custom driver's own error file on a phone.
+#if defined(MW2_ANDROID)
+            const char* about = "the driver reset the graphics chip under this run (after a GPU fault or a hang);"
+                                " an imported driver may have written its own error file, which the app's shared"
+                                " log report carries (PanVK: panvk_errors.txt)";
+#elif defined(__linux__)
+            const char* about = "the driver reset the GPU under this run (after a GPU page fault or a hang;"
+                                " `journalctl -k | grep amdgpu` has the fault)";
+#else
+            const char* about = "the driver reset the GPU under this run (after a GPU fault or a hang)";
+#endif
+            LOGE("vulkan: the device was lost at %s -- %s, and nothing submitted from here on will"
+                 " finish. Ending the run.",
+                 where, about);
             if (auto handler = g_deviceLost.load()) handler("the Vulkan device was lost");
         }
     }
@@ -247,7 +309,7 @@ bool vk::pipeline::DeviceHasExtension(void* physical, const char* name)
     return false;
 }
 
-bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
+bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t instanceVersion,
                                 const char* const* extraExtensions, uint32_t extraCount,
                                 void** deviceOut, void** queueOut, void* features)
 {
@@ -256,6 +318,15 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     vkGetPhysicalDeviceProperties(physical, &physicalProperties);
     g.deviceProperties = physicalProperties;
     g.physical = physical;
+    // What the device may use is the lower of what its instance was created
+    // asking for and what it reports: a 1.3 device under a 1.1 instance has
+    // none of 1.3's commands from Mesa's vkGetDeviceProcAddr, nor may it be
+    // given 1.3's feature structures (device_commands.h).
+    const uint32_t apiVersion = device_commands::EffectiveVersion(instanceVersion, physicalProperties.apiVersion);
+    g.route.instanceVersion = instanceVersion;
+    g.route.deviceVersion = physicalProperties.apiVersion;
+    g.route.dynamicRenderingExtension = false;
+    g.route.dynamicStateExtension = false;
 
     // The driver's own name for itself (Vulkan 1.2, or VK_KHR_driver_properties
     // before it; empty where it has neither).
@@ -392,13 +463,13 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     // has to be asked for it by name -- its presence is what renderer.cpp
     // gates multisampling on.
     {
-        if (physicalProperties.apiVersion < VK_API_VERSION_1_2 &&
+        if (apiVersion < VK_API_VERSION_1_2 &&
             DeviceHasExtension(physical, VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME))
             extensions.push_back(VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME);
         // The depth resolve's own query goes through GetPhysicalDevice*
         // Properties2, and the 1.1 promoted Maintenance1 is where negative
         // viewport heights (the renderer's flipped clip space) live.
-        if (physicalProperties.apiVersion < VK_API_VERSION_1_1)
+        if (apiVersion < VK_API_VERSION_1_1)
         {
             if (DeviceHasExtension(physical, VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME))
                 extensions.push_back(VK_KHR_GET_PHYSICAL_DEVICE_PROPERTIES_2_EXTENSION_NAME);
@@ -430,7 +501,7 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     // draw it is used in, and can be compiled when the title loads it rather
     // than at the first draw -- which is what the console does, where a
     // shader is ready the moment it is loaded.
-    const bool core13 = physicalProperties.apiVersion >= VK_API_VERSION_1_3;
+    const bool core13 = device_commands::AtLeast(apiVersion, 1, 3);
 
     const bool dynamicRenderingExtension =
         DeviceHasExtension(physical, VK_KHR_DYNAMIC_RENDERING_EXTENSION_NAME);
@@ -454,7 +525,10 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
             *tail = &dynamicRendering;
             tail = &dynamicRendering.pNext;
         }
-        if (core13 || dynamicStateExtension)
+        // Extended dynamic state has no feature of Vulkan 1.3's own: the
+        // commands are core there, so the extension's structure is asked of,
+        // and enabled on, a device that was created with the extension alone.
+        if (dynamicStateExtension)
         {
             *tail = &dynamicState;
             tail = &dynamicState.pNext;
@@ -492,21 +566,28 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     const bool hasDynamicRendering =
         dynamicRendering.dynamicRendering && (dynamicRenderingExtension || core13);
     const bool hasDynamicState =
-        dynamicState.extendedDynamicState && (dynamicStateExtension || core13);
+        core13 || (dynamicState.extendedDynamicState && dynamicStateExtension);
+    g.route.dynamicRenderingExtension = dynamicRenderingExtension;
+    g.route.dynamicStateExtension = dynamicStateExtension;
 
     const bool forceLegacy = env::Flag("MW2_FORCE_LEGACY_RENDERING");
     g.hasDynamicRendering = hasDynamicRendering && !forceLegacy;
     g.hasExtendedDynamicState = hasDynamicState && !forceLegacy;
     g.legacyMode = !hasDynamicRendering || !hasDynamicState || forceLegacy;
 
-    LOGI("vulkan: device reports Vulkan %u.%u.%u; dynamic rendering %s (extension %s),"
-         " extended dynamic state %s (extension %s)",
+    // Both versions are in the line: a device that reports 1.3 under an
+    // instance made at 1.1 has none of 1.3's commands (device_commands.h),
+    // and Android 10's loader answers 1.1 for every instance.
+    LOGI("vulkan: device reports Vulkan %u.%u.%u under an instance made for %u.%u, so it works at %u.%u;"
+         " dynamic rendering %s (extension %s), extended dynamic state %s (extension %s)",
          VK_VERSION_MAJOR(physicalProperties.apiVersion),
          VK_VERSION_MINOR(physicalProperties.apiVersion),
          VK_VERSION_PATCH(physicalProperties.apiVersion),
+         device_commands::Major(instanceVersion), device_commands::Minor(instanceVersion),
+         device_commands::Major(apiVersion), device_commands::Minor(apiVersion),
          dynamicRendering.dynamicRendering ? "yes" : "no",
          dynamicRenderingExtension ? "yes" : "no",
-         dynamicState.extendedDynamicState ? "yes" : "no",
+         core13 || dynamicState.extendedDynamicState ? "yes" : "no",
          dynamicStateExtension ? "yes" : "no");
 
     if (g.legacyMode)
@@ -537,7 +618,7 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_SHADER_DRAW_PARAMETERS_FEATURES };
     {
         const VkPhysicalDeviceProperties& properties = physicalProperties;
-        const bool core = properties.apiVersion >= VK_API_VERSION_1_2;
+        const bool core = apiVersion >= VK_API_VERSION_1_2;
         if (!core && DeviceHasExtension(physical, VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME))
             extensions.push_back(VK_EXT_DESCRIPTOR_INDEXING_EXTENSION_NAME);
         indexing.pNext = &drawParameters;
@@ -755,23 +836,40 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
     }
     else libraries.graphicsPipelineLibrary = VK_FALSE;
     // A phone's driver is given one creation at a time unless it is known to
-    // take several. No Mali release is: a Mali-G68 MC4's compiler hung with
-    // two under way (11bcf04, no driver version kept), and elsewhere a
-    // Mali-G52/G57 under r49p1 crashed in its compiler with two (wgpu, cinnabar
-    // PR 7, from one tombstone) -- a release newer than the r38 the reporting
-    // phones run, so a release number does not clear it either. Turnip takes
-    // them (CompileThreads in renderer_pipelines.cpp has the measurements),
-    // and a first visit to a level, hundreds of pipelines nobody has
-    // compiled, is over in a third of the time on three threads.
+    // take several. Turnip takes them (CompileThreads in
+    // renderer_pipelines.cpp has the measurements), and a first visit to a
+    // level, hundreds of pipelines nobody has compiled, is over in a third of
+    // the time on three threads. A Mali's does not, unless it is the one
+    // parallel_pipelines.h names: a Mali-G68 MC4's compiler hung with two
+    // under way (11bcf04, no driver version kept), and a Mali-G52/G57 under
+    // r49p1 crashed in its compiler with two (wgpu, cinnabar PR 7, from one
+    // tombstone), so a release number does not clear it either -- the
+    // K56's r41p0 was measured with them, and there alone (r41) a Mali
+    // builds a first visit's pipelines side by side with the look-ahead
+    // (MW2_PARALLEL_PIPELINES=1 tries it on another, 0 turns it off).
     // MW2_ONE_PIPELINE_CREATION=1 or 0 says otherwise, either way, and on
     // any machine (one creation at a time on a PC is a phone's first visit
     // tried there, with MW2_PIPELINE_DELAY_MS).
+    {
+        const uint32_t threads = parallel_pipelines::DefaultThreads(
+            platform::CoreCount(platform::ThreadAffinityRole::SpareCore), std::thread::hardware_concurrency());
+        // The same reading as the renderer's AsyncPipelines().
+        const bool async = env::Number("MW2_ASYNC_PIPELINES") != 0;
+        const parallel_pipelines::Plan plan = parallel_pipelines::Decide(
+            physicalProperties.vendorID, physicalProperties.driverVersion, threads,
+            env::Text("MW2_PARALLEL_PIPELINES") ? (env::Flag("MW2_PARALLEL_PIPELINES") ? 1 : 0) : -1, async);
+        g.parallelBuild = plan.on;
 #ifdef MW2_ANDROID
-    const bool oneByDefault = !turnip;
+        const bool oneByDefault = !turnip && !plan.on;
 #else
-    const bool oneByDefault = false;
+        const bool oneByDefault = false;
 #endif
-    g.oneCreation = env::Text("MW2_ONE_PIPELINE_CREATION") ? env::Flag("MW2_ONE_PIPELINE_CREATION") : oneByDefault;
+        g.oneCreation = env::Text("MW2_ONE_PIPELINE_CREATION") ? env::Flag("MW2_ONE_PIPELINE_CREATION") : oneByDefault;
+        if (physicalProperties.vendorID == cache_rules::kArm)
+            LOGI("vulkan: a Mali's first-visit pipelines are %s (%s; driver release r%u, %u compile threads)",
+                 plan.on ? "built side by side" : "built one at a time", plan.why,
+                 cache_rules::MaliRelease(physicalProperties.driverVersion), threads);
+    }
 
     void* chain = features;
     if (g.pipelineLibraries)
@@ -779,7 +877,9 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family,
         libraries.pNext = chain;
         chain = &libraries;
     }
-    if (hasDynamicState || dynamicStateExtension || core13)
+    // The extension's structure only where the extension is enabled; the
+    // core route has no extended dynamic state feature to turn on.
+    if (dynamicStateExtension)
     {
         dynamicState.pNext = chain;
         chain = &dynamicState;
@@ -905,27 +1005,19 @@ namespace
         // 1.0 is the floor: negative viewport heights (VK_KHR_maintenance1
         // before that) and still-valid depth resolves (VK_KHR_get_*2 and
         // VK_KHR_depth_stencil_resolve) are all extensions, and the top of the
-        // device's version is checked in CreateDevice regardless. The highest
-        // the loader will admit to, capped at 1.3: dynamic rendering and
-        // extended dynamic state are core there, and a driver that has them
-        // in core rather than as extensions can only be asked for them by an
-        // application that says it targets 1.3.
-        app.apiVersion = VK_API_VERSION_1_0;
+        // device's version is checked in CreateDevice regardless. Otherwise
+        // 1.3, whatever the loader answers (device_commands.h): Mesa gives a
+        // device 1.3's own command names only to an application that says it
+        // targets 1.3, and Android before 13 answers 1.1 for every driver.
+        uint32_t enumerated = 0;
 #if defined(MW2_VULKAN_DYNAMIC)
         if (vkEnumerateInstanceVersion)
 #endif
         {
             uint32_t available = 0;
-            if (vkEnumerateInstanceVersion(&available) == VK_SUCCESS)
-            {
-                if (available >= VK_API_VERSION_1_3)
-                    app.apiVersion = VK_API_VERSION_1_3;
-                else if (available >= VK_API_VERSION_1_2)
-                    app.apiVersion = VK_API_VERSION_1_2;
-                else if (available >= VK_API_VERSION_1_1)
-                    app.apiVersion = VK_API_VERSION_1_1;
-            }
+            if (vkEnumerateInstanceVersion(&available) == VK_SUCCESS) enumerated = available;
         }
+        app.apiVersion = vk::device_commands::AskedInstanceVersion(enumerated);
 
         // A 1.0 instance has to name what 1.1 and 1.2 make core, because the
         // runtime asks for negative viewport heights (maintenance1) and for
@@ -957,6 +1049,15 @@ namespace
         info.enabledExtensionCount = uint32_t(instanceExtensions.size());
         info.ppEnabledExtensionNames = instanceExtensions.data();
         VkResult r = vkCreateInstance(&info, nullptr, &g.instance);
+        if (r == VK_ERROR_INCOMPATIBLE_DRIVER &&
+            vk::device_commands::RetryInstanceVersion(app.apiVersion, enumerated) < app.apiVersion)
+        {
+            LOGW("pipeline: the driver refused an instance for Vulkan %u.%u; asking for the loader's %u.%u",
+                 vk::device_commands::Major(app.apiVersion), vk::device_commands::Minor(app.apiVersion),
+                 vk::device_commands::Major(enumerated), vk::device_commands::Minor(enumerated));
+            app.apiVersion = vk::device_commands::RetryInstanceVersion(app.apiVersion, enumerated);
+            r = vkCreateInstance(&info, nullptr, &g.instance);
+        }
         if (r != VK_SUCCESS) { LOGW("pipeline: no Vulkan instance (%s)", Explain(r)); return false; }
 #if defined(MW2_VULKAN_DYNAMIC)
         vk::loader::LoadInstance(g.instance);
@@ -979,7 +1080,7 @@ namespace
 
         void* device = nullptr;
         void* queue = nullptr;
-        if (!vk::pipeline::CreateDevice(g.physical, family, nullptr, 0, &device, &queue))
+        if (!vk::pipeline::CreateDevice(g.physical, family, app.apiVersion, nullptr, 0, &device, &queue))
             return false;
         g.device = static_cast<VkDevice>(device);
         g.queue = static_cast<VkQueue>(queue);
@@ -1833,6 +1934,16 @@ bool     vk::pipeline::PipelineLibraries()
 bool     vk::pipeline::HasDynamicRendering() { return g.hasDynamicRendering; }
 bool     vk::pipeline::HasExtendedDynamicState() { return g.hasExtendedDynamicState; }
 bool     vk::pipeline::LegacyMode() { return g.legacyMode; }
+vk::device_commands::Route vk::pipeline::CommandRoute() { return g.route; }
+vk::device_commands::Function vk::pipeline::DeviceCommand(void* device, device_commands::Id id)
+{
+    return device_commands::Find(
+        [device](const char* name) {
+            return reinterpret_cast<device_commands::Function>(vkGetDeviceProcAddr(static_cast<VkDevice>(device), name));
+        },
+        g.route, id);
+}
+uint32_t vk::pipeline::ApiVersion() { return g.route.Effective(); }
 bool     vk::pipeline::TextureCompressionBC() { return g.textureCompressionBC; }
 bool     vk::pipeline::SubgroupPixelRecords() { return g.subgroupPixelRecords; }
 uint32_t vk::pipeline::ImageCount() { return g.imageCount; }
@@ -1871,6 +1982,7 @@ void*    vk::pipeline::SetLayout(uint32_t set) { return set < 3 ? g.sets[set] : 
 void*    vk::pipeline::Layout() { return g.layout; }
 void     vk::pipeline::SaveCache() { ::SaveCache(); }
 bool     vk::pipeline::OneCreation() { return g.oneCreation; }
+bool     vk::pipeline::ParallelBuild() { return g.parallelBuild; }
 
 int vk::pipeline::CreateGraphicsPipeline(const void* createInfo, void* pipeline, int* fromCache)
 {

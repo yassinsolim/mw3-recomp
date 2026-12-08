@@ -135,9 +135,13 @@ class TouchOverlayView @JvmOverloads constructor(
 
     private fun isFire(element: ControlElement) = element.kind == ControlKind.TRIGGER && element.value == 1
 
-    /** A debug build says when a trigger's finger came down and up, on the clock of the game's `trigger:` lines (tools/aim_fire.py). */
+    /**
+     * A debug build says when a trigger's or a button's finger came down and up, on the clock of the game's `trigger:` and
+     * `buttons:` lines (tools/aim_fire.py): what the touch sent, to set beside what the title's poll saw.
+     */
     private fun traceTrigger(element: ControlElement, what: String, millis: Long) {
-        if (BuildConfig.DEBUG && element.kind == ControlKind.TRIGGER) Log.i("TouchTrigger", "${element.id} $what at $millis ms")
+        if (BuildConfig.DEBUG && (element.kind == ControlKind.TRIGGER || element.kind == ControlKind.BUTTON))
+            Log.i("TouchTrigger", "${element.id} $what at $millis ms")
     }
 
     /** The stick that walks: the first left one. */
@@ -714,7 +718,20 @@ class TouchOverlayView @JvmOverloads constructor(
         private const val COLOR_LT = 0xFF0EA5E9.toInt()     // Trigger Aim
         private const val COLOR_LT_GLOW = 0xFF38BDF8.toInt()
         private const val COLOR_BUMPER_GLOW = 0xFF94A3B8.toInt()
+
+        /** The strength of a legend ([legendColor]) out of [base], 0..255: the same at every opacity, 45% in the editor for a hidden control. */
+        internal fun legendAlpha(base: Int, faded: Boolean): Int =
+            (base * (if (faded) 0.45f else 1f)).toInt().coerceIn(0, 255)
     }
+
+    /**
+     * A legend is a letter, an arrow or a caption (A, ▲, RT, FIRE, RUN, ▶): the marking that says
+     * what a control is. It does not follow the control's opacity, which is for the control's own
+     * body (fill, rim, glow); a body turned right down to see the game through still has its
+     * legend. Only a hidden control shown in the editor ([faded]) dims it.
+     */
+    private fun legendColor(base: Int, faded: Boolean, r: Int = 255, g: Int = 255, b: Int = 255): Int =
+        Color.argb(legendAlpha(base, faded), r, g, b)
 
     private fun drawButton(canvas: Canvas, element: ControlElement, alpha: Float, faded: Boolean) {
         val r = radius(element)
@@ -816,11 +833,11 @@ class TouchOverlayView @JvmOverloads constructor(
             val textY = cy - (text.descent() + text.ascent()) * 0.5f
 
             // Shadow
-            text.color = Color.argb((alpha * fadeFactor * 160).toInt().coerceIn(0, 255), 0, 0, 0)
+            text.color = legendColor(160, faded, 0, 0, 0)
             canvas.drawText(label, cx, textY + 1.5f * density, text)
 
             // Main letter
-            text.color = Color.argb((alpha * fadeFactor * 255).toInt().coerceIn(0, 255), 255, 255, 255)
+            text.color = legendColor(255, faded)
             canvas.drawText(label, cx, textY, text)
         } else if (isRT || isLT) {
             // Xbox Ergonomic Trigger (RT / LT)
@@ -839,11 +856,11 @@ class TouchOverlayView @JvmOverloads constructor(
             val subLabel = if (isRT) "FIRE" else "AIM"
 
             text.textSize = r * 0.58f
-            text.color = Color.WHITE
+            text.color = legendColor(255, faded)
             canvas.drawText(triggerLabel, cx, cy - r * 0.05f, text)
 
             subText.textSize = r * 0.26f
-            subText.color = Color.argb((alpha * fadeFactor * 220).toInt().coerceIn(0, 255), 226, 232, 240)
+            subText.color = legendColor(220, faded, 226, 232, 240)
             canvas.drawText(subLabel, cx, cy + r * 0.42f, subText)
 
             if (element.toggle && toggled.contains(element.id)) {
@@ -864,7 +881,7 @@ class TouchOverlayView @JvmOverloads constructor(
             canvas.drawCircle(cx, cy, r - stroke.strokeWidth * 0.5f, stroke)
 
             text.textSize = r * 0.52f
-            text.color = Color.WHITE
+            text.color = legendColor(255, faded)
             canvas.drawText(element.label, cx, cy - (text.descent() + text.ascent()) * 0.5f, text)
         } else if (isThumbClick) {
             // Thumbstick Click (L3 / R3)
@@ -883,11 +900,11 @@ class TouchOverlayView @JvmOverloads constructor(
             val sub = if (id == "l3") "RUN" else "MELEE"
 
             text.textSize = r * 0.50f
-            text.color = Color.WHITE
+            text.color = legendColor(255, faded)
             canvas.drawText(tag, cx, cy - r * 0.06f, text)
 
             subText.textSize = r * 0.25f
-            subText.color = Color.argb((alpha * fadeFactor * 210).toInt().coerceIn(0, 255), 148, 163, 184)
+            subText.color = legendColor(210, faded, 148, 163, 184)
             canvas.drawText(sub, cx, cy + r * 0.40f, subText)
         } else if (isMenu) {
             // Start (▶) / Back (◀◀)
@@ -904,7 +921,7 @@ class TouchOverlayView @JvmOverloads constructor(
 
             val icon = if (id == "start") "▶" else "◀◀"
             text.textSize = r * (if (id == "start") 0.65f else 0.48f)
-            text.color = Color.WHITE
+            text.color = legendColor(255, faded)
             canvas.drawText(icon, cx, cy - (text.descent() + text.ascent()) * 0.5f, text)
         } else {
             // Fallback general button
@@ -913,7 +930,7 @@ class TouchOverlayView @JvmOverloads constructor(
             stroke.color = shade(alpha, pressed, faded)
             stroke.strokeWidth = max(1.5f, r * 0.055f)
             canvas.drawCircle(cx, cy, r - stroke.strokeWidth * 0.5f, stroke)
-            text.color = shade(alpha, pressed, faded)
+            text.color = if (pressed) legendColor(255, faded) else legendColor(255, faded, 235, 238, 242)
             text.textSize = r * (if (element.label.length > 2) 0.52f else 0.8f)
             canvas.drawText(element.label, cx, cy - (text.descent() + text.ascent()) * 0.5f, text)
         }
@@ -1070,19 +1087,19 @@ class TouchOverlayView @JvmOverloads constructor(
         val arrowYOffset = (text.descent() + text.ascent()) * 0.5f
 
         // Up arrow
-        text.color = if (upOn) Color.WHITE else Color.argb((alpha * fadeFactor * 180).toInt().coerceIn(0, 255), 148, 163, 184)
+        text.color = if (upOn) Color.WHITE else legendColor(180, faded, 148, 163, 184)
         canvas.drawText("▲", cx, cy - r * 0.65f - arrowYOffset, text)
 
         // Down arrow
-        text.color = if (downOn) Color.WHITE else Color.argb((alpha * fadeFactor * 180).toInt().coerceIn(0, 255), 148, 163, 184)
+        text.color = if (downOn) Color.WHITE else legendColor(180, faded, 148, 163, 184)
         canvas.drawText("▼", cx, cy + r * 0.65f - arrowYOffset, text)
 
         // Left arrow
-        text.color = if (leftOn) Color.WHITE else Color.argb((alpha * fadeFactor * 180).toInt().coerceIn(0, 255), 148, 163, 184)
+        text.color = if (leftOn) Color.WHITE else legendColor(180, faded, 148, 163, 184)
         canvas.drawText("◀", cx - r * 0.65f, cy - arrowYOffset, text)
 
         // Right arrow
-        text.color = if (rightOn) Color.WHITE else Color.argb((alpha * fadeFactor * 180).toInt().coerceIn(0, 255), 148, 163, 184)
+        text.color = if (rightOn) Color.WHITE else legendColor(180, faded, 148, 163, 184)
         canvas.drawText("▶", cx + r * 0.65f, cy - arrowYOffset, text)
 
         // 5. Center pivot dish

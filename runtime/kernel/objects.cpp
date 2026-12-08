@@ -6,6 +6,8 @@
 #include "../env.h"
 #include "../title.h"
 #include "../away.h"
+#include "../busy_waits.h"
+#include "../spin_counts.h"
 
 #include <algorithm>
 #include <atomic>
@@ -347,6 +349,7 @@ uint32_t kernel::Wait(Dispatcher* const* objects, uint32_t count, bool all,
     Clock::time_point deadline;
     const bool timed = DeadlineFor(timeout100ns, deadline);
     const bool poll = timeout100ns && *timeout100ns == 0;
+    if (poll) spins::Note(spins::kPoll);
     const uintptr_t me = CurrentThread();
     WaitBlock block;
     block.all = all;
@@ -440,19 +443,22 @@ uint32_t kernel::Wait(Dispatcher* const* objects, uint32_t count, bool all,
         LOGK("sync: the set of event %08X ended the wait of '%s' though the event was reset before the thread had"
              " run, for the first time (T_SET_LETS_GO)", keptOf, name ? name : "a thread");
     }
-    // Only a guest thread's wait has a timeout here: the runtime's own
-    // threads wait for ever (sync.cpp, threads.cpp).
-    if (result == X_STATUS_TIMEOUT && timed) HoldWhileAway();
     // A poll -- no time to wait -- that finds nothing gives the processor to
-    // a thread ready for it (T_POLL_YIELD; MW2_POLL_YIELD=0 or 1 says
-    // otherwise, 2 sleeps as a spinning yield does): the host's own wait
-    // returns at once where the console's took a system call, and a title
-    // that polls in a loop holds a core.
-    static const uint64_t pollYield = env::Number("MW2_POLL_YIELD", T_POLL_YIELD);
-    if (pollYield && result == X_STATUS_TIMEOUT && poll)
+    // a thread ready for it (T_POLL_YIELD, or T_SMALL_POLL_YIELD on the class
+    // of device a title's polls were measured on and on every device while
+    // the game is away, busy_waits.h; MW2_POLL_YIELD=0 or 1 says otherwise, 2
+    // sleeps as a spinning yield does): the host's own wait returns at once
+    // where the console's took a system call, and a title that polls in a
+    // loop holds a core. Asked at each miss: what it is depends on whether
+    // the game is away now.
+    if (result == X_STATUS_TIMEOUT && poll)
     {
-        if (pollYield == 2) Yield();
-        else std::this_thread::yield();
+        spins::Note(spins::kPollMiss);
+        if (const uint32_t pollYield = waits::PollYield())
+        {
+            if (pollYield == 2) Yield();
+            else std::this_thread::yield();
+        }
     }
     return result;
 }
@@ -499,23 +505,34 @@ void kernel::ReportWakesKept()
 
 // The processor to whoever is ready for it. A thread that yields again
 // within 50 microseconds of its last yield is spinning, and sleeps instead
-// (T_YIELD_SLEEP_US; MW2_YIELD_SLEEP_US says otherwise, 0 never): the
-// host's sched_yield returns at once where no other thread waits on that
-// core, so a spin holds the core the console's hardware thread would have
-// shared. Black Ops III's job workers spin so while jobs are queued that
-// only other workers may take (sub_82146A48, round sub_82146978 and
-// SwitchToThread): one of them spent 40% of a core in sched_yield in
-// Shadows of Evil on an AYN Thor, on the cluster where the threads with
-// work waited a fifth to a third of the time for a core.
+// (T_YIELD_SLEEP_US, or T_SMALL_YIELD_SLEEP_US on the class of device a
+// title's yields were measured on and on every device while the game is away, busy_waits.h; MW2_YIELD_SLEEP_US says
+// otherwise, 0 never): the host's sched_yield returns at once where no
+// other thread waits on that core, so a spin holds the core the console's
+// hardware thread would have shared. Black Ops III's job workers spin so
+// while jobs are queued that only other workers may take (sub_82146A48,
+// round sub_82146978 and SwitchToThread): one of them spent 40% of a core
+// in sched_yield in Shadows of Evil on an AYN Thor, on the cluster where
+// the threads with work waited a fifth to a third of the time for a core.
+// What the thread waits for is then seen up to the sleep's length, and
+// what the system adds to it, later than a spin sees it: the report says
+// how long the sleeps were by the clock, thread by thread (spin_counts.h).
 void kernel::Yield()
 {
-    static const uint32_t sleepUs = uint32_t(env::Number("MW2_YIELD_SLEEP_US", T_YIELD_SLEEP_US));
+    const uint32_t sleepUs = waits::YieldSleepUs();
     if (!sleepUs) { std::this_thread::yield(); return; }
     thread_local Clock::time_point last{};
-    if (Clock::now() - last < std::chrono::microseconds(50))
+    const Clock::time_point asked = Clock::now();
+    if (asked - last < std::chrono::microseconds(50))
+    {
+        spins::Note(spins::kSlept);
         std::this_thread::sleep_for(std::chrono::microseconds(sleepUs));
-    else
-        std::this_thread::yield();
+        last = Clock::now();
+        spins::NoteSleep(uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(last - asked).count()),
+                         [] { return std::string(crash::CurrentThreadName()); });
+        return;
+    }
+    std::this_thread::yield();
     last = Clock::now();
 }
 

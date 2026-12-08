@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">プリセットの各設定を個別に変更できます：解像度、フレームレート上限、太陽光の影、描画倍率、動的解像度、グラフィックドライバー。いずれかを変更するとプリセットは「カスタム」になります。</string>
     <string name="section_advanced">詳細グラフィック設定</string>
     <string name="advanced_intro">解像度、フレームレート上限、太陽光の影は、プレイ中にゲーム内のメニューからも変更でき、すぐに反映されます。描画倍率、動的解像度、グラフィックドライバーは次回のゲーム起動時に反映されます。</string>
+    <string name="advanced_intro_mali">フレームレート上限と太陽光の影は、プレイ中にゲーム内のメニューからも変更でき、すぐに反映されます。解像度スケール（このGPUでは3Dシーンの大きさ）、描画倍率、動的解像度、グラフィックドライバーは次回のゲーム起動時に反映されます。</string>
     <string name="advanced_back">グラフィックに戻る</string>
     <string name="resolution">解像度スケール: %1$d%%</string>
     <string name="resolution_hint">画面のピクセル数に対する描画解像度の割合です。描画した映像は画面に合わせて拡大されます。目安は60～75% ideal（本体に近い画質）です。</string>
+    <string name="resolution_mali">解像度スケール（3Dシーン）: %1$d%%</string>
+    <string name="resolution_hint_mali">このGPU（Mali）では、画面全体ではなく3Dシーンの大きさが決まります。シーンを描画する横幅の上限です。スライダーを動かすまでは、これまでどおり、シーン全体の大きさで、GPUが追いつかないときだけ小さくなります。値を下げると最初から小さく描画され、最小は35%です。メニューとHUDは鮮明なままです。ゲームの再起動が必要です。</string>
     <string name="render_scale">レンダー倍率: %1$dx</string>
     <string name="render_scale_hint">本体の縦横2～3倍の解像度ですべてを描画し、輪郭をよりシャープにします。GPUの負荷は2～4倍になります。ゲームの再起動が必要です。</string>
     <string name="scene">動的解像度: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">端末を傾けると視点が回ります。指やコントローラーのスティックの操作に加えて動作します。左右は方位磁針のように、上下は端末の上端を傾けて操作します。「エイム中」の場合は、エイムを押している間だけです。</string>
     <string name="gyro_sensitivity">ジャイロ感度: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">ジャイロ：視点の左右を反転</string>
+    <string name="invert_gyro_hint">ジャイロの左右だけを反転します。上の2つのスイッチ（指とジャイロの両方に効きます）に加えて働きます。ジャイロが左右を逆に回す本体向けです。本体を右に向けると視点が左に動き、上下は合っている場合に使います（Retroid Pocket Flip 2 など）。初期設定はオフです。</string>
     <string name="gyro_missing">この端末には、アプリが読み取れるジャイロセンサーがありません。</string>
     <string name="edit_controls_where">画面上のパッドはゲーム内で編集します。一時停止して「操作を編集」を選んでください。</string>
     <string name="forget_install">インストール済みファイルの登録を解除</string>
@@ -425,6 +430,7 @@
     <string name="menu_bots">マッチのボット</string>
     <string name="menu_bots_none">なし</string>
     <string name="menu_resolution">解像度スケール</string>
+    <string name="menu_resolution_mali">解像度スケール（3Dシーン）</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">シャープネス</string>
     <string name="menu_fps_limit">フレームレート上限</string>
@@ -530,6 +536,12 @@
     <string name="stats_line">%1$.0f fps   テクスチャ %2$d MB   %3$d×%4$d</string>
     <string name="run_channel">ゲームを実行中です</string>
     <string name="run_working">実行中です。アプリを離れてもゲームは終了しません。</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">離席中は一時停止しています。ゲームを開くと再開します。</string>
+    <string name="run_kept_host">席を外している間も、マッチは他のプレイヤーのために続きます。%1$d分後に終了します。</string>
+    <string name="run_kept_guest">席を外している間もマッチに参加したままです。%1$d分後に退出します。</string>
+    <string name="run_ended">マッチは終了しました。席を外している間は限られた時間しか保てません。ゲームを開くと再開します。</string>
+    <string name="run_end_match">マッチを終了</string>
     <string name="edit_pick_one">ボタンをタッチして選択します。ドラッグで移動、ピンチでサイズ変更できます。</string>
     <string name="edit_selected">%1$s — ドラッグで移動、ピンチでサイズ変更</string>
     <string name="edit_selected_fixed">%1$s — ドラッグで移動</string>
@@ -773,7 +785,8 @@
     <string name="hud_lan">ローカルネットワーク上のプレイヤー: %1$d</string>
     <string name="console_title">コンソールコマンド</string>
     <string name="console_run">実行</string>
-    <string name="console_hint">例：god、give all、cg_fov 85、cg_drawFPS 1…</string>
+    <string name="console_hint">例：god、give all、cg_fov 85…</string>
+    <string name="console_hint_no_cheats">例：cg_fov 85…</string>
     <string name="console_fov_wide">広い視野（85°）</string>
     <string name="console_fov_default">標準の視野（65°）</string>
     <string name="console_show_fps">FPSを表示</string>
@@ -808,4 +821,8 @@
     <string name="graphics_check_title">この端末ではゲームを実行できません</string>
     <string name="graphics_check_message">どの設定でも、別のグラフィックドライバーでも、ゲームのレンダラーが必要とするものは補えません。ゲームの動作にはSnapdragon 865以上、またはMali-G57以降が必要です。\n\nグラフィックチップ：%1$s\nドライバー：%2$s\n不足：%3$s\n\n判定が誤りだと思う場合は「そのまま続ける」をタップしてください。</string>
     <string name="graphics_check_continue">そのまま続ける</string>
+    <string name="device_lost_message">グラフィックドライバー %1$s がグラフィックチップを見失いました。\nヘルプと設定 › グラフィックドライバー で、別のドライバー、または端末内蔵のドライバーを選んでください。\n\nゲームの描画中にドライバーがチップをリセットし、それ以降に送った処理は完了しなくなったため、ゲームが終了しました。これは端末内蔵のドライバーではありません。別のドライバーなら動作が変わるかもしれません。</string>
+    <string name="device_lost_message_own">グラフィックドライバーがグラフィックチップを見失ったため、ゲームが終了しました。ゲームの描画中にドライバーがチップをリセットし、それ以降に送った処理は完了しなくなりました。\n\n使われていたのは端末内蔵のドライバーです。</string>
+    <string name="driver_status_lost">この端末で、ゲーム中にグラフィックチップを見失いました</string>
+    <string name="driver_status_lost_times">この端末で、ゲーム中にグラフィックチップを見失いました（×%1$d）</string>
 </resources>

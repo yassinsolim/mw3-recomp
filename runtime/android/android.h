@@ -250,12 +250,18 @@ namespace android::driver
     void* Open(std::string& error);
     // What was opened, for the log and the app's "driver" line.
     const std::string& Description();
-    // The graphics driver's own variables (FD_*, TU_*, IR3_*, MESA_*) the
+    // The graphics driver's own variables (settings::kDriverVariablePrefixes) the
     // process held as Turnip was opened, "NAME=value NAME=value", or "".
     const std::string& Variables();
     // True when the chosen driver was asked for and did not load, so the app
     // can tell the player instead of silently running on the system's.
     bool CustomDriverFailed();
+    // The Vulkan device was lost and the run is about to end (the process exits
+    // a moment later, with code 0): writes device-lost.txt in the app's files
+    // folder, durably (pid, time, device, driver), for the launcher to tell the
+    // player of when it is back in front (DeviceLost.kt). `device` and `driver` are what the Vulkan
+    // device and driver call themselves.
+    void NoteDeviceLost(const std::string& device, const std::string& driver);
     // Whether the selected driver can run the renderer (gpu/vulkan/selftest.cpp):
     // the device made as a run makes it, one frame drawn off screen and
     // read back, and then a swapchain made on `window` (a window the caller
@@ -281,6 +287,13 @@ namespace android::perf
     // decoder or feed XAudio2 (Bink's sound thread), above that one: what
     // they do is short, and late it is heard.
     void RaiseAudioPriority(int tid = 0);
+    // The scheduler's utilization clamp (uClamp) on the calling thread, as
+    // sched_setattr asks it (android/uclamp.h: the clamp alone, the thread's
+    // nice value and policy kept): MW2_UCLAMP opts in, for an Adreno 6xx
+    // gen1 only unless it says "force", and MW2_UCLAMP_MIN/MAX set the bounds
+    // in percent. Where the kernel has no task uclamp the syscall fails and
+    // the run is unchanged.
+    void ApplyUclamp();
     // How much RAM the device has, in MB, and how much is free right now.
     uint32_t TotalMemoryMB();
     uint32_t AvailableMemoryMB();
@@ -309,6 +322,13 @@ namespace android::perf
     // titles that take another size (render_size.cpp). Everything else a
     // device is given follows what it is measured to sustain (adaptive.h).
     bool Adreno6xx();
+    // Whether it is of the 6xx gen1 class (Adreno 615/616/618/619: the
+    // Snapdragon 710/712/720G/730/732G of 2019-21, a quarter of a Snapdragon
+    // 865's graphics chip). Their adaptive run starts at 60 rather than the
+    // screen's rate (FrameRates.steps), their shader prewarm is the
+    // conservative tier (PrewarmBudget), and their scene can step further
+    // down than the rest of the 6xx (renderer_scene.cpp).
+    bool Adreno6xxGen1();
     // The shader cores of the Mali the kernel's driver names ("Mali-G57 1
     // cores r0p1 0x9091" in its gpuinfo), or 0 where there is no Mali or
     // the kernel does not say. Known before Vulkan is, as the Adreno's

@@ -180,9 +180,12 @@
     <string name="advanced_graphics_hint">Cada ajuste de uma predefinição separadamente: resolução, limite de FPS, sombras do sol, multiplicador de renderização, resolução dinâmica e driver gráfico. Alterar qualquer um muda a predefinição para Personalizado.</string>
     <string name="section_advanced">Gráficos avançados</string>
     <string name="advanced_intro">Resolução, limite de FPS e sombras do sol também podem ser alterados no menu do próprio jogo enquanto você joga, com efeito imediato. Multiplicador de renderização, resolução dinâmica e driver gráfico só valem na próxima vez que o jogo abrir.</string>
+    <string name="advanced_intro_mali">Limite de FPS e sombras do sol também podem ser alterados no menu do próprio jogo enquanto você joga, com efeito imediato. A escala de resolução (neste chip, define o tamanho da cena 3D), o multiplicador de renderização, a resolução dinâmica e o driver gráfico só valem na próxima vez que o jogo abrir.</string>
     <string name="advanced_back">Voltar para Gráficos</string>
     <string name="resolution">Escala de resolução: %1$d%%</string>
     <string name="resolution_hint">A parte dos pixels da tela em que a imagem é gerada; a tela a amplia. Com 60 a 75% isso fica próximo da imagem original do console.</string>
+    <string name="resolution_mali">Escala de resolução (cena 3D): %1$d%%</string>
+    <string name="resolution_hint_mali">Neste chip gráfico (um Mali), isto define o tamanho da cena 3D e não o da imagem toda: a maior largura com que a cena é desenhada. Enquanto você não mexer no controle deslizante, a cena é desenhada como antes: inteira, e menor só enquanto o chip gráfico atrasa. Valores menores fazem a cena começar menor, até 35%. Os menus e o HUD continuam nítidos. É preciso reiniciar o jogo.</string>
     <string name="render_scale">Multiplicador de renderização: %1$dx</string>
     <string name="render_scale_hint">Desenha tudo duas ou três vezes mais largo e mais alto que o console, para bordas mais nítidas, com duas a quatro vezes mais trabalho para o chip gráfico. É preciso reiniciar o jogo.</string>
     <string name="scene">Resolução dinâmica: %1$s</string>
@@ -289,6 +292,8 @@
     </string-array>
     <string name="gyro_hint">Girar o celular gira a visão, somando ao que seu dedo ou o analógico do controle faz: para os lados como gira a agulha de uma bússola, para cima e para baixo inclinando a borda superior. Em Ao mirar, só enquanto Mirar estiver pressionado.</string>
     <string name="gyro_sensitivity">Sensibilidade do giroscópio: %1$.2f×</string>
+    <string name="invert_gyro_horizontal">Giroscópio: inverter olhar para esquerda e para direita</string>
+    <string name="invert_gyro_hint">Inverte só a esquerda e a direita do giroscópio, além das duas chaves acima (que valem juntas para o dedo e para o giroscópio). Para um console cujo giroscópio gira a visão ao contrário na horizontal: ao virar o console para a direita a visão vai para a esquerda, enquanto para cima e para baixo estão certos, como no Retroid Pocket Flip 2. Desligado por padrão.</string>
     <string name="gyro_missing">Este aparelho não tem um giroscópio que o app consiga ler.</string>
     <string name="edit_controls_where">Os controles na tela são editados no jogo: pause e escolha “Editar controles”.</string>
     <string name="forget_install">Esquecer os arquivos instalados</string>
@@ -427,6 +432,7 @@
     <string name="menu_bots">Bots nas minhas partidas</string>
     <string name="menu_bots_none">Nenhum</string>
     <string name="menu_resolution">Escala de resolução</string>
+    <string name="menu_resolution_mali">Escala de resolução (cena 3D)</string>
     <string name="menu_percent">%1$d%%</string>
     <string name="menu_sharpening">Nitidez</string>
     <string name="menu_fps_limit">Limite de FPS</string>
@@ -532,6 +538,12 @@
     <string name="stats_line">%1$.0f fps   %2$d MB de texturas   %3$d×%4$d</string>
     <string name="run_channel">Um jogo está em execução</string>
     <string name="run_working">Em execução. Sair do app não encerra o jogo.</string>
+    <!-- drafted, not reviewed by a native speaker (see values/strings.xml) -->
+    <string name="run_held">Em pausa enquanto você está fora. Abra o jogo para continuar.</string>
+    <string name="run_kept_host">Sua partida continua para os outros jogadores enquanto você está fora. Ela termina em %1$d min.</string>
+    <string name="run_kept_guest">Você continua na partida enquanto está fora. Você sai dela em %1$d min.</string>
+    <string name="run_ended">A partida foi encerrada: só dá para mantê-la por um tempo limitado enquanto você está fora. Abra o jogo para continuar.</string>
+    <string name="run_end_match">Encerrar partida</string>
     <string name="edit_pick_one">Toque em um controle para selecioná-lo. Arraste para mover e faça pinça para redimensionar.</string>
     <string name="edit_selected">%1$s — arraste para mover, faça pinça para redimensionar</string>
     <string name="edit_selected_fixed">%1$s — arraste para mover</string>
@@ -775,7 +787,8 @@
     <string name="hud_lan">Jogadores detectados na rede local: %1$d</string>
     <string name="console_title">Comando do console</string>
     <string name="console_run">Executar</string>
-    <string name="console_hint">ex.: god, give all, cg_fov 85, cg_drawFPS 1…</string>
+    <string name="console_hint">ex.: god, give all, cg_fov 85…</string>
+    <string name="console_hint_no_cheats">ex.: cg_fov 85…</string>
     <string name="console_fov_wide">Visão ampla (85°)</string>
     <string name="console_fov_default">Visão padrão (65°)</string>
     <string name="console_show_fps">Mostrar FPS</string>
@@ -810,4 +823,8 @@
     <string name="graphics_check_title">Este celular não consegue executar o jogo</string>
     <string name="graphics_check_message">Nenhuma configuração nem outro driver gráfico pode acrescentar o que o renderizador do jogo exige aqui. Os jogos exigem um Snapdragon 865 ou melhor, ou uma Mali-G57 ou mais recente.\n\nChip gráfico: %1$s\nDriver: %2$s\nFalta: %3$s\n\nSe você acha que isso é um engano, toque em Continuar mesmo assim.</string>
     <string name="graphics_check_continue">Continuar mesmo assim</string>
+    <string name="device_lost_message">O driver %1$s perdeu o chip gráfico.\nEscolha outro driver, ou o do próprio celular: Ajuda e configurações › Driver gráfico.\n\nO jogo foi fechado porque o driver reiniciou o chip enquanto o jogo desenhava, e nada do que foi enviado a ele depois conseguiu terminar. Esse não é o driver do próprio celular; outro pode se comportar de outro jeito.</string>
+    <string name="device_lost_message_own">O jogo foi fechado porque o driver gráfico perdeu o chip gráfico: o driver reiniciou o chip enquanto o jogo desenhava, e nada do que foi enviado a ele depois conseguiu terminar.\n\nO driver em uso era o do próprio celular.</string>
+    <string name="driver_status_lost">Perdeu o chip gráfico em um jogo neste celular</string>
+    <string name="driver_status_lost_times">Perdeu o chip gráfico em um jogo neste celular (×%1$d)</string>
 </resources>

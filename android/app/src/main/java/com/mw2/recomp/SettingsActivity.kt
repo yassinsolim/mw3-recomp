@@ -37,6 +37,10 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private lateinit var prefs: Prefs
+
+    /** Whether the phone's graphics chip is a Mali, where the Resolution scale sizes the 3D scene (ResolutionScale). */
+    private val onMali: Boolean by lazy { ResolutionScale.isMali(DeviceInfo.gpu(this)) }
+
     private val tabButtons = mutableListOf<Button>()
     private val tabPages = mutableListOf<android.view.View>()
 
@@ -154,6 +158,13 @@ class SettingsActivity : AppCompatActivity() {
         showGraphics()
 
         switch(R.id.msaa, prefs.multisampling) { prefs.multisampling = it }
+        // uClamp: the scheduler's utilization clamp on the game thread.
+        // Shown only on an Adreno 6xx gen1, the class it is meant for and
+        // whose kernel the player's custom build has it in; elsewhere the
+        // switch is hidden, since the runtime's syscall would fail there.
+        switch(R.id.uclamp, prefs.uclampEnabled) { prefs.uclampEnabled = it }
+        findViewById<android.view.View>(R.id.uclamp_group).visibility =
+            if (FrameRates.adreno6xxGen1Chip) android.view.View.VISIBLE else android.view.View.GONE
         // Detail at distance is Modern Warfare 2's, the only title with the hook.
         if (Title.hasDetailBias) {
             findViewById<android.view.View>(R.id.detail_group).visibility = android.view.View.VISIBLE
@@ -430,8 +441,15 @@ class SettingsActivity : AppCompatActivity() {
                 { getString(R.string.gyro_sensitivity, (it + 1) / 4f) },
                 { prefs.gyroSensitivity = (it + 1) / 4f },
             )
+            // The gyroscope's own left and right, on top of Invert looking
+            // left and right above, which a finger takes too.
+            switch(R.id.invert_gyro_horizontal, prefs.invertGyroHorizontal) { prefs.invertGyroHorizontal = it }
         } else {
-            for (id in intArrayOf(R.id.gyro, R.id.gyro_label, R.id.gyro_sensitivity, R.id.gyro_sensitivity_label)) {
+            val without = intArrayOf(
+                R.id.gyro, R.id.gyro_label, R.id.gyro_sensitivity, R.id.gyro_sensitivity_label,
+                R.id.invert_gyro_horizontal, R.id.invert_gyro_hint,
+            )
+            for (id in without) {
                 findViewById<View>(id).visibility = View.GONE
             }
             findViewById<TextView>(R.id.gyro_hint).setText(R.string.gyro_missing)
@@ -638,12 +656,15 @@ class SettingsActivity : AppCompatActivity() {
         resolution.max = 65                       // 35% to 100%
         resolution.setOnSeekBarChangeListener(object : Simple() {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                resolutionLabel.text = getString(R.string.resolution, value + 35)
+                resolutionLabel.text = getString(ResolutionScale.label(onMali), value + 35)
                 if (!fromUser) return
                 prefs.resolutionScale = (value + 35) / 100f
                 showPreset()
             }
         })
+        // On a Mali the slider sizes the 3D scene, and says so (ResolutionScale).
+        findViewById<TextView>(R.id.resolution_hint).setText(ResolutionScale.hint(onMali))
+        findViewById<TextView>(R.id.advanced_intro).setText(ResolutionScale.advancedIntro(onMali))
 
         // The first stop is Auto: the screen's rate, and under it the
         // fastest the device keeps (Prefs.fpsFollowsDevice).
@@ -807,7 +828,8 @@ class SettingsActivity : AppCompatActivity() {
         showPreset()
         val resolution: SeekBar = findViewById(R.id.resolution)
         resolution.progress = ((prefs.resolutionScale * 100f) - 35f).roundToInt().coerceIn(0, 65)
-        findViewById<TextView>(R.id.resolution_label).text = getString(R.string.resolution, resolution.progress + 35)
+        findViewById<TextView>(R.id.resolution_label).text =
+            getString(ResolutionScale.label(onMali), resolution.progress + 35)
 
         showFpsLimit()
 

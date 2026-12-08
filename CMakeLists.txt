@@ -57,16 +57,19 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME kernel_memory_bo3_test COMMAND kernel_memory_bo3_test)
     set_tests_properties(kernel_memory_bo3_test PROPERTIES TIMEOUT 60)
-    mw3_runtime_test(kernel_threads_test runtime/kernel/threads.cpp runtime/kernel/objects.cpp)
-    mw3_runtime_test(kernel_objects_test runtime/kernel/objects.cpp)
-    mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp runtime/kernel/objects.cpp
+    # kernel::Wait and kernel::Yield ask runtime/busy_waits.cpp what a wait does on this device
+    # (waits::PollYield, waits::YieldSleepUs): every test that links objects.cpp links it too.
+    set(MW2_OBJECTS_SOURCES runtime/kernel/objects.cpp runtime/busy_waits.cpp)
+    mw3_runtime_test(kernel_threads_test runtime/kernel/threads.cpp ${MW2_OBJECTS_SOURCES})
+    mw3_runtime_test(kernel_objects_test ${MW2_OBJECTS_SOURCES})
+    mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp ${MW2_OBJECTS_SOURCES}
                      runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
     # The same as Advanced Warfare's runtimes have it: with its language
     # folders (runtime/kernel/files.cpp, LanguageName), the campaign's and
     # the multiplayer's.
     foreach(awTest aw awmp)
         add_executable(kernel_files_${awTest}_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
-                       runtime/kernel/objects.cpp runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+                       ${MW2_OBJECTS_SOURCES} runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
         target_include_directories(kernel_files_${awTest}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
         target_compile_definitions(kernel_files_${awTest}_test PRIVATE AW_TITLE=1)
         if(Threads_FOUND)
@@ -76,6 +79,17 @@ if(BUILD_TESTING)
         set_tests_properties(kernel_files_${awTest}_test PROPERTIES TIMEOUT 60)
     endforeach()
     target_compile_definitions(kernel_files_awmp_test PRIVATE AW_TITLE_MP=1)
+    # Ghosts: built as Advanced Warfare's are, and its language packs' reads are not
+    # Advanced Warfare's chatter's (GHOSTS_TITLE in runtime/kernel/files.cpp).
+    add_executable(kernel_files_ghosts_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
+                   ${MW2_OBJECTS_SOURCES} runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+    target_include_directories(kernel_files_ghosts_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+    target_compile_definitions(kernel_files_ghosts_test PRIVATE AW_TITLE=1 GHOSTS_TITLE=1)
+    if(Threads_FOUND)
+        target_link_libraries(kernel_files_ghosts_test PRIVATE Threads::Threads)
+    endif()
+    add_test(NAME kernel_files_ghosts_test COMMAND kernel_files_ghosts_test)
+    set_tests_properties(kernel_files_ghosts_test PROPERTIES TIMEOUT 60)
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)
@@ -93,9 +107,9 @@ if(BUILD_TESTING)
     # MW2_UNLOCK_ALL in Advanced Warfare: which rows of the stats table are put
     # in the player's inventory.
     mw3_runtime_test(aw_unlock_items_test)
-    mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp runtime/kernel/objects.cpp)
-    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp runtime/kernel/objects.cpp runtime/kernel/dirty_disc.cpp)
-    mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp runtime/kernel/objects.cpp)
+    mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp ${MW2_OBJECTS_SOURCES})
+    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp ${MW2_OBJECTS_SOURCES} runtime/kernel/dirty_disc.cpp)
+    mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp ${MW2_OBJECTS_SOURCES})
     # The kernel's waits again with an event's set letting the waiting
     # threads go itself, as the console's kernel does (T_SET_LETS_GO in
     # runtime/title.h, which the titles shipped before it have off): the
@@ -105,10 +119,48 @@ if(BUILD_TESTING)
         set_tests_properties(kernel_${setTest}_set_lets_go_test PROPERTIES TIMEOUT 60
                              ENVIRONMENT "MW2_SET_LETS_GO=1")
     endforeach()
+    # A title's thread that waits for a timer or an event that is signalled over and over (Modern Warfare 2's audio
+    # update on its own 10 ms timer) while the game is held: the real wait imports against a fake guest.
+    mw3_runtime_test(kernel_wait_hold_test runtime/kernel/sync_objects.cpp ${MW2_OBJECTS_SOURCES})
+    # World at War's job workers while the game is held (runtime/waw_job_wait.cpp), in each of its
+    # two executables, with the idle wait off (the multiplayer's, and the test's default) and on
+    # (the campaign's on a phone): the real hook against a fake guest, a thread that goes round.
+    foreach(wawExe sp mp)
+        add_executable(waw_job_wait_${wawExe}_test tests/waw_job_wait_test.cpp runtime/waw_job_wait.cpp ${MW2_OBJECTS_SOURCES})
+        target_include_directories(waw_job_wait_${wawExe}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+        target_compile_definitions(waw_job_wait_${wawExe}_test PRIVATE WAW_TITLE=1)
+        if(Threads_FOUND)
+            target_link_libraries(waw_job_wait_${wawExe}_test PRIVATE Threads::Threads)
+        endif()
+        foreach(idle off idle)
+            add_test(NAME waw_job_wait_${wawExe}_${idle} COMMAND waw_job_wait_${wawExe}_test ${idle})
+            set_tests_properties(waw_job_wait_${wawExe}_${idle} PROPERTIES TIMEOUT 60)
+        endforeach()
+    endforeach()
+    target_compile_definitions(waw_job_wait_mp_test PRIVATE WAW_TITLE_MP=1)
+    # Black Ops' job workers while the game is held (runtime/jq_wait.cpp, the pop's first line), in each of its
+    # two executables, with the sleeping wait off (the Thor's), on (a K56's) and with MW2_TRACE_JQ_HELD on: the
+    # real hook against a fake guest, a thread that pops batches it cannot finish and calls no gate site.
+    foreach(boExe sp mp)
+        add_executable(jq_wait_hold_${boExe}_test tests/jq_wait_hold_test.cpp runtime/jq_wait.cpp ${MW2_OBJECTS_SOURCES})
+        target_include_directories(jq_wait_hold_${boExe}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+        target_compile_definitions(jq_wait_hold_${boExe}_test PRIVATE BO1_TITLE=1)
+        if(Threads_FOUND)
+            target_link_libraries(jq_wait_hold_${boExe}_test PRIVATE Threads::Threads)
+        endif()
+        foreach(boMode off sleeping traced)
+            add_test(NAME jq_wait_hold_${boExe}_${boMode} COMMAND jq_wait_hold_${boExe}_test ${boMode})
+            set_tests_properties(jq_wait_hold_${boExe}_${boMode} PROPERTIES TIMEOUT 60)
+        endforeach()
+    endforeach()
+    target_compile_definitions(jq_wait_hold_mp_test PRIVATE BO1_TITLE_MP=1)
     mw3_runtime_test(kernel_input_test runtime/kernel/input.cpp runtime/console_queue.cpp)
     mw3_runtime_test(kernel_profile_test runtime/kernel/profile.cpp runtime/kernel/durable.cpp)
     add_test(NAME kernel-input-scripted COMMAND kernel_input_test scripted)
     set_tests_properties(kernel-input-scripted PROPERTIES TIMEOUT 60)
+    # The leave the bound queues (console::RunNow("disconnect")) taken back when the player
+    # is back before the title polled its input (console::Cancel, away.h's Enter).
+    mw3_runtime_test(console_cancel_test runtime/console_queue.cpp)
     # The PM4 command processor, fed streams built by the test, with a recording fake
     # standing in for the Vulkan renderer.
     mw3_runtime_test(gpu_command_processor_test runtime/gpu/command_processor.cpp)
