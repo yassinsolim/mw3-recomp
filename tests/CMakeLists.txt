@@ -260,6 +260,17 @@ add_executable(known-pipelines-test
 target_include_directories(known-pipelines-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME known-pipelines COMMAND known-pipelines-test)
 
+# ---- the textures a load's first frames bound, uploaded at the next load ------
+# The list's file read back as written and refused when it is anything else,
+# a load's entries first in the merged list with each fetch constant once, and
+# when a load and the frames after it are: a title that shows the interface
+# over the last world pass between two of them makes no load of it
+# (runtime/gpu/vulkan/textures_ahead.h).
+add_executable(textures-ahead-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/textures_ahead_test.cpp")
+target_include_directories(textures-ahead-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME textures-ahead COMMAND textures-ahead-test)
+
 # ---- how much the sound sink holds beyond what the device takes at once ------
 # The mixer's lateness and the device's silences (runtime/audio_cushion.h): a
 # story movie's sound over a level loading, on two fast cores (aw-recomp#22).
