@@ -163,7 +163,7 @@ int main()
         // The allowlist itself.
         for (const char* name : { "MW2_TRACE_LOOK", "MW2_PIXEL_RECORDS", "MW2_DEBUG_CRASH_AT", "MW2_DUMP_FRAMES", "MW2_AWAY_KEEP",
                                   "MW2_DUMP_TEXTURES", "MW2_TIME_RENDER", "MW2_STUTTERS", "MW2_VERTEX_TEXELS",
-                                  "MW2_FORCE_LEGACY_RENDERING", "MW2_NO_SHADOW", "MW2_FORCE_BC_DECOMPRESS",
+                                  "MW2_FORCE_LEGACY_RENDERING", "MW2_NO_SHADOW", "MW2_FORCE_BC_DECOMPRESS", "MW2_MALI_FRAME_PASS",
                                   "MW2_PARALLEL_PIPELINES", "MW2_BC_ROWS", "MW2_YIELD_SLEEP_US", "MW2_SLEEP0_YIELD",
                                   "MW2_JQ_WAIT_US", "MW2_POLL_YIELD", "MW2_KNOWN_PIPELINES", "MW2_WARMUP_SPRINT" })
             Check(settings::IsDiagnosticSwitch(name), std::string(name) + " is a diagnostic or experiment switch");
