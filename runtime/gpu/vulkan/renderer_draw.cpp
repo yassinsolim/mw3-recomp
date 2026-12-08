@@ -3,6 +3,7 @@
 #include "renderer_state.h"
 #include "bind_state.h"
 #include "miss_budget.h"
+#include "vertex_window.h"
 #include "../../diagnostics.h"
 #include "texture_cache.h"
 #include "../texture.h"
@@ -607,11 +608,13 @@ namespace vk::renderer::detail
              double(std::bit_cast<float>(r[gpu::PA_CL_VPORT_XSCALE + 5])), r[gpu::PA_CL_CLIP_CNTL],
              scissor.offset.x, scissor.offset.y, scissor.extent.width, scissor.extent.height, call.indexCount, stride,
              va);
+        // From the draw's first vertex, which the chip counts from the vertex index offset.
+        const uint32_t first = vertex_window::FirstCounted(gpu::IndexOffset(r));
         for (uint32_t corner = 0; va && !call.indexed && stride && stride <= 16 && corner < std::min(call.indexCount, 12u);
              corner++)
         {
             uint32_t words[16]{};
-            std::memcpy(words, guest::Base() + va + corner * stride * 4, stride * 4);
+            std::memcpy(words, guest::Base() + va + uint64_t(first + corner) * stride * 4, stride * 4);
             char line[400];
             int n = std::snprintf(line, sizeof line, "clear:   v%u", corner);
             for (uint32_t w = 0; w < stride; w++)
@@ -1105,8 +1108,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         const uint32_t stride = slot < 32 ? vertex->translation.vertexFetchStride[slot] : 0;
         const uint32_t* fetch = &r.values[gpu::kConstantBaseFetch + (slot & 31) * 2];
         const uint32_t va = stride >= 3 && (fetch[0] & 3) == 3 ? kernel::FromPhysical(fetch[0] & ~3u) : 0;
+        // Its three corners, from the draw's first vertex: the buffer's,
+        // but under a vertex index offset (vertex_window.h).
+        const uint32_t first = vertex_window::FirstCounted(gpu::IndexOffset(r));
         if (va && call.indexCount == 3 && !call.indexed && depthInfo.Format() == 0 &&
-            ((fetch[1] >> 2) & 0xFFFFFF) >= 3 * stride &&
+            ((fetch[1] >> 2) & 0xFFFFFF) >= uint64_t(first + 3) * stride &&
             depthState.StencilEnable() && depthState.StencilFunc() == 7 &&
             depthState.StencilZPass() == 2 && stencil.WriteMask() == 0xFF)
         {
@@ -1114,7 +1120,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             for (uint32_t corner = 0; corner < 3; corner++)
             {
                 uint32_t words[3];
-                std::memcpy(words, guest::Base() + va + corner * stride * 4, sizeof words);
+                std::memcpy(words, guest::Base() + va + uint64_t(first + corner) * stride * 4, sizeof words);
                 const float x = std::bit_cast<float>(__builtin_bswap32(words[0]));
                 const float y = std::bit_cast<float>(__builtin_bswap32(words[1]));
                 z = std::bit_cast<float>(__builtin_bswap32(words[2]));
@@ -1348,19 +1354,29 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             std::chrono::steady_clock::now() - setupFrom).count());
 
     // Before the constants, because the highest index in the run is what says how
-    // much of the vertex buffer the fetch constants have to bring across.
+    // much of the vertex buffer the fetch constants have to bring across. The
+    // chip adds an offset to every index, read or counted, before the vertex
+    // program has it (vertex_window.h): the vertices are the indices and that.
     DrawPlace place;
+    const int32_t indexOffset = gpu::IndexOffset(r);
     uint32_t lowestVertex = 0;
     uint32_t highestVertex = call.indexCount ? call.indexCount - 1 : 0;
     if (call.indexed)
     {
         if (!call.indexAddress || !call.indexCount) { Skip("indexed draw with no indices"); return; }
         Stopwatch indices(g.indexNanoseconds);
-        place = WriteIndices(call.indexAddress, call.indexCount, call.index32,
+        place = WriteIndices(call.indexAddress, call.indexCount, call.index32, indexOffset,
                              lowestVertex, highestVertex);
         if (place.refused == kArenaFull) { full = true; return; }
         if (place.refused) { Skip(place.refused); return; }
     }
+    else if (!vertex_window::Reach(lowestVertex, highestVertex, indexOffset)) { Skip(kIndexOutOfReach); return; }
+    // The chip then holds a vertex's index between two bounds the title sets,
+    // which is not done here: counted, so that a run says whether any draw of
+    // its title depends on it (vertex_window.h).
+    if constexpr (diag::kOn)
+        if (!vertex_window::Within(lowestVertex, highestVertex, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]))
+            g.drawsPastIndexBounds++;
 
     // Three vertices a rectangle, and the fourth corner is written into the arena
     // beside them: without it a clear covers the triangle it names and the rest of
@@ -1381,11 +1397,14 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     const auto stateFrom = Timing() ? std::chrono::steady_clock::now()
                                     : std::chrono::steady_clock::time_point{};
 
-    // A rectangle list's indices are made here, and a draw without indices
-    // counts its vertices from its own first entry of the draw table.
+    // A rectangle list's indices are made here, over a copy of its vertices
+    // that is its own and counts from nought; a draw without indices counts
+    // its vertices from its own first entry of the draw table, which counts
+    // from the draw's first vertex.
     if (!call.indexed)
     {
-        place = rectangles ? WriteRectangleIndices(rectangles) : PlaceInTable(highestVertex, 0);
+        place = rectangles ? WriteRectangleIndices(rectangles)
+                           : PlaceInTable(highestVertex - lowestVertex, lowestVertex);
         if (place.refused == kArenaFull) { full = true; return; }
         if (place.refused) { Skip(place.refused); return; }
     }
@@ -1453,10 +1472,12 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             LOGK("verts:   fetch slot %u: arena %08X, %u dwords declared, stride %u",
                  slot, entry[0] & ~3u, (entry[1] >> 2) & 0xFFFFFF, stride);
             if (!stride || stride > 32) continue;
-            // Past highestVertex by the rectangle count: the fourth corner of
-            // each rectangle is written after the vertices the title gave.
-            const uint32_t last = highestVertex + rectangles;
-            for (uint32_t v = lowestVertex; v <= last && v < lowestVertex + 8; v++)
+            // Past the last vertex by the rectangle count: the fourth corner of
+            // each rectangle is written after the vertices the title gave, in a
+            // copy that counts from nought.
+            const uint32_t from = rectangles ? 0 : lowestVertex;
+            const uint32_t last = (rectangles ? highestVertex - lowestVertex : highestVertex) + rectangles;
+            for (uint32_t v = from; v <= last && v < from + 8; v++)
             {
                 const uint32_t at = (entry[0] & ~3u) + v * stride * 4;
                 if (at + stride * 4 > g.arenaBytes) break;
@@ -1513,10 +1534,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             const uint32_t va = stride >= 3 && (fetch[0] & 3) == 3 ? kernel::FromPhysical(fetch[0] & ~3u) : 0;
             bool outside = false;
             for (uint32_t corner = 0; va && !call.indexed && corner < call.indexCount &&
-                                      ((fetch[1] >> 2) & 0xFFFFFF) >= (corner + 1) * stride; corner++)
+                                      ((fetch[1] >> 2) & 0xFFFFFF) >= uint64_t(lowestVertex + corner + 1) * stride;
+                 corner++)
             {
                 uint32_t word;
-                std::memcpy(&word, guest::Base() + va + (corner * stride + 2) * 4, sizeof word);
+                std::memcpy(&word, guest::Base() + va + (uint64_t(lowestVertex + corner) * stride + 2) * 4, sizeof word);
                 const float z = std::bit_cast<float>(__builtin_bswap32(word));
                 outside |= !(z >= 0.0f && z <= 1.0f);
             }
@@ -1576,8 +1598,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         uint64_t drawnId = 0;
         if (object)
         {
+            // An object is its indices and, where one index buffer draws
+            // several from different first vertices, its offset.
             const uint64_t words[] = {
-                uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32,
+                (uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32) ^
+                    uint64_t(uint32_t(indexOffset)) * 0x9E3779B97F4A7C15ull,
                 uint64_t(key.colourFormat) | uint64_t(key.depthFormat) << 32,
                 uint64_t(key.blendControl) | uint64_t(key.colourMask) << 32 | uint64_t(key.topology) << 36 |
                     uint64_t(key.samples) << 48,

@@ -654,6 +654,7 @@
     <string name="build_name_campaign">campaign</string>
     <string name="build_name_multiplayer">multiplayer</string>
     <string name="build_name_update">multiplayer with your title update</string>
+    <string name="build_name_update_campaign">campaign with your title update</string>
     <string name="build_update_missing">The title update is no longer in the DLC folder: add it again in Add DLC.</string>
     <string name="build_update_hint">This app needs title update %1$d (the file named %2$s). If that is the one you added, copy it from the console again: a file that was damaged or cut short fails the same way.</string>
     <string name="build_step_prepare">Unpacking the toolchain: %1$d of %2$d files</string>

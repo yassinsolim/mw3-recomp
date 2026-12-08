@@ -220,6 +220,17 @@ add_executable(miss-budget-test
 target_include_directories(miss-budget-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME miss-budget COMMAND miss-budget-test)
 
+# ---- which vertices a draw reaches ---------------------------------------------
+# The vertex index offset the chip adds to every index of a draw
+# (runtime/gpu/vulkan/vertex_window.h): the vertices reached, what of a
+# vertex buffer is copied for them, where the copy has to stand, and the
+# vertex stage's arithmetic over all three; nothing changed where the offset
+# is nought.
+add_executable(vertex-window-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/vertex_window_test.cpp")
+target_include_directories(vertex-window-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME vertex-window COMMAND vertex-window-test)
+
 # ---- whether a Mali builds a first visit's pipelines side by side -------------
 # On for an Arm GPU under driver r41 (where it was measured) with two compile
 # threads or more; off for every other chip and release unless asked, and where
@@ -302,6 +313,28 @@ add_executable(audio-cushion-test
     "${CMAKE_CURRENT_SOURCE_DIR}/audio_cushion_test.cpp")
 target_include_directories(audio-cushion-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME audio-cushion COMMAND audio-cushion-test)
+
+# ---- which titles raise the threads that kick the sound decoder -----------------
+# T_XMA_KICK_RAISES (runtime/title.h) for each title, as the title's own
+# definitions give it: the raise is for XAudio2's own threads; a title that
+# kicks the decoder from the threads that make its frame is left without it.
+# Registered line by line, not in the function: the workflow's count of
+# add_test lines is of lines.
+function(xma_raise_title name expected)
+    add_executable(xma-raise-${name}-test "${CMAKE_CURRENT_SOURCE_DIR}/xma_raise_titles.cpp")
+    target_include_directories(xma-raise-${name}-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_definitions(xma-raise-${name}-test PRIVATE XMA_EXPECT_RAISES=${expected} ${ARGN})
+endfunction()
+xma_raise_title(mw2 1)
+xma_raise_title(mw3 1 XMA_AS_MW3=1)
+xma_raise_title(cod4 1 XMA_AS_COD4=1)
+xma_raise_title(aw 1 XMA_AS_AW=1)
+xma_raise_title(bo3 1 XMA_AS_BO3=1)
+add_test(NAME xma-raise-mw2 COMMAND xma-raise-mw2-test)
+add_test(NAME xma-raise-mw3 COMMAND xma-raise-mw3-test)
+add_test(NAME xma-raise-cod4 COMMAND xma-raise-cod4-test)
+add_test(NAME xma-raise-aw COMMAND xma-raise-aw-test)
+add_test(NAME xma-raise-bo3 COMMAND xma-raise-bo3-test)
 
 # ---- what the driver self-test asks of a driver -----------------------------
 # Its pixel shaders (runtime/gpu/vulkan/selftest.cpp): each the texture

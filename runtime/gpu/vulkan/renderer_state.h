@@ -1020,6 +1020,14 @@ namespace vk::renderer::detail
         // Draws that found their slot's share of the arena full and were
         // made in the next slot's instead (vk::renderer::Draw).
         uint64_t arenaSpills = 0;
+        // Copies of a vertex window made further into the share than the
+        // arena had got to, so that the buffer's first vertex has a place
+        // there (vertex_window::LeastPlace), and the bytes stepped over;
+        // copies left where that place is before the share (a draw's
+        // without a vertex index offset, or any in a share too small);
+        // draws that reached a vertex outside the bounds the title set for
+        // a vertex index (vertex_window::Within).
+        uint64_t windowsMovedUp = 0, windowBytesSkipped = 0, windowsBeforeShare = 0, drawsPastIndexBounds = 0;
         uint64_t arenaWritten[kArenaKinds]{}, arenaReused[kArenaKinds]{};
         // The most of a share its kept vertex data took, and how often a
         // slot let the ranges it had not drawn from lately go, or all of
@@ -1103,6 +1111,9 @@ namespace vk::renderer::detail
     // A reason more than one file skips for. A reason's address is its key
     // (State::skipped), and a literal's is its own file's.
     inline constexpr char kArenaFull[] = "frame arena full";
+    // A draw whose indices and vertex index offset together leave the
+    // chip's 24 bits (vertex_window::Reach).
+    inline constexpr char kIndexOutOfReach[] = "vertex index offset takes its indices out of the chip's 24 bits";
 
     // Where draws read and write an attachment: colour at the output stage,
     // depth and stencil at both tests -- the late one for a shader that can
@@ -1402,6 +1413,9 @@ namespace vk::renderer::detail
     // Offsets are relative to the current slot's share: they are what the
     // shaders index set 2 with. ArenaAt is where the CPU writes one.
     uint32_t Allocate(uint32_t bytes, ArenaKind kind);
+    // The same, no nearer the share's start than `least` bytes: for a copy
+    // of a vertex buffer's window (vertex_window::LeastPlace).
+    uint32_t AllocateBeyond(uint32_t least, uint32_t bytes, ArenaKind kind);
     // The slot beginning a frame: its kept vertex windows are let go when
     // they had filled their part of the share (renderer_arena.cpp).
     void BeginKeptVertices();
@@ -1446,7 +1460,9 @@ namespace vk::renderer::detail
     void WriteDrawTable(const DrawPlace& place, uint32_t record, const shader::Translation& program);
     // The dwords of a draw table entry on this device.
     uint32_t TableWords();
-    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide,
+    // `offset`: what the chip adds to each index (gpu::IndexOffset).
+    // `lowest` and `highest` come back as the vertices the draw reaches.
+    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide, int32_t offset,
                            uint32_t& lowest, uint32_t& highest);
     DrawPlace WriteRectangleIndices(uint32_t rectangles);
 

@@ -4066,6 +4066,34 @@
 #define T_SMALL_JQ_WAIT_US     T_JQ_WAIT_US
 #endif
 
+// Whether a thread that kicks the XMA decoder is given Android's audio
+// priority (apu/xma.cpp), as the mixer's own thread is: 1 or 0. In most
+// titles the decoder is kicked from XAudio2's own threads, which the mixer's
+// callback waits for and which do little else, and that is what the raise is
+// for. A title whose job system kicks it from the threads that make its frame
+// has every one of them raised above the ring consumer and the command
+// recorder, which run at the game thread's priority and which the frame
+// waits for: they were left ready to run and not run for a tenth of a
+// second at a time (docs/audio.md has what was measured). MW2_XMA_RAISE says
+// otherwise.
+#ifndef T_XMA_KICK_RAISES
+#define T_XMA_KICK_RAISES      1
+#endif
+
+// Whether an event's set lets go the threads that wait for it at the set
+// itself, as the console's kernel does, or leaves them to look at the event
+// when they next run, which loses the set on them where a reset follows
+// before they have (kernel/objects.cpp, Event::Set): 1 or 0, which a title
+// says in its own block. Off for the titles that shipped before it: each
+// was brought up and tuned without it, and with it on the threads that
+// slept through such a set run (a title's worker threads, where its engine
+// wakes them with a set and a reset), which wants each title measured.
+// MW2_SET_LETS_GO=1 tries it on any of them, and the end of the run says
+// how many waits it ended and for which events.
+#ifndef T_SET_LETS_GO
+#define T_SET_LETS_GO          0
+#endif
+
 // How long a job worker with nothing to take keeps going round its queues
 // before it waits for an entry to be added, in microseconds; 0 never waits,
 // as on the console, where each worker has a hardware thread to itself
