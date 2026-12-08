@@ -1459,6 +1459,39 @@
 // checkpoint, the one file on the device, which Resume Game loads; unhooked,
 // a match wrote nothing. A request whose name begins so stays in memory.
 #define T_SAVE_NAME_KEPT_IN_MEMORY "autosave\\nazi_zombie"
+// A save is made in two halves, and the file holds both. The server's (the
+// game's state: entities, scripts) is put in the save's first buffer by the
+// request itself (sub_821CE550). The client's (the effects, the HUD and the
+// rest it keeps) is put in the second buffer by the client's own frame
+// (sub_8212C8A8 calls sub_822C5950 when the server's command to save has
+// reached it, a frame or more after the request): it plays the client's
+// state into the buffer at +0x8050 of the newest save (sub_82212518 while
+// sv_running), puts that length in the save's header and sets the byte at
+// +0x10500, which stays set until the next save in the object begins
+// (sub_822127A0 clears it). A request that writes (flag 4) waits for the
+// byte (sub_821CBAD0 writes a pending save once it is set); the write of
+// `savegame_lastcommit` (sub_822472B0, sub_82213168) does not look. A script's
+// SaveGame commits in the call that finishes the request, before the client's
+// half is made, and on the console the command comes much later (Save and
+// Quit); written the moment the commit was told, the file had a second
+// buffer of 4 bytes and a header that gave its length as 0, which the title
+// cannot read back: it asks for the 0 bytes and takes the answer "nothing
+// read" for a failed device (sub_822AD2A0, GAME_SAVE_UNABLE_TO_READ_FROM_DEVICE
+// from sub_82212180, called by the loader sub_82212C88).
+#define T_CL_SaveClientPart    822C5950
+#define T_SAVE_CLIENT_PART_DONE 0x10500u
+// The file the loader (sub_82212C88) takes: a header of 1112 bytes (its first
+// word the version, 294) then the two buffers, each read whole, in the
+// lengths the header gives at +1104 and +1108 (at most 0x140000 and
+// 0x100000 bytes; a length of 0 is a read of 0 bytes, which fails). Its
+// package is `savegame.svg`, and so is the file in it.
+#define T_SAVE_FILE_NAME       "savegame.svg"
+#define T_SAVE_FILE_VERSION    294u
+#define T_SAVE_FILE_HEADER     1112u
+#define T_SAVE_FILE_LENGTH_A   1104u
+#define T_SAVE_FILE_LENGTH_B   1108u
+#define T_SAVE_FILE_MAX_A      0x140000u
+#define T_SAVE_FILE_MAX_B      0x100000u
 
 // the kernel's data imports: the image's own import records, found by their
 // (library, ordinal) words 0x000100AD, 0x00010059 and 0x00010193, each present once
