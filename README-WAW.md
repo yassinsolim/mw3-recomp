@@ -38,7 +38,7 @@ Other games: [Modern Warfare 3](https://github.com/yassinsolim/mw3-recomp)
 | AYN Thor (120 Hz) | Snapdragon 8 Gen 2, Adreno 740 | 13 | **yes** | 103 to 118 |
 | Retroid Pocket Flip 2 (60 Hz) | Snapdragon 865, Adreno 650 | 13 | **yes** | 57 to 60 |
 | Any other Snapdragon | Adreno 6xx, 7xx, 8xx | 10 or later | no | none measured |
-| Skyth K56 (60 Hz) | Unisoc T620, Mali-G57 MC1 | 14 | **yes, slow** | 20 to 21 in Semper Fi, 26 in Nacht der Untoten |
+| Skyth K56 (60 Hz) | Unisoc T620, Mali-G57 MC1 | 14 | **yes, slow** | 16 in Semper Fi, 18 in a System Link match with six bots (Automatic); 8 with Best looking |
 | Other Mali, Xclipse, PowerVR | not measured with this game; Mali-G52, G72, G76 and older not supported | 10 or later | no | none measured |
 
 ## Quick start
@@ -131,7 +131,7 @@ and attach that file. See [Known limits](#known-limits) and
 - **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
   RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
   Flip 2 (Snapdragon 865). On the project's own Mali phone (a Skyth K56,
-  Mali-G57 MC1) it sets up and plays at about 20 to 26 FPS (Known
+  Mali-G57 MC1) it sets up and plays at about 16 to 18 FPS (Known
   limits); Mali-G52, G72, G76 and older are refused at start-up.
 - **About 8 GB free** for the disc image, on the device or an SD card, plus
   about 1 GB on the device's own storage while the game is built. The game
@@ -196,24 +196,24 @@ This is a first release. What has **not** been shown:
   118: the game's own worker threads keep the processor busy there, not the
   graphics chip. The first visit to a level stutters while its graphics are
   compiled; later visits reuse what was.
-- **Mali: it runs, at about 20 to 26 FPS.** On the one Mali phone tested, a
+- **Mali: it runs, at about 16 to 18 FPS.** On the one Mali phone tested, a
   Skyth K56 (Unisoc T620, Mali-G57 MC1, 60 Hz, Android 14, the phone's own
-  driver, whose self-test passed), the release-signed v0.1.1 app set up from
-  the disc (the build tools were installed by adb; the app's own download
-  of them was not tried), built the game in 11 min 28 s (172 files, eight compilers,
-  3.0 GB of memory free at the least) and played with the Automatic preset:
-  a small chip's 960x540 frame with the scene drawn at 768x432, so the
-  picture is soft. The title screen runs at 60 FPS. Semper Fi (opened
-  with the console's `devmap mak`) ran at 20.7 and 20.4 FPS over two
-  runs of 162 s of play (the slowest hundredth of frames at 7.3 and
-  7.7 FPS), Nacht der Untoten's first rounds at 25.8 FPS over 115 s
-  (11.0). The graphics chip sets the pace (47 ms a frame in Semper Fi,
-  29 ms in Nazi Zombies): the game is playable only in the sense that it
-  runs, and it is not smooth. The pictures were right: the night beach,
-  trees, a hut, zombies and the HUD all drawn. One frame
-  of the Nazi Zombies run was black between two normal ones; its cause
-  was not found. Multiplayer, the other presets and a longer session
-  were not tried on it.
+  driver, whose self-test passed), the release-signed v0.1.5 app set up from
+  the disc (its own download of the build tools included), built the game
+  in 12 min 31 s (172 files, eight compilers, 3.2 GB of memory free at the
+  least) and played with the Automatic preset: a small chip's 960x540 frame
+  with the scene drawn at 768x432, so the picture is soft. The title screen
+  runs at 60 FPS. Semper Fi (opened with the console's `devmap mak`) ran at
+  15.9 FPS over 183 s of play (the slowest hundredth of frames at 5.1 FPS;
+  the graphics chip 63 ms a frame), and a System Link match on Airfield with
+  six Regular bots at 17.8 FPS (7.2) over 183 s. With Best looking it is 8:
+  Semper Fi 8.3 FPS, Airfield 8.6. The older figure of 20 to 21 FPS in
+  Semper Fi, measured on v0.1.1, does not hold: the published app already
+  ran about 16 in the same scene on this phone. Nacht der Untoten was not
+  measured again. The game is playable only in the sense that it runs, and
+  it is not smooth. The pictures were right: the night beach, huts, Airfield
+  with the bots, the kill feed and the minimap all drawn. A longer session
+  was not tried on it.
 - **Only three devices have run it.** Anything that is not a Snapdragon
   with an Adreno GPU, or the one Mali above, may not start at all.
 - **The Windows build exists but is not released**: `setup\setup.cmd -Game
