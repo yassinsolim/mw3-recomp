@@ -609,7 +609,7 @@ namespace vk::renderer::detail
              scissor.offset.x, scissor.offset.y, scissor.extent.width, scissor.extent.height, call.indexCount, stride,
              va);
         // From the draw's first vertex, which the chip counts from the vertex index offset.
-        const uint32_t first = vertex_window::FirstCounted(gpu::IndexOffset(r));
+        const uint32_t first = vertex_window::FirstCounted(DrawIndexOffset(r));
         for (uint32_t corner = 0; va && !call.indexed && stride && stride <= 16 && corner < std::min(call.indexCount, 12u);
              corner++)
         {
@@ -1110,7 +1110,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         const uint32_t va = stride >= 3 && (fetch[0] & 3) == 3 ? kernel::FromPhysical(fetch[0] & ~3u) : 0;
         // Its three corners, from the draw's first vertex: the buffer's,
         // but under a vertex index offset (vertex_window.h).
-        const uint32_t first = vertex_window::FirstCounted(gpu::IndexOffset(r));
+        const uint32_t first = vertex_window::FirstCounted(DrawIndexOffset(r));
         if (va && call.indexCount == 3 && !call.indexed && depthInfo.Format() == 0 &&
             ((fetch[1] >> 2) & 0xFFFFFF) >= uint64_t(first + 3) * stride &&
             depthState.StencilEnable() && depthState.StencilFunc() == 7 &&
@@ -1358,7 +1358,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // chip adds an offset to every index, read or counted, before the vertex
     // program has it (vertex_window.h): the vertices are the indices and that.
     DrawPlace place;
-    const int32_t indexOffset = gpu::IndexOffset(r);
+    const int32_t indexOffset = DrawIndexOffset(r);
     uint32_t lowestVertex = 0;
     uint32_t highestVertex = call.indexCount ? call.indexCount - 1 : 0;
     if (call.indexed)
@@ -1372,10 +1372,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     }
     else if (!vertex_window::Reach(lowestVertex, highestVertex, indexOffset)) { Skip(kIndexOutOfReach); return; }
     // The chip then holds a vertex's index between two bounds the title sets,
-    // which is not done here: counted, so that a run says whether any draw of
-    // its title depends on it (vertex_window.h).
+    // which is not done here: counted where the offset is applied, so that a
+    // run says whether any draw of its title depends on it (vertex_window.h).
     if constexpr (diag::kOn)
-        if (!vertex_window::Within(lowestVertex, highestVertex, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]))
+        if (g.indexOffset &&
+            !vertex_window::Within(lowestVertex, highestVertex, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]))
             g.drawsPastIndexBounds++;
 
     // Three vertices a rectangle, and the fourth corner is written into the arena

@@ -366,6 +366,23 @@ the other six get their census when this is merged into `android`):
   Advanced Warfare's Switch port (aw-nx) shares this renderer and gets the
   change only when `android` is merged there.
 
+**Which titles it is applied to** (`T_INDEX_OFFSET` in `runtime/title.h`,
+`MW2_INDEX_OFFSET=1|0` for a run; the log says which at the renderer's start:
+"renderer: a draw's vertex index offset is ..."): the titles brought up
+with it. The titles that shipped before it keep the published build's draw
+path (android 8b9942e3, which never read the register): a draw under an
+offset is drawn from its buffer's first vertices, as each of them was
+brought up, released and judged. With the offset on for every title
+(next-update 5ea60979), the Retroid Pocket Flip 2 (Adreno 650, Turnip
+27.0.0-R2) took a GPU hang in Black Ops III's Shadows of Evil, which lost
+the device, and a GPU page fault in its multiplayer (the kernel's `kgsl`
+lines), the published build neither in as many runs. On the Flip the
+titles' draws under an offset are all without indices: Black Ops III's at
+offsets 16 to 65,534 (173,723 in a match), Modern Warfare 2's campaign's up
+to 131,068, Advanced Warfare's 16 to 16,320, the rest D3D's point at 16
+alone; Call of Duty 4 and World at War have none. A shipped title gets it
+only once it has been measured with it on the phones.
+
 ## The frame arena
 
 Everything a draw reads that is not a texture is copied into one host-visible

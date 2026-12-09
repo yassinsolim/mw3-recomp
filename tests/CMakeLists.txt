@@ -336,6 +336,28 @@ add_test(NAME xma-raise-cod4 COMMAND xma-raise-cod4-test)
 add_test(NAME xma-raise-aw COMMAND xma-raise-aw-test)
 add_test(NAME xma-raise-bo3 COMMAND xma-raise-bo3-test)
 
+# ---- which titles add a draw's vertex index offset to its vertices ------------
+# T_INDEX_OFFSET (runtime/title.h) for each title, as the title's own
+# definitions give it: the titles that shipped before the renderer read the
+# register keep the published build's draw path, a title brought up with it
+# draws by it (docs/rendering.md, The vertex index offset). Registered line
+# by line, as the raise's.
+function(index_offset_title name expected)
+    add_executable(index-offset-${name}-test "${CMAKE_CURRENT_SOURCE_DIR}/index_offset_titles.cpp")
+    target_include_directories(index-offset-${name}-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_definitions(index-offset-${name}-test PRIVATE INDEX_EXPECT_OFFSET=${expected} ${ARGN})
+endfunction()
+index_offset_title(mw2 0)
+index_offset_title(mw3 0 INDEX_AS_MW3=1)
+index_offset_title(cod4 0 INDEX_AS_COD4=1)
+index_offset_title(aw 0 INDEX_AS_AW=1)
+index_offset_title(bo3 0 INDEX_AS_BO3=1)
+add_test(NAME index-offset-mw2 COMMAND index-offset-mw2-test)
+add_test(NAME index-offset-mw3 COMMAND index-offset-mw3-test)
+add_test(NAME index-offset-cod4 COMMAND index-offset-cod4-test)
+add_test(NAME index-offset-aw COMMAND index-offset-aw-test)
+add_test(NAME index-offset-bo3 COMMAND index-offset-bo3-test)
+
 # ---- what the driver self-test asks of a driver -----------------------------
 # Its pixel shaders (runtime/gpu/vulkan/selftest.cpp): each the texture
 # indexing of one form the renderer's own take, nothing more.

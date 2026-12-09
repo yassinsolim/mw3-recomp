@@ -4094,6 +4094,25 @@
 #define T_SET_LETS_GO          0
 #endif
 
+// Whether a draw's vertex index offset (VGT_INDX_OFFSET, gpu::IndexOffset) is
+// added to its vertices, as the chip adds it (vk::vertex_window): 1 or 0,
+// which a title says in its own block. On for a title brought up drawing by
+// it, whose meshes count their indices from their own first vertex in a
+// shared buffer. Off for the titles that shipped before it: the published
+// build (android 8b9942e3) never read the register, and each of them was
+// brought up, released and judged drawing its few offset draws (D3D's own
+// point that rasterises nothing, the image pool's block copies, Black Ops
+// III's and Modern Warfare 2's draws without indices at offsets up to 65,534
+// and 131,068) from the buffer's first vertices. With it on (next-update
+// 5ea60979) an Adreno 650 under Turnip took a GPU hang in Black Ops III's
+// Shadows of Evil and a GPU page fault in its multiplayer, the published
+// build neither in as many runs (GateNextFlip, 9 December 2026): off until
+// each shipped title is measured with it. Off, a draw's path is the
+// published build's. MW2_INDEX_OFFSET=1 or 0 says otherwise for any title.
+#ifndef T_INDEX_OFFSET
+#define T_INDEX_OFFSET         0
+#endif
+
 // How long a job worker with nothing to take keeps going round its queues
 // before it waits for an entry to be added, in microseconds; 0 never waits,
 // as on the console, where each worker has a hardware thread to itself

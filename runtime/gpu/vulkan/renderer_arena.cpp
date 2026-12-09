@@ -726,7 +726,7 @@ namespace vk::renderer::detail
             // a copy stands no nearer the start than its window is into the
             // buffer. A draw without an offset is placed as it always was;
             // either is counted where its copy is named so (`before`).
-            const uint32_t least = gpu::IndexOffset(r) ? vertex_window::LeastPlace(span) : 0;
+            const uint32_t least = DrawIndexOffset(r) ? vertex_window::LeastPlace(span) : 0;
             // The first is said as it happens, so a run on a phone that
             // never reaches its report shows it too.
             const auto before = [&](uint32_t at) {
@@ -738,7 +738,7 @@ namespace vk::renderer::detail
                          " wrapped below nought. Read right only where the driver's address wraps back; the end"
                          " of the run counts them (docs/rendering.md, The vertex index offset)",
                          at, vertex_window::LeastPlace(span), (unsigned long long)g.frames, slot, stride,
-                         lowestVertex, highestVertex, gpu::IndexOffset(r) ? "under" : "without");
+                         lowestVertex, highestVertex, DrawIndexOffset(r) ? "under" : "without");
             };
             if (g.drawRecord) NoteVertexWindow(guest::Base() + va + first * 4, words * 4);
 

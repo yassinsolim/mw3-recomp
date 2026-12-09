@@ -49,6 +49,7 @@ void vk::renderer::StoodForPipelines(uint64_t& microseconds, uint64_t& times) { 
 #include "../../log.h"
 #include "../../report.h"
 #include "../../render_size.h"
+#include "../../title.h"
 #ifdef MW2_ANDROID
 #include "../../android/android.h"
 #endif
@@ -374,6 +375,16 @@ bool vk::renderer::Initialise()
             if (g.frameDrawn)
                 LOGI("renderer: the frame is drawn through the display's colour table into the image the window"
                      " is shown (%s)", drawn ? "MW2_FRAME_DRAWN" : properties.vendorID == kArm ? "a Mali" : "an Adreno");
+            // A draw's vertex index offset, where the title draws by it
+            // (T_INDEX_OFFSET, title.h): said either way, so that a run's log
+            // has which draw path it took.
+            const char* const offset = env::Text("MW2_INDEX_OFFSET");
+            g.indexOffset = offset ? env::Flag("MW2_INDEX_OFFSET") : T_INDEX_OFFSET != 0;
+            LOGI("renderer: a draw's vertex index offset is %s (%s)",
+                 g.indexOffset ? "added to its vertices"
+                               : "not applied: a draw under one is drawn from its buffer's first vertices, as the"
+                                 " published build drew it",
+                 offset ? "MW2_INDEX_OFFSET" : "this title's T_INDEX_OFFSET");
             // A Mali's alone: the switch turns it off there and on nowhere (bind_state.h).
             g.stateAfterBind = vk::bind_state::SetAgain(
                 properties.vendorID, env::Text("MW2_STATE_AFTER_BIND") && !env::Flag("MW2_STATE_AFTER_BIND"));

@@ -386,6 +386,10 @@ namespace vk::renderer::detail
         // (vk::display::Draw), not a copy and a compute pass over it: the
         // default on a Mali and an Adreno, MW2_FRAME_DRAWN=0|1 for any chip.
         bool frameDrawn = false;
+        // A draw's vertex index offset is added to its vertices (DrawIndexOffset):
+        // the title's T_INDEX_OFFSET (title.h), MW2_INDEX_OFFSET=0|1 for any
+        // title (renderer.cpp).
+        bool indexOffset = false;
         // A draw that binds another pipeline sets the depth and stencil
         // tests, the stencil reference and masks, culling and the depth bias
         // again (bind_state.h): a Mali-G57's driver did not keep them across
@@ -1251,6 +1255,15 @@ namespace vk::renderer::detail
     {
         static const bool on = env::Number("MW2_ASYNC_PIPELINES") != 0;
         return on;
+    }
+
+    // The vertex index offset (gpu::IndexOffset) as the renderer applies it:
+    // the register where the title draws by it (State::indexOffset), else
+    // nought, which is a draw's path as the published build made it
+    // (vertex_window.h: an offset of nought is no offset at all).
+    inline int32_t DrawIndexOffset(const gpu::RegisterFile& r)
+    {
+        return g.indexOffset ? gpu::IndexOffset(r) : 0;
     }
 
     // The name of the pixel shader of a draw that leaves no colour behind
