@@ -1024,14 +1024,15 @@ namespace vk::renderer::detail
         // Draws that found their slot's share of the arena full and were
         // made in the next slot's instead (vk::renderer::Draw).
         uint64_t arenaSpills = 0;
-        // Copies of a vertex window made further into the share than the
-        // arena had got to, so that the buffer's first vertex has a place
-        // there (vertex_window::LeastPlace), and the bytes stepped over;
-        // copies left where that place is before the share (a draw's
-        // without a vertex index offset, or any in a share too small);
-        // draws that reached a vertex outside the bounds the title set for
-        // a vertex index (vertex_window::Within).
-        uint64_t windowsMovedUp = 0, windowBytesSkipped = 0, windowsBeforeShare = 0, drawsPastIndexBounds = 0;
+        // Copies of a vertex window whose biased byte base wrapped below the
+        // share's start (vertex_window::Dword): the vertex program adds the
+        // vertex's byte displacement before shifting to dwords, so these read
+        // right on every driver; counted for the report.
+        // Draws whose vertex indices the chip clamps to its bounds or wraps
+        // through its 24 bits, so the mapping is not the offset added to each
+        // index (vertex_window::Index): they are mapped per index and, for a
+        // draw without indices, given an index buffer of their own.
+        uint64_t windowsWrappedBase = 0, drawsPastIndexBounds = 0;
         uint64_t arenaWritten[kArenaKinds]{}, arenaReused[kArenaKinds]{};
         // The most of a share its kept vertex data took, and how often a
         // slot let the ranges it had not drawn from lately go, or all of
@@ -1426,9 +1427,6 @@ namespace vk::renderer::detail
     // Offsets are relative to the current slot's share: they are what the
     // shaders index set 2 with. ArenaAt is where the CPU writes one.
     uint32_t Allocate(uint32_t bytes, ArenaKind kind);
-    // The same, no nearer the share's start than `least` bytes: for a copy
-    // of a vertex buffer's window (vertex_window::LeastPlace).
-    uint32_t AllocateBeyond(uint32_t least, uint32_t bytes, ArenaKind kind);
     // The slot beginning a frame: its kept vertex windows are let go when
     // they had filled their part of the share (renderer_arena.cpp).
     void BeginKeptVertices();
@@ -1463,6 +1461,8 @@ namespace vk::renderer::detail
         uint32_t entries = 0;   // how many it has: one for every 65,536 vertices it spans
         uint32_t base = 0;      // the guest index its first entry starts from
         const char* refused = nullptr;   // why it has no place, for Skip
+        bool indexed = false;  // the place has an index buffer: the draw is made indexed
+        bool nonlinear = false; // the chip clamps or wraps some of the draw's indices
     };
     // `entries` of the draw table for a draw whose index values, less `base`,
     // go up to `span`.
@@ -1473,10 +1473,16 @@ namespace vk::renderer::detail
     void WriteDrawTable(const DrawPlace& place, uint32_t record, const shader::Translation& program);
     // The dwords of a draw table entry on this device.
     uint32_t TableWords();
-    // `offset`: what the chip adds to each index (gpu::IndexOffset).
-    // `lowest` and `highest` come back as the vertices the draw reaches.
-    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide, int32_t offset,
+    // The chip adds an offset to each index, keeps 24 bits, then clamps to its
+    // bounds (vertex_window::Index). `lowest` and `highest` come back as the
+    // vertices the draw reaches after that mapping.
+    DrawPlace WriteIndices(const gpu::RegisterFile& r, uint32_t address, uint32_t count, bool wide,
                            uint32_t& lowest, uint32_t& highest);
+    // The same for a draw without indices, whose vertices the chip counts from
+    // the offset: an index buffer of the mapped vertices when they do not map
+    // consecutively (vertex_window::Reach).
+    DrawPlace WriteCountedIndices(const gpu::RegisterFile& r, uint32_t count,
+                                  uint32_t& lowest, uint32_t& highest);
     DrawPlace WriteRectangleIndices(uint32_t rectangles);
 
     // ---- renderer_pipelines.cpp ----

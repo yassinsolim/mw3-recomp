@@ -1200,17 +1200,15 @@ void vk::renderer::Report()
     if (g.arenaSpills)
         LOGI("renderer: %llu draws found their frame slot's share of the arena full and were made in the"
              " next slot's, after a submission", (unsigned long long)g.arenaSpills);
-    if (g.windowsMovedUp)
-        LOGI("renderer: %llu copies of a vertex window were made further into their frame slot's share than"
-             " the arena had got to, so that the buffer's first vertex has a place there: %llu KB stepped over",
-             (unsigned long long)g.windowsMovedUp, (unsigned long long)(g.windowBytesSkipped >> 10));
+    if (g.windowsWrappedBase)
+        LOGI("renderer: %llu copies of a vertex window have a biased byte base that wrapped below their"
+             " frame slot's share: the vertex program adds the vertex's byte displacement before shifting"
+             " to dwords, so its vertices are read right on every driver",
+             (unsigned long long)g.windowsWrappedBase);
     // Always said, so that a run with none says so too.
-    LOGI("renderer: %llu copies of a vertex window stand nearer their share's start than the window is"
-         " into its buffer: the place the vertex program is handed for the buffer's first vertex wrapped"
-         " below nought, and its vertices are read right where the driver's address wraps back",
-         (unsigned long long)g.windowsBeforeShare);
-    LOGI("renderer: %llu draws reached a vertex outside the bounds the title set for a vertex index, which"
-         " the chip holds it between and this renderer does not", (unsigned long long)g.drawsPastIndexBounds);
+    LOGI("renderer: %llu draws had vertex indices the chip clamps to its bounds or wraps through its 24"
+         " bits, so the offset is not the same sum for each of them: they are mapped per index",
+         (unsigned long long)g.drawsPastIndexBounds);
     std::vector<std::pair<uint64_t, const char*>> skipped;
     for (const auto& [why, count] : g.skipped) skipped.push_back({ count, why });
     std::sort(skipped.rbegin(), skipped.rend());

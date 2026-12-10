@@ -608,8 +608,10 @@ namespace vk::renderer::detail
              double(std::bit_cast<float>(r[gpu::PA_CL_VPORT_XSCALE + 5])), r[gpu::PA_CL_CLIP_CNTL],
              scissor.offset.x, scissor.offset.y, scissor.extent.width, scissor.extent.height, call.indexCount, stride,
              va);
-        // From the draw's first vertex, which the chip counts from the vertex index offset.
-        const uint32_t first = vertex_window::FirstCounted(DrawIndexOffset(r));
+        // From the draw's first vertex, which the chip counts from the vertex
+        // index offset and holds between its bounds (vertex_window.h).
+        const uint32_t first = vertex_window::Index(
+            0, DrawIndexOffset(r), r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]);
         for (uint32_t corner = 0; va && !call.indexed && stride && stride <= 16 && corner < std::min(call.indexCount, 12u);
              corner++)
         {
@@ -1108,9 +1110,11 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         const uint32_t stride = slot < 32 ? vertex->translation.vertexFetchStride[slot] : 0;
         const uint32_t* fetch = &r.values[gpu::kConstantBaseFetch + (slot & 31) * 2];
         const uint32_t va = stride >= 3 && (fetch[0] & 3) == 3 ? kernel::FromPhysical(fetch[0] & ~3u) : 0;
-        // Its three corners, from the draw's first vertex: the buffer's,
-        // but under a vertex index offset (vertex_window.h).
-        const uint32_t first = vertex_window::FirstCounted(DrawIndexOffset(r));
+        // Its three corners, from the draw's first vertex: the buffer's, but
+        // under a vertex index offset the chip clamps to its bounds
+        // (vertex_window.h).
+        const uint32_t first = vertex_window::Index(
+            0, DrawIndexOffset(r), r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]);
         if (va && call.indexCount == 3 && !call.indexed && depthInfo.Format() == 0 &&
             ((fetch[1] >> 2) & 0xFFFFFF) >= uint64_t(first + 3) * stride &&
             depthState.StencilEnable() && depthState.StencilFunc() == 7 &&
@@ -1359,25 +1363,31 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // program has it (vertex_window.h): the vertices are the indices and that.
     DrawPlace place;
     const int32_t indexOffset = DrawIndexOffset(r);
+    const uint32_t least = r[gpu::VGT_MIN_VTX_INDX], most = r[gpu::VGT_MAX_VTX_INDX];
     uint32_t lowestVertex = 0;
     uint32_t highestVertex = call.indexCount ? call.indexCount - 1 : 0;
+    bool nonlinear = false;
     if (call.indexed)
     {
         if (!call.indexAddress || !call.indexCount) { Skip("indexed draw with no indices"); return; }
         Stopwatch indices(g.indexNanoseconds);
-        place = WriteIndices(call.indexAddress, call.indexCount, call.index32, indexOffset,
+        place = WriteIndices(r, call.indexAddress, call.indexCount, call.index32,
                              lowestVertex, highestVertex);
+        nonlinear = place.nonlinear;
         if (place.refused == kArenaFull) { full = true; return; }
         if (place.refused) { Skip(place.refused); return; }
     }
-    else if (!vertex_window::Reach(lowestVertex, highestVertex, indexOffset)) { Skip(kIndexOutOfReach); return; }
-    // The chip then holds a vertex's index between two bounds the title sets,
-    // which is not done here: counted where the offset is applied, so that a
-    // run says whether any draw of its title depends on it (vertex_window.h).
+    else if (!vertex_window::Reach(lowestVertex, highestVertex, indexOffset, least, most))
+        // The offset clamps or wraps the vertices the chip counts: they do not
+        // map consecutively, so a draw without indices is given an index
+        // buffer of the mapped vertices below (WriteCountedIndices).
+        nonlinear = true;
+    // The chip holds a vertex's index between two bounds the title sets and
+    // wraps it through 24 bits, which is done here (vertex_window::Index):
+    // counted where the offset is applied, so that a run says whether any draw
+    // of its title depends on it.
     if constexpr (diag::kOn)
-        if (g.indexOffset &&
-            !vertex_window::Within(lowestVertex, highestVertex, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]))
-            g.drawsPastIndexBounds++;
+        if (g.indexOffset && nonlinear) g.drawsPastIndexBounds++;
 
     // Three vertices a rectangle, and the fourth corner is written into the arena
     // beside them: without it a clear covers the triangle it names and the rest of
@@ -1399,15 +1409,34 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                                     : std::chrono::steady_clock::time_point{};
 
     // A rectangle list's indices are made here, over a copy of its vertices
-    // that is its own and counts from nought; a draw without indices counts
-    // its vertices from its own first entry of the draw table, which counts
-    // from the draw's first vertex.
+    // that is its own and counts from nought. A draw without indices whose
+    // vertices map consecutively counts them from its own first entry of the
+    // draw table; one the offset clamps or wraps through 24 bits is given an
+    // index buffer of the mapped vertices instead (WriteCountedIndices).
     if (!call.indexed)
     {
         place = rectangles ? WriteRectangleIndices(rectangles)
-                           : PlaceInTable(highestVertex - lowestVertex, lowestVertex);
+                : nonlinear ? WriteCountedIndices(r, call.indexCount, lowestVertex, highestVertex)
+                            : PlaceInTable(highestVertex - lowestVertex, lowestVertex);
         if (place.refused == kArenaFull) { full = true; return; }
         if (place.refused) { Skip(place.refused); return; }
+    }
+
+    // Where the offset makes a draw's vertex mapping not a single sum -- it
+    // clamps to the chip's bounds or wraps through its 24 bits -- the draw is
+    // mapped per index (WriteIndices/WriteCountedIndices) and counted here, so
+    // a run says which of its draws depend on the offset. MW2_TRACE_INDEX_WINDOWS
+    // traces each such draw's offset, bounds and mapped vertex range.
+    if constexpr (diag::kOn)
+    {
+        static const bool traceIndexWindows = diag::Flag("MW2_TRACE_INDEX_WINDOWS");
+        if (traceIndexWindows && indexOffset)
+            LOGI("index-window: draw=%llu frame=%llu offset=%d bounds=%u..%u vertices=%u..%u"
+                 " %s%s",
+                 (unsigned long long)g.draws, (unsigned long long)g.frames, indexOffset,
+                 least, most, lowestVertex, highestVertex,
+                 nonlinear ? "mapped per index" : "consecutive",
+                 place.indexed ? " indexed" : " counted");
     }
 
     // MW2_TRACE_SHADER_VERTS=<hex> dumps what a draw actually hands the GPU: the
@@ -2131,7 +2160,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         bound.pixelConstants = constants.pixelFloats;
     }
 
-    if (call.indexed || rectangles)
+    if (call.indexed || rectangles || place.indexed)
     {
         // The whole arena is bound once, and each draw names where its
         // indices start: a new binding every draw made the driver emit it

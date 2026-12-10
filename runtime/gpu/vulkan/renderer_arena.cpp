@@ -32,20 +32,6 @@ namespace vk::renderer::detail
         return aligned;
     }
 
-    // What lies between is stepped over, not written: the share is memory
-    // either way. A share too small to have such a place at all gives the
-    // copy the next place it has, as Allocate does.
-    uint32_t AllocateBeyond(uint32_t least, uint32_t bytes, ArenaKind kind)
-    {
-        if (least > g.arenaUsed && uint64_t(least) + bytes <= g.arenaSlotBytes)
-        {
-            if (uint64_t(least) + bytes > g.arenaSlotBytes - g.slots[g.slot].keptBytes) return UINT32_MAX;
-            g.windowsMovedUp++;
-            g.windowBytesSkipped += least - g.arenaUsed;
-            g.arenaUsed = least;
-        }
-        return Allocate(bytes, kind);
-    }
 
     uint32_t IndexChunk()
     {
@@ -697,17 +683,31 @@ namespace vk::renderer::detail
                 static std::vector<uint32_t> corners;
                 corners.assign(size_t(total) * stride, 0);
                 uint32_t* vertices = corners.data();
-                // From the draw's first vertex: the buffer's, but under a
-                // vertex index offset.
-                const vertex_window::Span source =
-                    vertex_window::ReadRectangles(lowestVertex, given, stride, declared);
-                const uint32_t have = source.words;
-                std::memcpy(vertices, guest::Base() + va + source.first * 4, have * 4);
+                const int32_t offset = DrawIndexOffset(r);
+                uint32_t first = 0, last = given - 1;
+                const bool consecutive = vertex_window::Reach(
+                    first, last, offset, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]);
+                if (consecutive)
+                {
+                    const vertex_window::Span source =
+                        vertex_window::ReadRectangles(first, given, stride, declared);
+                    std::memcpy(vertices, guest::Base() + va + source.first * 4, source.words * 4);
+                    if (g.drawRecord) NoteVertexWindow(guest::Base() + va + source.first * 4, source.words * 4);
+                }
+                else
+                    for (uint32_t i = 0; i < given; i++)
+                    {
+                        const uint32_t index = vertex_window::Index(
+                            i, offset, r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX]);
+                        const vertex_window::Span source = vertex_window::ReadRectangles(index, 1, stride, declared);
+                        std::memcpy(vertices + size_t(i) * stride, guest::Base() + va + source.first * 4,
+                                    source.words * 4);
+                        if (g.drawRecord) NoteVertexWindow(guest::Base() + va + source.first * 4, source.words * 4);
+                    }
                 for (uint32_t rect = 0; rect < rectangles; rect++)
                     BuildFourthCorner(vertices, stride, rect, given + rect);
                 CopyVertices(ArenaAt(at), reinterpret_cast<const uint8_t*>(vertices),
                              uint32_t(corners.size() * 4), endian);
-                if (g.drawRecord) NoteVertexWindow(guest::Base() + va + source.first * 4, have * 4);
                 entry[0] = at | type;
                 return true;
             }
@@ -718,27 +718,28 @@ namespace vk::renderer::detail
                 lowestVertex, highestVertex, stride, program.vertexFetchTail[slot], declared);
             if (!span.words) { entry[0] = 0; return true; }
             const uint32_t first = span.first, words = span.words, last = first + words;
-            // Under a vertex index offset nearly every window is far into
-            // its buffer, and a copy of it made near the share's start is
-            // named by a place before the share (vertex_window.h): a number
-            // that wrapped below nought, which reads the right dword only
-            // where the driver's own address wraps back the same way. Such
-            // a copy stands no nearer the start than its window is into the
-            // buffer. A draw without an offset is placed as it always was;
-            // either is counted where its copy is named so (`before`).
-            const uint32_t least = DrawIndexOffset(r) ? vertex_window::LeastPlace(span) : 0;
-            // The first is said as it happens, so a run on a phone that
-            // never reaches its report shows it too.
-            const auto before = [&](uint32_t at) {
-                if (!diag::kOn || at >= vertex_window::LeastPlace(span)) return;
-                if (!g.windowsBeforeShare++)
-                    LOGW("renderer: a copy of a vertex window stands %u bytes into its share and the window is %u"
-                         " bytes into its buffer (frame %llu, fetch slot %u, stride %u, vertices %u to %u, %s a vertex"
-                         " index offset): the place the vertex program is handed for the buffer's first vertex"
-                         " wrapped below nought. Read right only where the driver's address wraps back; the end"
-                         " of the run counts them (docs/rendering.md, The vertex index offset)",
-                         at, vertex_window::LeastPlace(span), (unsigned long long)g.frames, slot, stride,
-                         lowestVertex, highestVertex, DrawIndexOffset(r) ? "under" : "without");
+            const auto traceWindow = [&](uint32_t at) {
+                if constexpr (diag::kOn)
+                {
+                    if (at < first * 4) g.windowsWrappedBase++;
+                    static const bool trace = diag::Flag("MW2_TRACE_INDEX_WINDOWS");
+                    if (trace && DrawIndexOffset(r))
+                    {
+                        const uint32_t base = vertex_window::Named(at, span);
+                        const uint32_t gpuEnd = vertex_window::Dword(base, highestVertex, stride) +
+                                                program.vertexFetchTail[slot];
+                        LOGI("index-window: draw=%llu frame=%llu offset=%d bounds=%u..%u vertices=%u..%u"
+                             " fetch=%u physical=%08X stride=%u tail=%u declared=%u window=%u..%u"
+                             " copy=%u..%u named=%08X gpu-end=%u arena-words=%u%s%s",
+                             (unsigned long long)g.draws, (unsigned long long)g.frames, DrawIndexOffset(r),
+                             r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX], lowestVertex, highestVertex,
+                             slot, entry[0] & ~3u, stride, program.vertexFetchTail[slot], declared, first, last,
+                             at, at + words * 4, base, gpuEnd, g.arenaSlotBytes / 4,
+                             uint64_t(highestVertex) * stride + program.vertexFetchTail[slot] > declared
+                                 ? " TRUNCATED" : "",
+                             gpuEnd > g.arenaSlotBytes / 4 ? " OUTSIDE-SHARE" : "");
+                    }
+                }
             };
             if (g.drawRecord) NoteVertexWindow(guest::Base() + va + first * 4, words * 4);
 
@@ -767,9 +768,9 @@ namespace vk::renderer::detail
             if (KeepingVertices() && va == guest::kPhysicalBase + physical)
             {
                 const uint32_t at = KeptWindow(physical + first * 4, words * 4, endian);
-                if (at != UINT32_MAX && at >= least && !(texels && ((at - first * 4) & 15)))
+                if (at != UINT32_MAX && !(texels && ((at - first * 4) & 15)))
                 {
-                    before(at);
+                    traceWindow(at);
                     entry[0] = vertex_window::Named(at, span) | type;
                     return true;
                 }
@@ -798,9 +799,9 @@ namespace vk::renderer::detail
                 // Never the union with what was cached: draws reaching into a
                 // shared heap from both ends would ratchet it out to the whole
                 // buffer, and every later miss would copy all of it.
-                const uint32_t at = AllocateBeyond(least, words * 4, kArenaVertices);
+                const uint32_t at = Allocate(words * 4, kArenaVertices);
                 if (at == UINT32_MAX) return false;
-                before(at);
+                traceWindow(at);
                 CopyVertices(ArenaAt(at), guest::Base() + va + first * 4, words * 4, endian);
                 if (!found) found = &made[madeCount++];
                 *found = { physical, vertex_window::Named(at, span), first, words, endian };
@@ -944,22 +945,9 @@ namespace vk::renderer::detail
         }
     }
 
-    // The index stream holds 32-bit indices whatever the title's are: the
-    // entry in the high half, and below it the guest's index less the base
-    // its entry holds. `first` is the draw's first entry, shifted into place.
-    //
-    // The title's 16-bit indices: byte-swapped, with a base of zero, so one
-    // entry reaches all of them and one pass does it, finding the lowest and
-    // highest vertex named on the way through. A list of nothing but restarts
-    // comes out lowest above highest, which WriteIndices turns into vertex 0.
-    // Written without a branch -- the restart index counts as zero toward the
-    // highest, and as the largest value it can never be the lowest -- so the
-    // loop vectorises; cloned for AVX2, picked at run time. Nothing is read
-    // back from `out`, which is write-combined memory.
-    //
-    // No pipeline here has primitive restart on, so the restart index is a
-    // vertex like any other to the GPU, as it was before the indices were
-    // encoded: 65535, which stays inside the draw's one entry.
+    // A 16-bit stream whose entire domain maps consecutively needs one
+    // table entry and one pass. Primitive restart is disabled in our
+    // pipelines, so 0xFFFF is a real vertex and contributes to both bounds.
 #if !defined(_WIN32)
     __attribute__((target_clones("avx2", "default")))
 #endif
@@ -968,84 +956,57 @@ namespace vk::renderer::detail
     {
         typedef uint16_t Unaligned __attribute__((aligned(1), may_alias));
         const Unaligned* in = reinterpret_cast<const Unaligned*>(source);
-        constexpr uint16_t restart = 0xFFFF;
-        uint16_t low = restart, high = 0;
+        uint16_t low = UINT16_MAX, high = 0;
         for (uint32_t i = 0; i < count; i++)
         {
             const uint16_t value = __builtin_bswap16(in[i]);
             out[i] = first + value;
             low = value < low ? value : low;
-            const uint16_t counted = value == restart ? uint16_t(0) : value;
-            high = counted > high ? counted : high;
+            high = value > high ? value : high;
         }
         lowest = low;
         highest = high;
     }
 
-    // The title's 32-bit indices take two passes over guest memory: how many
-    // entries the draw needs, and what its indices are taken from, is only
-    // known once the lowest and the highest are.
-#if !defined(_WIN32)
-    __attribute__((target_clones("avx2", "default")))
-#endif
-    void ScanIndices32(const uint8_t* source, uint32_t count, uint32_t& lowest, uint32_t& highest)
+    // Nonlinear mapping (24-bit wrap or MIN/MAX clamp) must be applied to
+    // each index, not just the endpoints of its range. Scan guest memory
+    // twice rather than reading back the write-combined index arena or
+    // allocating a temporary copy. WordBytes == 0 is a counted draw.
+    template<uint32_t WordBytes>
+    DrawPlace WriteMappedIndices(const uint8_t* source, uint32_t count, int32_t offset,
+                                 uint32_t least, uint32_t most, uint32_t& lowest, uint32_t& highest)
     {
-        typedef uint32_t Unaligned __attribute__((aligned(1), may_alias));
-        const Unaligned* in = reinterpret_cast<const Unaligned*>(source);
-        constexpr uint32_t restart = 0xFFFFFFFF;
-        uint32_t low = restart, high = 0;
+        bool nonlinear = false;
+        const auto indexAt = [&](uint32_t i) {
+            uint32_t raw;
+            if constexpr (WordBytes == 0) raw = i;
+            else if constexpr (WordBytes == 2)
+            {
+                typedef uint16_t Unaligned __attribute__((aligned(1), may_alias));
+                raw = __builtin_bswap16(reinterpret_cast<const Unaligned*>(source)[i]);
+            }
+            else
+            {
+                typedef uint32_t Unaligned __attribute__((aligned(1), may_alias));
+                raw = __builtin_bswap32(reinterpret_cast<const Unaligned*>(source)[i]);
+            }
+            const uint32_t value = vertex_window::Index(raw, offset, least, most);
+            // The chip clamps to its bounds or wraps through 24 bits: the
+            // mapping is then not the offset added to each index, and the draw
+            // is counted as one that depends on it.
+            nonlinear |= value != ((raw + uint32_t(offset)) & vertex_window::kMostVertex);
+            return value;
+        };
+        lowest = UINT32_MAX;
+        highest = 0;
         for (uint32_t i = 0; i < count; i++)
         {
-            const uint32_t value = __builtin_bswap32(in[i]);
-            low = value < low ? value : low;
-            const uint32_t counted = value == restart ? 0u : value;
-            high = counted > high ? counted : high;
+            const uint32_t value = indexAt(i);
+            lowest = std::min(lowest, value);
+            highest = std::max(highest, value);
         }
-        lowest = low;
-        highest = high;
-    }
-
-    // The restart index is outside the range the draw's entries were counted
-    // for, and encoded as it stands would name an entry that is not this
-    // draw's, or not an entry at all. It becomes the draw's lowest vertex.
-#if !defined(_WIN32)
-    __attribute__((target_clones("avx2", "default")))
-#endif
-    void EncodeIndices32(const uint8_t* source, uint32_t* out, uint32_t count, uint32_t first,
-                         uint32_t lowest)
-    {
-        typedef uint32_t Unaligned __attribute__((aligned(1), may_alias));
-        const Unaligned* in = reinterpret_cast<const Unaligned*>(source);
-        constexpr uint32_t restart = 0xFFFFFFFF;
-        for (uint32_t i = 0; i < count; i++)
-        {
-            const uint32_t value = __builtin_bswap32(in[i]);
-            out[i] = value == restart ? first : first + (value - lowest);
-        }
-    }
-
-    // Indices are big-endian in guest memory and the hardware reads them that
-    // way; Vulkan does not. `lowest` and `highest` come back as the first and
-    // last vertex the draw reaches: the least and greatest index it names,
-    // and `offset` (gpu::IndexOffset) added to each as the chip adds it.
-    DrawPlace WriteIndices(uint32_t address, uint32_t count, bool wide, int32_t offset,
-                           uint32_t& lowest, uint32_t& highest)
-    {
-        // Copied afresh for every draw. One call is one draw, so a cache here
-        // could only ever serve a later draw from an earlier draw's bytes, and
-        // an index buffer the title rewrites within the frame -- its dynamic
-        // geometry does -- would then be drawn twice from the first version.
-        const uint8_t* source = guest::Base() + address;
-        if (g.drawRecord) NoteIndices(source, count * (wide ? 4 : 2));
-        if (wide)
-        {
-            ScanIndices32(source, count, lowest, highest);
-            if (lowest > highest) lowest = highest;
-        }
-        // The indices stay the title's, and an entry counts from the vertex
-        // its first index names: that is where the offset goes.
-        DrawPlace place = wide ? PlaceInTable(highest - lowest, vertex_window::TableBase(lowest, offset))
-                               : PlaceInTable(0, vertex_window::TableBase(0, offset));
+        DrawPlace place = PlaceInTable(highest - lowest, lowest);
+        place.nonlinear = nonlinear;
         if (place.refused) return place;
         place.indices = AllocateFrom(g.indexStream, count * 4, IndexChunk(), kArenaIndices);
         if (place.indices == UINT32_MAX)
@@ -1053,19 +1014,46 @@ namespace vk::renderer::detail
             place.refused = kArenaFull;
             return place;
         }
+        place.indexed = true;
         uint32_t* out = reinterpret_cast<uint32_t*>(ArenaAt(place.indices));
         const uint32_t first = place.slot << bindings::kTableIndexBits;
-        if (wide) EncodeIndices32(source, out, count, first, lowest);
-        else
-        {
-            uint16_t low, high;
-            EncodeIndices16(source, out, count, first, low, high);
-            lowest = low;
-            highest = high;
-            if (lowest > highest) lowest = highest;
-        }
-        if (!vertex_window::Reach(lowest, highest, offset)) place.refused = kIndexOutOfReach;
+        for (uint32_t i = 0; i < count; i++) out[i] = first + indexAt(i) - lowest;
         return place;
+    }
+
+    DrawPlace WriteIndices(const gpu::RegisterFile& r, uint32_t address, uint32_t count, bool wide,
+                           uint32_t& lowest, uint32_t& highest)
+    {
+        const uint8_t* source = guest::Base() + address;
+        if (g.drawRecord) NoteIndices(source, count * (wide ? 4 : 2));
+        const int32_t offset = DrawIndexOffset(r);
+        const uint32_t least = r[gpu::VGT_MIN_VTX_INDX], most = r[gpu::VGT_MAX_VTX_INDX];
+        if (wide) return WriteMappedIndices<4>(source, count, offset, least, most, lowest, highest);
+        uint32_t domainLow = 0, domainHigh = UINT16_MAX;
+        if (!vertex_window::Reach(domainLow, domainHigh, offset, least, most))
+            return WriteMappedIndices<2>(source, count, offset, least, most, lowest, highest);
+        DrawPlace place = PlaceInTable(0, domainLow);
+        if (place.refused) return place;
+        place.indices = AllocateFrom(g.indexStream, count * 4, IndexChunk(), kArenaIndices);
+        if (place.indices == UINT32_MAX)
+        {
+            place.refused = kArenaFull;
+            return place;
+        }
+        place.indexed = true;
+        uint32_t* out = reinterpret_cast<uint32_t*>(ArenaAt(place.indices));
+        uint16_t low, high;
+        EncodeIndices16(source, out, count, place.slot << bindings::kTableIndexBits, low, high);
+        lowest = uint32_t(low) + domainLow;
+        highest = uint32_t(high) + domainLow;
+        return place;
+    }
+
+    DrawPlace WriteCountedIndices(const gpu::RegisterFile& r, uint32_t count,
+                                  uint32_t& lowest, uint32_t& highest)
+    {
+        return WriteMappedIndices<0>(nullptr, count, DrawIndexOffset(r),
+                                    r[gpu::VGT_MIN_VTX_INDX], r[gpu::VGT_MAX_VTX_INDX], lowest, highest);
     }
 
     // A rectangle list's indices, made here: `a b c a c d` a rectangle, where
