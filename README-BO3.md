@@ -205,6 +205,14 @@ This is a first release. What has **not** been shown:
   only to round 1.
 - **A thin streak from a zombie's head** shows for one frame now and then in
   Shadows of Evil (one to nine frames in a match of 4,000 on the Flip 2).
+- **A graphics-chip fault on the Flip 2, cause not yet found.** A test
+  build of v0.1.6 that added each draw's vertex index offset to its
+  vertices (the console's rule, which v0.1.5 never applied) met two of
+  them in 22 plays on a Retroid Pocket Flip 2: once the device was lost 25
+  s into the first Shadows of Evil after the update, once in a Combine
+  match the kernel logged a GPU page fault and the game went on. v0.1.6
+  therefore draws as v0.1.5 did, a precaution and not a found cause: with
+  it, none in 14 plays, and v0.1.5 none in 19.
 - **Online play is the project's own server or your own network**, not Xbox
   LIVE. With *Online* chosen in the app's Settings (the default) the game
   opens signed in to the project's server: **Multiplayer**, Public Match,

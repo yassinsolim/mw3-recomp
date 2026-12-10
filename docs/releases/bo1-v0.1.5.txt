@@ -10,6 +10,7 @@ New
 Known issues
 - Zombies from the app's entry start with the opening movie; Start on a controller skips it.
 - On a Mali-G57 it runs at 10 to 16 FPS. A kept host still keeps two cores busy.
+- A 6 GB phone can close Operation 40's first visit for lack of memory (v0.1.4 too); the second visit plays.
 - No title update, no map packs. The pipeline lists were not measured on an Adreno.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
