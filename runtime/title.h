@@ -4088,6 +4088,9 @@
 #define T_Bink_Open               823F27B0
 #define T_Bink_DoFrame            823F41A0
 #define T_Bink_NextFrame          823F4738
+// Publishes a decoded frame's planes to the renderer after the movie worker
+// has finished with them; -1 selects the black stand-ins. See movie_texture.cpp.
+#define T_Cinematic_PublishFrame  8238C5A8
 #define T_D3D_ReplayRecording  820C6130
 #define T_D3D_InitPixelShader  820B8B58
 #define T_D3D_PatchVertexFetches 820B6B10

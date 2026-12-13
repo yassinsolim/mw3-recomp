@@ -17,6 +17,7 @@
 #include "../../kernel/physical.h"
 #include "../../log.h"
 #include "../../platform.h"
+#include "../../movie_texture.h"
 #include "../../stutters.h"
 #include "../../words_hash.h"
 #include "../../file_commit.h"
@@ -1589,6 +1590,38 @@ namespace
         return va ? guest::Base() + va : nullptr;
     }
 
+    // MW2's movie planes have a guest writeback boundary independent of writes
+    // to the live decoder memory. Keep one published version for this read.
+    struct TextureSource
+    {
+        TextureSource(uint32_t address, size_t bytes, const uint8_t* guest)
+#ifdef T_Cinematic_PublishFrame
+            : published(movie_texture::Read(address, bytes)), at(published ? published.get() : guest)
+#else
+            : at(guest)
+#endif
+        {
+#ifndef T_Cinematic_PublishFrame
+            (void)address;
+            (void)bytes;
+#endif
+        }
+#ifdef T_Cinematic_PublishFrame
+        std::shared_ptr<const uint8_t[]> published;
+#endif
+        const uint8_t* at;
+    };
+
+    bool PublishedMoviePlane(uint32_t address)
+    {
+#ifdef T_Cinematic_PublishFrame
+        return movie_texture::Contains(address);
+#else
+        (void)address;
+        return false;
+#endif
+    }
+
     // Both ranges a texture was read from, as one signature: a rewrite of the
     // chain changes what is sampled as surely as one of the base. By host
     // address, and untimed touching nothing else: what a thread other than
@@ -1609,7 +1642,8 @@ namespace
     uint64_t SignSource(uint32_t base, size_t baseBytes, uint32_t mips, size_t mipBytes,
                         bool timed = false)
     {
-        return SignRanges(baseBytes ? HostAddress(base) : nullptr, baseBytes,
+        const TextureSource source(base, baseBytes, baseBytes ? HostAddress(base) : nullptr);
+        return SignRanges(source.at, baseBytes,
                           mipBytes ? HostAddress(mips) : nullptr, mipBytes, timed);
     }
 
@@ -1626,6 +1660,7 @@ namespace
     uint64_t TrackSource(uint32_t base, size_t baseBytes, uint32_t mips, size_t mipBytes)
     {
         if (!gpu::watch::Enabled() || (!baseBytes && !mipBytes)) return 0;
+        if (PublishedMoviePlane(base)) return 0;
         uint64_t stamp = 0;
         for (const auto& [address, bytes] : { std::pair{ base, baseBytes }, std::pair{ mips, mipBytes } })
         {
@@ -1730,7 +1765,7 @@ namespace
 
     bool Unchanged(const Image& image)
     {
-        return image.watchStamp &&
+        return image.watchStamp && !PublishedMoviePlane(image.address) &&
                (!image.sourceBytes ||
                 gpu::watch::Unwritten(image.address, uint32_t(image.sourceBytes), image.watchStamp)) &&
                (!image.mipBytes ||
@@ -1933,7 +1968,7 @@ namespace
 
     // The half of Prepare for a job read in parts: each box as the whole
     // read would have left it.
-    void ReadBoxes(Reread& job)
+    void ReadBoxes(Reread& job, const uint8_t* base)
     {
         size_t bytes = 0;
         for (const gpu::TextureBox& box : job.boxes)
@@ -1944,7 +1979,7 @@ namespace
         }
         job.boxBytes.resize(bytes);
         for (size_t i = 0; i < job.boxes.size(); i++)
-            gpu::ReadTextureBox(job.fetch, job.base, job.boxes[i],
+            gpu::ReadTextureBox(job.fetch, base, job.boxes[i],
                                 job.boxBytes.data() + job.boxOffsets[i]);
     }
 
@@ -1953,20 +1988,21 @@ namespace
     // (gpu/texture_replace.h).
     void Prepare(Reread& job)
     {
+        const TextureSource source(job.fetch.BaseAddress(), job.baseBytes, job.base);
         if (job.signFirst)
         {
             if constexpr (diag::kOn)
             {
                 const auto started = std::chrono::steady_clock::now();
-                job.signature = SignRanges(job.base, job.baseBytes, job.mips, job.mipBytes);
+                job.signature = SignRanges(source.at, job.baseBytes, job.mips, job.mipBytes);
                 job.signNanos = uint64_t(std::chrono::duration_cast<std::chrono::nanoseconds>(
                                              std::chrono::steady_clock::now() - started).count());
             }
-            else job.signature = SignRanges(job.base, job.baseBytes, job.mips, job.mipBytes);
+            else job.signature = SignRanges(source.at, job.baseBytes, job.mips, job.mipBytes);
             if (job.signature == job.held) return;
         }
-        if (!job.boxes.empty()) { ReadBoxes(job); return; }
-        job.data = gpu::ReadTexture(job.fetch, job.base, job.mips);
+        if (!job.boxes.empty()) { ReadBoxes(job, source.at); return; }
+        job.data = gpu::ReadTexture(job.fetch, source.at, job.mips);
         if (!job.data.ok) return;
         if (job.measure || job.refill)
             job.empty = EmptyPercent(job.data.bytes.data(), job.data.bytes.size());
@@ -1985,7 +2021,7 @@ namespace
         // takes none of it.
         if (!job.skin) job.payload = PayloadOf(job);
         if (job.refill && (job.payload || job.skin))
-            job.signature = SignRanges(job.base, job.baseBytes, job.mips, job.mipBytes);
+            job.signature = SignRanges(source.at, job.baseBytes, job.mips, job.mipBytes);
     }
 
     // Staged over the old contents, if the read came out in their shape.
@@ -2641,8 +2677,7 @@ namespace
                 continue;
             if (sign.baseBytes != extents.baseBytes || sign.mipBytes != mipBytes)
                 sign = { extents.baseBytes, mipBytes,
-                         SignSource(extents.baseAddress, extents.baseBytes, extents.mipAddress,
-                                    mipBytes) };
+                         SignRanges(base, extents.baseBytes, mips, mipBytes) };
             if (sign.signature != image.signature) continue;
             const uint32_t sampler = SamplerIndexFor(SamplerKey(fetch, image.minLevel));
             if (!sampler) return 0;
@@ -2719,7 +2754,8 @@ uint64_t vk::textures::Upload(const gpu::TextureFetch& fetch, const char** error
     report::Timed spent(report::kTextures);
     // The base and the mip chain are two ranges with an address each.
     const gpu::TextureExtents extents = gpu::ExtentsOf(fetch);
-    const uint8_t* base = HostAddress(extents.baseAddress);
+    const TextureSource source(extents.baseAddress, extents.baseBytes, HostAddress(extents.baseAddress));
+    const uint8_t* base = source.at;
     const uint8_t* mips = HostAddress(extents.mipAddress);
     // Watched before it is read, so a write after the read shows.
     const uint64_t watchStamp = TrackSource(extents.baseAddress, base ? extents.baseBytes : 0,
@@ -2754,7 +2790,7 @@ uint64_t vk::textures::Upload(const gpu::TextureFetch& fetch, const char** error
     const uint64_t signature =
         sign.baseBytes == baseBytes && sign.mipBytes == mipBytes
             ? sign.signature
-            : SignSource(extents.baseAddress, baseBytes, extents.mipAddress, mipBytes);
+            : SignRanges(base, baseBytes, mips, mipBytes);
     // `picture` is the replacement, or null for the title's own bytes. A
     // replacement has every level, whichever of the title's have arrived.
     const auto make = [&](const gpu::TextureData* picture) {
@@ -3218,6 +3254,7 @@ namespace
     {
         if (!fetch.IsTexture() || (!entry.baseBytes && !entry.mipBytes)) return Holds::Never;
         const gpu::TextureExtents extents = gpu::ExtentsOf(fetch);
+        if (PublishedMoviePlane(extents.baseAddress)) return Holds::Never;
         const uint8_t* base = HostAddress(extents.baseAddress);
         const uint8_t* mips = HostAddress(extents.mipAddress);
         // The ranges Upload reads and signs of this constant.
