@@ -61,6 +61,17 @@ add_executable(checkpoint-gate-test
 target_include_directories(checkpoint-gate-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
 add_test(NAME checkpoint-gate COMMAND checkpoint-gate-test)
 
+# ---- a save whose name is not the campaign's stays in memory --------------
+# World at War's device holds the campaign's save and Resume Game loads that
+# one file; a Nazi Zombies match's start save and the menu's Credits
+# level-start save (C0423) each commit a save of their own, and written they
+# replaced the campaign's checkpoint. The rule that keeps such names in memory
+# (runtime/checkpoint_names.h).
+add_executable(checkpoint-names-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/checkpoint_names_test.cpp")
+target_include_directories(checkpoint-names-test PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/..")
+add_test(NAME checkpoint-names COMMAND checkpoint-names-test)
+
 # ---- a save package the title cannot read back -----------------------------
 # What is judged unreadable of World at War's save file (a length of 0, a
 # file shorter than its header says, another version left alone) and what is

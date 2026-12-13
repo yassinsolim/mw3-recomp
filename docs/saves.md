@@ -117,6 +117,12 @@ there is one file on the device and Resume Game loads it, so a save whose
 name begins `autosave\nazi_zombie` stays in memory, as it did unhooked
 (`T_SAVE_NAME_KEPT_IN_MEMORY`): written, it replaced the campaign's
 checkpoint.
+The menu's Credits commits a save of its own too, at its level's start
+(`autosave\credits`); written, it replaced the campaign's resume file the
+same way -- after Credits, Resume Game reached the credits roll instead of
+the campaign (C0423) -- so its name stays in memory as well
+(`T_SAVE_NAME_CREDITS_KEPT_IN_MEMORY`; `runtime/checkpoint_names.h` holds
+both prefixes, and `tests/checkpoint_names_test.cpp` walks the rule).
 
 The save has two halves, and the file holds both (title.h has the addresses).
 The server's, the game's state, is put in the save by the request that makes
