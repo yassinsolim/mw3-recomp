@@ -670,7 +670,9 @@ namespace vk::renderer::detail
                              const shader::Translation& pixel)
     {
         // A scene as wide as the frame (a title with no scene of its own) shares the frame's surfaces' pitch: its draws use depth.
-        if (pitch != g.maliFramePitch || (g.scene.on && pitch == g.scene.pitch) || samples || pixel.writesDepth) return false;
+        if (pitch != g.maliFramePitch || (g.scene.on && !g.scene.sharesFrame && pitch == g.scene.pitch) || samples ||
+            pixel.writesDepth)
+            return false;
         const gpu::DepthControl depth{ r[gpu::RB_DEPTHCONTROL] };
         // The format also determines the units of depth bias, even with
         // depth testing off: don't remove it from a draw that asks for bias.
@@ -1324,9 +1326,10 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // A surface of the scene's is drawn in this frame's part of it
     // (renderer_scene.cpp), its depth with it: single-sampled ones that a
     // resolve can stretch out of, at the title's own size.
-    const bool ofScene = g.scene.on && usePitch == g.scene.pitch && passScale == 1 &&
-                         colourTarget->samples == VK_SAMPLE_COUNT_1_BIT && colourTarget->stretches &&
-                         depthTarget->stretches;
+    const bool ofScene = g.scene.on && scene_share::OfScene(usePitch, useSamples, g.scene.pitch, g.scene.sharesFrame) &&
+                         passScale == 1 && colourTarget->samples == VK_SAMPLE_COUNT_1_BIT &&
+                         colourTarget->stretches && depthTarget->stretches;
+    if (ofScene) g.scene.seen = true;
     colourTarget->drawnWidth = depthTarget->drawnWidth = ofScene ? g.scene.drawnWidth : 0;
     colourTarget->drawnHeight = depthTarget->drawnHeight = ofScene ? g.scene.drawnHeight : 0;
     const VkImageView passDepth = colourOnly ? VK_NULL_HANDLE : depthTarget->view;

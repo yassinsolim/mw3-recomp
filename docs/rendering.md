@@ -936,7 +936,12 @@ size and the renderer draws into a part of them, from the first pixel:
 - **Which surfaces.** Those as wide in EDRAM as the scene (its width rounded
   up to 80 samples: 880 for 832x480, where the frame's are 1280), drawn at
   one sample and at the title's own size (`MW2_SCALE` off), of a format the
-  device can stretch (a blit; filtered, for colour). A pass on one has its
+  device can stretch (a blit; filtered, for colour). Where the scene is as
+  wide as the frame (a small chip's 960x540 scene under its 960x540 frame,
+  which `MW2_SCENE=console` is there) the width cannot tell them apart, and
+  the surfaces the title draws at 2x are the scene's and the 1x ones the
+  frame's (`scene_share::OfScene`, `MW2_SCENE_BY_SAMPLES`); nothing is
+  drawn smaller before a pass of the scene has been seen. A pass on one has its
   viewport and scissor taken to the part (`ToDrawnScene`), its depth
   surface's with it; a surface remembers the part its contents were last
   drawn in.

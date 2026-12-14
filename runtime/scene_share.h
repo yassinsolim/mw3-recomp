@@ -50,6 +50,18 @@ namespace scene_share
     // 80 samples across and 16 rows at most.
     inline constexpr uint32_t kTileColumns = 80, kTileRows = 16;
 
+    // A surface is a whole number of EDRAM tiles wide, and the scene's are
+    // told from the frame's by that width. Where the scene is as wide as the
+    // frame (a small chip's 960x540 scene under its 960x540 frame, `sharesFrame`)
+    // they are told by the sample count instead: the title draws its scene
+    // at 2x and its frame at 1x. `samples` is the title's own count of the
+    // surface, as a power of two (0 for 1x), `pitch` the surface's width in
+    // samples, a whole number of tiles.
+    inline constexpr bool OfScene(uint32_t pitch, uint32_t samples, uint32_t scenePitch, bool sharesFrame)
+    {
+        return pitch == scenePitch && (!sharesFrame || samples != 0);
+    }
+
     // A span of columns or rows of a resolve's rectangle, [at, at + size) in
     // the title's pixels, as the span of the part the scene was drawn in that
     // is stretched over it: its first pixel and the one after its last, in
