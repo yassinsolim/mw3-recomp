@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">Cienie rzucane przez słońce kosztują piątą część klatki lub więcej. Auto włącza je tam, gdzie pół minuty gry utrzymało liczbę klatek z zapasem; Wł. zostawia je kosztem niższej liczby klatek; Wył. nigdy ich nie rysuje.</string>
     <string name="small_gpu">Tryb małego układu graficznego: %1$s</string>
     <string name="small_gpu_hint">Dla telefonów i konsol przenośnych z małym układem graficznym. Gra rysuje mniejszy obraz, razem z menu i HUD-em, a ekran go powiększa: jest łagodniejszy i szybszy. Auto włącza go dla układu Mali z jednym lub dwoma rdzeniami. Działa od następnego uruchomienia gry.</string>
+    <string name="screen">Ekran: %1$s</string>
+    <string name="screen_wide_fit">16:9, dopasuj do ekranu</string>
+    <string name="screen_wide_fill">16:9, wypełnij ekran</string>
+    <string name="screen_4_3_fit">4:3, dopasuj do ekranu</string>
+    <string name="screen_4_3_fill">4:3, wypełnij ekran</string>
+    <string name="screen_hint">Jak obraz gry jest pokazywany na ekranie. Dopasowanie zachowuje jego proporcje i dodaje czarne pasy tam, gdzie proporcje się różnią; wypełnienie rozciąga obraz do krawędzi. 16:9 to obraz konsoli. 4:3 to własny tryb 4:3 gry: menu, HUD i pole widzenia są ułożone dla ekranu 4:3. Proporcje działają od następnego uruchomienia gry; wypełnienie zmienia rozmiar od razu.</string>
+    <string name="menu_screen">Ekran</string>
     <string name="depth_of_field">Głębia ostrości: %1$s</string>
     <string name="depth_of_field_hint">Rozmycie tego, co jest poza ostrością, na przykład tego, co jest tuż przy tobie, gdy celujesz przez przyrząd. Wył. je usuwa: milisekunda lub dwie czasu układu graficznego na klatkę tam, gdzie scena go używa, i ostrzejszy obraz.</string>
     <string name="menu_depth_of_field">Głębia ostrości</string>
@@ -457,7 +464,6 @@
     <string name="menu_auto">Auto</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Licznik wydajności</string>
-    <string name="menu_fill_screen">Wypełnij ekran</string>
     <string name="menu_render_scale">Mnożnik renderowania</string>
     <string name="menu_preset">Ustawienie wstępne</string>
     <string name="menu_scene">Dynamiczna rozdzielczość</string>
@@ -557,7 +563,6 @@
     <string name="reset_all">Resetuj wszystko</string>
     <string name="reset_all_explained">Wszystkie elementy sterowania wrócą na swoje miejsca i do pierwotnego rozmiaru.</string>
     <string name="persist_pipeline">Zachowuj pamięć podręczną potoków między uruchomieniami (eksperymentalne)</string>
-    <string name="fill_screen">Wypełnij ekran (rozciągnij do krawędzi)</string>
     <string name="state_on">Wł.</string>
     <string name="state_off">Wył.</string>
     <string name="build_title">Zbuduj kod gry na tym urządzeniu</string>

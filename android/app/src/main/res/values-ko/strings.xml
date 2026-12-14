@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">햇빛이 만드는 그림자는 프레임 시간의 5분의 1 이상을 차지해요. 자동은 30초 동안 플레이했을 때 프레임 속도가 여유 있게 유지된 곳에서만 그림자를 표시해요. 켜짐은 프레임 속도가 낮아져도 그림자를 유지하고, 꺼짐은 그림자를 전혀 그리지 않아요.</string>
     <string name="small_gpu">소형 그래픽 칩 모드: %1$s</string>
     <string name="small_gpu_hint">소형 그래픽 칩이 탑재된 휴대폰과 휴대용 기기를 위한 설정입니다. 게임이 메뉴와 HUD를 포함해 더 작은 화면을 그리고 화면이 이를 확대합니다. 더 부드럽고 더 빠릅니다. 자동은 코어가 하나 또는 둘인 Mali 칩에서 켭니다. 다음에 게임을 시작할 때 적용됩니다.</string>
+    <string name="screen">화면: %1$s</string>
+    <string name="screen_wide_fit">16:9, 화면에 맞춤</string>
+    <string name="screen_wide_fill">16:9, 화면 채우기</string>
+    <string name="screen_4_3_fit">4:3, 화면에 맞춤</string>
+    <string name="screen_4_3_fill">4:3, 화면 채우기</string>
+    <string name="screen_hint">게임 화면을 기기 화면에 어떻게 표시할지 정합니다. 맞춤은 화면 비율을 유지하고 비율이 다른 곳에 검은 띠를 추가하며, 채우기는 가장자리까지 늘립니다. 16:9는 콘솔의 화면입니다. 4:3은 게임 자체의 4:3 모드로, 메뉴와 HUD, 시야각이 4:3 화면에 맞게 배치됩니다. 화면 비율은 다음에 게임을 시작할 때 적용되고, 채우기는 바로 적용됩니다.</string>
+    <string name="menu_screen">화면</string>
     <string name="depth_of_field">피사계 심도: %1$s</string>
     <string name="depth_of_field_hint">초점이 맞지 않는 부분을 흐리게 하는 게임 효과예요. 조준경으로 조준할 때 가까이 있는 것이 흐려지는 것도 이 효과예요. 꺼짐은 이 효과를 없애요. 효과를 쓰는 장면에서 프레임당 그래픽 칩 시간이 1~2밀리초 줄고 화면이 더 선명해져요.</string>
     <string name="menu_depth_of_field">피사계 심도</string>
@@ -454,7 +461,6 @@
     <string name="menu_auto">자동</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">성능 표시</string>
-    <string name="menu_fill_screen">화면 채우기</string>
     <string name="menu_render_scale">렌더링 배율</string>
     <string name="menu_preset">프리셋</string>
     <string name="menu_scene">동적 해상도</string>
@@ -554,7 +560,6 @@
     <string name="reset_all">모두 초기화</string>
     <string name="reset_all_explained">모든 버튼이 원래 위치와 원래 크기로 돌아가요.</string>
     <string name="persist_pipeline">실행 간 파이프라인 캐시 유지(실험적)</string>
-    <string name="fill_screen">화면 채우기(가장자리까지 늘리기)</string>
     <string name="state_on">켜짐</string>
     <string name="state_off">꺼짐</string>
     <string name="build_title">이 기기에서 게임 코드 빌드하기</string>

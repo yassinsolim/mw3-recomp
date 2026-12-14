@@ -1657,9 +1657,12 @@ class GameActivity : AppCompatActivity(), NativeListener {
             rows.add(GameMenu.Entry(getString(R.string.join_game)) { menu.close(); pickNetworkPeer() })
         }
         // Modern Warfare 2's stat cheats write that game's stats file
-        // (MpCheatsData's offsets): Call of Duty 4's and Advanced Warfare's
-        // are laid out differently, so their multiplayer is not offered them.
-        if (isMw2Multiplayer && !Title.isCod4 && !Title.isAw && !Title.isWaw && !Title.isBo1) {
+        // (MpCheatsData's offsets); every other title's is laid out
+        // differently, so only Modern Warfare 2's multiplayer is offered
+        // them. (Listing the titles to leave out let Black Ops III and
+        // Black Ops II through: the rows ended in "No stats files under
+        // saves/", C0459.)
+        if (isMultiplayer && Title.isMw2) {
             rows.add(GameMenu.Entry(getString(R.string.max_rank)) { menu.close(); runCheat(R.string.max_rank, Cheats::maxRank) })
             rows.add(GameMenu.Entry(getString(R.string.unlock_all)) { menu.close(); runCheat(R.string.unlock_all, Cheats::unlockEverything) })
             rows.add(GameMenu.Entry(getString(R.string.prestige_up)) { menu.close(); runCheat(R.string.prestige_up, Cheats::prestigeUp) })

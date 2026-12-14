@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">Güneşin oluşturduğu gölgeler bir karenin beşte birini ya da daha fazlasını harcar. Otomatik, yarım dakikalık oynanışta kare hızı rahatça korunduysa onları açık tutar; Açık, daha düşük kare hızında da tutar; Kapalı hiç çizmez.</string>
     <string name="small_gpu">Küçük grafik yongası modu: %1$s</string>
     <string name="small_gpu_hint">Küçük grafik yongalı telefonlar ve el konsolları için. Oyun, menüleri ve HUD\'u dahil daha küçük bir görüntü çizer ve ekran onu büyütür: daha yumuşak ve daha hızlı. Otomatik, bir veya iki çekirdekli bir Mali yongasında açar. Oyunun bir sonraki başlatılışında geçerli olur.</string>
+    <string name="screen">Ekran: %1$s</string>
+    <string name="screen_wide_fit">16:9, ekrana sığdır</string>
+    <string name="screen_wide_fill">16:9, ekranı doldur</string>
+    <string name="screen_4_3_fit">4:3, ekrana sığdır</string>
+    <string name="screen_4_3_fill">4:3, ekranı doldur</string>
+    <string name="screen_hint">Oyunun görüntüsünün ekranda nasıl gösterileceği. Sığdır, görüntünün şeklini korur ve şekillerin farklı olduğu yerlere siyah bantlar ekler; doldur, görüntüyü kenarlara kadar gerer. 16:9 konsolun görüntüsüdür. 4:3 oyunun kendi 4:3 modudur: menüleri, HUD\'u ve görüş alanı 4:3 bir ekrana göre yerleşir. Şekil oyunun bir sonraki başlatılışında geçerli olur; doldurma boyutu hemen değiştirir.</string>
+    <string name="menu_screen">Ekran</string>
     <string name="depth_of_field">Alan derinliği: %1$s</string>
     <string name="depth_of_field_hint">Oyunun odak dışında kalanları bulanıklaştırması; nişan alırken yakınınızdaki şeylerin bulanması gibi. Kapalı bunu kaldırır: bir sahne onu kullandığında kare başına grafik çipinden bir iki milisaniye kazanılır ve görüntü netleşir.</string>
     <string name="menu_depth_of_field">Alan derinliği</string>
@@ -455,7 +462,6 @@
     <string name="menu_auto">Otomatik</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Performans sayacı</string>
-    <string name="menu_fill_screen">Ekranı doldur</string>
     <string name="menu_render_scale">Çizim çarpanı</string>
     <string name="menu_preset">Hazır ayar</string>
     <string name="menu_scene">Dinamik çözünürlük</string>
@@ -555,7 +561,6 @@
     <string name="reset_all">Tümünü sıfırla</string>
     <string name="reset_all_explained">Tüm kontroller ilk yerlerine ve ilk boyutlarına döner.</string>
     <string name="persist_pipeline">Pipeline önbelleğini çalıştırmalar arasında koru (deneysel)</string>
-    <string name="fill_screen">Ekranı doldur (kenarlara kadar uzat)</string>
     <string name="state_on">Açık</string>
     <string name="state_off">Kapalı</string>
     <string name="build_title">Oyun kodunu bu cihazda derle</string>

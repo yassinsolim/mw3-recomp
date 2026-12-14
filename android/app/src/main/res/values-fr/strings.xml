@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">Les ombres projetées par le soleil coûtent un cinquième d\'image ou plus. Auto les affiche si une demi-minute de jeu a tenu la fréquence d\'images avec de la marge ; Activé les garde au prix d\'une fréquence plus basse ; Désactivé ne les affiche jamais.</string>
     <string name="small_gpu">Mode petite puce graphique : %1$s</string>
     <string name="small_gpu_hint">Pour les téléphones et consoles portables dotés d\'une petite puce graphique. Le jeu dessine une image plus petite, menus et HUD compris, et l\'écran l\'agrandit : plus douce et plus rapide. Auto l\'active avec une puce Mali à un ou deux cœurs. Il prend effet au prochain démarrage du jeu.</string>
+    <string name="screen">Écran : %1$s</string>
+    <string name="screen_wide_fit">16:9, adapté à l\'écran</string>
+    <string name="screen_wide_fill">16:9, remplir l\'écran</string>
+    <string name="screen_4_3_fit">4:3, adapté à l\'écran</string>
+    <string name="screen_4_3_fill">4:3, remplir l\'écran</string>
+    <string name="screen_hint">Comment l\'image du jeu s\'affiche sur votre écran. Adapter garde sa forme et ajoute des bandes noires là où les formes diffèrent ; remplir l\'étire jusqu\'aux bords. 16:9 est l\'image de la console. 4:3 est le mode 4:3 propre au jeu : ses menus, son HUD et son champ de vision sont conçus pour un écran 4:3. La forme prend effet au prochain démarrage du jeu ; le remplissage redimensionne tout de suite.</string>
+    <string name="menu_screen">Écran</string>
     <string name="depth_of_field">Profondeur de champ : %1$s</string>
     <string name="depth_of_field_hint">Le flou du jeu sur ce qui n\'est pas net, par exemple ce qui est près de vous quand vous visez dans un viseur. Désactivé le retire : une à deux millisecondes de puce graphique par image là où une scène l\'utilise, et une image plus nette.</string>
     <string name="menu_depth_of_field">Profondeur de champ</string>
@@ -456,7 +463,6 @@
     <string name="menu_auto">Auto</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Compteur de performances</string>
-    <string name="menu_fill_screen">Remplir l\'écran</string>
     <string name="menu_render_scale">Multiplicateur de rendu</string>
     <string name="menu_preset">Préréglage</string>
     <string name="menu_scene">Résolution dynamique</string>
@@ -556,7 +562,6 @@
     <string name="reset_all">Tout réinitialiser</string>
     <string name="reset_all_explained">Chaque commande revient à sa place d\'origine, à sa taille d\'origine.</string>
     <string name="persist_pipeline">Garder le cache de pipeline entre les sessions (expérimental)</string>
-    <string name="fill_screen">Remplir l\'écran (étirer jusqu\'aux bords)</string>
     <string name="state_on">Activé</string>
     <string name="state_off">Désactivé</string>
     <string name="build_title">Compiler le code du jeu sur cet appareil</string>

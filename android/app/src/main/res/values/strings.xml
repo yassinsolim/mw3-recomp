@@ -508,7 +508,6 @@
     <string name="menu_auto">Auto</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Performance counter</string>
-    <string name="menu_fill_screen">Fill the screen</string>
     <string name="menu_render_scale">Render multiplier</string>
     <string name="menu_preset">Preset</string>
     <string name="menu_scene">Dynamic resolution</string>
@@ -628,7 +627,6 @@
     <string name="reset_all">Reset all</string>
     <string name="reset_all_explained">Every control goes back where it started, at its original size.</string>
     <string name="persist_pipeline">Keep pipeline cache between runs (experimental)</string>
-    <string name="fill_screen">Fill screen (stretch to the edges)</string>
     <string name="state_on">On</string>
     <string name="state_off">Off</string>
 

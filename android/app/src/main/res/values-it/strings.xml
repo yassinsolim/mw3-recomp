@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">Le ombre proiettate dal sole costano un quinto o più di un fotogramma. Auto le mostra dove mezzo minuto di gioco ha mantenuto il frame rate con margine; Attivato le mantiene con un frame rate più basso; Disattivato non le disegna mai.</string>
     <string name="small_gpu">Modalità chip grafico piccolo: %1$s</string>
     <string name="small_gpu_hint">Per telefoni e console portatili con un chip grafico piccolo. Il gioco disegna un\'immagine più piccola, menu e HUD compresi, e lo schermo la ingrandisce: più morbida e più veloce. Auto la attiva con un chip Mali a uno o due core. Ha effetto al prossimo avvio del gioco.</string>
+    <string name="screen">Schermo: %1$s</string>
+    <string name="screen_wide_fit">16:9, adattato allo schermo</string>
+    <string name="screen_wide_fill">16:9, riempi lo schermo</string>
+    <string name="screen_4_3_fit">4:3, adattato allo schermo</string>
+    <string name="screen_4_3_fill">4:3, riempi lo schermo</string>
+    <string name="screen_hint">Come l\'immagine del gioco è mostrata sul tuo schermo. Adatta mantiene la sua forma e aggiunge barre nere dove le forme differiscono; riempi la estende fino ai bordi. 16:9 è l\'immagine della console. 4:3 è la modalità 4:3 propria del gioco: menu, HUD e campo visivo sono disposti per uno schermo 4:3. La forma ha effetto al prossimo avvio del gioco; il riempimento cambia le dimensioni subito.</string>
+    <string name="menu_screen">Schermo</string>
     <string name="depth_of_field">Profondità di campo: %1$s</string>
     <string name="depth_of_field_hint">La sfocatura del gioco per ciò che è fuori fuoco, come quello che hai vicino quando miri dal mirino. Disattivato la toglie: uno o due millisecondi del chip grafico per fotogramma dove una scena la usa, e un\'immagine più nitida.</string>
     <string name="menu_depth_of_field">Profondità di campo</string>
@@ -456,7 +463,6 @@
     <string name="menu_auto">Auto</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Contatore prestazioni</string>
-    <string name="menu_fill_screen">Riempi lo schermo</string>
     <string name="menu_render_scale">Moltiplicatore di rendering</string>
     <string name="menu_preset">Preimpostazione</string>
     <string name="menu_scene">Risoluzione dinamica</string>
@@ -556,7 +562,6 @@
     <string name="reset_all">Ripristina tutto</string>
     <string name="reset_all_explained">Ogni comando torna nella posizione iniziale, con la dimensione originale.</string>
     <string name="persist_pipeline">Mantieni la cache delle pipeline tra un avvio e l\'altro (sperimentale)</string>
-    <string name="fill_screen">Riempi lo schermo (estendi fino ai bordi)</string>
     <string name="state_on">Attivo</string>
     <string name="state_off">Disattivato</string>
     <string name="build_title">Compila il codice del gioco su questo dispositivo</string>
