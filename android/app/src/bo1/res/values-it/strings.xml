@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Zombi dal tuo disco: Kino der Toten, «Five» e Dead Ops Arcade. Su console si trovano nella voce Zombi del menu principale, gli ultimi due una volta sbloccati; qui ne scegli uno da questa voce. I tuoi progressi nella campagna non cambiano.</string>
     <string name="disclaimer">NON UFFICIALE. NON AFFILIATO AD ACTIVISION, TREYARCH O MICROSOFT.</string>
+    <string name="bots_detail">Giocatori controllati dal computer per il multigiocatore: i bot dell\'Addestramento al combattimento di Black Ops. Con i bot, il Multigiocatore chiede una mappa e vi avvia subito un Deathmatch a squadre con loro; senza bot, i menu del gioco come sempre. Scegli qui quanti e quanto bravi, poi avvia il Multigiocatore.</string>
+    <string name="bot_count_hint">I bot dell\'Addestramento al combattimento di Black Ops. Con i bot, il Multigiocatore chiede una mappa e vi avvia subito un Deathmatch a squadre con loro, prima dei menu del gioco; senza bot, i menu come sempre. Ognuno costa un po\' di prestazioni, quindi inizia con pochi. La voce Bot del launcher imposta la stessa cosa.</string>
 </resources>

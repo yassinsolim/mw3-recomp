@@ -914,6 +914,24 @@ namespace install
     }
 
 #if (defined(AW_TITLE) || defined(BO3_TITLE) || defined(BO2_TITLE)) && defined(MW2_HAVE_XEX_PATCHER)
+    // The patcher's own word for what it returned, for the log.
+    const char* PatcherResultName(XexPatcher::Result result)
+    {
+        switch (result)
+        {
+        case XexPatcher::Result::Success: return "Success";
+        case XexPatcher::Result::FileOpenFailed: return "FileOpenFailed";
+        case XexPatcher::Result::FileWriteFailed: return "FileWriteFailed";
+        case XexPatcher::Result::XexFileUnsupported: return "XexFileUnsupported";
+        case XexPatcher::Result::XexFileInvalid: return "XexFileInvalid";
+        case XexPatcher::Result::PatchFileInvalid: return "PatchFileInvalid";
+        case XexPatcher::Result::PatchIncompatible: return "PatchIncompatible";
+        case XexPatcher::Result::PatchFailed: return "PatchFailed";
+        case XexPatcher::Result::PatchUnsupported: return "PatchUnsupported";
+        }
+        return "an unknown result";
+    }
+
     // The file the recompiler needs to build an update-made title's game
     // code on the device: what the runtime makes in memory at every start
     // (ApplyTitleUpdate), written out once. The patch is the one of the
@@ -960,13 +978,22 @@ namespace install
         const size_t read = volume->Read(descriptor, *entry, 0, patch.data(), patch.size());
         volume->Release(descriptor);
         if (read != patch.size()) { error = "The title update's package could not be read to its end."; return false; }
-        if (XexPatcher::apply(base.data(), base.size(), patch.data(), patch.size(), updated, false) != XexPatcher::Result::Success)
+        const XexPatcher::Result applied = XexPatcher::apply(base.data(), base.size(), patch.data(), patch.size(), updated, false);
+        if (applied != XexPatcher::Result::Success)
         {
+            // What a player's log has of why: the update's patch by its length, the executable it met, and what
+            // the patcher said (the app's own sentence says only that it does not apply).
+            LOGW("install: %s (%zu bytes) does not apply to the disc's %s (%zu bytes): the patcher says %s (%d)",
+                 patchName.c_str(), patch.size(), name.c_str(), base.size(), PatcherResultName(applied), int(applied));
             error = "This title update does not apply to this disc's " + name + ".";
             return false;
         }
-        if (!install::xex::Image(updated, image, why) || TuSha256(image) != expected)
+        std::string madeHash;
+        if (!install::xex::Image(updated, image, why) || (madeHash = TuSha256(image)) != expected)
         {
+            const std::string made = madeHash.empty() ? "an image that cannot be read (" + why + ")" : "an image of SHA-256 " + madeHash;
+            LOGW("install: %s applies to the disc's %s, but makes %s, not the executable of %s (SHA-256 %s)",
+                 patchName.c_str(), name.c_str(), made.c_str(), update, expected);
             error = std::string("This title update makes another executable than the one this app is for (") + update + "'s).";
             return false;
         }

@@ -423,6 +423,8 @@
     <string name="update_download">Herunterladen &amp; installieren</string>
     <string name="update_downloading">Update wird heruntergeladen…</string>
     <string name="update_failed">Der Download ist fehlgeschlagen. Öffne stattdessen die Release-Seite.</string>
+    <string name="update_incomplete">Das Update wurde nicht vollständig heruntergeladen (%1$d von %2$d Byte) und deshalb nicht geöffnet. Versuche es erneut oder öffne stattdessen die Release-Seite.</string>
+    <string name="update_permission_denied">Das Update kann erst heruntergeladen werden, wenn diese App Apps installieren darf. Aktiviere dafür in den Systemeinstellungen „Unbekannte Apps installieren“ und starte das Update erneut, oder öffne stattdessen die Release-Seite.</string>
     <string name="open_page">Release-Seite</string>
     <string name="skip_version">Diese Version überspringen</string>
     <string name="menu">Menü</string>

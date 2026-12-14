@@ -76,11 +76,16 @@
         android:largeHeap="true"
         android:theme="@style/Theme.MW2">
 
+        <!-- Every screen takes a change of keyboard, navigation or touch
+             screen as it comes, as the run's does: a controller that brings
+             a keyboard with it (many Bluetooth pads, in some of their modes)
+             changes the first two, and a screen started again for that loses
+             what it had open, a dialog or a step of the setup. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
@@ -112,7 +117,7 @@
             android:exported="false"
             android:noHistory="true"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- In the run's own process, so the notification and the game share
@@ -135,7 +140,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- The drivers' screen is also where a driver comes in from
@@ -150,7 +155,7 @@
             android:launchMode="singleTop"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity">
             <intent-filter android:label="@string/driver_share_label">
                 <action android:name="android.intent.action.SEND" />
@@ -180,7 +185,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
@@ -188,7 +193,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
@@ -196,7 +201,7 @@
             android:exported="false"
             android:parentActivityName=".SettingsActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- The guided setup: the disc image, the build and the map packs,
@@ -206,7 +211,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
@@ -214,7 +219,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <activity
@@ -222,7 +227,7 @@
             android:exported="false"
             android:parentActivityName=".MainActivity"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- The build of the game code, kept going with the app in the
@@ -273,7 +278,7 @@
             android:name=".FileBrowserActivity"
             android:exported="false"
             android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
         <!-- The log a player shares is a file (LogShare.kt): the app they

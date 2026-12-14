@@ -334,6 +334,15 @@ add_executable(audio-recovery-test
 target_include_directories(audio-recovery-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME audio-recovery COMMAND audio-recovery-test)
 
+# ---- what a texture read of a movie plane is given ---------------------------
+# The picture as it was published while the decoder writes the next one into
+# the same memory, and all of the texture's rows (runtime/movie_planes.h):
+# MW2's S.S.D.D. briefing split across at the 30 FPS limit (mw2-recomp#16).
+add_executable(movie-planes-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/movie_planes_test.cpp")
+target_include_directories(movie-planes-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME movie-planes COMMAND movie-planes-test)
+
 # ---- which titles raise the threads that kick the sound decoder -----------------
 # T_XMA_KICK_RAISES (runtime/title.h) for each title, as the title's own
 # definitions give it: the raise is for XAudio2's own threads; a title that
