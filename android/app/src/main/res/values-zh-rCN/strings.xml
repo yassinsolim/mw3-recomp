@@ -422,6 +422,8 @@
     <string name="update_download">下载并安装</string>
     <string name="update_downloading">正在下载更新…</string>
     <string name="update_failed">下载失败。请改为打开发布页面。</string>
+    <string name="update_incomplete">更新未完整下载（%1$d / %2$d 字节），因此没有打开。请重试，或改为打开发布页面。</string>
+    <string name="update_permission_denied">在允许此应用安装应用之前，无法下载更新。请在系统设置中为其开启“安装未知应用”，然后重新开始更新，或改为打开发布页面。</string>
     <string name="open_page">发布页面</string>
     <string name="skip_version">跳过此版本</string>
     <string name="menu">菜单</string>

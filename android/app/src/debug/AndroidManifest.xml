@@ -4,10 +4,17 @@
          PC beside it (MW2_UPDATE_API, docs/android-releases.md), which is
          plain HTTP. A release build talks to GitHub only, over HTTPS. -->
     <application android:usesCleartextTraffic="true">
-        <!-- A phone turned by a broadcast (DebugGyro), in the game's own process. -->
+        <!-- A phone turned by a broadcast (DebugGyro), in the game's own process.
+             DUMP is held by adb's shell and by no ordinary app, so nothing else on a test phone can turn the view. -->
         <receiver
             android:name=".DebugGyro"
             android:exported="true"
+            android:permission="android.permission.DUMP"
             android:process=":game" />
+        <!-- What a controller comes to, with no game built (DebugPadProbe). -->
+        <activity
+            android:name=".DebugPadProbe"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>

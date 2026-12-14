@@ -422,6 +422,8 @@
     <string name="update_download">다운로드 &amp; 설치</string>
     <string name="update_downloading">업데이트 다운로드 중…</string>
     <string name="update_failed">다운로드에 실패했어요. 대신 릴리스 페이지를 여세요.</string>
+    <string name="update_incomplete">업데이트가 끝까지 다운로드되지 않아(%1$d / %2$d 바이트) 열지 않았어요. 다시 시도하거나 대신 릴리스 페이지를 여세요.</string>
+    <string name="update_permission_denied">이 앱에 앱 설치가 허용될 때까지 업데이트를 다운로드할 수 없어요. 시스템 설정에서 이 앱의 \"알 수 없는 앱 설치\"를 켠 뒤 업데이트를 다시 시작하거나, 대신 릴리스 페이지를 여세요.</string>
     <string name="open_page">릴리스 페이지</string>
     <string name="skip_version">이 버전 건너뛰기</string>
     <string name="menu">메뉴</string>

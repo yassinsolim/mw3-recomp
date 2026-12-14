@@ -424,6 +424,8 @@
     <string name="update_download">Baixar &amp; instalar</string>
     <string name="update_downloading">Baixando atualização…</string>
     <string name="update_failed">O download falhou. Abra a página da versão.</string>
+    <string name="update_incomplete">A atualização não foi baixada por completo (%1$d de %2$d bytes), por isso não foi aberta. Tente de novo ou abra a página da versão.</string>
+    <string name="update_permission_denied">Não é possível baixar a atualização até que este app tenha permissão para instalar apps. Ative \"Instalar apps desconhecidos\" para ele nas configurações do sistema e inicie a atualização de novo, ou abra a página da versão.</string>
     <string name="open_page">Página da versão</string>
     <string name="skip_version">Pular esta versão</string>
     <string name="menu">Menu</string>
