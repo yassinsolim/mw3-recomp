@@ -3958,7 +3958,20 @@
 // has it: CL_GamepadMove is sub_8217D208 and the turn rates sub_820F54D0.
 #define T_AimAssist_UpdateInput 820F61D0   // (input, output)
 #define T_DATA_AimAssistState     0x82452790u
-#define T_AIMASSIST_FOV_SCALE     288u
+// The turn rates' scale and the function that keeps it (field_of_view.cpp):
+// sub_820F44A8 takes the client's aim state in r3 and a float of the view in
+// f1, and every frame keeps state + 288 as the factor the pad's turn rates
+// are multiplied by -- 1 from the hip and less down a sight. The state is
+// 0x82452790 + the client's index * 3712, in use while +176 is set, and +292
+// is the second field of the family (sub_820F6840 defaults both to the same
+// float). The rates themselves are sub_820F54D0, driven per frame by
+// CL_GamepadMove (sub_8217D208). MW2 has no CG_CalcFov of its own
+// (T_CG_SetViewFov), so the sensitivity side of the runtime FOV correction
+// does not apply here (mw2#15).
+#define T_AimAssist_FovScale     820F44A8
+#define T_AIM_STATE_REGISTER      r3
+#define T_AIM_TURN_RATE_SCALE     288u
+#define T_AIMASSIST_FOV_SCALE     T_AIM_TURN_RATE_SCALE
 #define T_CL_ControllerOf       821AB3C0   // (local client) -> its controller
 #define T_Gamepad_Settings      82193688   // (controller) -> its settings, the Sensitivity option at +4
 

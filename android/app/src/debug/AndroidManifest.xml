@@ -3,5 +3,11 @@
     <!-- A debug build may be pointed at a list of releases served from the
          PC beside it (MW2_UPDATE_API, docs/android-releases.md), which is
          plain HTTP. A release build talks to GitHub only, over HTTPS. -->
-    <application android:usesCleartextTraffic="true" />
+    <application android:usesCleartextTraffic="true">
+        <!-- A phone turned by a broadcast (DebugGyro), in the game's own process. -->
+        <receiver
+            android:name=".DebugGyro"
+            android:exported="true"
+            android:process=":game" />
+    </application>
 </manifest>
