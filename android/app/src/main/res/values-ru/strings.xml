@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">Тени от солнца отнимают пятую часть кадра и больше. «Авто» включает их, если за полминуты игры частота кадров держалась с запасом; «Вкл.» оставляет их ценой меньшего FPS; «Выкл.» не рисует их никогда.</string>
     <string name="small_gpu">Режим малого графического чипа: %1$s</string>
     <string name="small_gpu_hint">Для телефонов и портативных консолей с малым графическим чипом. Игра рисует картинку меньшего размера, вместе с меню и интерфейсом, а экран её увеличивает: мягче и быстрее. Авто включает его на чипе Mali с одним или двумя ядрами. Действует со следующего запуска игры.</string>
+    <string name="screen">Экран: %1$s</string>
+    <string name="screen_wide_fit">16:9, по размеру экрана</string>
+    <string name="screen_wide_fill">16:9, на весь экран</string>
+    <string name="screen_4_3_fit">4:3, по размеру экрана</string>
+    <string name="screen_4_3_fill">4:3, на весь экран</string>
+    <string name="screen_hint">Как картинка игры показывается на экране. «По размеру экрана» сохраняет её форму и добавляет чёрные полосы там, где формы различаются; «На весь экран» растягивает её до краёв. 16:9 — картинка консоли. 4:3 — собственный режим 4:3 самой игры: меню, интерфейс и поле зрения рассчитаны на экран 4:3. Форма действует со следующего запуска игры; растягивание применяется сразу.</string>
+    <string name="menu_screen">Экран</string>
     <string name="depth_of_field">Глубина резкости: %1$s</string>
     <string name="depth_of_field_hint">Размытие того, что не в фокусе, например того, что рядом с вами, когда вы целитесь через прицел. «Выкл.» убирает его: одна-две миллисекунды графического чипа на кадр там, где сцена его использует, и более чёткая картинка.</string>
     <string name="menu_depth_of_field">Глубина резкости</string>
@@ -457,7 +464,6 @@
     <string name="menu_auto">Авто</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Счётчик производительности</string>
-    <string name="menu_fill_screen">Растянуть на весь экран</string>
     <string name="menu_render_scale">Множитель рендеринга</string>
     <string name="menu_preset">Пресет</string>
     <string name="menu_scene">Динамическое разрешение</string>
@@ -557,7 +563,6 @@
     <string name="reset_all">Сбросить все</string>
     <string name="reset_all_explained">Все элементы вернутся на исходные места и к исходному размеру.</string>
     <string name="persist_pipeline">Сохранять кеш конвейеров между запусками (экспериментально)</string>
-    <string name="fill_screen">На весь экран (растянуть до краёв)</string>
     <string name="state_on">Вкл.</string>
     <string name="state_off">Выкл.</string>
     <string name="build_title">Собрать код игры на этом устройстве</string>

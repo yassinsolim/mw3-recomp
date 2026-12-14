@@ -230,6 +230,13 @@
     <string name="sun_shadows_hint">ظلال الشمس تستهلك خُمس وقت الإطار أو أكثر. في التلقائي تظهر حيث حافظ نصف دقيقة من اللعب على معدل الإطارات بهامش مريح؛ والتشغيل يبقيها مع معدل إطارات أقل؛ والإيقاف لا يرسمها أبدًا.</string>
     <string name="small_gpu">وضع شريحة الرسوميات الصغيرة: %1$s</string>
     <string name="small_gpu_hint">للهواتف والأجهزة المحمولة ذات شريحة رسوميات صغيرة. ترسم اللعبة صورة أصغر، بما فيها القوائم وواجهة اللعب، ثم تكبّرها الشاشة: أنعم وأسرع. التلقائي يشغّله مع شريحة Mali ذات نواة أو نواتين. يسري عند تشغيل اللعبة في المرة القادمة.</string>
+    <string name="screen">الشاشة: %1$s</string>
+    <string name="screen_wide_fit">16:9، ملاءمة الشاشة</string>
+    <string name="screen_wide_fill">16:9، ملء الشاشة</string>
+    <string name="screen_4_3_fit">4:3، ملاءمة الشاشة</string>
+    <string name="screen_4_3_fill">4:3، ملء الشاشة</string>
+    <string name="screen_hint">كيف تُعرض صورة اللعبة على شاشتك. ملاءمة الشاشة تحافظ على شكلها وتضيف أشرطة سوداء حيث يختلف الشكلان؛ وملء الشاشة يمدّدها حتى الحواف. 16:9 هي صورة وحدة التحكم. 4:3 هو وضع اللعبة الخاص بنسبة 4:3: تُرتَّب قوائمها وواجهة اللعب وزاوية الرؤية لشاشة 4:3. يسري الشكل عند تشغيل اللعبة في المرة القادمة، أما الملء فيغيّر الحجم فورًا.</string>
+    <string name="menu_screen">الشاشة</string>
     <string name="depth_of_field">عمق المجال: %1$s</string>
     <string name="depth_of_field_hint">تمويه اللعبة لما هو خارج التركيز، مثل ما يقع قربك عند التصويب عبر المنظار. الإيقاف يزيله: ميلي ثانية أو اثنتان من وقت معالج الرسوم لكل إطار حيث يستخدمه المشهد، وصورة أوضح.</string>
     <string name="menu_depth_of_field">عمق المجال</string>
@@ -459,7 +466,6 @@
     <string name="menu_auto">تلقائي</string>
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">عدّاد الأداء</string>
-    <string name="menu_fill_screen">ملء الشاشة</string>
     <string name="menu_render_scale">مضاعِف العرض</string>
     <string name="menu_preset">إعداد مسبق</string>
     <string name="menu_scene">دقة ديناميكية</string>
@@ -559,7 +565,6 @@
     <string name="reset_all">إعادة ضبط الكل</string>
     <string name="reset_all_explained">سيعود كل عنصر تحكم إلى مكانه الأصلي وبحجمه الأصلي.</string>
     <string name="persist_pipeline">الاحتفاظ بذاكرة pipeline المؤقتة بين مرات التشغيل (تجريبي)</string>
-    <string name="fill_screen">ملء الشاشة (تمديد حتى الحواف)</string>
     <string name="state_on">تشغيل</string>
     <string name="state_off">إيقاف</string>
     <string name="build_title">بناء كود اللعبة على هذا الجهاز</string>
