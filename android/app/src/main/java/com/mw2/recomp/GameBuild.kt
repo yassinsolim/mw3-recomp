@@ -579,7 +579,7 @@ object GameBuild {
         for (update in updates) {
             refusal = NativeBridge.nativeMakeUpdatedExecutable(update.path, disc.path, target.path) ?: return note.writeText(stamp(update))
         }
-        throw Failure(UpdateNeeds.explain(context, Title.titleId, refusal), plain = true)
+        throw Failure(UpdateNeeds.explain(context, Title.titleId, refusal, updates.map { it.length() }), plain = true)
     }
 
     // ---- the build -------------------------------------------------------------

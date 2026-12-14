@@ -40,9 +40,11 @@ object PackageCheck {
     /**
      * What is wrong with a file, each with its own sentence (strings.xml, dlc_check_*).
      * [WRONG_UPDATE] is a title update of another number than the one the game
-     * needs, and [UNNEEDED_UPDATE] one for a game that needs none (UpdateNeeds).
+     * needs, [UNNEEDED_UPDATE] one for a game that needs none, and [OLDER_UPDATE]
+     * an update of the game's that is known to be an older one than the app is
+     * built for, which the number cannot tell (UpdateNeeds).
      */
-    enum class Problem { NOT_A_PACKAGE, OTHER_GAME, OTHER_KIND, DAMAGED, INCOMPLETE, WRONG_UPDATE, UNNEEDED_UPDATE }
+    enum class Problem { NOT_A_PACKAGE, OTHER_GAME, OTHER_KIND, DAMAGED, INCOMPLETE, WRONG_UPDATE, UNNEEDED_UPDATE, OLDER_UPDATE }
 
     /**
      * A file's own account of itself: [problem] null for a whole package of
@@ -61,6 +63,9 @@ object PackageCheck {
         if (number >= PER_LEVEL1) tables += number / PER_LEVEL1 + 1
         return FIRST_BLOCK + (number + tables).toLong() * BLOCK
     }
+
+    /** How long a package of [blocks] data blocks is: to the end of its last block (the header only for none). */
+    fun length(blocks: Int): Long = if (blocks > 0) offset(blocks - 1) + BLOCK else HEADER.toLong()
 
     private fun word(bytes: ByteArray, at: Int) = (0 until 4).fold(0) { value, i -> (value shl 8) or (bytes[at + i].toInt() and 0xFF) }
 
@@ -93,11 +98,16 @@ object PackageCheck {
             if (UpdateNeeds.verdict(title.toLong() and 0xFFFFFFFFL, version) is UpdateNeeds.Verdict.Wrong) {
                 return Header(Problem.WRONG_UPDATE, name, true, version, titleId = title)
             }
+            // The right number is no proof: every update of Black Ops III says 5. An older one that is known is told by its length.
+            val count = word(head, 0x395)
+            if (UpdateNeeds.older(title.toLong() and 0xFFFFFFFFL, count) != null) {
+                return Header(Problem.OLDER_UPDATE, name, true, version, count, length(count), title)
+            }
         } else if (type != CONTENT) {
             return Header(Problem.OTHER_KIND, name, titleId = title)
         }
         val blocks = word(head, 0x395)
-        val bytes = if (blocks > 0) offset(blocks - 1) + BLOCK else HEADER.toLong()
+        val bytes = length(blocks)
         val problem = if (size in 1 until bytes) Problem.INCOMPLETE else null
         return Header(problem, name, type == UPDATE, word(head, 0x358), blocks, bytes, title)
     }

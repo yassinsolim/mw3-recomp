@@ -825,4 +825,6 @@
     <string name="device_lost_message_own">El juego se cerró porque el controlador gráfico perdió el chip gráfico: el controlador reinició el chip mientras el juego dibujaba, y nada de lo que se le envió después pudo terminar.\n\nEl controlador en uso era el propio del teléfono.</string>
     <string name="driver_status_lost">Perdió el chip gráfico en una partida en este teléfono</string>
     <string name="driver_status_lost_times">Perdió el chip gráfico en una partida en este teléfono (×%1$d)</string>
+    <string name="dlc_check_older_update">%1$s es una actualización antigua de Black Ops III: %2$s bytes, la que los sitios de descargas listan como Title Update %3$d. Todas las actualizaciones del juego tienen el mismo nombre de archivo, así que el nombre no las distingue. Esta app necesita la más reciente: el archivo llamado %4$s de exactamente %5$s bytes.</string>
+    <string name="build_update_hint_exact">Esta app necesita la actualización más reciente de Black Ops III: el archivo llamado %1$s de exactamente %2$s bytes. El que añadiste tiene %3$s bytes. Todas las actualizaciones del juego se llaman igual y una anterior no se puede aplicar a tu disco. Copia la más reciente desde tu consola y vuelve a añadirla.</string>
 </resources>

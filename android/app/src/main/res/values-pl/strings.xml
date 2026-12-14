@@ -826,4 +826,6 @@
     <string name="device_lost_message_own">Gra została zamknięta, ponieważ sterownik grafiki utracił układ graficzny: sterownik zresetował układ, gdy gra rysowała, a nic, co zostało do niego wysłane później, nie mogło się zakończyć.\n\nUżywany był wbudowany sterownik telefonu.</string>
     <string name="driver_status_lost">Utracił układ graficzny w grze na tym telefonie</string>
     <string name="driver_status_lost_times">Utracił układ graficzny w grze na tym telefonie (×%1$d)</string>
+    <string name="dlc_check_older_update">%1$s to starsza aktualizacja Black Ops III: %2$s bajtów, ta, którą strony z pobraniami podają jako Title Update %3$d. Wszystkie aktualizacje gry mają tę samą nazwę pliku, więc nazwa ich nie odróżnia. Ta aplikacja potrzebuje najnowszej: pliku o nazwie %4$s o rozmiarze dokładnie %5$s bajtów.</string>
+    <string name="build_update_hint_exact">Ta aplikacja potrzebuje najnowszej aktualizacji Black Ops III: pliku o nazwie %1$s o rozmiarze dokładnie %2$s bajtów. Dodany przez Ciebie plik ma %3$s bajtów. Każda aktualizacja gry nazywa się tak samo, a starszej nie da się zastosować do Twojej płyty. Skopiuj najnowszą z konsoli i dodaj ją ponownie.</string>
 </resources>

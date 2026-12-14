@@ -48,8 +48,9 @@ No PC is needed to build, but you need two things off your own Xbox 360:
 - your *Black Ops III* disc as an `.iso` file (8.7 GB), on the device (the
   Downloads folder is fine) or on its SD card;
 - the folder `Content\0000000000000000\4156091D` from the console's hard
-  drive (4 GB with two map packs, 2 GB without), which holds the free **title
-  update 5** (in `000B0000`) and **Compatibility Packs 1 and 2** (in
+  drive (4 GB with two map packs, 2 GB without), which holds the free **newest
+  title update** (in `000B0000`, the file `tu00000005_00000000`, exactly
+  116,740,096 bytes) and **Compatibility Packs 1 and 2** (in
   `00000002`, beside your map packs). The disc alone has no maps: the console
   downloads these with the update, and the game is built from them.
   [How to copy them off the console](#copying-the-title-update-off-your-console).
@@ -106,7 +107,7 @@ the app downloads the tools again and Android asks you to install them.
 
 **Why does it want my title update?** On the Xbox 360 the disc of *Black Ops
 III* has only the game's core files: its multiplayer maps, the zombies and
-the menus came with title update 5 and Compatibility Packs 1 and 2, which the
+the menus came with the title update and Compatibility Packs 1 and 2, which the
 console downloads. Both of the app's halves are built from the disc's
 executables as the update patches them, and the packs are read where they
 lie. Without both Compatibility Packs the multiplayer only says that required
@@ -135,8 +136,8 @@ and attach that file.
   USA/Europe release of 2015, 8.7 GB). Normal PC disc drives can't read Xbox
   360 discs, so the dump has to come from a drive that can. Any other disc is
   refused rather than built wrong.
-- **Title update 5 and Compatibility Packs 1 and 2** from your console's
-  hard drive (below). Map packs (The Giant, Awakening) are optional.
+- **The newest title update and Compatibility Packs 1 and 2** from your
+  console's hard drive (below). Map packs (The Giant, Awakening) are optional.
 - **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
   RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
   Flip 2 (Snapdragon 865). On the project's own Mali phone (a Skyth K56,
@@ -149,6 +150,15 @@ and attach that file.
 ## Copying the title update off your console
 
 Either way the files are only read, and they stay yours.
+
+**Which file.** Black Ops III's updates are all stored as
+`4156091D\000B0000\tu00000005_00000000`; the name does not change from one
+update to the next, so it cannot tell them apart, and the sites that number
+the updates do not use the number in the name. The app is built for the
+**newest** update, the file that is **exactly 116,740,096 bytes** (SHA-256
+`de5c4c1f91cc6b3f23fd564038662b667cec4aee0a8cc4615e9e0b1cfbb29bc4`). A file of
+another size is an older update (for instance 123,998,208 bytes is Title Update
+5): the app says so when you add it, and it cannot build the game from it.
 
 - **With the drive in a PC.** Take the hard drive out of the console,
   connect it with a SATA-to-USB adapter, and open it with a tool that reads
@@ -278,8 +288,9 @@ Start together on a controller) or use Android's Back to open the menu.
 
 | Problem | What to do |
 |---|---|
-| "Still needed: Title update 5" | The update is the file in `4156091D\000B0000` on the console's hard drive. Copy the whole `4156091D` folder and choose it again |
-| "… is title update 8, but this app needs title update 5 (the file named tu00000005_00000000)" | The package is another update than the one the app is made for (a console that updated further keeps others, and a folder may hold several). The disc is not the trouble. Use the file named `tu00000005_00000000` in `4156091D\000B0000`, which says title update 5, and add it again |
+| "Still needed: Newest title update" | The update is the file in `4156091D\000B0000` on the console's hard drive. Copy the whole `4156091D` folder and choose it again |
+| "… is an older Black Ops III title update … This app needs the newest one", or the build stops at once with "This title update does not apply to this disc's default.xex" | Every Black Ops III update is stored under the same file name, `tu00000005_00000000`, and the sites that number them list the app's file as **Title Update 8** (the newest, **exactly 116,740,096 bytes**). The older updates have the same name but another size (Title Update 5 is 123,998,208 bytes, Title Update 6 123,985,920, Title Update 4 105,443,328) and cannot be applied to the disc: the number in the name says nothing. The disc is not the trouble. Copy the file that is exactly 116,740,096 bytes from a console that has the newest update, and add it again |
+| "… is title update 8, but this app needs title update 5 (the file named tu00000005_00000000)" | The package says a version other than the one the app is made for (a folder may hold several updates). The disc is not the trouble. Use the file named `tu00000005_00000000` in `4156091D\000B0000` that is exactly 116,740,096 bytes (the newest update) and add it again |
 | "Still needed: Compatibility Pack 2" (or 1) | They are in `4156091D\00000002` beside the map packs. Add the folder or the files again |
 | "… is damaged" or "… is incomplete: copy it again from your console" | The copy of that one file went wrong. Copy it again from the console and add it again |
 | "None of those files is a Black Ops III package" | The files have no extension and names of letters and digits, in `Content\0000000000000000\4156091D` |

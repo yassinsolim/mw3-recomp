@@ -823,4 +823,6 @@
     <string name="device_lost_message_own">グラフィックドライバーがグラフィックチップを見失ったため、ゲームが終了しました。ゲームの描画中にドライバーがチップをリセットし、それ以降に送った処理は完了しなくなりました。\n\n使われていたのは端末内蔵のドライバーです。</string>
     <string name="driver_status_lost">この端末で、ゲーム中にグラフィックチップを見失いました</string>
     <string name="driver_status_lost_times">この端末で、ゲーム中にグラフィックチップを見失いました（×%1$d）</string>
+    <string name="dlc_check_older_update">%1$sはBlack Ops IIIの古いタイトルアップデートです（%2$sバイト。ダウンロードサイトではTitle Update %3$dとして掲載されているものです）。ゲームのアップデートはどれも同じファイル名なので、名前では区別できません。このアプリには最新のもの、つまり%4$sという名前でちょうど%5$sバイトのファイルが必要です。</string>
+    <string name="build_update_hint_exact">このアプリにはBlack Ops IIIの最新のタイトルアップデートが必要です：%1$sという名前でちょうど%2$sバイトのファイルです。追加されたファイルは%3$sバイトです。ゲームのアップデートはどれも同じファイル名で、古いものはディスクに適用できません。本体から最新のものをコピーして、もう一度追加してください。</string>
 </resources>

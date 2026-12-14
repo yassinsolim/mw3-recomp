@@ -130,6 +130,7 @@
     <string name="dlc_check_other_game">%1$s is for another game (%2$s), not this one.</string>
     <string name="dlc_check_other_kind">%1$s is not a map pack or title update of this game.</string>
     <string name="dlc_check_wrong_update">%1$s is title update %2$d, but this app needs title update %3$d (the file named %4$s).</string>
+    <string name="dlc_check_older_update">%1$s is an older Black Ops III title update: %2$s bytes, the one download sites list as Title Update %3$d. Every update of the game has the same file name, so the name does not tell them apart. This app needs the newest one: the file named %4$s that is exactly %5$s bytes.</string>
     <string name="dlc_check_unneeded_update">%1$s is a title update. This game needs none: it plays the disc as it is, so leave the update out.</string>
     <string name="dlc_check_not_a_package">%1$s is not a package from a console\'s hard disk.</string>
     <string name="dlc_check_twice">%1$s is here twice; the newer copy is used.</string>
@@ -660,6 +661,7 @@
     <string name="build_name_update_campaign">campaign with your title update</string>
     <string name="build_update_missing">The title update is no longer in the DLC folder: add it again in Add DLC.</string>
     <string name="build_update_hint">This app needs title update %1$d (the file named %2$s). If that is the one you added, copy it from the console again: a file that was damaged or cut short fails the same way.</string>
+    <string name="build_update_hint_exact">This app needs the newest Black Ops III title update: the file named %1$s that is exactly %2$s bytes. What you added is %3$s bytes. Every update of the game has the same file name, and an older one cannot be applied to your disc. Copy the newest one from your console and add it again.</string>
     <string name="build_step_prepare">Unpacking the toolchain: %1$d of %2$d files</string>
     <string name="build_step_toolchain">Downloading the toolchain package: %1$d of %2$d MB</string>
     <string name="build_step_recompile">Recompiling the %1$s</string>
@@ -788,8 +790,8 @@
     <!-- step 2 of Black Ops III alone (TitleUpdate.required): its title
          update and Compatibility Packs, off the player's own console. -->
     <string name="setup_update_heading">Add your title update</string>
-    <string name="setup_update_sentence">The disc alone has no maps: the game also needs title update 5 and Compatibility Packs 1 and 2 from your own Xbox 360, which are free.\n\nTitle update 5 is on the console\'s hard drive in Content\\0000000000000000\\4156091D\\000B0000: connect the drive to a PC, open it with a FATX tool (FATXplorer, Xplorer360) and copy the folder 4156091D to this device.\n\nCompatibility Packs 1 and 2 are in the same folder, in 4156091D\\00000002 beside your map packs (the console downloaded them with the update; Settings, Storage on the console can also copy them to a USB drive).\n\nThen choose the folder 4156091D here. The files are only read.</string>
-    <string name="setup_update_name">Title update 5</string>
+    <string name="setup_update_sentence">The disc alone has no maps: the game also needs the newest title update and Compatibility Packs 1 and 2 from your own Xbox 360, which are free.\n\nThe title update is on the console\'s hard drive in Content\\0000000000000000\\4156091D\\000B0000, the file tu00000005_00000000. It must be the newest update, exactly 116,740,096 bytes: every Black Ops III update has this file name, and an older one (another size) cannot be used. Connect the drive to a PC, open it with a FATX tool (FATXplorer, Xplorer360) and copy the folder 4156091D to this device.\n\nCompatibility Packs 1 and 2 are in the same folder, in 4156091D\\00000002 beside your map packs (the console downloaded them with the update; Settings, Storage on the console can also copy them to a USB drive).\n\nThen choose the folder 4156091D here. The files are only read.</string>
+    <string name="setup_update_name">Newest title update</string>
     <string name="setup_update_missing">Still needed: %1$s.</string>
     <string name="setup_update_copying">Copying your files: %1$d%%</string>
     <string name="setup_update_folder">CHOOSE THE 4156091D FOLDER</string>

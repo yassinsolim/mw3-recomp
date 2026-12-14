@@ -825,4 +825,6 @@
     <string name="device_lost_message_own">Le jeu s’est fermé parce que le pilote graphique a perdu la puce graphique : le pilote l’a réinitialisée pendant que le jeu dessinait, et rien de ce qui lui a été envoyé ensuite n’a pu se terminer.\n\nLe pilote utilisé était celui du téléphone.</string>
     <string name="driver_status_lost">A perdu la puce graphique dans une partie sur ce téléphone</string>
     <string name="driver_status_lost_times">A perdu la puce graphique dans une partie sur ce téléphone (×%1$d)</string>
+    <string name="dlc_check_older_update">%1$s est une ancienne mise à jour de Black Ops III : %2$s octets, celle que les sites de téléchargement listent comme Title Update %3$d. Toutes les mises à jour du jeu ont le même nom de fichier, donc le nom ne les distingue pas. Cette application a besoin de la plus récente : le fichier nommé %4$s d\'exactement %5$s octets.</string>
+    <string name="build_update_hint_exact">Cette application a besoin de la mise à jour la plus récente de Black Ops III : le fichier nommé %1$s d\'exactement %2$s octets. Celui que vous avez ajouté fait %3$s octets. Chaque mise à jour du jeu porte le même nom, et une plus ancienne ne peut pas s\'appliquer à votre disque. Copiez la plus récente depuis votre console et ajoutez-la de nouveau.</string>
 </resources>
