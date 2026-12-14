@@ -823,4 +823,6 @@
     <string name="device_lost_message_own">그래픽 드라이버가 그래픽 칩을 잃어버려서 게임이 종료됐어요. 게임이 그리는 도중 드라이버가 칩을 리셋했고, 그 뒤에 보낸 작업은 끝나지 않았어요.\n\n사용한 드라이버: 휴대폰 기본 드라이버.</string>
     <string name="driver_status_lost">이 휴대폰의 게임에서 그래픽 칩을 잃어버렸어요</string>
     <string name="driver_status_lost_times">이 휴대폰의 게임에서 그래픽 칩을 잃어버렸어요 (×%1$d)</string>
+    <string name="dlc_check_older_update">%1$s은(는) Black Ops III의 이전 타이틀 업데이트입니다(%2$s바이트, 종종 Title Update %3$d로 표시되는 파일). 게임의 모든 업데이트는 파일 이름이 같아서 이름으로는 구별할 수 없어요. 이 앱에는 최신 업데이트, 즉 이름이 %4$s이고 크기가 정확히 %5$s바이트인 파일이 필요해요.</string>
+    <string name="build_update_hint_exact">이 앱에는 Black Ops III의 최신 타이틀 업데이트가 필요해요: 이름이 %1$s이고 크기가 정확히 %2$s바이트인 파일입니다. 추가한 파일은 %3$s바이트예요. 게임의 모든 업데이트는 파일 이름이 같고, 이전 버전은 디스크에 적용할 수 없어요. 콘솔에서 최신 업데이트를 복사해 다시 추가해 주세요.</string>
 </resources>

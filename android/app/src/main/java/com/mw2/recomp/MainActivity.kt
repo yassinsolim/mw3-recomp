@@ -169,7 +169,7 @@ class MainActivity : AppCompatActivity() {
             val tu = BuildConfig.MW2_TU.uppercase()
             discVersion = when {
                 // The disc's executables as the player's title update 5 makes them (TitleUpdate.required).
-                Title.isBo3 -> "TITLE UPDATE 5"
+                Title.isBo3 -> "NEWEST TITLE UPDATE"
                 Title.isMw3 || Title.isCod4 || Title.isAw || Title.isWaw || Title.isBo1 || Title.isBo2 -> "DISC VERSION"
                 isTu6() -> "TITLE UPDATE 6"
                 else -> "DISC VERSION 1.0.557"

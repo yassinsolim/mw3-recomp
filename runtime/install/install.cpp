@@ -178,11 +178,11 @@ namespace
 #else
     constexpr const char* kUpdatePatch = "default.xexp";
 #endif
-    constexpr const char* kUpdateName = "title update 5";
-    constexpr const char* kUpdateMissing = "Black Ops III needs its title update 5, and no update package is in the dlc folder.";
+    constexpr const char* kUpdateName = "the newest title update";
+    constexpr const char* kUpdateMissing = "Black Ops III needs its newest title update, and no update package is in the dlc folder.";
     constexpr const char* kUpdateUnfit =
-        "No title update in the dlc folder fits this disc: Black Ops III needs title update 5 as it was made"
-        " for your disc (copy Content\\0000000000000000\\4156091D\\000B0000 from the console the disc was played on).";
+        "No title update in the dlc folder fits this disc: Black Ops III needs the newest title update, the file named tu00000005_00000000 that is exactly 116,740,096 bytes"
+        " (every update has that name and an older one cannot be used; copy Content\\0000000000000000\\4156091D\\000B0000 from a console that has the newest update).";
 #else
     constexpr const char* kUpdatePatch = "default_mp.xexp";
     constexpr const char* kUpdateName = "title update 17";
@@ -936,7 +936,7 @@ namespace install
         const char* expected = name == "default_zm.xex"
             ? "c30f6d88a19390dea7515442289d42188b866e327098eddede1785ec536c86f8"
             : "1368d16af20790dd735b82edf700fdf2dfacdbb42f4755fc55f62938fd31d454";
-        const char* update = "title update 5";
+        const char* update = "the newest title update";
 #else
         const char* expected = kUpdateImageSha256;
         const char* update = "title update 17";

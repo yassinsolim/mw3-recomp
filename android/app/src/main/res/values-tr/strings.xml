@@ -824,4 +824,6 @@
     <string name="device_lost_message_own">Oyun kapandı çünkü grafik sürücüsü grafik çipini kaybetti: oyun çizim yaparken sürücü çipi sıfırladı ve ona bundan sonra gönderilen hiçbir şey tamamlanamadı.\n\nKullanılan sürücü telefonun kendi sürücüsüydü.</string>
     <string name="driver_status_lost">Bu telefonda bir oyunda grafik çipini kaybetti</string>
     <string name="driver_status_lost_times">Bu telefonda bir oyunda grafik çipini kaybetti (×%1$d)</string>
+    <string name="dlc_check_older_update">%1$s, Black Ops III için eski bir güncelleme: %2$s bayt, genellikle Title Update %3$d olarak adlandırılan dosya. Oyunun tüm güncellemeleri aynı dosya adına sahiptir, bu yüzden ad onları ayırt etmez. Bu uygulama en yenisine ihtiyaç duyuyor: adı %4$s olan ve tam olarak %5$s bayt olan dosya.</string>
+    <string name="build_update_hint_exact">Bu uygulama Black Ops III\'ün en yeni güncellemesine ihtiyaç duyuyor: adı %1$s olan ve tam olarak %2$s bayt olan dosya. Eklediğin dosya %3$s bayt. Oyunun her güncellemesi aynı ada sahiptir ve eski bir güncelleme diskine uygulanamaz. En yenisini konsolundan kopyala ve yeniden ekle.</string>
 </resources>

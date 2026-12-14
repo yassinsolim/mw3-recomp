@@ -107,6 +107,10 @@ object Dlc {
             PackageCheck.Problem.WRONG_UPDATE, PackageCheck.Problem.UNNEEDED_UPDATE ->
                 UpdateNeeds.message(Title.titleId, name, found.version)?.let { UpdateNeeds.text(context, it) }
                     ?: context.getString(R.string.dlc_check_other_kind, name)
+            // An update that is known to be an older one of the game's than the app is built for (UpdateNeeds.older).
+            PackageCheck.Problem.OLDER_UPDATE ->
+                UpdateNeeds.olderMessage(Title.titleId, name, found.blocks)?.let { UpdateNeeds.text(context, it) }
+                    ?: context.getString(R.string.dlc_check_other_kind, name)
             PackageCheck.Problem.NOT_A_PACKAGE, null -> context.getString(R.string.dlc_check_not_a_package, name)
         }
     }
@@ -174,13 +178,16 @@ object Dlc {
     }
 
     /**
-     * What is said of the title updates in the dlc folder that are another
-     * number than the one this game needs (UpdateNeeds): the number each is
-     * and the one needed, by the package's own header. Empty when there are none.
+     * What is said of the title updates in the dlc folder that are not the
+     * one this game needs (UpdateNeeds): the number each is and the one
+     * needed, by the package's own header, or that it is an older update the
+     * app has a record of, with its length and the one the app needs. Empty
+     * when there are none.
      */
     fun wrongUpdates(context: Context): List<String> =
         candidates(context).sortedBy { it.name }.mapNotNull { file ->
-            check(file).takeIf { it.problem == PackageCheck.Problem.WRONG_UPDATE }?.let { sentence(context, file.name, it) }
+            check(file).takeIf { it.problem == PackageCheck.Problem.WRONG_UPDATE || it.problem == PackageCheck.Problem.OLDER_UPDATE }
+                ?.let { sentence(context, file.name, it) }
         }
 
     /** The player's packages in the dlc folder, the title update first. */

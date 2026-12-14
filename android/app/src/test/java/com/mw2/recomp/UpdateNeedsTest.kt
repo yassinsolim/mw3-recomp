@@ -70,10 +70,72 @@ class UpdateNeedsTest {
     }
 
     @Test
-    fun blackOpsThreeSaysNothingMoreAfterAFailureOfTheRightUpdate() {
-        val hint = UpdateNeeds.hint(bo3)!!
-        assertEquals(R.string.build_update_hint, hint.id)
-        assertEquals(listOf<Any>(5, "tu00000005_00000000"), hint.args)
+    fun blackOpsThreeNamesTheNewestUpdateByItsLengthAfterAFailure() {
+        val need = UpdateNeeds.need(bo3)!!
+        assertEquals(116_740_096L, need.bytes)
+        // Without the lengths of what was added the older sentence, with them the exact one.
+        assertEquals(R.string.build_update_hint, UpdateNeeds.hint(bo3)!!.id)
+        val hint = UpdateNeeds.hint(bo3, listOf(123_998_208L))!!
+        assertEquals(R.string.build_update_hint_exact, hint.id)
+        assertEquals(listOf<Any>("tu00000005_00000000", 116_740_096L, listOf(123_998_208L)), hint.args)
+        assertEquals("123,998,208, 123,985,920", UpdateNeeds.shown(listOf(123_998_208L, 123_985_920L), java.util.Locale.US))
+        assertEquals("116,740,096", UpdateNeeds.shown(116_740_096L, java.util.Locale.US))
+        assertEquals("116.740.096", UpdateNeeds.shown(116_740_096L, java.util.Locale.GERMANY))
+    }
+
+    /** The lengths and block counts of the updates that were read (14 December 2026), against the one the app needs. */
+    @Test
+    fun theOlderBlackOpsThreeUpdatesAreToldByTheirBlockCountAndLength() {
+        val need = UpdateNeeds.need(bo3)!!
+        // The needed update: 28,322 blocks, exactly 116,740,096 bytes; it is not an older one.
+        assertEquals(28_322, need.blocks)
+        assertEquals(need.bytes, PackageCheck.length(need.blocks))
+        assertNull(UpdateNeeds.older(bo3, need.blocks))
+        val known = mapOf(2 to 54_083_584L, 3 to 59_355_136L, 4 to 105_443_328L, 5 to 123_998_208L, 6 to 123_985_920L)
+        assertEquals(known.keys, need.older.map { it.label }.toSet())
+        for (older in need.older) {
+            // The block count gives the length (the layout of a read-only package), and it is the length that was measured.
+            assertEquals(known.getValue(older.label), older.bytes)
+            assertEquals("Title Update ${older.label}", older.bytes, PackageCheck.length(older.blocks))
+            assertEquals(older.label, UpdateNeeds.older(bo3, older.blocks)!!.label)
+            val said = UpdateNeeds.olderMessage(bo3, "COD: Black Ops III Title Update", older.blocks)!!
+            assertEquals(R.string.dlc_check_older_update, said.id)
+            assertEquals(listOf<Any>("COD: Black Ops III Title Update", older.bytes, older.label, "tu00000005_00000000", 116_740_096L), said.args)
+        }
+        // The player of C0520 had "Title Update 5": 123,998,208 bytes, the length they gave.
+        assertEquals(5, UpdateNeeds.older(bo3, 30_082)!!.label)
+        assertEquals(123_998_208L, PackageCheck.length(30_082))
+        // Another game has no such list, and a length that is not known is the patch's to judge.
+        assertNull(UpdateNeeds.older(aw, 30_082))
+        assertNull(UpdateNeeds.older(bo3, 12_345))
+        assertNull(UpdateNeeds.olderMessage(bo3, "x", 12_345))
+    }
+
+    /**
+     * The reference update, read in place and never copied into the repository: set MW2_TEST_BO3_TU5 to its path to
+     * run this (skipped otherwise). It is the one the app is built for: its length, its SHA-256 and its block count.
+     */
+    @Test
+    fun theReferenceBlackOpsThreeUpdateIsTheOneTheAppNeeds() {
+        val reference = "de5c4c1f91cc6b3f23fd564038662b667cec4aee0a8cc4615e9e0b1cfbb29bc4"
+        val path = System.getenv("MW2_TEST_BO3_TU5")
+        org.junit.Assume.assumeTrue("MW2_TEST_BO3_TU5 is not set", !path.isNullOrEmpty() && File(path).isFile)
+        val file = File(path!!)
+        assertEquals(UpdateNeeds.need(bo3)!!.bytes, file.length())
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(1 shl 20)
+            while (true) {
+                val read = input.read(buffer)
+                if (read <= 0) break
+                digest.update(buffer, 0, read)
+            }
+        }
+        assertEquals(reference, digest.digest().joinToString("") { "%02x".format(it) })
+        val head = file.inputStream().use { it.readNBytes(PackageCheck.HEADER) }
+        val found = PackageCheck.header(head, file.length(), 0x4156091D, true)
+        assertNull(found.problem)
+        assertEquals(UpdateNeeds.need(bo3)!!.blocks, found.blocks)
     }
 
     // ---- Advanced Warfare: title update 17 ----------------------------------------
@@ -127,7 +189,7 @@ class UpdateNeedsTest {
     @Test
     fun theSentencesAreInEveryLanguageWithTheSameFillIns() {
         val names = listOf(
-            "dlc_check_wrong_update", "dlc_check_unneeded_update", "build_update_hint",
+            "dlc_check_wrong_update", "dlc_check_unneeded_update", "build_update_hint", "dlc_check_older_update", "build_update_hint_exact",
             "setup_disc_version_newer", "setup_disc_version_older",
         )
         val folders = File("src/main/res").listFiles { file -> file.name == "values" || file.name.startsWith("values-") }.orEmpty()
