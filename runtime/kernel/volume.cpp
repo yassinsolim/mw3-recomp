@@ -5,6 +5,7 @@
 
 #include <algorithm>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 
@@ -119,18 +120,41 @@ size_t ReadVolume::ReadAt(int descriptor, uint64_t at, void* out, size_t size) c
 #ifdef _WIN32
         // No shared descriptor here: every reader has its own, and the one
         // the volume keeps is read only while it is being opened.
-        if (_lseeki64(descriptor, int64_t(base_ + at + done), SEEK_SET) < 0) break;
+        if (_lseeki64(descriptor, int64_t(base_ + at + done), SEEK_SET) < 0)
+        {
+            NoteShortRead(at + done, size - done, errno);
+            break;
+        }
         const int got = _read(descriptor, static_cast<char*>(out) + done,
                               unsigned(std::min<size_t>(size - done, 1u << 30)));
 #else
         // At a position, not from the descriptor's own: one descriptor may
         // serve several of the title's threads at once.
         const ssize_t got = pread(descriptor, static_cast<char*>(out) + done, size - done, off_t(base_ + at + done));
+        // A signal can end a read before its first byte where a FUSE daemon
+        // serves the file (/sdcard, and a document the player picked), even
+        // under SA_RESTART; the stall report sends one to every thread.
+        if (got < 0 && errno == EINTR) continue;
 #endif
-        if (got <= 0) break;
+        if (got <= 0)
+        {
+            NoteShortRead(at + done, size - done, got < 0 ? errno : 0);
+            break;
+        }
         done += size_t(got);
     }
     return done;
+}
+
+void ReadVolume::NoteShortRead(uint64_t at, size_t missing, int error) const
+{
+    constexpr uint32_t kTold = 4;
+    const uint32_t before = shortReads_.fetch_add(1, std::memory_order_relaxed);
+    if (before >= kTold) return;
+    LOGW("disc: a read of %s stopped %zu bytes short, at byte %llu of %llu: %s%s", name_.c_str(), missing,
+         static_cast<unsigned long long>(base_ + at), static_cast<unsigned long long>(base_ + size_),
+         error ? std::strerror(error) : "the file ends there now",
+         before + 1 == kTold ? " (no more of these are told)" : "");
 }
 
 size_t ReadVolume::Read(int descriptor, const Entry& entry, uint64_t position, void* out, size_t size) const

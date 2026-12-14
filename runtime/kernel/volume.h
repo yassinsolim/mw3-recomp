@@ -7,6 +7,7 @@
 // a disc, and a chain of 4 KB blocks with hash tables between them for a
 // package; the file layer (files.cpp) asks for bytes at a position of an entry
 // and never sees the difference.
+#include <atomic>
 #include <cstdint>
 #include <filesystem>
 #include <memory>
@@ -99,6 +100,10 @@ namespace kernel
         ReadVolume() = default;
         bool OpenFile(const std::string& source);
         size_t ReadAt(int descriptor, uint64_t at, void* out, size_t size) const;
+        // A read of the volume's file that ended before its bytes: the title
+        // takes it for a dirty disc and says nothing more, so the first few
+        // are told here, with the system's reason.
+        void NoteShortRead(uint64_t at, size_t missing, int error) const;
 
         std::string name_;
         std::filesystem::path path_;    // empty: only the descriptor is known
@@ -111,6 +116,7 @@ namespace kernel
         std::unordered_map<std::string, std::vector<std::string>> children_;   // a package's, by the folder's key
         std::vector<std::string> folderFiles_;  // a package's other files, by their paths
         Package package_;
+        mutable std::atomic<uint32_t> shortReads_{ 0 };
     };
 
     // The disc image under the game folder, or null when the game's files are
