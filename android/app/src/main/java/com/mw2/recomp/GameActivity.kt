@@ -112,10 +112,13 @@ class GameActivity : AppCompatActivity(), NativeListener {
      * (the climbs and the cinematics, field_of_view.cpp), and with the
      * runtime's at the app's 85 degrees Advanced Warfare's Induction drop
      * failed at the squad mate's prompt on both phones, run after run, where
-     * it passes with cg_fov (tools/visualqa, aw-campaign).
+     * it passes with cg_fov (tools/visualqa, aw-campaign). Modern Warfare 2's
+     * by Title.isMw2, not isMw2Multiplayer, which every multiplayer but Modern
+     * Warfare 3's is: Call of Duty 4's and World at War's have no T_CG_ViewFov
+     * (title.h) for MW2_FOV to scale, and keep cg_fov.
      */
     private val fovIsRuntimes: Boolean
-        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer) || Title.isBo1 || isMw2Multiplayer
+        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer) || Title.isBo1 || (Title.isMw2 && isMultiplayer)
 
     /** What the other title left for this run (RunRequest), as hexadecimal. */
     private var launchData = ""
