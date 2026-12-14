@@ -40,6 +40,9 @@ class GyroInput(context: Context) : SensorEventListener {
     private val look = GyroLook()
     private val turn = FloatArray(2)
     private var thread: HandlerThread? = null
+    /** The gyro thread's, while listening: where a fed attitude (DebugGyro) is handled, as the sensor's own samples are. */
+    @Volatile
+    private var handler: Handler? = null
     private var rotation = 0
     private var rotationReadNanos = 0L
 
@@ -61,12 +64,15 @@ class GyroInput(context: Context) : SensorEventListener {
         if (on) {
             val started = HandlerThread("gyro-look", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
             thread = started
-            sensors.registerListener(this, sensor, PERIOD_MICROS, Handler(started.looper))
+            val onThread = Handler(started.looper)
+            handler = onThread
+            sensors.registerListener(this, sensor, PERIOD_MICROS, onThread)
             live = this
         } else {
             sensors.unregisterListener(this)
             thread?.quitSafely()
             thread = null
+            handler = null
             look.reset()
             if (live === this) live = null
         }
@@ -102,13 +108,17 @@ class GyroInput(context: Context) : SensorEventListener {
 
     /**
      * A debug build's way to turn the phone without a hand (DebugGyro): the attitude goes where the sensor's would,
-     * through the display's rotation, the switches and the sensitivity. The sensor is not asked, and not listened to
-     * from the first one on (its samples would fight the fed ones over the last attitude).
+     * through the display's rotation, the switches and the sensitivity, handled on the gyroscope's own thread (a sample
+     * that is on its way there is handled first: GyroLook and the turn are that thread's alone). The sensor is not
+     * asked, and not listened to from the first one on (its samples would fight the fed ones over the last attitude).
+     * Nothing happens while the game is not listening.
      */
     internal fun feed(x: Float, y: Float, z: Float, w: Float, nanos: Long) {
         sensors.unregisterListener(this)
-        rotation = display?.rotation ?: 0
-        attitude(x, y, z, w, nanos)
+        handler?.post {
+            rotation = display?.rotation ?: 0
+            attitude(x, y, z, w, nanos)
+        }
     }
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit

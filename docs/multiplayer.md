@@ -839,6 +839,16 @@ app:
 The launcher's and the Settings' take effect the next time the game starts.
 On the PC they are `MW2_BOTS`, `MW2_BOT_SKILL` and `MW2_BOT_TEAMS` in `.env`.
 
+Black Ops and Black Ops II are the exception: their bots are Combat
+Training's, which their menus reach through Xbox LIVE only, so the runtime
+starts a Team Deathmatch against them itself as the multiplayer starts
+(`runtime/bo1_bots.cpp`), on the map the run names, else on Nuketown or Raid.
+With bots set, the app asks for that map first however the multiplayer is
+started (the launcher's **Multiplayer**, the app's own start when **Start the
+game when the app opens** is on, and the campaign's main menu, whose run the
+hand-over between the titles starts), and Cancel starts nothing
+(`BotsMap.kt`; bo1-recomp#7).
+
 **Unlocks** (`runtime/mw3_unlock_all.cpp`, `MW2_UNLOCK_ALL`, on by default in
 the app) are this copy's reading of its own stats: every item, title and
 emblem can be chosen and fifteen custom classes are listed, and nothing is

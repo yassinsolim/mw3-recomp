@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">光盘中的僵尸模式：Kino der Toten、“Five”和 Dead Ops Arcade。在主机上它们位于主菜单的“僵尸”入口，后两个需解锁后才出现；在这里可从此入口任选其一。你的战役进度不会改变。</string>
     <string name="disclaimer">非官方应用。与 ACTIVISION、TREYARCH 或 MICROSOFT 无关。</string>
+    <string name="bots_detail">多人游戏中的电脑玩家：Black Ops 自带的战斗训练机器人。开启机器人后，多人游戏会先让你选择地图，并立即在那里开始与它们的团队死斗；没有机器人时，照常使用游戏自己的菜单。在这里选择数量和水平，然后启动多人游戏。</string>
+    <string name="bot_count_hint">Black Ops 自带的战斗训练机器人。有机器人时，多人游戏会先让你选择地图，并在游戏菜单出现之前立即在那里开始与它们的团队死斗；没有机器人时，菜单照常。每个机器人都会让游戏稍慢一些，所以先从少量开始。启动器的机器人入口设置的是同一项。</string>
 </resources>

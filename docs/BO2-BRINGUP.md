@@ -286,7 +286,8 @@ which are one executable), the second built beside the first by `MW2_BOTH_TITLES
   (`XamLoaderLaunchTitle("default_mp.xex")`) goes through the app's run request as the other titles' do.
 - **In the app** the title is its own (`Title.isBo2`, title id `415608C3`, the disc's version alone, the DLC entry not
   offered because the packs need the title update, no update repository, no performance reports, the drivers' list of
-  Black Ops'), and the bots' default map is `mp_raid` (`runtime/bo1_bots.cpp`; Black Ops' recipe is the one that runs).
+  Black Ops'), and the bots' default map is `mp_raid` (`runtime/bo1_bots.cpp`; Black Ops' recipe is the one that runs);
+  with bots set, the app asks for the map first, as Black Ops' does (`BotsMap.kt`).
 - **The app's side is checked without the disc** against `config/abi/bo2` and `config/abi/bo2mp`: the code's extent, the
   252 and 313 system calls the executables import, and the SHA-256 of each recompiled tree (`17b00ac4...` and
   `b0e361b2...`), recorded by an Android configure with `-DMW2_SPLIT=game -DMW2_ABI_RECORD=ON`. **They must be recorded

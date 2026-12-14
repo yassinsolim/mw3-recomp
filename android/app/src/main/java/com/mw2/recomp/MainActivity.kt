@@ -1244,6 +1244,13 @@ class MainActivity : AppCompatActivity() {
         // The app's own test of the driver in use failed: said before the run,
         // not after a black screen (DriverGate).
         if (gateOnDriver { startGame(title, launchData, level) }) return
+        // Black Ops' and Black Ops II's bots are a match the runtime starts as
+        // soon as the multiplayer does, before its menus can be used: the
+        // player picks its map first, or backs out (BotsMap, bo1-recomp#7).
+        if (BotsMap.asks(RunRequest(title, launchData, level), prefs.botCount)) {
+            BotsMap.pick(this, { map -> startGame(title, launchData, map) })
+            return
+        }
         // A second controller means a second player can join (split-screen
         // Spec Ops / multiplayer); the touch controls and the first controller
         // are both player one. Warn once: two viewports cost frames and heat.
