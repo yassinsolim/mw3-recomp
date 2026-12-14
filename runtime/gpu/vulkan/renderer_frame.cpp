@@ -7,6 +7,7 @@
 #include "presenter.h"
 #include "texture_cache.h"
 #include "../../log.h"
+#include "../../occlusion_reset.h"
 #include "../../pacing_trace.h"
 #include "../../report.h"
 
@@ -744,8 +745,19 @@ using namespace vk::renderer::detail;
 void vk::renderer::BeginOcclusionQuery()
 {
     if (!g.guestQueries) return;
-    // Any query still open belongs to a bracket the title abandoned.
-    if (g.hostResetQueries) CloseGuestQuery(); else EndPass();
+    // A bracket still open is one the title abandoned (a begin without its
+    // end). Its queries are in the recording, on this very window: reset from
+    // the host, the window would be reset under queries a submission may
+    // still hold (VUID-vkResetQueryPool-firstQuery-02741), and this bracket's
+    // first begin would find its query used (VUID-vkCmdBeginQuery-None-00807).
+    // So that one is reset behind them in the recording, the old way.
+    const bool abandoned = g.guestCounting;
+    if (abandoned && !g.guestBracketsAbandoned++)
+        LOGI("renderer: the title began an occlusion bracket while another was open; this one's queries are"
+             " reset in the command buffer (said once)");
+    const bool fromHost = occlusion_reset::FromHost(g.hostResetQueries != nullptr, abandoned);
+    // Any query still open belongs to that abandoned bracket.
+    if (fromHost) CloseGuestQuery(); else EndPass();
     if (!BeginFrame()) return;
     if (g.guestQueryNext + kMaxGuestQueries > kGuestQueryRing) g.guestQueryNext = 0;
     const uint32_t first = g.guestQueryNext, last = first + kMaxGuestQueries;
@@ -765,14 +777,14 @@ void vk::renderer::BeginOcclusionQuery()
             Read(query);
         }
     const VkQueryPool pool = g.guestQueries;
-    if (g.hostResetQueries)
+    if (fromHost)
         g.hostResetQueries(g.device, pool, first, kMaxGuestQueries);
     else
         Record([=](VkCommandBuffer command) { vkCmdResetQueryPool(command, pool, first, kMaxGuestQueries); });
     g.guestQueryFirst = first;
     g.guestQueryCount = 0;
     g.guestCounting = true;
-    if (g.hostResetQueries && (g.currentColour || g.currentDepth)) OpenGuestQuery();
+    if (fromHost && (g.currentColour || g.currentDepth)) OpenGuestQuery();
 }
 
 // Not submitted here: the count goes out with the rest of the frame and is

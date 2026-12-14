@@ -2,6 +2,7 @@
 #include "bindings.h"
 #include "bc_decoder.h"
 #include "../../env.h"
+#include "../../occlusion_reset.h"
 #include "../../log.h"
 #include "../../platform.h"
 #include "../../report.h"
@@ -934,11 +935,15 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
     // The title's occlusion brackets reset their queries from the host as each
     // opens (renderer_frame.cpp, BeginOcclusionQuery): a reset recorded in the
     // command buffer has to be outside a rendering instance, which ended the
-    // instance at every bracket's start and end.
+    // instance at every bracket's start and end. The device is made with the
+    // extension only where the renderer will use it (on a Mali, or where
+    // MW2_HOST_QUERY_RESET=1 asks), so any other device is made as before.
     VkPhysicalDeviceHostQueryResetFeatures hostReset{
         VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES };
     g.hostQueryReset = false;
-    if (DeviceHasExtension(physical, VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME))
+    if (occlusion_reset::Wanted(env::Text("MW2_HOST_QUERY_RESET") != nullptr, env::Flag("MW2_HOST_QUERY_RESET"),
+                                physicalProperties.vendorID) &&
+        DeviceHasExtension(physical, VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME))
     {
         VkPhysicalDeviceFeatures2 query{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
         query.pNext = &hostReset;

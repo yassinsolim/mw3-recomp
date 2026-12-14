@@ -595,6 +595,10 @@ namespace vk::renderer::detail
         uint32_t guestQueryNext = 0;    // where the next bracket starts in the ring
         // Queries a finished submission left without a count (Read).
         uint64_t guestQueriesUnanswered = 0;
+        // Brackets the title began while another was still open: the one
+        // before was abandoned, and this one's window is reset in the
+        // recording (BeginOcclusionQuery).
+        uint64_t guestBracketsAbandoned = 0;
         // The scale of the pass each query in the ring counted in.
         uint8_t guestQueryScale[kGuestQueryRing]{};
         // And the share of the title's pixels that pass drew (the scene drawn
