@@ -300,6 +300,8 @@
     <string name="gyro_sensitivity">Jiroskop hassasiyeti: %1$.2f×</string>
     <string name="invert_gyro_horizontal">Jiroskop: sola ve sağa bakmayı ters çevir</string>
     <string name="invert_gyro_hint">Yalnızca jiroskobun solunu ve sağını ters çevirir; yukarıdaki iki anahtara ek olarak (onlar parmağı ve jiroskobu birlikte çevirir). Jiroskobu görüntüyü yatayda yanlış yöne döndüren bir konsol için: konsolu sağa çevirince görüntü sola gider, yukarı ve aşağı ise doğrudur; Retroid Pocket Flip 2\'de olduğu gibi. Varsayılan olarak kapalı.</string>
+    <string name="invert_gyro_vertical">Jiroskop: yukarı ve aşağı bakmayı ters çevir</string>
+    <string name="invert_gyro_vertical_hint">Yalnızca jiroskobun yukarısını ve aşağısını ters çevirir; yukarıdaki yukarı ve aşağı bakmayı ters çevir anahtarına ek olarak (o, parmağı ve jiroskobu birlikte çevirir). Telefonu eğince görüntü yanlış yöne gidiyor ama kaydırma doğru yöne gidiyorsa bunu aç. Oyunun kendi ters çevirme seçeneği ne jiroskoba ne de parmağa ulaşır. Varsayılan olarak kapalı.</string>
     <string name="gyro_missing">Bu cihazda uygulamanın okuyabileceği bir jiroskop yok.</string>
     <string name="edit_controls_where">Ekrandaki tuş takımı oyunda düzenlenir: duraklat ve “Kontrolleri düzenle”yi seç.</string>
     <string name="forget_install">Kurulu dosyaları unut</string>

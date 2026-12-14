@@ -174,7 +174,7 @@ class LookInvertTest {
     fun theKeysAreDistinct() {
         val keys = listOf(
             LookInvert.KEY_LEGACY, LookInvert.KEY_HORIZONTAL, LookInvert.KEY_VERTICAL, LookInvert.KEY_PAD_HORIZONTAL,
-            LookInvert.KEY_GYRO_HORIZONTAL,
+            LookInvert.KEY_GYRO_HORIZONTAL, LookInvert.KEY_GYRO_VERTICAL,
         )
         assertEquals(keys.size, keys.toSet().size)
     }
@@ -228,5 +228,62 @@ class LookInvertTest {
         val old = Store(LookInvert.KEY_LEGACY to true)
         assertFalse(LookInvert.forGyroscopeIn(old).horizontal)
         assertTrue(LookInvert.forGyroscopeIn(old).vertical)
+    }
+
+    // ---- the gyroscope's own up and down ----
+
+    @Test
+    fun theGyroscopesUpAndDownSwitchTurnsOnlyTheGyroscopesUpAndDown() {
+        for (invert in combinations) {
+            val store = Store(
+                LookInvert.KEY_HORIZONTAL to invert.horizontal, LookInvert.KEY_VERTICAL to invert.vertical,
+                LookInvert.KEY_GYRO_VERTICAL to true,
+            )
+            val finger = LookInvert.forFingerIn(store)
+            val gyro = LookInvert.forGyroscopeIn(store)
+            // A finger does not read it at all.
+            assertEquals(invert.horizontal, finger.horizontal)
+            assertEquals(invert.vertical, finger.vertical)
+            // The gyroscope turns its up and down round once more, and sideways not at all.
+            assertEquals(invert.horizontal, gyro.horizontal)
+            assertEquals(!invert.vertical, gyro.vertical)
+            assertEquals(finger.right(1f), gyro.right(1f), 0f)
+            assertEquals(-finger.down(1f), gyro.down(1f), 0f)
+        }
+    }
+
+    @Test
+    fun theGyroscopesTwoSwitchesAreEachOwnAndAddUp() {
+        for (invert in combinations) for (sideways in listOf(false, true)) for (upDown in listOf(false, true)) {
+            val store = Store(
+                LookInvert.KEY_HORIZONTAL to invert.horizontal, LookInvert.KEY_VERTICAL to invert.vertical,
+                LookInvert.KEY_GYRO_HORIZONTAL to sideways, LookInvert.KEY_GYRO_VERTICAL to upDown,
+            )
+            val gyro = LookInvert.forGyroscopeIn(store)
+            assertEquals(invert.horizontal != sideways, gyro.horizontal)
+            assertEquals(invert.vertical != upDown, gyro.vertical)
+            // What a finger does is what the two shared switches say, whatever the gyroscope's are.
+            assertEquals(invert.horizontal, LookInvert.forFingerIn(store).horizontal)
+            assertEquals(invert.vertical, LookInvert.forFingerIn(store).vertical)
+            // The same through the pair of arguments.
+            assertEquals(gyro.horizontal, invert.forGyroscope(sideways, upDown).horizontal)
+            assertEquals(gyro.vertical, invert.forGyroscope(sideways, upDown).vertical)
+        }
+    }
+
+    @Test
+    fun theGyroscopesUpAndDownSwitchSitsOnTopOfInvertUpAndDownAndTheTwoCancel() {
+        // A player whose gyroscope is mirrored and who wants a finger inverted has both on: a tip is then what the
+        // gyroscope reports, and a finger is inverted.
+        val store = Store(LookInvert.KEY_VERTICAL to true, LookInvert.KEY_GYRO_VERTICAL to true)
+        assertTrue(LookInvert.forFingerIn(store).vertical)
+        assertFalse(LookInvert.forGyroscopeIn(store).vertical)
+    }
+
+    @Test
+    fun theOldSwitchDoesNotTurnTheGyroscopesOwnUpAndDownEither() {
+        val old = Store(LookInvert.KEY_LEGACY to true)
+        assertTrue(LookInvert.forGyroscopeIn(old).vertical)
+        assertFalse(LookInvert.forFingerIn(Store(LookInvert.KEY_GYRO_VERTICAL to true)).vertical)
     }
 }

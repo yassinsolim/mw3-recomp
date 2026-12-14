@@ -300,6 +300,8 @@
     <string name="gyro_sensitivity">Gyro-Empfindlichkeit: %1$.2f×</string>
     <string name="invert_gyro_horizontal">Gyroskop: Blick nach links/rechts umkehren</string>
     <string name="invert_gyro_hint">Kehrt nur links und rechts beim Gyroskop um, zusätzlich zu den beiden Schaltern oben (die den Finger und das Gyroskop gemeinsam umkehren). Für eine Konsole, deren Gyroskop die Ansicht seitlich falsch herum dreht: Dreht man die Konsole nach rechts, geht die Ansicht nach links, während oben und unten stimmen, wie beim Retroid Pocket Flip 2. Standardmäßig aus.</string>
+    <string name="invert_gyro_vertical">Gyroskop: Blick nach oben/unten umkehren</string>
+    <string name="invert_gyro_vertical_hint">Kehrt nur oben und unten beim Gyroskop um, zusätzlich zum Schalter „Blick nach oben/unten umkehren“ oben (der den Finger und das Gyroskop gemeinsam umkehrt). Wenn die Ansicht beim Kippen des Telefons in die falsche Richtung geht, ein Wischen aber in die richtige, schalte dies ein. Die eigene Invert-Option des Spiels wirkt weder auf das Gyroskop noch auf den Finger. Standardmäßig aus.</string>
     <string name="gyro_missing">Dieses Gerät hat kein Gyroskop, das die App auslesen kann.</string>
     <string name="edit_controls_where">Das Bildschirm-Gamepad wird im Spiel bearbeitet: pausiere und wähle „Steuerung bearbeiten“.</string>
     <string name="forget_install">Installierte Dateien vergessen</string>

@@ -333,6 +333,8 @@
     <string name="gyro_sensitivity">Gyroscope sensitivity: %1$.2f×</string>
     <string name="invert_gyro_horizontal">Gyroscope: invert looking left and right</string>
     <string name="invert_gyro_hint">Turns only the gyroscope\'s left and right round, on top of the two switches above (which turn a finger and the gyroscope together). For a console whose gyroscope turns the view the wrong way sideways: turn the console to the right and the view goes left while up and down are right, as on the Retroid Pocket Flip 2. Off by default.</string>
+    <string name="invert_gyro_vertical">Gyroscope: invert looking up and down</string>
+    <string name="invert_gyro_vertical_hint">Turns only the gyroscope\'s up and down round, on top of Invert looking up and down above (which turns a finger and the gyroscope together). If the view goes the wrong way when you tip the phone but a swipe goes the right way, turn this on. The game\'s own Invert option reaches neither the gyroscope nor a finger. Off by default.</string>
     <string name="gyro_missing">This device has no gyroscope the app can read.</string>
     <string name="edit_controls_where">The on-screen pad is edited in the game: pause and choose “Edit controls”.</string>
     <string name="forget_install">Forget the installed files</string>

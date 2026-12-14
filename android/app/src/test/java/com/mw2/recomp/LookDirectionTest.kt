@@ -322,4 +322,61 @@ class LookDirectionTest {
             }
         }
     }
+
+    // ---- the gyroscope's own up and down ----
+
+    @Test
+    fun theGyroscopesOwnUpAndDownSwitchPutsATipRightWithoutTouchingSideways() {
+        // A console whose gyroscope gives a tip of the phone the wrong way up and down and a turn of the hand the
+        // right way sideways (Poco X8 Pro, Redmagic Astra 2: "gyro inverted up and down, and the Invert switch that
+        // fixes it breaks the finger"): the turn about the screen's own horizontal axis arrives mirrored.
+        for (rotation in rotations) {
+            val before = held(rotation)
+            val mirroredUp = turnBetween(before, about(1f, 0f, 0f, -0.5f) * before, rotation)
+            val mirroredDown = turnBetween(before, about(1f, 0f, 0f, 0.5f) * before, rotation)
+            val right = turnBetween(before, about(0f, 0f, 1f, -0.5f) * before, rotation)
+            // As GyroLook makes it, a tip up looks down and a tip down looks up, and sideways is right.
+            assertEquals(0.5f, mirroredUp[1], 1e-3f)
+            assertEquals(-0.5f, mirroredDown[1], 1e-3f)
+            assertEquals(0.5f, right[0], 1e-3f)
+            for (invert in combinations) {
+                val label = "rotation $rotation, invert ${invert.horizontal}/${invert.vertical}"
+                val gyro = invert.forGyroscope(reversedSideways = false, reversedUpDown = true)
+                // With the gyroscope's switch on, a tip up goes where a swipe up goes, and a tip down where a swipe
+                // down goes, whatever Invert says of both.
+                assertEquals(label, sign(swipeUp(invert)), sign(gyro.down(mirroredUp[1])))
+                assertEquals(label, sign(swipeDown(invert)), sign(gyro.down(mirroredDown[1])))
+                // Sideways is as it was.
+                assertEquals(label, sign(swipeRight(invert)), sign(gyro.right(right[0])))
+                assertEquals(label, invert.horizontal, gyro.horizontal)
+                // Off, it is Invert and nothing else.
+                assertEquals(label, invert.horizontal, invert.forGyroscope(false, false).horizontal)
+                assertEquals(label, invert.vertical, invert.forGyroscope(false, false).vertical)
+            }
+        }
+    }
+
+    @Test
+    fun aFingerAndTheGyroscopeCanEachGoTheWayThePlayerWantsWhateverTheGyroscopeReports() {
+        // The two reports (and the Thor's own phone, which is right): a gyroscope whose up and down is as Android
+        // defines it, and one whose up and down is mirrored. For each, and for each pair of directions the player
+        // wants (a swipe up looks up or looks down, a tip up looks up or looks down), the two Invert switches and
+        // the gyroscope's own put it so, with no other setting to give up.
+        for (rotation in rotations) for (mirrored in listOf(false, true)) {
+            val before = held(rotation)
+            val tipUp = turnBetween(before, about(1f, 0f, 0f, if (mirrored) -0.5f else 0.5f) * before, rotation)
+            for (fingerLooksUp in listOf(true, false)) for (gyroLooksUp in listOf(true, false)) {
+                val label = "rotation $rotation, mirrored $mirrored, finger up $fingerLooksUp, gyroscope up $gyroLooksUp"
+                // The player's switches: Invert for the finger, and the gyroscope's own to cancel what Invert and
+                // the gyroscope's report make of it.
+                val invertVertical = !fingerLooksUp
+                val tipLooksUp = sign(LookInvert(false, invertVertical).down(tipUp[1])) < 0
+                val ownSwitch = tipLooksUp != gyroLooksUp
+                val gyro = LookInvert(false, invertVertical).forGyroscope(reversedSideways = false, reversedUpDown = ownSwitch)
+                val finger = LookInvert(false, invertVertical)
+                assertEquals(label, fingerLooksUp, sign(finger.down(-8f)) < 0)
+                assertEquals(label, gyroLooksUp, sign(gyro.down(tipUp[1])) < 0)
+            }
+        }
+    }
 }

@@ -194,6 +194,19 @@ which comes from the top byte of `ExCreateThread`'s flags; its callback waits
 on a "done" and a "stop" event with `KeWaitForMultipleObjects` and needs the
 index back; and it reads `KeDebugMonitorData`, which must point at a zero word.
 
+## The Android sink's stream (`android/audio.cpp`, `audio_recovery.h`)
+
+The mixer hands the sink 256 samples of six channels every 5.333 ms; the sink folds them to stereo into a ring and an AAudio callback stream takes them out. A stream that does not come, or does not last, is not the end of the sound. What the field sent: a Call of Duty 4 on a Galaxy S23 Ultra with Android 17 whose first stream "would not start (AAUDIO_ERROR_DISCONNECTED)" and which then ran without sound for good, because the sink opened once and, after a reopen that failed, never tried again, and the mixer sent nothing to a sink that had not opened (C0475, C0498); and a World at War on an Odin 3 whose stream was "disconnected (AAUDIO_ERROR_TIMEOUT)" every 2.2 seconds, reopened at once each time and disconnected again, seventeen times and more (C0382).
+
+The rule (`audio_recovery::Policy`, tested on a host without AAudio in `tests/audio_recovery_test.cpp`):
+
+- A stream that played for 10 seconds has worked, whatever ended it (the headphones went, the route changed): the next is opened at once, in the mode that played, as before.
+- One that would not open or start, or that ended sooner, is a failure. Failures in a row wait longer: none after the first end of a stream that had started, a quarter of a second after the first that never started, then 0.25, 0.5, 1, 2, 4 and 5 seconds, and 5 seconds for ever after; a sink with no sound output is tried every 5 seconds and costs nothing, and one that comes back is heard.
+- The low-latency mode is tried twice, then the **ordinary** one twice (`AAUDIO_PERFORMANCE_MODE_NONE`, with no usage or content type: the plainest stream the system offers), and so on round, for a phone on which the one fails and the other does not. The mode that last played for 10 seconds is the one the count starts from, so a phone that needs the ordinary mode does not go through the low-latency failures again at every route change. The ordinary mode is further behind the picture (the log says so).
+- The opening and closing run on a thread of their own (`Recover`), started from the mixer's thread when a stream is gone or a try is due: a stream can take a long time to open on a phone whose audio server is struggling, and the mixer's thread is the title's sound. The mixer sends its frames to the sink all the while; the sink drops those it has no stream for. One that the app closed (`Close`) stays closed.
+
+`MW2_AUDIO_FAULT=<list>` (a debug build's; [switches.md](switches.md)) makes the sink meet the faults above on a phone that has none, since the audio server is not to be made to fail: `fail:<n>` the first n tries, in either mode, fail as a start that was refused (`AAUDIO_ERROR_DISCONNECTED`); `lowfail:<n>` the first n tries in the low-latency mode; `drop:<ms>` every low-latency stream is reported disconnected that long after it started (`AAUDIO_ERROR_TIMEOUT`). The tries that are not made to fail are real ones. What it cannot make is the audio server's own failure on a Samsung with Android 17 or an Odin 3: whether the ordinary mode gets such a phone its sound is not shown by it.
+
 ## XMA decoder (`apu/xma.cpp`)
 
 A port of Xenia's context decoder (`xma_context_new.cc`): the same context

@@ -792,6 +792,24 @@ int main()
             assert(!dirtydisc::OnSameErrorAgain("e", "", 5));
             dirtydisc::Reset();
         }
+
+#ifndef _WIN32
+        // An image that loses its end while it is mounted (the storage under
+        // it dropped it, or a copy went over it): a read stops where the bytes
+        // stop, short and at once, and so does every later one.
+        {
+            const fs::path shrinking = base / "shrinking.iso";
+            { std::ofstream(shrinking, std::ios::binary) << image; }
+            assert(MountDisc(shrinking.string(), error) && Disc());
+            const Opened o = Create("D:\\common.ff", GENERIC_READ, FILE_OPEN);
+            assert(o.status == X_STATUS_SUCCESS);
+            fs::resize_file(shrinking, 40 * kSector + 1000);
+            assert(Read(o.handle, 3000).information == 1000 && Bytes(1000) == common.substr(0, 1000));
+            for (int i = 0; i < 6; i++) assert(Read(o.handle, 100, 2000).information == 0);
+            CloseHandle(o.handle);
+            assert(MountDisc(imageFile.string(), error) && Disc());
+        }
+#endif
     }
 
 #ifdef AW_TITLE

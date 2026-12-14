@@ -105,13 +105,20 @@ class GameActivity : AppCompatActivity(), NativeListener {
     /**
      * The titles whose field of view is the runtime's own (MW2_FOV): the
      * multiplayers of Modern Warfare 3 and Advanced Warfare, whose scripts
-     * put cg_fov back at every spawn. Advanced Warfare's campaign keeps
-     * cg_fov: with the runtime's at the app's 85 degrees Induction's drop
+     * put cg_fov back at every spawn, and Modern Warfare 2's multiplayer
+     * (mw2#15), whose scripts do the same and whose aim assist keeps the
+     * pad's turn rates scaled by the view (title.h, the disc block). The
+     * campaigns keep cg_fov: Modern Warfare 2's scripts walk it for real
+     * (the climbs and the cinematics, field_of_view.cpp), and with the
+     * runtime's at the app's 85 degrees Advanced Warfare's Induction drop
      * failed at the squad mate's prompt on both phones, run after run, where
-     * it passes with cg_fov (tools/visualqa, aw-campaign).
+     * it passes with cg_fov (tools/visualqa, aw-campaign). Modern Warfare 2's
+     * by Title.isMw2, not isMw2Multiplayer, which every multiplayer but Modern
+     * Warfare 3's is: Call of Duty 4's and World at War's have no T_CG_ViewFov
+     * (title.h) for MW2_FOV to scale, and keep cg_fov.
      */
     private val fovIsRuntimes: Boolean
-        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer) || Title.isBo1
+        get() = isMw3Multiplayer || (Title.isAw && isMultiplayer) || Title.isBo1 || (Title.isMw2 && isMultiplayer)
 
     /** What the other title left for this run (RunRequest), as hexadecimal. */
     private var launchData = ""
@@ -2042,8 +2049,15 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 prefs.invertGyroHorizontal = it == 1
                 applyLook()
             })
+            // And its own up and down, on top of Invert looking up and down above.
+            rows.add(GameMenu.Choice(getString(R.string.invert_gyro_vertical), onOff(), if (prefs.invertGyroVertical) 1 else 0) {
+                prefs.invertGyroVertical = it == 1
+                applyLook()
+            })
         }
-        val gyroNote = if (gyro.available) "\n\n" + getString(R.string.invert_gyro_hint) else ""
+        val gyroNote = if (gyro.available) {
+            "\n\n" + getString(R.string.invert_gyro_hint) + "\n\n" + getString(R.string.invert_gyro_vertical_hint)
+        } else ""
         return GameMenu.Page(
             getString(R.string.menu_look), rows,
             getString(R.string.menu_look_note) + "\n\n" + getString(R.string.invert_pad_hint) + gyroNote,
