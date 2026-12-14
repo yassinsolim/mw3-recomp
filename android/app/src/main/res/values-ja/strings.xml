@@ -300,6 +300,8 @@
     <string name="gyro_sensitivity">ジャイロ感度: %1$.2f×</string>
     <string name="invert_gyro_horizontal">ジャイロ：視点の左右を反転</string>
     <string name="invert_gyro_hint">ジャイロの左右だけを反転します。上の2つのスイッチ（指とジャイロの両方に効きます）に加えて働きます。ジャイロが左右を逆に回す本体向けです。本体を右に向けると視点が左に動き、上下は合っている場合に使います（Retroid Pocket Flip 2 など）。初期設定はオフです。</string>
+    <string name="invert_gyro_vertical">ジャイロ：視点の上下を反転</string>
+    <string name="invert_gyro_vertical_hint">ジャイロの上下だけを反転します。上の「視点の上下を反転」（指とジャイロの両方に効きます）に加えて働きます。端末を傾けたときに視点が逆に動くのに、スワイプでは正しく動く場合にオンにしてください。ゲーム自体の反転オプションは、ジャイロにも指にも効きません。初期設定はオフです。</string>
     <string name="gyro_missing">この端末には、アプリが読み取れるジャイロセンサーがありません。</string>
     <string name="edit_controls_where">画面上のパッドはゲーム内で編集します。一時停止して「操作を編集」を選んでください。</string>
     <string name="forget_install">インストール済みファイルの登録を解除</string>

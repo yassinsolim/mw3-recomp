@@ -300,6 +300,8 @@
     <string name="gyro_sensitivity">Czułość żyroskopu: %1$.2f×</string>
     <string name="invert_gyro_horizontal">Żyroskop: odwróć patrzenie w lewo i w prawo</string>
     <string name="invert_gyro_hint">Odwraca tylko lewo i prawo żyroskopu, oprócz dwóch przełączników powyżej (które działają razem na palec i żyroskop). Dla konsoli, której żyroskop obraca widok w poziomie w złą stronę: po obróceniu konsoli w prawo widok idzie w lewo, a góra i dół są poprawne, jak w Retroid Pocket Flip 2. Domyślnie wyłączone.</string>
+    <string name="invert_gyro_vertical">Żyroskop: odwróć patrzenie w górę i w dół</string>
+    <string name="invert_gyro_vertical_hint">Odwraca tylko górę i dół żyroskopu, oprócz powyższego przełącznika odwracania patrzenia w górę i w dół (który działa razem na palec i żyroskop). Jeśli widok idzie w złą stronę po przechyleniu telefonu, a przesunięcie palcem w dobrą, włącz to. Własna opcja odwracania w grze nie działa ani na żyroskop, ani na palec. Domyślnie wyłączone.</string>
     <string name="gyro_missing">To urządzenie nie ma żyroskopu, który aplikacja może odczytać.</string>
     <string name="edit_controls_where">Ekranowy pad edytujesz w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
     <string name="forget_install">Zapomnij zainstalowane pliki</string>

@@ -300,6 +300,8 @@
     <string name="gyro_sensitivity">Sensibilidad del giroscopio: %1$.2f×</string>
     <string name="invert_gyro_horizontal">Giroscopio: invertir la vista a izquierda y derecha</string>
     <string name="invert_gyro_hint">Invierte solo la izquierda y la derecha del giroscopio, además de los dos ajustes de arriba (que se aplican juntos al dedo y al giroscopio). Para una consola cuyo giroscopio gira la vista al revés en horizontal: al girar la consola a la derecha la vista va a la izquierda, mientras que arriba y abajo son correctos, como en la Retroid Pocket Flip 2. Desactivado por defecto.</string>
+    <string name="invert_gyro_vertical">Giroscopio: invertir la vista arriba y abajo</string>
+    <string name="invert_gyro_vertical_hint">Invierte solo arriba y abajo del giroscopio, además del ajuste de invertir la vista arriba y abajo de más arriba (que se aplica junto al dedo y al giroscopio). Si la vista va al revés al inclinar el teléfono pero un deslizamiento va bien, actívalo. La opción Invertir del propio juego no llega ni al giroscopio ni al dedo. Desactivado por defecto.</string>
     <string name="gyro_missing">Este dispositivo no tiene un giroscopio que la app pueda leer.</string>
     <string name="edit_controls_where">El mando en pantalla se edita en el juego: pausa y elige «Editar controles».</string>
     <string name="forget_install">Olvidar los archivos instalados</string>
