@@ -7,10 +7,10 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Settings, Graphics, Advanced, "Picture shape" (docs/gameplay.md#picture-shape):
- * what a run is given, that 16:9 is the default and a title without the 4:3
- * mode is never given it, how Fill screen shapes the surface, and that the
- * row and its text are in the app and in every language.
+ * Settings, Graphics, "Screen" (docs/gameplay.md#picture-shape): what a run
+ * is given, that 16:9 is the default and a title without the 4:3 mode is
+ * never given it, how Fill screen shapes the surface, and that the Screen
+ * control's text is in every language.
  *
  * The app is built once per game and a run's title is chosen at run time, so
  * where the run is given the switch is checked in the source, as
@@ -68,36 +68,35 @@ class PictureShapeTest {
     }
 
     @Test
-    fun theRowIsInAdvancedAndBound() {
-        val layout = File(resources, "layout/activity_settings.xml").readText()
-        val advanced = layout.substringAfter("android:id=\"@+id/page_graphics_advanced\"").substringBefore("<!-- CONTROLS -->")
-        for (id in listOf("picture_shape_label", "picture_shape", "picture_shape_hint")) {
-            assertTrue(id, advanced.contains("android:id=\"@+id/$id\""))
-        }
-        val settings = File(sources, "SettingsActivity.kt").readText()
-        assertTrue(settings.contains("prefs.pictureShape = value"))
-        assertTrue(settings.contains("pictureShape.progress = prefs.pictureShape"))
-    }
-
-    @Test
     fun theTextIsInEveryLanguage() {
         val languages = resources.listFiles { file -> file.name.startsWith("values-") && File(file, "strings.xml").isFile }
             .orEmpty().sortedBy { it.name }
         assertEquals(languages.map { it.name }.toString(), 13, languages.size)
         val english = File(resources, "values/strings.xml").readText()
-        for (name in listOf("picture_shape", "picture_shape_hint")) {
-            val entry = Regex("""<string name="$name">([^<]+)</string>""")
-            val original = entry.find(english)?.groupValues?.get(1)
-            assertTrue(name, !original.isNullOrBlank())
+        val names = listOf(
+            "screen", "screen_wide_fit", "screen_wide_fill", "screen_4_3_fit", "screen_4_3_fill",
+            "screen_hint", "menu_screen",
+        )
+        for (name in names) {
+            val entry = Regex("""<string name="$name"([^>]*)>([^<]+)</string>""")
+            val found = entry.find(english)
+            assertTrue(name, found != null)
+            if (found!!.groupValues[1].contains("translatable=\"false\"")) continue
+            val original = found.groupValues[2]
             for (language in languages) {
-                val text = entry.find(File(language, "strings.xml").readText())?.groupValues?.get(1)
+                val text = entry.find(File(language, "strings.xml").readText())?.groupValues?.get(2)
                 assertTrue("${language.name}: $name", !text.isNullOrBlank())
                 assertFalse("${language.name}: $name is the English", text == original)
             }
         }
         // The title takes its value after ": " (SettingsActivity.colorValues), and the ratios are not translated.
-        assertTrue(english.contains("<string name=\"picture_shape\">Picture shape: %1\$s</string>"))
-        assertTrue(english.contains("<string name=\"picture_shape_16_9\" translatable=\"false\">16:9</string>"))
-        assertTrue(english.contains("<string name=\"picture_shape_4_3\" translatable=\"false\">4:3</string>"))
+        assertTrue(english.contains("<string name=\"screen\">Screen: %1\$s</string>"))
+        for ((name, ratio) in listOf("screen_wide_fit" to "16:9", "screen_wide_fill" to "16:9", "screen_4_3_fit" to "4:3", "screen_4_3_fill" to "4:3")) {
+            val entry = Regex("""<string name="$name">([^<]+)</string>""")
+            for (language in languages) {
+                val text = entry.find(File(language, "strings.xml").readText())?.groupValues?.get(1)
+                assertTrue("${language.name}: $name starts with $ratio", text != null && text.startsWith(ratio))
+            }
+        }
     }
 }
