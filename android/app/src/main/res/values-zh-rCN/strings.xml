@@ -823,6 +823,6 @@
     <string name="device_lost_message_own">游戏已关闭，因为图形驱动丢失了图形芯片：游戏绘制时驱动重置了芯片，此后发给它的任何内容都无法完成。\n\n当时使用的是手机自带驱动。</string>
     <string name="driver_status_lost">在这部手机的游戏中丢失了图形芯片</string>
     <string name="driver_status_lost_times">在这部手机的游戏中丢失了图形芯片（×%1$d）</string>
-    <string name="dlc_check_older_update">%1$s 是 Black Ops III 的较旧游戏更新：%2$s 字节，下载网站把它列为 Title Update %3$d。游戏的所有更新文件名都相同，所以文件名无法区分它们。本应用需要最新的一个：名为 %4$s、大小正好为 %5$s 字节的文件。</string>
+    <string name="dlc_check_older_update">%1$s 是 Black Ops III 的较旧游戏更新：%2$s 字节，通常被标为 Title Update %3$d。游戏的所有更新文件名都相同，所以文件名无法区分它们。本应用需要最新的一个：名为 %4$s、大小正好为 %5$s 字节的文件。</string>
     <string name="build_update_hint_exact">本应用需要 Black Ops III 的最新游戏更新：名为 %1$s、大小正好为 %2$s 字节的文件。你添加的文件为 %3$s 字节。游戏的每个更新文件名都相同，较旧的更新无法应用到你的光盘。请从主机复制最新的更新并重新添加。</string>
 </resources>

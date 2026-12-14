@@ -130,7 +130,7 @@
     <string name="dlc_check_other_game">%1$s is for another game (%2$s), not this one.</string>
     <string name="dlc_check_other_kind">%1$s is not a map pack or title update of this game.</string>
     <string name="dlc_check_wrong_update">%1$s is title update %2$d, but this app needs title update %3$d (the file named %4$s).</string>
-    <string name="dlc_check_older_update">%1$s is an older Black Ops III title update: %2$s bytes, the one download sites list as Title Update %3$d. Every update of the game has the same file name, so the name does not tell them apart. This app needs the newest one: the file named %4$s that is exactly %5$s bytes.</string>
+    <string name="dlc_check_older_update">%1$s is an older Black Ops III title update: %2$s bytes, often labelled Title Update %3$d. Every update of the game has the same file name, so the name does not tell them apart. This app needs the newest one: the file named %4$s that is exactly %5$s bytes.</string>
     <string name="dlc_check_unneeded_update">%1$s is a title update. This game needs none: it plays the disc as it is, so leave the update out.</string>
     <string name="dlc_check_not_a_package">%1$s is not a package from a console\'s hard disk.</string>
     <string name="dlc_check_twice">%1$s is here twice; the newer copy is used.</string>

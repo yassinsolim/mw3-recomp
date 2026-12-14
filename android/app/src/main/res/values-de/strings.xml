@@ -824,6 +824,6 @@
     <string name="device_lost_message_own">Das Spiel wurde beendet, weil der Grafiktreiber den Grafikchip verloren hat: Der Treiber hat den Chip zurückgesetzt, während das Spiel zeichnete, und nichts, was danach an ihn geschickt wurde, konnte noch fertig werden.\n\nVerwendet wurde der eigene Treiber des Handys.</string>
     <string name="driver_status_lost">In einem Spiel auf diesem Handy den Grafikchip verloren</string>
     <string name="driver_status_lost_times">In einem Spiel auf diesem Handy den Grafikchip verloren (×%1$d)</string>
-    <string name="dlc_check_older_update">%1$s ist ein älteres Titel-Update für Black Ops III: %2$s Bytes, auf Download-Seiten als Title Update %3$d geführt. Alle Updates des Spiels haben denselben Dateinamen, der Name unterscheidet sie also nicht. Diese App braucht das neueste: die Datei namens %4$s mit genau %5$s Bytes.</string>
+    <string name="dlc_check_older_update">%1$s ist ein älteres Titel-Update für Black Ops III: %2$s Bytes, oft als Title Update %3$d bezeichnet. Alle Updates des Spiels haben denselben Dateinamen, der Name unterscheidet sie also nicht. Diese App braucht das neueste: die Datei namens %4$s mit genau %5$s Bytes.</string>
     <string name="build_update_hint_exact">Diese App braucht das neueste Titel-Update für Black Ops III: die Datei namens %1$s mit genau %2$s Bytes. Deine hinzugefügte Datei hat %3$s Bytes. Jedes Update des Spiels heißt gleich, und ein älteres lässt sich nicht auf deine Disc anwenden. Kopiere das neueste von deiner Konsole und füge es erneut hinzu.</string>
 </resources>
