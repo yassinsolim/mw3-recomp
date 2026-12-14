@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Zumbis do seu disco: Kino der Toten, \"Five\" e Dead Ops Arcade. Em um console eles ficam na entrada Zumbis do menu principal, os dois últimos depois de desbloqueados; aqui você escolhe um por esta entrada. Seu progresso na campanha não muda.</string>
     <string name="disclaimer">NÃO OFICIAL. SEM VÍNCULO COM ACTIVISION, TREYARCH OU MICROSOFT.</string>
+    <string name="bots_detail">Jogadores controlados pelo computador no multijogador: os bots do Treinamento de Combate do próprio Black Ops. Com bots, o Multijogador pede um mapa e começa ali na hora um Mata-Mata em Equipe com eles; sem bots, os menus do jogo como sempre. Escolha aqui quantos e o nível deles, depois inicie o Multijogador.</string>
+    <string name="bot_count_hint">Os bots do Treinamento de Combate do próprio Black Ops. Com bots, o Multijogador pede um mapa e começa ali na hora um Mata-Mata em Equipe com eles, antes dos menus do jogo; sem bots, os menus como sempre. Cada um custa um pouco de desempenho, então comece com poucos. A entrada Bots do launcher ajusta o mesmo.</string>
 </resources>
