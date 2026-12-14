@@ -47,7 +47,7 @@ class GyroInput(context: Context) : SensorEventListener {
     @Volatile
     var sensitivity = 1f
 
-    /** Which axes of the phone's turn are turned round: a finger's two switches and the gyroscope's own left and right (LookInvert.forGyroscope). */
+    /** Which axes of the phone's turn are turned round: a finger's two switches and the gyroscope's own left and right, and up and down (LookInvert.forGyroscope). */
     @Volatile
     var invert: LookInvert = LookInvert.NONE
 
@@ -62,11 +62,13 @@ class GyroInput(context: Context) : SensorEventListener {
             val started = HandlerThread("gyro-look", Process.THREAD_PRIORITY_DISPLAY).apply { start() }
             thread = started
             sensors.registerListener(this, sensor, PERIOD_MICROS, Handler(started.looper))
+            live = this
         } else {
             sensors.unregisterListener(this)
             thread?.quitSafely()
             thread = null
             look.reset()
+            if (live === this) live = null
         }
     }
 
@@ -85,7 +87,12 @@ class GyroInput(context: Context) : SensorEventListener {
         val y = values[1]
         val z = values[2]
         val w = if (values.size >= 4) values[3] else sqrt(max(0f, 1f - x * x - y * y - z * z))
-        if (look.turn(x, y, z, w, event.timestamp, rotation, turn)) {
+        attitude(x, y, z, w, event.timestamp)
+    }
+
+    /** One attitude of the phone (as the sensor reports it, at [nanos]) turned into the view's turn, with the switches and the sensitivity. */
+    private fun attitude(x: Float, y: Float, z: Float, w: Float, nanos: Long) {
+        if (look.turn(x, y, z, w, nanos, rotation, turn)) {
             val flip = invert
             NativeBridge.nativeGyroDelta(
                 flip.right(turn[0]) * sensitivity, flip.down(turn[1]) * sensitivity, System.nanoTime(),
@@ -93,9 +100,24 @@ class GyroInput(context: Context) : SensorEventListener {
         }
     }
 
+    /**
+     * A debug build's way to turn the phone without a hand (DebugGyro): the attitude goes where the sensor's would,
+     * through the display's rotation, the switches and the sensitivity. The sensor is not asked, and not listened to
+     * from the first one on (its samples would fight the fed ones over the last attitude).
+     */
+    internal fun feed(x: Float, y: Float, z: Float, w: Float, nanos: Long) {
+        sensors.unregisterListener(this)
+        rotation = display?.rotation ?: 0
+        attitude(x, y, z, w, nanos)
+    }
+
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
-    private companion object {
-        const val PERIOD_MICROS = 5_000
+    companion object {
+        private const val PERIOD_MICROS = 5_000
+
+        /** The one that is listening, for a debug build's DebugGyro; nothing of a release build reads it. */
+        @Volatile
+        internal var live: GyroInput? = null
     }
 }
