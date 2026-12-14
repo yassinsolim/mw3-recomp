@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Diskindeki Zombiler: Kino der Toten, \"Five\" ve Dead Ops Arcade. Konsolda ana menünün Zombiler girişindedirler, son ikisi kilidi açıldıktan sonra; burada bu girişten birini seçersin. Kampanya ilerlemen değişmez.</string>
     <string name="disclaimer">RESMİ DEĞİLDİR. ACTIVISION, TREYARCH VEYA MICROSOFT İLE BİR BAĞLANTISI YOKTUR.</string>
+    <string name="bots_detail">Çok oyunculu için bilgisayar oyuncuları: Black Ops\'un kendi Savaş Eğitimi botları. Botlar açıkken Çok Oyunculu bir harita sorar ve orada hemen onlarla bir Takım Ölüm Maçı başlatır; bot yokken oyunun menüleri her zamanki gibi gelir. Kaç tane ve ne kadar iyi olacaklarını burada seç, sonra Çok Oyunculu\'yu başlat.</string>
+    <string name="bot_count_hint">Black Ops\'un kendi Savaş Eğitimi botları. Botlar varken Çok Oyunculu bir harita sorar ve oyunun menülerinden önce orada hemen onlarla bir Takım Ölüm Maçı başlatır; bot yokken menüler her zamanki gibi. Her biri oyunu biraz yavaşlatır, o yüzden birkaçıyla başla. Başlatıcıdaki Botlar girişi de aynı ayarı yapar.</string>
 </resources>

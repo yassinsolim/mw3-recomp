@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">ディスクのゾンビモード：Kino der Toten、「Five」、Dead Ops Arcade。本体ではメインメニューの「ゾンビ」にあり、後の2つはアンロック後に選べます。ここではこの項目から1つを選びます。キャンペーンの進行状況は変わりません。</string>
     <string name="disclaimer">非公式アプリです。ACTIVISION、TREYARCH、MICROSOFTとは一切関係ありません。</string>
+    <string name="bots_detail">マルチプレイヤー用のコンピュータープレイヤー（Black Ops自身のコンバットトレーニングのBOT）です。BOTがいると、マルチプレイヤーはマップを尋ね、そこですぐにBOTとのチームデスマッチを始めます。BOTなしならゲームのメニューがいつも通り使えます。ここで人数と強さを選んでから、マルチプレイヤーを開始してください。</string>
+    <string name="bot_count_hint">Black Ops自身のコンバットトレーニングのBOTです。BOTがいると、マルチプレイヤーはマップを尋ね、ゲームのメニューより先にそこですぐにBOTとのチームデスマッチを始めます。BOTなしならメニューはいつも通りです。1体ごとに処理が少し重くなるので、少なめから始めてください。ランチャーの「BOT」項目でも同じ設定ができます。</string>
 </resources>

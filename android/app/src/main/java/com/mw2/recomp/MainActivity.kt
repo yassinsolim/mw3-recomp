@@ -1160,6 +1160,10 @@ class MainActivity : AppCompatActivity() {
             // Black Ops III is no game until its title update is here and its
             // game code built from it: the guided setup has those steps.
             installed && TitleUpdate.required && !Setup.complete(this) -> openSetup()
+            // Black Ops' bots are a match the runtime starts as soon as the
+            // title does (runtime/bo1_bots.cpp), before its menus can be
+            // used: the player picks its map first, or backs out (bo1-recomp#7).
+            installed && Title.isBo1 && title == Title.MULTIPLAYER && prefs.botCount > 0 -> pickBotsMap()
             installed -> startGame(title)
             Setup.guided -> openSetup()
             else -> install(title)
@@ -1210,6 +1214,26 @@ class MainActivity : AppCompatActivity() {
         AlertDialog.Builder(this)
             .setTitle(R.string.entry_zombies)
             .setItems(levels.map { it.first }.toTypedArray()) { _, which -> startGame(Title.CAMPAIGN, level = levels[which].second) }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * Black Ops' bots match: its menus have none with bots, so the runtime
+     * starts Team Deathmatch against them on the map picked here
+     * (MW2_CONTENT_LEVEL) as the title starts. The disc's fourteen, by their
+     * names in the game.
+     */
+    private fun pickBotsMap() {
+        val maps = listOf(
+            "Nuketown" to "mp_nuked", "Array" to "mp_array", "Cracked" to "mp_cracked", "Crisis" to "mp_crisis",
+            "Firing Range" to "mp_firingrange", "Grid" to "mp_duga", "Hanoi" to "mp_hanoi", "Havana" to "mp_cairo",
+            "Jungle" to "mp_havoc", "Launch" to "mp_cosmodrome", "Radiation" to "mp_radiation",
+            "Summit" to "mp_mountain", "Villa" to "mp_villa", "WMD" to "mp_russianbase",
+        )
+        AlertDialog.Builder(this)
+            .setTitle(R.string.bots_title)
+            .setItems(maps.map { it.first }.toTypedArray()) { _, which -> startGame(Title.MULTIPLAYER, level = maps[which].second) }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }
