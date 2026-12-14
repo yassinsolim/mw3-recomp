@@ -313,6 +313,17 @@ Measured with `MW2_TRACE_MATCH=1`, the right stick held 0.4 s three times: 83
 degrees a press from the hip at 65 and 80 at 100; 26 down a red dot sight at
 65 and 23 at 100.
 
+Modern Warfare 2's own multiplayer has the slider set `MW2_FOV` as well
+(mw2#15): the `cg_fov` it was sent was 65 again from the first spawn on. It
+has no `CG_CalcFov` of its own (`T_CG_SetViewFov`), so there is no
+sensitivity scale to divide; the pad's turn rate scale is the view's, which
+the aim assist keeps at its state `+288` (`T_AimAssist_FovScale`, `820F44A8`
+in the disc's multiplayer; title update 6's is not mapped), and that hook
+divides it by what the hip's became. Measured on a Retroid Pocket Flip 2 with
+the right stick held from the hip: one turn every 1.37 s at 65 and every
+1.38 s at 100. The field after it, `+292`, is left as the title writes it,
+as Modern Warfare 3's `+284` is.
+
 Advanced Warfare reads the switch in its campaign and in both builds of its
 multiplayer, and the Android app's slider sets it in the multiplayer. In
 the campaign the app still sends `cg_fov`: with `MW2_FOV=85` the visual
