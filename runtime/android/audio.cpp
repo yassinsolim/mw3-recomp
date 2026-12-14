@@ -15,7 +15,9 @@
 
 #include "android.h"
 #include "../audio_cushion.h"
+#include "../audio_recovery.h"
 #include "../crash.h"
+#include "../diagnostics.h"
 #include "../exit_guard.h"
 #include "../log.h"
 #include "../platform.h"
@@ -29,6 +31,7 @@
 #include <cstring>
 #include <ctime>
 #include <mutex>
+#include <thread>
 #include <vector>
 
 namespace
@@ -110,6 +113,19 @@ namespace
     // player left the game: the first callback after it starts again drops it.
     std::atomic<bool> g_dropHeld{ false };
     std::atomic<bool> g_needRestart{ false };
+    // The sink should have a stream: Open() was called and Close() was not. What keeps a stream the app closed
+    // closed, and what the retries below are for. Written under g_streamLock.
+    bool g_wanted = false;
+    // When the next try at a stream is due (MonotonicNs), 0 for none: the mixer's thread reads it to see whether
+    // to start a recovery; the rule itself (audio_recovery.h) is kept under g_streamLock.
+    std::atomic<int64_t> g_retryAt{ 0 };
+    std::atomic<bool> g_recovering{ false };           // a recovery thread is running
+    audio_recovery::Policy g_recovery;
+    audio_recovery::FaultPlan g_faults;                // MW2_AUDIO_FAULT, a debug build's
+    // The stream open now: its mode and when it started (MonotonicNs), for the faults that drop it.
+    std::atomic<int> g_streamMode{ int(audio_recovery::Mode::LowLatency) };
+    std::atomic<int64_t> g_streamStartedAt{ 0 };
+    std::atomic<bool> g_faultDropped{ false };
     std::atomic<uint64_t> g_underruns{ 0 };
     uint32_t g_deviceRate = kGuestRate;
     // What the sink holds when the mixer is on time: what the device takes
@@ -273,13 +289,31 @@ namespace
         exit_guard::Arm(ReportExit, kExitStatus);
     }
 
-    bool OpenLocked()
+    // Whether the try now made is said in the log when it fails: the first eight and then every tenth, as the
+    // count after it is (TryOpenLocked). A phone with no sound output at all is tried every five seconds for as
+    // long as the game runs, and the log is not to be filled with it. With g_streamLock held.
+    bool SayThisTry()
     {
+        const uint32_t n = g_recovery.Failures() + 1;
+        return n <= 8 || n % 10 == 0;
+    }
+
+    bool OpenLocked(audio_recovery::Mode mode)
+    {
+        using audio_recovery::Mode;
+        // A fault made on purpose (MW2_AUDIO_FAULT, a debug build's), before anything is asked of the system.
+        if (g_faults.FailThisTry(mode))
+        {
+            if (SayThisTry())
+                LOGW("audio: AAudio would not start (AAUDIO_ERROR_DISCONNECTED, made by MW2_AUDIO_FAULT in the %s mode)",
+                     audio_recovery::Name(mode));
+            return false;
+        }
         AAudioStreamBuilder* builder = nullptr;
         aaudio_result_t result = AAudio_createStreamBuilder(&builder);
         if (result != AAUDIO_OK || !builder)
         {
-            LOGW("audio: no AAudio stream builder (%s)", AAudio_convertResultToText(result));
+            if (SayThisTry()) LOGW("audio: no AAudio stream builder (%s)", AAudio_convertResultToText(result));
             return false;
         }
 
@@ -288,8 +322,11 @@ namespace
         AAudioStreamBuilder_setFormat(builder, AAUDIO_FORMAT_PCM_FLOAT);
         AAudioStreamBuilder_setChannelCount(builder, int32_t(kOutChannels));
         AAudioStreamBuilder_setSampleRate(builder, int32_t(kGuestRate));
-        AAudioStreamBuilder_setPerformanceMode(builder, AAUDIO_PERFORMANCE_MODE_LOW_LATENCY);
-        DescribeStream(builder);
+        // The ordinary mode is the plainest stream the system offers: not the low-latency path (the one that is
+        // disconnected or times out on the phones that need this mode) and no usage or content type either.
+        AAudioStreamBuilder_setPerformanceMode(builder, mode == Mode::LowLatency ? AAUDIO_PERFORMANCE_MODE_LOW_LATENCY
+                                                                                : AAUDIO_PERFORMANCE_MODE_NONE);
+        if (mode == Mode::LowLatency) DescribeStream(builder);
         AAudioStreamBuilder_setDataCallback(builder, OnData, nullptr);
         AAudioStreamBuilder_setErrorCallback(builder, OnError, nullptr);
 
@@ -298,7 +335,9 @@ namespace
         AAudioStreamBuilder_delete(builder);
         if (result != AAUDIO_OK || !stream)
         {
-            LOGW("audio: AAudio would not open (%s)", AAudio_convertResultToText(result));
+            if (SayThisTry())
+                LOGW("audio: AAudio would not open in the %s mode (%s)", audio_recovery::Name(mode),
+                     AAudio_convertResultToText(result));
             return false;
         }
 
@@ -317,22 +356,27 @@ namespace
         result = AAudioStream_requestStart(stream);
         if (result != AAUDIO_OK)
         {
-            LOGW("audio: AAudio would not start (%s)", AAudio_convertResultToText(result));
+            if (SayThisTry())
+                LOGW("audio: AAudio would not start in the %s mode (%s)", audio_recovery::Name(mode),
+                     AAudio_convertResultToText(result));
             AAudioStream_close(stream);
             return false;
         }
 
+        g_streamMode.store(int(mode), std::memory_order_relaxed);
+        g_streamStartedAt.store(MonotonicNs(), std::memory_order_relaxed);
+        g_faultDropped.store(false, std::memory_order_relaxed);
         g_stream.store(stream, std::memory_order_release);
         g_cushionReset.store(true, std::memory_order_release);
         if (g_paused.load(std::memory_order_relaxed)) AAudioStream_requestPause(stream);
         ArmExitGuard();
         g_rearmAt.store(MonotonicNs() + kRearmAfterNs, std::memory_order_relaxed);
         const bool low = AAudioStream_getPerformanceMode(stream) == AAUDIO_PERFORMANCE_MODE_LOW_LATENCY;
-        LOGI("audio: AAudio %d Hz, %d channels, burst %d, a buffer of %d of %d, %s latency; "
+        LOGI("audio: AAudio %d Hz, %d channels, burst %d, a buffer of %d of %d, %s latency, asked for in the %s mode; "
              "5.1 is downmixed to stereo",
              int(g_deviceRate), int(AAudioStream_getChannelCount(stream)), int(burst),
              int(AAudioStream_getBufferSizeInFrames(stream)),
-             int(AAudioStream_getBufferCapacityInFrames(stream)), low ? "low" : "normal");
+             int(AAudioStream_getBufferCapacityInFrames(stream)), low ? "low" : "normal", audio_recovery::Name(mode));
         // The system keeps a stream off its fast output when an effect that
         // works on everything played is on (an equaliser application), and
         // nothing asked for here changes that; an output with no fast path
@@ -340,10 +384,13 @@ namespace
         // and more behind the picture, which a cutscene's speech shows: a
         // movie's sound came 124 ms after its picture on the AYN Thor with
         // JamesDSP on, and 36 ms after with it off.
-        if (!low)
+        if (!low && mode == Mode::LowLatency)
             LOGW("audio: the device gave its ordinary output, not its low-latency one: the sound will be "
                  "behind the picture. A system-wide equaliser or sound effect does this, and so do "
                  "Bluetooth headphones");
+        if (mode == Mode::Ordinary)
+            LOGW("audio: this stream is the ordinary one, tried after the low-latency one failed: the sound will be "
+                 "behind the picture by what the system buffers");
         return true;
     }
 
@@ -355,6 +402,69 @@ namespace
         AAudioStream_requestStop(stream);
         AAudioStream_close(stream);
     }
+
+    // One try at a stream, in the mode the rule says; the rule is told how it went. With g_streamLock held.
+    // A stream opened again needs no new ring: the first callback drops what the ring held (g_dropHeld), and the
+    // mixer's thread, which writes to the ring, never waits for this one.
+    bool TryOpenLocked()
+    {
+        const audio_recovery::Mode mode = g_recovery.NextMode();
+        g_dropHeld.store(true, std::memory_order_release);
+        const bool ok = OpenLocked(mode);
+        const int64_t now = MonotonicNs();
+        if (ok)
+        {
+            g_recovery.Started(now, mode);
+            g_retryAt.store(0, std::memory_order_relaxed);
+            if (g_recovery.Failures() > 0)
+                LOGI("audio: a stream plays again in the %s mode after %u failures", audio_recovery::Name(mode),
+                     g_recovery.Failures());
+        }
+        else
+        {
+            g_recovery.Failed(now);
+            g_retryAt.store(g_recovery.RetryAt(), std::memory_order_relaxed);
+            const uint32_t failures = g_recovery.Failures();
+            // Said at first and then now and again: a phone with no sound output at all would otherwise fill its log.
+            if (failures <= 8 || failures % 10 == 0)
+                LOGW("audio: no stream (%u failures in a row); the next try is in %lld ms, in the %s mode", failures,
+                     (long long)((g_recovery.RetryAt() - now) / 1'000'000), audio_recovery::Name(g_recovery.NextMode()));
+        }
+        g_open.store(ok, std::memory_order_release);
+        return ok;
+    }
+
+    // The mixer's thread starts this when a stream is gone or a try is due, and goes on: closing and opening a
+    // stream can take a long time on a phone whose audio server is struggling, and that thread is the title's sound.
+    void Recover()
+    {
+        std::lock_guard lock(g_streamLock);
+        if (!g_wanted)
+        {
+            g_needRestart.store(false, std::memory_order_relaxed);
+            g_retryAt.store(0, std::memory_order_relaxed);
+            return;
+        }
+        // The stream that was running is gone. One the app closed in the meantime stays closed (g_wanted).
+        if (g_needRestart.exchange(false, std::memory_order_acq_rel) && g_stream.load(std::memory_order_relaxed))
+        {
+            CloseLocked();
+            g_open.store(false, std::memory_order_release);
+            g_recovery.Ended(MonotonicNs());
+            g_retryAt.store(g_recovery.RetryAt(), std::memory_order_relaxed);
+        }
+        if (!g_stream.load(std::memory_order_relaxed) && g_recovery.Due(MonotonicNs())) TryOpenLocked();
+    }
+
+    void StartRecovery()
+    {
+        if (g_recovering.exchange(true, std::memory_order_acq_rel)) return;
+        std::thread([]
+        {
+            Recover();
+            g_recovering.store(false, std::memory_order_release);
+        }).detach();
+    }
 }
 
 bool android::audio::Open()
@@ -362,14 +472,22 @@ bool android::audio::Open()
     std::lock_guard lock(g_streamLock);
     if (g_stream) return true;
     g_ring.Reset(kRingFrames);
-    const bool ok = OpenLocked();
-    g_open.store(ok, std::memory_order_release);
-    return ok;
+    g_faults = audio_recovery::FaultPlan::Parse(diag::Text("MW2_AUDIO_FAULT"));
+    if (g_faults.Any())
+        LOGW("audio: MW2_AUDIO_FAULT: the first %u tries fail, the first %u in the low-latency mode, and its streams are "
+             "dropped after %lld ms", g_faults.fail(), g_faults.lowFail(), (long long)(g_faults.dropAfterNs() / 1'000'000));
+    g_wanted = true;
+    g_recovery.Reset(MonotonicNs());
+    // A first try that fails is tried again from the mixer's thread (Write), so the sound comes when the system lets
+    // it; the caller is told only whether there is a stream now.
+    return TryOpenLocked();
 }
 
 void android::audio::Close()
 {
     std::lock_guard lock(g_streamLock);
+    g_wanted = false;
+    g_retryAt.store(0, std::memory_order_relaxed);
     g_open.store(false, std::memory_order_release);
     CloseLocked();
     LOGI("audio: stopped after %llu underruns", (unsigned long long)g_underruns.load());
@@ -466,22 +584,21 @@ void android::audio::Write(const float* samples, uint32_t frames)
 {
     if (!samples || !frames) return;
 
-    // A stream that was disconnected is reopened here, on the mixer's thread;
-    // one the app closed in the meantime stays closed.
-    if (g_needRestart.exchange(false, std::memory_order_acq_rel))
+    // A stream that was disconnected, or one that never came or came and went again at once, is made again off
+    // this thread (Recover), in the mode the rule in audio_recovery.h says and when it says; one the app closed
+    // in the meantime stays closed. Until then the frames below are dropped, as they are while a stream opens.
+    if (g_needRestart.load(std::memory_order_relaxed)) StartRecovery();
+    else if (const int64_t at = g_retryAt.load(std::memory_order_relaxed); at && MonotonicNs() >= at) StartRecovery();
+    // MW2_AUDIO_FAULT's drop: the stream is reported disconnected once, that long after it started.
+    if (g_faults.dropAfterNs() > 0 && IsOpen() && !g_faultDropped.load(std::memory_order_relaxed))
     {
-        std::lock_guard lock(g_streamLock);
-        if (g_stream.load(std::memory_order_relaxed))
+        const auto mode = audio_recovery::Mode(g_streamMode.load(std::memory_order_relaxed));
+        const int64_t alive = MonotonicNs() - g_streamStartedAt.load(std::memory_order_relaxed);
+        if (g_faults.DropNow(mode, alive) && !g_faultDropped.exchange(true, std::memory_order_relaxed))
         {
-            CloseLocked();
-            g_ring.Reset(kRingFrames);
-            const bool ok = OpenLocked();
-            g_open.store(ok, std::memory_order_release);
-            if (!ok)
-            {
-                LOGW("audio: could not reopen the stream; the run continues without sound");
-                return;
-            }
+            LOGW("audio: the stream was disconnected (AAUDIO_ERROR_TIMEOUT, made by MW2_AUDIO_FAULT after %lld ms)",
+                 (long long)(alive / 1'000'000));
+            g_needRestart.store(true, std::memory_order_release);
         }
     }
     if (int64_t at = g_rearmAt.load(std::memory_order_relaxed);
