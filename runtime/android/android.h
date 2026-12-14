@@ -191,6 +191,8 @@ namespace android::input
 // downmixed to what the device takes.
 namespace android::audio
 {
+    // The app wants sound from now until Close(). Whether a stream plays now; one that does not is tried again,
+    // in the other mode if need be, from Write's thread (runtime/audio_recovery.h), so a false is not final.
     bool Open();
     void Close();
     // `frames` is samples per channel; the buffer is interleaved 5.1 float.
