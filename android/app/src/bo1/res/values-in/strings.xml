@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Zombies dari disc Anda: Kino der Toten, \"Five\", dan Dead Ops Arcade. Di konsol semuanya ada di entri Zombies pada menu utama, dua yang terakhir setelah terbuka; di sini Anda memilih salah satunya dari entri ini. Progres kampanye Anda tidak berubah.</string>
     <string name="disclaimer">TIDAK RESMI. TIDAK BERAFILIASI DENGAN ACTIVISION, TREYARCH, ATAU MICROSOFT.</string>
+    <string name="bots_detail">Pemain komputer untuk multiplayer: bot Combat Training bawaan Black Ops. Dengan bot, Multiplayer menanyakan peta lalu langsung memulai Team Deathmatch bersama mereka di sana; tanpa bot, menu game seperti biasa. Atur jumlah dan tingkat kemampuannya di sini, lalu mulai Multiplayer.</string>
+    <string name="bot_count_hint">Bot Combat Training bawaan Black Ops. Dengan bot, Multiplayer menanyakan peta lalu langsung memulai Team Deathmatch bersama mereka di sana, sebelum menu game; tanpa bot, menu seperti biasa. Setiap bot sedikit memperlambat game, jadi mulailah dengan sedikit. Entri Bot di launcher mengatur hal yang sama.</string>
 </resources>

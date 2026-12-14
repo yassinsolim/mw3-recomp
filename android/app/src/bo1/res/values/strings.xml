@@ -11,4 +11,7 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Zombies from your disc: Kino der Toten, \"Five\" and Dead Ops Arcade. On a console they are under the main menu\'s Zombies entry, the last two once unlocked; here you pick one from this entry. Your campaign progress is not changed.</string>
     <string name="disclaimer">UNOFFICIAL. NOT AFFILIATED WITH ACTIVISION, TREYARCH OR MICROSOFT.</string>
+    <!-- Black Ops' bots are a match the app starts at once (runtime/bo1_bots.cpp), not bots in the matches its menus make. -->
+    <string name="bots_detail">Computer players for multiplayer: Black Ops\' own Combat Training bots. With bots on, Multiplayer asks for a map and starts a Team Deathmatch with them there at once; with none, the game\'s own menus as usual. Choose how many and how good here, then start Multiplayer.</string>
+    <string name="bot_count_hint">Black Ops\' own Combat Training bots. With some, Multiplayer asks for a map and starts a Team Deathmatch with them there at once, before the game\'s menus; with none, the menus as usual. Each one costs some speed, so start with a few. The launcher\'s Bots entry sets the same.</string>
 </resources>

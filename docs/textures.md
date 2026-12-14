@@ -305,6 +305,24 @@ processor parses it. Two rules follow:
    once the command processor reports the draws before it done. Every read owed
    to a draw must happen before that report.
 
+**A movie's planes (Modern Warfare 2's campaign).** Bink decodes each picture
+into one of two slots, and the title publishes a slot when its picture is
+whole (`T_Cinematic_PublishFrame`; its PowerPC routine writes the planes' cache
+lines back before it exposes their texture headers). The recompiled decoder
+writes straight into guest memory, so a read a frame behind the title could
+find the slot part way into its next picture: at the 30 FPS limit the briefing
+before S.S.D.D. showed two of its pictures at once, the upper part of the newer
+over the lower part of the one before (mw2-recomp#16). `runtime/movie_texture.cpp`
+copies each plane when it is published, and a texture read of a published
+plane is given that copy (`movie_texture::Read`, through `TextureSource`): it
+is signed and read from the copy, and never write-watched or held. A plane's
+texture is larger than its picture, the rows rounded up to whole tiles (MW2's
+1280x720 luma is read as 1280x736), so the first read that asks for more
+widens the copy with the rows below the picture, and each publish after it
+copies that much (`runtime/movie_planes.h`, `tests/movie_planes_test.cpp`). At
+a movie's end the log says how many reads were given a published picture and
+how many of them came while the decoder was writing over it.
+
 A draw binding a slot to the same six fetch dwords as the last draw that bound
 it keeps that draw's image, without a lookup, and so does one binding fetch
 dwords another slot was answered for (1,024 recent answers, by a hash of the
