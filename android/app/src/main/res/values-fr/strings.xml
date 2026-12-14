@@ -424,6 +424,8 @@
     <string name="update_download">Télécharger et installer</string>
     <string name="update_downloading">Téléchargement de la mise à jour…</string>
     <string name="update_failed">Le téléchargement a échoué. Ouvrez plutôt la page de la version.</string>
+    <string name="update_incomplete">La mise à jour n\'a pas été téléchargée en entier (%1$d octets sur %2$d), elle n\'a donc pas été ouverte. Réessayez, ou ouvrez plutôt la page de la version.</string>
+    <string name="update_permission_denied">La mise à jour ne peut pas être téléchargée tant que cette application n\'est pas autorisée à installer des applications. Activez « Installer des applications inconnues » pour elle dans les paramètres du système, puis relancez la mise à jour, ou ouvrez plutôt la page de la version.</string>
     <string name="open_page">Page de la version</string>
     <string name="skip_version">Ignorer cette version</string>
     <string name="menu">Menu</string>

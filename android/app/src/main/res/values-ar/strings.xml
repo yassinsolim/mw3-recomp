@@ -427,6 +427,8 @@
     <string name="update_download">تنزيل وتثبيت</string>
     <string name="update_downloading">جارٍ تنزيل التحديث…</string>
     <string name="update_failed">فشل التنزيل. افتح صفحة الإصدار بدلًا من ذلك.</string>
+    <string name="update_incomplete">لم يكتمل تنزيل التحديث (%1$d من %2$d بايت)، لذا لم يتم فتحه. حاول مرة أخرى، أو افتح صفحة الإصدار بدلًا من ذلك.</string>
+    <string name="update_permission_denied">لا يمكن تنزيل التحديث إلا بعد السماح لهذا التطبيق بتثبيت التطبيقات. فعّل «تثبيت التطبيقات غير المعروفة» له في إعدادات النظام، ثم ابدأ التحديث مرة أخرى، أو افتح صفحة الإصدار بدلًا من ذلك.</string>
     <string name="open_page">صفحة الإصدار</string>
     <string name="skip_version">تخطي هذا الإصدار</string>
     <string name="menu">القائمة</string>

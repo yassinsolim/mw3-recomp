@@ -2,7 +2,7 @@
 """Serve one made-up release of the Android app, to test updating without publishing.
 
     python tools/serve_test_release.py <newer.apk> [--game mw3|mw2|cod4|aw|bo3|waw|bo1|ghosts|bo2] [--tag v1.0.1] [--port 8765]
-                                       [--toolchain recomp-toolchain.apk]
+                                       [--toolchain recomp-toolchain.apk] [--size-error BYTES]
 
 It answers as GitHub's list of releases does (the fields the app reads), with
 the APK as the release's asset, on this machine only. A debug build made with
@@ -29,6 +29,7 @@ def main() -> int:
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--toolchain", type=Path)
     parser.add_argument("--notes", default="A test release.\n\n- Changelog line one\n- Changelog line two")
+    parser.add_argument("--size-error", type=int, default=0, help="bytes added to the size the release says (GitHub's `size`), to see a short download refused")
     args = parser.parse_args()
     apk = args.apk.read_bytes()
     toolchain = args.toolchain.read_bytes() if args.toolchain else None
@@ -38,7 +39,7 @@ def main() -> int:
         "draft": False,
         "html_url": f"http://127.0.0.1:{args.port}/",
         "body": args.notes,
-        "assets": [{"name": name, "browser_download_url": f"http://127.0.0.1:{args.port}/{name}"}],
+        "assets": [{"name": name, "size": len(apk) + args.size_error, "browser_download_url": f"http://127.0.0.1:{args.port}/{name}"}],
     }]).encode()
 
     class Handler(http.server.BaseHTTPRequestHandler):

@@ -424,6 +424,8 @@
     <string name="update_download">Descargar e instalar</string>
     <string name="update_downloading">Descargando actualización…</string>
     <string name="update_failed">La descarga ha fallado. Abre la página de la versión.</string>
+    <string name="update_incomplete">La actualización no se descargó por completo (%1$d de %2$d bytes), así que no se abrió. Inténtalo de nuevo o abre la página de la versión.</string>
+    <string name="update_permission_denied">La actualización no se puede descargar hasta que se permita a esta aplicación instalar aplicaciones. Activa «Instalar aplicaciones desconocidas» para ella en los ajustes del sistema y vuelve a iniciar la actualización, o abre la página de la versión.</string>
     <string name="open_page">Página de la versión</string>
     <string name="skip_version">Omitir esta versión</string>
     <string name="menu">Menú</string>
