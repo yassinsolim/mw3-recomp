@@ -160,13 +160,13 @@ namespace
         // AAudio, in its low-latency mode where the device has one. The sink
         // does the 5.1-to-stereo fold and any rate conversion the device
         // needs (runtime/android/audio.cpp).
-        if (!android::audio::Open())
-        {
-            LOGW("audio: no AAudio stream; frames are discarded");
-            return;
-        }
+        const bool playing = android::audio::Open();
+        // A stream that does not come at once is not the end of the sound: the sink goes on trying, in the other
+        // mode if it has to (runtime/audio_recovery.h), and drops the frames it has no stream for meanwhile, so the
+        // mixer sends them either way.
         g_outputOpen = true;
-        LOGI("audio: AAudio open; feeding 5.1 float at 48 kHz");
+        if (playing) LOGI("audio: AAudio open; feeding 5.1 float at 48 kHz");
+        else LOGW("audio: no AAudio stream yet; the sink tries again and the sound starts when one plays");
 #elif defined(MW2_USE_SDL)
         if (OutputDisabled()) { LOGI("audio: output disabled (MW2_NO_AUDIO)"); return; }
         if (!SDL_InitSubSystem(SDL_INIT_AUDIO))
@@ -380,7 +380,7 @@ namespace
                 // (CushionFrames grows by it), and filled a fiftieth faster
                 // while it holds less.
                 auto interval = kFrameInterval;
-                if (g_outputOpen)
+                if (g_outputOpen && android::audio::IsOpen())
                 {
                     const uint32_t held = android::audio::QueuedFrames();
                     const uint32_t cushion = android::audio::CushionFrames();
