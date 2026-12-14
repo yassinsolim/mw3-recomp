@@ -586,6 +586,10 @@ namespace vk::renderer::detail
         // The title's own occlusion queries. A bracket can outlive a command
         // buffer, so its queries are reset when the title opens it.
         VkQueryPool guestQueries = VK_NULL_HANDLE;
+        // Where the device can reset them from the host (VK_EXT_host_query_reset,
+        // and not MW2_HOST_QUERY_RESET=0): a bracket is then reset as it opens, in
+        // whatever rendering instance is open, and costs the instance nothing.
+        PFN_vkResetQueryPool hostResetQueries = nullptr;
         uint32_t guestQueryFirst = 0;   // the bracket in progress's first query
         uint32_t guestQueryCount = 0;   // and how many of them it has used
         uint32_t guestQueryNext = 0;    // where the next bracket starts in the ring

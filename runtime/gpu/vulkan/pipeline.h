@@ -101,6 +101,10 @@ namespace vk::pipeline
     // Whether an occlusion query may be asked for an exact sample count rather
     // than only "some passed".
     bool     PreciseOcclusionQueries();
+    // Whether a query pool may be reset from the host (VK_EXT_host_query_reset,
+    // enabled with the device): the title's occlusion brackets then need no
+    // rendering instance of their own to be reset in (renderer_frame.cpp).
+    bool     HostQueryReset();
     // The most a sampler may filter anisotropically; 1 when the device cannot.
     float    MaxAnisotropy();
     // Whether a sampler may filter a cube's faces apart, as Direct3D 9 does.
