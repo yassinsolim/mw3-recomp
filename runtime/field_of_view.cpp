@@ -124,7 +124,10 @@ GUEST_HOOK(T_CG_CullZoom)
 }
 #endif
 
-#ifdef T_CG_SetViewFov
+// Each turn-rate hook is wired where the title defines the function: the two
+// live apart (Modern Warfare 2's disc multiplayer has the aim assist's, and no
+// CG_CalcFov of its own).
+#if defined(T_CG_SetViewFov) || defined(T_AimAssist_FovScale)
 namespace
 {
     constexpr double kRadians = 3.14159265358979323846 / 180.0;
@@ -144,6 +147,7 @@ namespace
         return value;
     }
 
+#ifdef T_CG_SetViewFov
     // A client's cg: Advanced Warfare's campaign has the one.
     uint32_t Cg([[maybe_unused]] uint8_t* base, [[maybe_unused]] uint32_t client)
     {
@@ -155,6 +159,7 @@ namespace
         return PPC_LOAD_U32(T_DATA_CgArray) + client * T_CG_STRIDE;
 #endif
     }
+#endif
 
     void Multiply(uint8_t* base, uint32_t address, float by)
     {
@@ -167,6 +172,7 @@ namespace
     }
 }
 
+#ifdef T_CG_SetViewFov
 // (local client, the angle T_CG_ViewFov answered)
 GUEST_HOOK(T_CG_SetViewFov)
 {
@@ -187,7 +193,9 @@ GUEST_HOOK(T_CG_SetViewFov)
     Multiply(base, Cg(base, client) + T_CG_ZOOM_SENSITIVITY, HipRatio(kConsole * 0.5 * kRadians));
 #endif
 }
+#endif
 
+#ifdef T_AimAssist_FovScale
 // (the aim assist's state, tan(half the view's height)); Advanced Warfare's
 // has the local client before the state. With T_DATA_AimStates the function
 // is (local client, .., .., tan(half the width), tan(half the height)) and
@@ -214,6 +222,7 @@ GUEST_HOOK(T_AimAssist_FovScale)
     if (!(kept > 0.0) || !(tangent > 0.0)) return;
     Multiply(base, state + T_AIM_TURN_RATE_SCALE, HipRatio(std::atan(tangent / (0.75 * kept))));
 }
+#endif
 
 #ifdef T_FX_PlayOnTag
 namespace
