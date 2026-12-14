@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$sはタイトルアップデート%2$dですが、このアプリに必要なのはタイトルアップデート%3$dです（ファイル名：%4$s）。</string>
     <string name="dlc_check_unneeded_update">%1$sはタイトルアップデートです。このゲームには不要です。ディスクそのままで動くので、アップデートは入れないでください。</string>
     <string name="dlc_check_not_a_package">%1$s は本体のハードディスクのパッケージではありません。</string>
+    <string name="dlc_check_unreadable">%1$s を読み込めませんでした。もう一度追加してください。</string>
     <string name="dlc_check_twice">%1$s が重複しています。新しい方を使用します。</string>
     <string name="dlc_unusable">%1$s は一覧にありますが、使用できませんでした: %2$s。本体からもう一度コピーしてください。</string>
     <string name="dlc_unusable_table">ファイルテーブルを読み取れません</string>

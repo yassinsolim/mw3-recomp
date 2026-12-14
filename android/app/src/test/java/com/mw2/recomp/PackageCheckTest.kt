@@ -262,4 +262,67 @@ class PackageCheckTest {
         assertFalse(blocksWhole(data.copyOf(data.size - block)))
         assertFalse(blocksWhole(data.copyOf(PackageCheck.offset(200).toInt())))
     }
+
+    /** What Add DLC sees of a file already in the dlc folder of the length [size]: its header by what the file gives. */
+    private fun there(data: ByteArray, size: Long = data.size.toLong()) = PackageCheck.header({ data.inputStream() }, size, game, true)
+
+    @Test
+    fun aFileOfTheRightLengthThatIsNoPackageIsCopiedAgain() {
+        // B18: a file in the dlc folder with the pack's name and length, and wrong first bytes (a copy that broke, or one put there by hand).
+        val good = pack(3)
+        val bad = good.copyOf()
+        for (i in 0 until 4) bad[i] = 0
+        val wrong = there(bad)
+        assertEquals(PackageCheck.Problem.NOT_A_PACKAGE, wrong.problem)
+        assertFalse(PackageCheck.kept(good.size.toLong(), bad.size.toLong()) { wrong })
+    }
+
+    @Test
+    fun aFileOfTheRightLengthWithAWrongHeaderHashIsCopiedAgain() {
+        val good = pack(3)
+        val bad = good.copyOf()
+        bad[0x345] = (bad[0x345] + 1).toByte()
+        assertEquals(PackageCheck.Problem.DAMAGED, there(bad).problem)
+        assertFalse(PackageCheck.kept(good.size.toLong(), bad.size.toLong()) { there(bad) })
+    }
+
+    @Test
+    fun aFileOfTheRightLengthThatIsAWholePackageIsKept() {
+        val good = pack(3)
+        assertTrue(PackageCheck.kept(good.size.toLong(), good.size.toLong()) { there(good) })
+    }
+
+    @Test
+    fun aFileOfAnotherLengthIsCopiedAgainWithoutReadingIt() {
+        val good = pack(3)
+        var read = false
+        assertFalse(PackageCheck.kept(good.size.toLong(), good.size - 1L) { read = true; there(good) })
+        assertFalse(read)
+        // A copy that stopped short is told by its length too.
+        assertFalse(PackageCheck.kept(good.size.toLong(), 0) { there(good) })
+    }
+
+    @Test
+    fun aFileThatCannotBeReadIsNotToldAsNoPackage() {
+        val good = pack(3)
+        // Opening fails (permission, a document that is gone).
+        val refused = PackageCheck.header({ throw java.io.FileNotFoundException("open failed: EACCES") }, good.size.toLong(), game, true)
+        assertEquals(PackageCheck.Problem.UNREADABLE, refused.problem)
+        // Reading fails part-way.
+        val broken = object : java.io.InputStream() {
+            override fun read(): Int = throw java.io.IOException("I/O error")
+            override fun read(b: ByteArray, off: Int, len: Int): Int = throw java.io.IOException("I/O error")
+        }
+        val interrupted = PackageCheck.header({ broken }, good.size.toLong(), game, true)
+        assertEquals(PackageCheck.Problem.UNREADABLE, interrupted.problem)
+        // A document provider that gives no stream, or a refusal it raises as a security exception.
+        assertEquals(PackageCheck.Problem.UNREADABLE, PackageCheck.header({ null }, good.size.toLong(), game, true).problem)
+        assertEquals(PackageCheck.Problem.UNREADABLE, PackageCheck.header({ throw SecurityException("no grant") }, good.size.toLong(), game, true).problem)
+        // Nor is it a copy to keep.
+        assertFalse(PackageCheck.kept(good.size.toLong(), good.size.toLong()) { refused })
+        // A readable file with nothing in it still is no package.
+        assertEquals(PackageCheck.Problem.NOT_A_PACKAGE, there(ByteArray(0), 0).problem)
+        // And a whole one read through the stream is whole.
+        assertNull(there(good).problem)
+    }
 }

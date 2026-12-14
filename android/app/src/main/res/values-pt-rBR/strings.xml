@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$s é a atualização do título %2$d, mas este app precisa da atualização do título %3$d (o arquivo chamado %4$s).</string>
     <string name="dlc_check_unneeded_update">%1$s é uma atualização do título. Este jogo não precisa de nenhuma: ele usa o disco como está, então deixe a atualização de fora.</string>
     <string name="dlc_check_not_a_package">%1$s não é um pacote do disco rígido de um console.</string>
+    <string name="dlc_check_unreadable">Não foi possível ler %1$s. Adicione-o novamente.</string>
     <string name="dlc_check_twice">%1$s aparece duas vezes; a cópia mais recente será usada.</string>
     <string name="dlc_unusable">%1$s está na lista, mas não pôde ser usado: %2$s. Copie-o de novo do seu console.</string>
     <string name="dlc_unusable_table">a tabela de arquivos dele não pode ser lida</string>

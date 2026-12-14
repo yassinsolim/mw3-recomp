@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$s, %2$d numaralı oyun güncellemesi, ama bu uygulama %3$d numaralı oyun güncellemesine ihtiyaç duyuyor (adı %4$s olan dosya).</string>
     <string name="dlc_check_unneeded_update">%1$s bir oyun güncellemesi. Bu oyunun hiçbirine ihtiyacı yok: diski olduğu gibi kullanır, güncellemeyi dışarıda bırak.</string>
     <string name="dlc_check_not_a_package">%1$s bir konsol sabit diskinden alınmış bir paket değil.</string>
+    <string name="dlc_check_unreadable">%1$s okunamadı. Yeniden ekleyin.</string>
     <string name="dlc_check_twice">%1$s iki kez var; yeni olan kullanılıyor.</string>
     <string name="dlc_unusable">%1$s listede var ama kullanılamadı: %2$s. Konsolundan yeniden kopyala.</string>
     <string name="dlc_unusable_table">dosya tablosu okunamıyor</string>

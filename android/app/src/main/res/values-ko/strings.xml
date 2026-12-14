@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$s은(는) 타이틀 업데이트 %2$d인데, 이 앱에는 타이틀 업데이트 %3$d(파일 이름 %4$s)가 필요해요.</string>
     <string name="dlc_check_unneeded_update">%1$s은(는) 타이틀 업데이트예요. 이 게임에는 필요하지 않아요. 디스크 그대로 실행하니 업데이트는 넣지 마세요.</string>
     <string name="dlc_check_not_a_package">%1$s은(는) 콘솔 하드 디스크의 패키지가 아니에요.</string>
+    <string name="dlc_check_unreadable">%1$s을(를) 읽을 수 없어요. 다시 추가해 주세요.</string>
     <string name="dlc_check_twice">%1$s 파일이 두 개 있어요. 더 최신 파일을 사용해요.</string>
     <string name="dlc_unusable">%1$s 파일이 목록에는 있지만 사용할 수 없어요: %2$s. 콘솔에서 다시 복사하세요.</string>
     <string name="dlc_unusable_table">파일 테이블을 읽을 수 없어요</string>
