@@ -160,7 +160,7 @@ class KnownPipelinesTool(unittest.TestCase):
         lists = sorted((ROOT / "runtime/gpu/vulkan").glob("known_*.inc"))
         self.assertEqual([path.name for path in lists],
                          ["known_aw.inc", "known_bo1.inc", "known_bo1mp.inc", "known_bo3zm.inc", "known_cod4.inc",
-                          "known_cod4mp.inc", "known_mw3.inc", "known_mw3mp.inc"])
+                          "known_cod4mp.inc", "known_ghosts.inc", "known_mw3.inc", "known_mw3mp.inc"])
         for path in lists:
             keys, device = tool.read_list(str(path))
             text = path.read_text(encoding="utf-8")

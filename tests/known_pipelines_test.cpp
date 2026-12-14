@@ -67,6 +67,10 @@ namespace
 #include "known_bo3zm.inc"
         {},
     };
+    constexpr Pipeline kGhostsCampaign[] = {
+#include "known_ghosts.inc"
+        {},
+    };
 
     // Every list the app carries, a title each, without the array's end.
     struct Carried
@@ -84,6 +88,7 @@ namespace
         { "Modern Warfare 3's multiplayer", Listed(kModernWarfare3Multiplayer) },
         { "Advanced Warfare", Listed(kAdvancedWarfare) },
         { "Black Ops III's zombies", Listed(kBlackOps3Zombies) },
+        { "Ghosts' campaign", Listed(kGhostsCampaign) },
     };
 
     // A list as the app may carry it: no pipeline twice, none without a program, one colour target's mask, a
@@ -344,7 +349,8 @@ int main()
         using vk::known::Title;
         using vk::known::TitleDefault;
         const Title withList[] = { Title::BlackOps,      Title::BlackOpsMultiplayer,       Title::CallOfDuty4,     Title::CallOfDuty4Multiplayer,
-                                   Title::ModernWarfare3, Title::ModernWarfare3Multiplayer, Title::AdvancedWarfare, Title::BlackOps3Zombies };
+                                   Title::ModernWarfare3, Title::ModernWarfare3Multiplayer, Title::AdvancedWarfare, Title::BlackOps3Zombies,
+                                   Title::GhostsCampaign };
         for (const Title title : withList)
         {
             Check(TitleDefault(title), "a title the app has a list for: its list is on by default");
