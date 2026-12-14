@@ -424,6 +424,8 @@
     <string name="update_download">Unduh &amp; pasang</string>
     <string name="update_downloading">Mengunduh pembaruan…</string>
     <string name="update_failed">Unduhan gagal. Buka halaman rilis saja.</string>
+    <string name="update_incomplete">Pembaruan tidak terunduh sepenuhnya (%1$d dari %2$d byte), jadi tidak dibuka. Coba lagi, atau buka halaman rilis saja.</string>
+    <string name="update_permission_denied">Pembaruan tidak dapat diunduh sebelum aplikasi ini diizinkan memasang aplikasi. Aktifkan \"Pasang aplikasi tidak dikenal\" untuk aplikasi ini di pengaturan sistem, lalu mulai pembaruan lagi, atau buka halaman rilis saja.</string>
     <string name="open_page">Halaman rilis</string>
     <string name="skip_version">Lewati versi ini</string>
     <string name="menu">Menu</string>

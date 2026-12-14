@@ -110,15 +110,16 @@ class MainActivity : AppCompatActivity() {
             if (displayId == shownDisplay()?.displayId) showDisplayHeld()
         }
     }
-    private var pendingInstallId: Long = -1
-    private var pendingUpdateUrl: String? = null
 
     private val downloadDone = object : BroadcastReceiver() {
         override fun onReceive(context: Context, intent: Intent) {
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
-            if (id != pendingInstallId) return
-            pendingInstallId = -1
-            installDownloadedApk(id)
+            if (id < 0 || id != prefs.pendingUpdate?.downloadId) return
+            // The installer is opened from the front only. From the background Android 10 and later refuses the
+            // launch without a word, and some makers' systems (Xiaomi's, by default) block it unless the app may
+            // pop up there: the update was lost with its id. The request stays with the preferences, and onResume
+            // does this when the player is back.
+            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) resumeUpdate()
         }
     }
 
@@ -468,11 +469,9 @@ class MainActivity : AppCompatActivity() {
         // Back from an install the Play card started: it said a disc was
         // found, and the game is there now.
         if (detailIsPlay) detailText.text = playDetail()
-        // Back from the install-permission screen with a download waiting.
-        pendingUpdateUrl?.let { url ->
-            pendingUpdateUrl = null
-            if (packageManager.canRequestPackageInstalls()) startUpdateDownload(url)
-        }
+        // An update the player asked for: back from the install-permission screen with the download still to ask
+        // for, or from a run (the process is often ended under one) with a download that finished meanwhile.
+        resumeUpdate()
     }
 
     private var driverBusy = false
@@ -1517,22 +1516,24 @@ class MainActivity : AppCompatActivity() {
                         val code = Regex("APK versionCode:\\s*(\\d+)")
                             .find(release.optString("body"))?.groupValues?.get(1)?.toIntOrNull()
                             ?: versionCodeOfTag(tag)
-                        val installed = packageManager.getPackageInfo(packageName, 0).let {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.longVersionCode.toInt()
-                            else it.versionCode
-                        }
-                        // Newest matching release only: older ones stay buried.
-                        if (code > installed && tag.isNotEmpty() && tag != prefs.seenUpdateTag) {
+                        val installed = installedVersionCode()
+                        // Newest matching release only: older ones stay buried. One that is being fetched already
+                        // is not offered again by itself (a launcher made again once the permission was given).
+                        if (code > installed && tag.isNotEmpty() && tag != prefs.seenUpdateTag &&
+                            (manual || prefs.pendingUpdate?.code != code)
+                        ) {
                             val page = release.optString("html_url")
-                            val apkUrl = (0 until assets.length())
+                            val apk = (0 until assets.length())
                                 .map { assets.getJSONObject(it) }
                                 .firstOrNull {
                                     it.optString("name").endsWith(".apk", ignoreCase = true) &&
                                         assetMatches(it.optString("name"), wantTitle, wantTu)
-                                }?.optString("browser_download_url") ?: ""
+                                }
+                            val apkUrl = apk?.optString("browser_download_url") ?: ""
+                            val size = apk?.optLong("size", 0L) ?: 0L
                             val notes = release.optString("body")
                             offered = true
-                            runOnUiThread { whenGraphicsSettled { showUpdateDialog(tag, page, apkUrl, notes, installed, code) } }
+                            runOnUiThread { whenGraphicsSettled { showUpdateDialog(tag, page, apkUrl, notes, installed, code, size) } }
                         }
                         break
                     }
@@ -1550,7 +1551,7 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    private fun showUpdateDialog(tag: String, page: String, apkUrl: String, notes: String, installed: Int, code: Int) {
+    private fun showUpdateDialog(tag: String, page: String, apkUrl: String, notes: String, installed: Int, code: Int, size: Long) {
         val body = TextView(this)
         body.setPadding(32, 8, 32, 8)
         body.textSize = 12f
@@ -1564,7 +1565,7 @@ class MainActivity : AppCompatActivity() {
             .setTitle(getString(R.string.update_title, tag))
             .setView(scroll)
             .setPositiveButton(R.string.update_download) { _, _ ->
-                if (apkUrl.isNotEmpty()) downloadAndInstall(apkUrl)
+                if (apkUrl.isNotEmpty()) downloadAndInstall(UpdateInstall.Request(apkUrl, code, size))
                 else openPage(page)
             }
             .setNeutralButton(R.string.skip_version) { _, _ -> prefs.seenUpdateTag = tag }
@@ -1585,11 +1586,18 @@ class MainActivity : AppCompatActivity() {
         openPage("https://github.com/${BuildConfig.UPDATE_REPO}/releases")
     }
 
-    private fun downloadAndInstall(apkUrl: String) {
+    /** The version code of this app as installed: what Android compares an update with. */
+    private fun installedVersionCode(): Int = packageManager.getPackageInfo(packageName, 0).let {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) it.longVersionCode.toInt() else it.versionCode
+    }
+
+    private fun downloadAndInstall(request: UpdateInstall.Request) {
         if (!packageManager.canRequestPackageInstalls()) {
-            // System sends the user to allow installs from this app; the
-            // download starts when they come back (onResume).
-            pendingUpdateUrl = apkUrl
+            // The system sends the player to allow installs from this app. On Android 11 allowing it ends this
+            // process, and what it kept in a variable with it: the request is kept with the preferences, and the
+            // download is asked for when the launcher is back in front (resumeUpdate), or the player is told that
+            // it was not allowed.
+            prefs.pendingUpdate = request
             try {
                 startActivity(
                     Intent(
@@ -1598,17 +1606,17 @@ class MainActivity : AppCompatActivity() {
                     )
                 )
             } catch (_: Throwable) {
-                pendingUpdateUrl = null
+                prefs.pendingUpdate = null
             }
             return
         }
-        startUpdateDownload(apkUrl)
+        startUpdateDownload(request)
     }
 
-    private fun startUpdateDownload(apkUrl: String) {
+    private fun startUpdateDownload(request: UpdateInstall.Request) {
         try {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val request = DownloadManager.Request(Uri.parse(apkUrl))
+            val download = DownloadManager.Request(Uri.parse(request.url))
                 .setTitle(getString(R.string.game_title))
                 .setDescription(getString(R.string.update_download_description))
                 .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
@@ -1617,28 +1625,102 @@ class MainActivity : AppCompatActivity() {
                     if (Title.isMw3) "mw3-update.apk" else "mw2-update.apk",
                 )
                 .setAllowedOverMetered(true)
-            pendingInstallId = manager.enqueue(request)
+            prefs.pendingUpdate = request.copy(downloadId = manager.enqueue(download))
             Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_SHORT).show()
         } catch (_: Throwable) {
+            prefs.pendingUpdate = null
             openReleasesPage()
         }
     }
 
-    private fun installDownloadedApk(id: Long) {
+    /** The launcher is in front and the download of [request] finished: it goes to the installer if it is the size the release says. */
+    private fun installDownloadedApk(request: UpdateInstall.Request) {
         try {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
-            val uri = manager.getUriForDownloadedFile(id) ?: throw java.io.IOException("the download failed")
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            val uri = manager.getUriForDownloadedFile(request.downloadId) ?: throw java.io.IOException("the download failed")
+            val size = UpdateInstall.fileSize(this, uri)
+            if (size < 0) throw java.io.IOException("the download cannot be opened")
+            if (!UpdateInstall.sizeMatches(request.size, size)) {
+                android.util.Log.w(
+                    "update",
+                    "the download is $size bytes and the release says ${request.size}: not handed to the installer",
+                )
+                UpdateInstall.discard(this, request.downloadId)
+                prefs.pendingUpdate = null
+                updateIncompleteDialog(size, request.size)
+                return
             }
-            startActivity(intent)
+            try {
+                // The installer's own action: ACTION_VIEW on a package archive is answered by every file manager
+                // and archive viewer too, and the player was asked which of them to open it with.
+                startActivity(UpdateInstall.installIntent(uri))
+            } catch (_: android.content.ActivityNotFoundException) {
+                // A system with no activity for it: the older way.
+                startActivity(UpdateInstall.viewIntent(uri))
+            }
+            android.util.Log.i("update", "the installer was opened on the update (version code ${request.code}, $size bytes)")
+            prefs.pendingUpdate = null
         } catch (_: Throwable) {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.update_failed)
-                .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            prefs.pendingUpdate = null
+            updateFailedDialog()
+        }
+    }
+
+    private fun updateFailedDialog() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.update_failed)
+            .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun updateIncompleteDialog(size: Long, expected: Long) {
+        AlertDialog.Builder(this)
+            .setMessage(getString(R.string.update_incomplete, size, expected))
+            .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    private fun updatePermissionDialog() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.update_permission_denied)
+            .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * The launcher is in front, and an update was asked for: what became of it while the launcher's process was gone
+     * or the player was away is dealt with here (UpdateInstall). A request still waiting for the permission to
+     * install is turned into a download if it was given, and into a word to the player if it was not. A download that
+     * finished goes to the installer; one that failed is told; one still on its way is left to the receiver, which a
+     * new process has listening again from onCreate on.
+     */
+    private fun resumeUpdate() {
+        val request = prefs.pendingUpdate ?: return
+        val installed = installedVersionCode()
+        if (UpdateInstall.isInstalled(request, installed)) {
+            // The player updated another way (the system's own "Download complete" notice, say).
+            if (request.downloadId >= 0) UpdateInstall.discard(this, request.downloadId)
+            prefs.pendingUpdate = null
+            return
+        }
+        if (request.downloadId < 0) {
+            prefs.pendingUpdate = null
+            if (packageManager.canRequestPackageInstalls()) startUpdateDownload(request) else updatePermissionDialog()
+            return
+        }
+        val state = UpdateInstall.query(this, request.downloadId)
+        when (UpdateInstall.resume(request, installed, state?.first)) {
+            UpdateInstall.Outcome.INSTALL -> installDownloadedApk(request)
+            UpdateInstall.Outcome.WAIT -> Unit
+            UpdateInstall.Outcome.FAILED -> {
+                android.util.Log.w("update", "the update's download ${request.downloadId} failed (reason ${state?.second})")
+                prefs.pendingUpdate = null
+                updateFailedDialog()
+            }
+            UpdateInstall.Outcome.GONE, UpdateInstall.Outcome.INSTALLED -> prefs.pendingUpdate = null
         }
     }
 

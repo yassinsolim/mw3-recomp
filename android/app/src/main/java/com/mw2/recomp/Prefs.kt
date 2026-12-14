@@ -1035,6 +1035,19 @@ class Prefs(context: Context) {
         get() = store.getString(KEY_UPDATE_TAG, "") ?: ""
         set(value) = store.edit().putString(KEY_UPDATE_TAG, value).apply()
 
+    /**
+     * The update the player asked for and that has been neither installed nor let go of: where it is, which version
+     * it is, how big, and the download manager's id of it once asked for; null for none. The launcher's process is
+     * often ended meanwhile (the game runs for the memory it takes, and on Android 11 turning on "Install unknown
+     * apps" ends it too), and what a process kept in a variable is then gone: it is kept here so the launcher that
+     * comes back can still install what finished, or ask for the download it was waiting to (UpdateInstall).
+     */
+    var pendingUpdate: UpdateInstall.Request?
+        get() = UpdateInstall.Request.decode(store.getString(KEY_UPDATE_PENDING, null))
+        set(value) = store.edit().apply {
+            if (value == null) remove(KEY_UPDATE_PENDING) else putString(KEY_UPDATE_PENDING, value.encode())
+        }.apply()
+
     /** Shown once, the first time the player opens the app. */
     var seenWelcome: Boolean
         get() = store.getBoolean(KEY_WELCOME, false)
@@ -1374,6 +1387,7 @@ class Prefs(context: Context) {
         private const val KEY_WELCOME = "seenWelcome"
         private const val KEY_AUTO_LAUNCH = "autoLaunch"
         private const val KEY_UPDATE_TAG = "seenUpdateTag"
+        private const val KEY_UPDATE_PENDING = "pendingUpdate"
         private const val KEY_PAD_WARNING = "seenPadWarning"
         private const val KEY_GAME_HELP = "seenGameHelp"
         private const val KEY_SETUP_FINISHED = "setupFinished"
