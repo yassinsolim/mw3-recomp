@@ -9,5 +9,10 @@
             android:name=".DebugGyro"
             android:exported="true"
             android:process=":game" />
+        <!-- What a controller comes to, with no game built (DebugPadProbe). -->
+        <activity
+            android:name=".DebugPadProbe"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>
