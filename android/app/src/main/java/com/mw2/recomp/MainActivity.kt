@@ -1486,6 +1486,14 @@ class MainActivity : AppCompatActivity() {
                 }
                 if (connection.responseCode == 200) {
                     val releases = JSONArray(connection.inputStream.bufferedReader().readText())
+                    // Where the project's relay is, as the newest notes that
+                    // say so give it (ReleaseNotes.relayAddress): the runtime
+                    // tries it when the address this network's resolver gives
+                    // does not answer. Nothing more is asked of anyone for it.
+                    (0 until releases.length()).map { releases.getJSONObject(it) }
+                        .filterNot { it.optBoolean("draft") }
+                        .firstNotNullOfOrNull { ReleaseNotes.relayAddress(it.optString("body")) }
+                        ?.let { prefs.relayKnownAddress = it }
                     // The asset's name says which app it is: the one app of
                     // each game is <game>-recomp-<tag>.apk.
                     val wantTitle = when {

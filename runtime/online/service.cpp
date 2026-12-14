@@ -73,9 +73,12 @@ namespace
     online::LiveOnce g_live;                          // what Live() said when the title started
     std::atomic<bool> g_withoutService{ false };      // the title started without the relay server it was waiting for
     // The most the title waits for the first try of the relay server's start once
-    // its name has been found: server.cpp's Welcome within 5 s, its playlists
-    // within 5 s, and a second of margin.
-    constexpr auto kHandshakeWorst = std::chrono::seconds(11);
+    // its name has been found: server.cpp's Welcome within 5 s at the address the
+    // system's resolver gave and within 2 s at the relay's last known one, its
+    // playlists within 5 s, and a second of margin. A try that asks the public
+    // resolvers too (MW2_SERVER_PUBLIC_DNS) can outlast it, and goes on beside
+    // the title.
+    constexpr auto kHandshakeWorst = std::chrono::seconds(13);
     bool LiveNow();                                   // below, with Live()
 
     // What publishing and stopping take turns at: a service that came up as
@@ -287,7 +290,9 @@ const online::StartInputs& online::Inputs()
         if (const char* value = env::Text("MW2_SERVER")) in.server = value;
         if (const char* value = env::Text("MW2_SERVER_PASSWORD")) in.password = value;
         if (const char* value = diag::Text("MW2_DEBUG_DNS")) in.dns = value;
-        if (const char* value = diag::Text("MW2_DEBUG_PUBLIC_DNS")) in.publicDns = value;
+        if (const char* value = env::Text("MW2_SERVER_KNOWN")) in.serverKnown = value;
+        in.publicDns = env::Flag("MW2_SERVER_PUBLIC_DNS");
+        if (const char* value = diag::Text("MW2_DEBUG_PUBLIC_DNS")) in.publicResolvers = value;
         if (const char* value = env::Text("MW2_NAME")) in.name = value;
         if (const char* value = env::Text("MW2_LAN_JOIN")) in.lanJoin = value;
         in.lanAccept = env::Flag("MW2_LAN_ACCEPT");

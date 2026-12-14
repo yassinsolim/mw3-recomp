@@ -1,7 +1,8 @@
 #pragma once
 // A DNS question for a name's IPv4 addresses and the reading of its answer
-// (RFC 1035), for asking the public resolvers directly when the system's gives
-// the relay server an address that does not answer (server.cpp). No sockets in
+// (RFC 1035), for asking the public resolvers directly when neither the
+// address the system's resolver gives the relay server nor its last known one
+// answers, and MW2_SERVER_PUBLIC_DNS allows it (server.cpp). No sockets in
 // here: tests/dns_query_test.cpp reads made-up answers.
 
 #include <cstddef>
@@ -54,6 +55,14 @@ namespace dns
         }
 
         inline uint16_t Word(const uint8_t* p) { return uint16_t(p[0] << 8 | p[1]); }
+    }
+
+    // Whether the bytes are the answer to question `id`, whatever it says: an
+    // error ("no such name") or a truncated answer is one, and the resolver
+    // that gave it is not waited for again.
+    inline bool Replies(const uint8_t* data, size_t size, uint16_t id)
+    {
+        return data && size >= 12 && detail::Word(data) == id && (detail::Word(data + 2) & 0x8000);
     }
 
     // The IPv4 addresses (in network order, as in_addr holds them) of the A

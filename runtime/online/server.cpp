@@ -30,6 +30,7 @@
 #include "service.h"
 #include "lookup.h"
 #include "dns_query.h"
+#include "known_address.h"
 #include "udp.h"
 #include "../diagnostics.h"
 #include "../env.h"
@@ -45,6 +46,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
@@ -56,6 +58,12 @@ namespace
     using Clock = std::chrono::steady_clock;
 
     constexpr auto kAnswerWithin = std::chrono::seconds(5);
+    // How long each other address the relay may be at is tried, when it has
+    // said nothing for kAnswerWithin at the first (TryElsewhere). A relay that
+    // is there answers in a fraction of a second (0.14 s from a Flip 2 on
+    // Wi-Fi, two round trips); this bounds what a relay that is down costs the
+    // title's start on top of the first address's wait.
+    constexpr auto kElsewhereWithin = std::chrono::seconds(2);
     constexpr auto kHelloEvery = std::chrono::milliseconds(500);
     constexpr auto kPingEvery = std::chrono::seconds(2);
     constexpr auto kAskAgainAfter = std::chrono::milliseconds(250);
@@ -119,9 +127,13 @@ namespace
         };
     }
 
-    // The public resolvers, asked straight over UDP when the address the
-    // system's resolver gave the relay does not answer: Cloudflare's, Google's
-    // and Quad9's. A resolver that keeps an old answer -- a router's or a
+    // The public resolvers: Cloudflare's, Google's and Quad9's, asked straight
+    // over UDP for the relay's name when neither the address the system's
+    // resolver gave it nor the one it was last known at answers, and only with
+    // MW2_SERVER_PUBLIC_DNS=1. Off unless set: they are an outside contact the
+    // app does not otherwise make (PRIVACY.md), each of them seeing the relay's
+    // name and the player's address, and the question goes past the phone's
+    // own DNS settings. A resolver that keeps an old answer -- a router's or a
     // provider's cache, weeks after the relay moved (C0424: 85.38.29.147 for
     // mw3.yassin.app, which had moved) -- gives it again at every try, and
     // these are not asked through it. MW2_DEBUG_PUBLIC_DNS (diagnostics
@@ -132,7 +144,7 @@ namespace
 
     std::vector<sockaddr_in> PublicResolvers()
     {
-        const std::string& named = online::Inputs().publicDns;
+        const std::string& named = online::Inputs().publicResolvers;
         const std::string list = named.empty() ? kPublicResolvers : named;
         std::vector<sockaddr_in> resolvers;
         for (size_t start = 0; start < list.size();)
@@ -155,23 +167,26 @@ namespace
     }
 
     // `host`'s IPv4 addresses (network order) from the first public resolver
-    // that answers within kPublicWithin; empty when none does, or the question
-    // cannot be sent.
+    // that gives any within kPublicWithin; empty when none does: every one has
+    // answered without an address ("no such name"), not all have answered in
+    // time, or no question could be sent.
     std::vector<uint32_t> PublicAddresses(const std::string& host, const std::atomic<bool>& cancelled)
     {
         const std::vector<sockaddr_in> resolvers = PublicResolvers();
         const Socket s = udp::OpenSocket(0, false);
         if (s == kNoSocket) return {};
-        const uint16_t first = uint16_t(Clock::now().time_since_epoch().count());
+        const uint16_t first = uint16_t(std::random_device{}());
+        std::vector<bool> waiting(resolvers.size(), false);
         for (size_t i = 0; i < resolvers.size(); i++)
         {
             const std::vector<uint8_t> query = dns::Query(uint16_t(first + i), host);
-            if (!query.empty()) udp::SendDatagram(s, query.data(), query.size(), resolvers[i]);
+            waiting[i] = !query.empty() && udp::SendDatagram(s, query.data(), query.size(), resolvers[i]);
         }
         std::vector<uint32_t> found;
         std::vector<uint8_t> answer(1500);
         const auto deadline = Clock::now() + kPublicWithin;
-        while (found.empty() && Clock::now() < deadline && !cancelled)
+        while (found.empty() && std::find(waiting.begin(), waiting.end(), true) != waiting.end() &&
+               Clock::now() < deadline && !cancelled)
         {
             sockaddr_in from{};
             const long got = udp::ReceiveDatagram(s, answer.data(), answer.size(), from);
@@ -180,32 +195,52 @@ namespace
                 std::this_thread::sleep_for(std::chrono::milliseconds(10));
                 continue;
             }
-            for (size_t i = 0; i < resolvers.size() && found.empty(); i++)
-                if (from.sin_port == resolvers[i].sin_port && from.sin_addr.s_addr == resolvers[i].sin_addr.s_addr)
-                    found = dns::Addresses(answer.data(), size_t(got), uint16_t(first + i));
+            for (size_t i = 0; i < resolvers.size(); i++)
+            {
+                const uint16_t id = uint16_t(first + i);
+                if (!waiting[i] || from.sin_port != resolvers[i].sin_port ||
+                    from.sin_addr.s_addr != resolvers[i].sin_addr.s_addr ||
+                    !dns::Replies(answer.data(), size_t(got), id))
+                    continue;
+                waiting[i] = false;
+                found = dns::Addresses(answer.data(), size_t(got), id);
+                break;
+            }
         }
         udp::CloseSocket(s);
         return found;
     }
 
-    // The address of the public resolvers' that answered for a host when the
-    // system's did not: the later tries of the run go there at once, and do
-    // not wait on the dead one first. 0: none.
-    std::mutex g_answeredLock;
-    std::string g_answeredHost;
-    uint32_t g_answered = 0;
-
-    uint32_t Answered(const std::string& host)
+    // The address that answered for a host when the one tried first did not:
+    // the later tries of the run go there at once, and do not wait on the dead
+    // one first. Never destroyed: a start still out beside the title
+    // (service.cpp) can come to it after the process has begun to exit.
+    struct Answered
     {
-        std::lock_guard lock(g_answeredLock);
-        return host == g_answeredHost ? g_answered : 0;
+        std::mutex lock;
+        std::string host;
+        uint32_t address = 0;   // 0: none
+    };
+
+    Answered& TheAnswered()
+    {
+        static Answered& answered = *new Answered;
+        return answered;
+    }
+
+    uint32_t AnsweredAt(const std::string& host)
+    {
+        Answered& answered = TheAnswered();
+        std::lock_guard lock(answered.lock);
+        return host == answered.host ? answered.address : 0;
     }
 
     void Remember(const std::string& host, uint32_t address)
     {
-        std::lock_guard lock(g_answeredLock);
-        g_answeredHost = host;
-        g_answered = address;
+        Answered& answered = TheAnswered();
+        std::lock_guard lock(answered.lock);
+        answered.host = host;
+        answered.address = address;
     }
 
     std::string Text(uint32_t address)
@@ -268,12 +303,14 @@ namespace
             own_ = udp::OpenSocket(0, false);
             if (own_ == kNoSocket) { LOGE("online: server could not open a socket"); retry_ = true; return false; }
 
-            // A run whose public resolvers have given an address that answered goes there at once.
-            if (const uint32_t answered = Answered(host_)) relay_.sin_addr.s_addr = answered;
+            // The address the system's resolver gave; a run in which another
+            // has answered since goes there first.
+            const uint32_t system = relay_.sin_addr.s_addr;
+            if (const uint32_t answered = AnsweredAt(host_)) relay_.sin_addr.s_addr = answered;
             LOGI("online: server %s (%s:%u), asking to join", where_.c_str(), Text(relay_.sin_addr.s_addr).c_str(),
                  ntohs(relay_.sin_port));
-            Shake shake = Handshake();
-            if (shake == Shake::Silent && !cancelled_) shake = TryPublicAddress();
+            Shake shake = Handshake(kAnswerWithin);
+            if (shake == Shake::Silent && !cancelled_) shake = TryElsewhere(system);
             if (cancelled_ || shake == Shake::Refused) return false;
             if (shake == Shake::Silent)
             {
@@ -291,11 +328,11 @@ namespace
         enum class Shake { Welcomed, Refused, Silent };
 
         // The handshake with the relay at relay_: Hello, its Challenge, Hello
-        // with the Challenge's token, its Welcome, all within kAnswerWithin.
-        Shake Handshake()
+        // with the Challenge's token, its Welcome, all within `within`.
+        Shake Handshake(std::chrono::milliseconds within)
         {
             token_.store(0, std::memory_order_relaxed);
-            const auto deadline = Clock::now() + kAnswerWithin;
+            const auto deadline = Clock::now() + within;
             auto hello = Clock::time_point{};
             std::vector<uint8_t> packet(relay::LARGEST);
             while (Clock::now() < deadline && !cancelled_)
@@ -329,41 +366,60 @@ namespace
             return Shake::Silent;
         }
 
-        // The relay did not answer at the address the system's resolver gave
-        // for it. The public resolvers are asked for the name, and an address
-        // of theirs that is not that one is tried; one that answers is used
-        // for the rest of the run (Remember). The same address from them is a
-        // relay that is down, or a network that does not reach it, and no name
-        // lookup puts that right.
-        Shake TryPublicAddress()
+        // The relay did not answer at the address tried first: the one the
+        // system's resolver gave, or one that answered earlier in the run. The
+        // other addresses it may be at are tried once each, for
+        // kElsewhereWithin:
+        //   the system's resolver's, when it was not the first;
+        //   the address the project's relay was last known at (known_address.h),
+        //   which asks nobody anything;
+        //   with MW2_SERVER_PUBLIC_DNS=1, the public resolvers' -- not for a
+        //   relay given as an address, which no resolver is asked for.
+        // One that answers is where the run's later tries go at once
+        // (Remember). An address tried once is not tried again: the same
+        // address from everywhere is a relay that is down, or a network that
+        // does not reach it, and no other address puts that right.
+        Shake TryElsewhere(uint32_t system)
         {
-            const uint32_t tried = relay_.sin_addr.s_addr;
+            const uint32_t first = relay_.sin_addr.s_addr;
+            std::vector<uint32_t> tried{ first };
+            const auto at = [&](uint32_t address, const char* whose) {
+                if (address == 0 || cancelled_) return Shake::Silent;
+                if (std::find(tried.begin(), tried.end(), address) != tried.end())
+                {
+                    LOGI("online: server %s: %s is %s, which has been tried", where_.c_str(), whose, Text(address).c_str());
+                    return Shake::Silent;
+                }
+                tried.push_back(address);
+                LOGW("online: server %s did not answer at %s; %s, %s, is tried for %lld s", where_.c_str(),
+                     Text(first).c_str(), whose, Text(address).c_str(),
+                     static_cast<long long>(std::chrono::duration_cast<std::chrono::seconds>(kElsewhereWithin).count()));
+                relay_.sin_addr.s_addr = address;
+                const Shake shake = Handshake(kElsewhereWithin);
+                if (shake != Shake::Welcomed) return shake;
+                Remember(host_, address);
+                if (address == system)
+                    LOGI("online: server %s answers at %s, the address this system's resolver gives", where_.c_str(),
+                         Text(address).c_str());
+                else
+                    LOGW("online: server %s answers at %s: this network's resolver (the router's, or the provider's) "
+                         "keeps an old address for it. That address is used for the rest of the run; restarting the "
+                         "router, or Android's Private DNS setting, puts the resolver right",
+                         where_.c_str(), Text(address).c_str());
+                return shake;
+            };
+            const online::StartInputs& inputs = online::Inputs();
+            Shake shake = system == first ? Shake::Silent : at(system, "the address this system's resolver gives");
+            if (shake == Shake::Silent) shake = at(online::KnownAddress(host_, inputs.serverKnown), "its last known address");
+            if (shake != Shake::Silent || cancelled_ || !inputs.publicDns || online::Ipv4(host_)) return shake;
             const std::vector<uint32_t> found = PublicAddresses(host_, cancelled_);
-            if (cancelled_) return Shake::Silent;
-            if (found.empty())
+            if (found.empty() && !cancelled_)
+                LOGW("online: server %s: the public resolvers were asked for %s and gave no address", where_.c_str(),
+                     host_.c_str());
+            for (const uint32_t address : found)
             {
-                LOGW("online: server %s did not answer at %s; the public resolvers were asked for %s and none "
-                     "answered", where_.c_str(), Text(tried).c_str(), host_.c_str());
-                return Shake::Silent;
-            }
-            const auto other = std::find_if(found.begin(), found.end(), [tried](uint32_t a) { return a != tried; });
-            if (other == found.end())
-            {
-                LOGW("online: server %s did not answer at %s, which the public resolvers give too", where_.c_str(),
-                     Text(tried).c_str());
-                return Shake::Silent;
-            }
-            LOGW("online: server %s did not answer at %s, the address this system's resolver gave; the public "
-                 "resolvers give %s, which is tried", where_.c_str(), Text(tried).c_str(), Text(*other).c_str());
-            relay_.sin_addr.s_addr = *other;
-            const Shake shake = Handshake();
-            if (shake == Shake::Welcomed)
-            {
-                Remember(host_, *other);
-                LOGW("online: server %s answers at %s: this network's resolver (the router's, or the provider's) "
-                     "keeps an old address for it. That address is used for the rest of the run; restarting the "
-                     "router, or a Private DNS (dns.google) on Android, puts the resolver right",
-                     where_.c_str(), Text(*other).c_str());
+                shake = at(address, "the public resolvers' address");
+                if (shake != Shake::Silent) break;
             }
             return shake;
         }

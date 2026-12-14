@@ -1,6 +1,7 @@
-// The DNS question and the reading of its answer that ask the public resolvers for the relay's address when the
-// one the system's resolver gave does not answer (runtime/online/dns_query.h, server.cpp; C0424: a router's cache
-// that still gave mw3.yassin.app the address the relay had left weeks before).
+// The DNS question and the reading of its answer that ask the public resolvers for the relay's address when neither
+// the one the system's resolver gave nor its last known one answers, with MW2_SERVER_PUBLIC_DNS
+// (runtime/online/dns_query.h, server.cpp; C0424: a router's cache that still gave mw3.yassin.app the address the
+// relay had left weeks before).
 #include "online/dns_query.h"
 
 #include <cstdint>
@@ -109,6 +110,23 @@ namespace
         const std::vector<uint8_t> aaaa = Record(28, std::vector<uint8_t>(16, 1));
         Check(none(Answer(0x1234, 0x8180, 1, aaaa), 0x1234), "an AAAA record alone gives no IPv4 address");
     }
+
+    // What ends the wait for a resolver: any answer to its question, an error or a truncated one too ("no such
+    // name" is said at once, and waiting on after it only delayed the start), and nothing else.
+    void AnAnswerWithoutAnAddressStillReplies()
+    {
+        const std::vector<uint8_t> a = Record(1, { 129, 146, 70, 100 });
+        const auto replies = [](const std::vector<uint8_t>& packet, uint16_t id) {
+            return dns::Replies(packet.data(), packet.size(), id);
+        };
+        Check(replies(Answer(0x1234, 0x8180, 1, a), 0x1234), "an answer with an address replies");
+        Check(replies(Answer(0x1234, 0x8183, 0, {}), 0x1234), "no such name (rcode 3) replies");
+        Check(replies(Answer(0x1234, 0x8182, 0, {}), 0x1234), "a server failure (rcode 2) replies");
+        Check(replies(Answer(0x1234, 0x8380, 1, a), 0x1234), "a truncated answer replies");
+        Check(!replies(Answer(0x1234, 0x8180, 1, a), 0x4321), "an answer to another question does not");
+        Check(!replies(Answer(0x1234, 0x0180, 1, a), 0x1234), "a question does not");
+        Check(!dns::Replies(nullptr, 0, 0) && !replies(std::vector<uint8_t>(11, 0), 0), "too short to be an answer does not");
+    }
 }
 
 int main()
@@ -116,6 +134,7 @@ int main()
     TheQuestionIsTheNamesARecords();
     TheAddressesOfTheARecords();
     WhatIsNotAnAnswerGivesNothing();
+    AnAnswerWithoutAnAddressStillReplies();
     if (g_failures) { std::printf("%d checks failed\n", g_failures); return 1; }
     std::printf("dns query: all checks passed\n");
     return 0;

@@ -19,11 +19,19 @@
 //     (WaitForStart) covers it, so the start is up when the title would start:
 //     the normal path, not the late one;
 //   * the name gives an address nobody answers at (a resolver that keeps an old
-//     answer, C0424): the public resolvers (one of the test's on the loopback,
-//     MW2_DEBUG_PUBLIC_DNS) are asked, the relay at their address welcomes the
-//     copy, and the next try of the run goes there at once; they give the same
-//     address: a relay that is down, Open says no and the start tries again;
-//     they do not answer: the same, after their two seconds;
+//     answer, C0424): the relay's last known address (MW2_SERVER_KNOWN here,
+//     for the project's relay name) is tried next, for two seconds, and nobody
+//     is asked anything; the relay there welcomes the copy, and the next try of
+//     the run goes there at once. The last known address is the one tried: a
+//     relay that is down costs the five seconds it always did. Neither
+//     answers: five seconds and two;
+//   * with MW2_SERVER_PUBLIC_DNS=1 only, the public resolvers (one of the
+//     test's on the loopback, MW2_DEBUG_PUBLIC_DNS) are asked next: their
+//     address welcomes the copy, and the next try goes there at once; they give
+//     the same address: Open says no and the start tries again; they do not
+//     answer: the same, after their two seconds; they say there is no such
+//     name: no waiting after that; a relay given as an address is not asked
+//     for;
 //   * with `exit` as its argument: the process ends while the start waits for a
 //     Welcome that does not come, the way a game that hands over to its launcher
 //     or ends at a bug check does, with the start's owner a static. Run under
@@ -53,14 +61,17 @@
 uint32_t online::TitleId() { return 0x415608CB; }
 uint32_t online::NetworkVersion() { return 0x00010001; }
 std::unique_ptr<online::Service> online::MakePlayers(std::unique_ptr<online::Transport>) { return nullptr; }
-// What the start reads from the process (service.h): the server's name and nothing
-// else here. Read each time, so that a case can name its own relay.
+// What the start reads from the process (service.h): the server's name and how
+// the relay is found when its address does not answer, nothing else here. Read
+// each time, so that a case can name its own relay.
 const online::StartInputs& online::Inputs()
 {
     static thread_local online::StartInputs inputs;
     inputs = online::StartInputs{};
     if (const char* server = std::getenv("MW2_SERVER")) inputs.server = server;
-    if (const char* resolvers = std::getenv("MW2_DEBUG_PUBLIC_DNS")) inputs.publicDns = resolvers;
+    if (const char* known = std::getenv("MW2_SERVER_KNOWN")) inputs.serverKnown = known;
+    if (const char* ask = std::getenv("MW2_SERVER_PUBLIC_DNS")) inputs.publicDns = std::strcmp(ask, "1") == 0;
+    if (const char* resolvers = std::getenv("MW2_DEBUG_PUBLIC_DNS")) inputs.publicResolvers = resolvers;
     return inputs;
 }
 
@@ -255,11 +266,13 @@ namespace
 
     // A public resolver of the test's on the loopback (MW2_DEBUG_PUBLIC_DNS):
     // every question is answered with one A record, `answer` (host order), or
-    // not at all (`silent`).
+    // with "no such name", or not at all.
     class PublicResolver
     {
     public:
-        explicit PublicResolver(uint32_t answer, bool silent = false) : answer_(answer), silent_(silent)
+        enum class Mode { Answers, NoSuchName, Silent };
+
+        explicit PublicResolver(uint32_t answer, Mode mode = Mode::Answers) : answer_(answer), mode_(mode)
         {
             socket_ = ::socket(AF_INET, SOCK_DGRAM, 0);
             sockaddr_in at{};
@@ -296,21 +309,25 @@ namespace
                     continue;
                 }
                 questions++;
-                if (silent_) continue;
-                // The question made its answer: a response with recursion, one record, a pointer to the name.
+                if (mode_ == Mode::Silent) continue;
+                // The question made its answer: a response with recursion, and one record, a pointer to the name,
+                // or none and "no such name" (rcode 3).
                 std::vector<uint8_t> out(packet.begin(), packet.begin() + got);
                 out[2] = 0x81;
-                out[3] = 0x80;
-                out[7] = 1;
-                const uint32_t address = htonl(answer_);
-                const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&address);
-                out.insert(out.end(), { 0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, bytes[0], bytes[1], bytes[2], bytes[3] });
+                out[3] = mode_ == Mode::NoSuchName ? 0x83 : 0x80;
+                if (mode_ == Mode::Answers)
+                {
+                    out[7] = 1;
+                    const uint32_t address = htonl(answer_);
+                    const uint8_t* bytes = reinterpret_cast<const uint8_t*>(&address);
+                    out.insert(out.end(), { 0xC0, 0x0C, 0, 1, 0, 1, 0, 0, 0, 60, 0, 4, bytes[0], bytes[1], bytes[2], bytes[3] });
+                }
                 udp::SendDatagram(socket_, out.data(), out.size(), from);
             }
         }
 
         const uint32_t answer_;
-        const bool silent_;
+        const Mode mode_;
         udp::Socket socket_ = udp::kNoSocket;
         uint16_t port_ = 0;
         std::atomic<bool> stop_{ false };
@@ -539,11 +556,101 @@ namespace
         Check(Eventually([&] { return relay.byes == 1; }), "...and the try that was out ends, leaving nothing behind");
     }
 
+    // How a case's relay is found when its address does not answer: the
+    // address the project's relay was last known at (MW2_SERVER_KNOWN, which
+    // a case that names that relay always sets, so that no case reaches the
+    // built-in address on the internet), and whether the public resolvers may
+    // be asked (MW2_SERVER_PUBLIC_DNS).
+    void FoundBy(const std::string& known, bool askPublic)
+    {
+        SetEnv("MW2_SERVER_KNOWN", known);
+        SetEnv("MW2_SERVER_PUBLIC_DNS", askPublic ? "1" : "0");
+    }
+
+    // The relay's last known address is the one the system's resolver gave:
+    // the relay is down, or not reached. Nothing else is tried, nobody is
+    // asked anything, and it costs the five seconds it always did.
+    void TheKnownAddressIsTheOneTried()
+    {
+        Relay relay(Relay::Mode::Silent);
+        PublicResolver resolver(INADDR_LOOPBACK);
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        UseName(name);
+        SetServerAt("mw3.yassin.app", relay.port());
+        FoundBy("127.0.0.1", false);
+        auto transport = online::MakeServerTransport();
+        const auto begun = Clock::now();
+        const bool open = transport->Open();
+        const double took = Since(begun);
+        Check(!open, "a relay that says nothing at its last known address, which the system's resolver gave: Open says no");
+        Check(transport->Retry(), "...and the start tries again later");
+        Check(took >= 4500 && took < 6000, "...after the five seconds it always took (" + std::to_string(took) + " ms)");
+        Check(resolver.questions == 0, "...and nobody was asked anything");
+    }
+
+    // Neither the address the system's resolver gave nor the last known one
+    // answers (an old address while the relay is down): Open says no after the
+    // five seconds and two, and the start tries again later.
+    void NeitherTheOldNorTheKnownAddressAnswers()
+    {
+        Relay relay(Relay::Mode::Welcomes);   // at 127.0.0.1, where neither address is
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        name->address = INADDR_LOOPBACK + 1;
+        UseName(name);
+        SetServerAt("mw3.yassin.app", relay.port());
+        FoundBy("127.0.0.3", false);
+        auto transport = online::MakeServerTransport();
+        const auto begun = Clock::now();
+        const bool open = transport->Open();
+        const double took = Since(begun);
+        Check(!open, "an old address and a last known address nobody answers at: Open says no");
+        Check(transport->Retry(), "...and the start tries again later");
+        Check(took >= 6500 && took < 8500, "...after five seconds and two (" + std::to_string(took) + " ms)");
+        Check(relay.hellos == 0, "...and the relay was never reached");
+    }
+
     // The name gives an address the relay has left (127.0.0.2: nobody answers
-    // there), as a router's cache did for a player (C0424); the public
-    // resolvers give the relay's. Open tries theirs when the old one has said
-    // nothing for its five seconds, and is welcomed; the next try of the run
-    // goes to it at once, without asking them again.
+    // there), as a router's cache did for a player (C0424). Open tries the
+    // address the project's relay was last known at (the relay's here, as the
+    // release notes would give it) when the old one has said nothing for its
+    // five seconds, asks nobody anything, and is welcomed; the next try of the
+    // run goes to it at once.
+    void AStaleAddressIsPutRightByTheKnownAddress()
+    {
+        Relay relay(Relay::Mode::Welcomes);
+        PublicResolver resolver(INADDR_LOOPBACK);
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        name->address = INADDR_LOOPBACK + 1;
+        UseName(name);
+        SetServerAt("mw3.yassin.app", relay.port());
+        FoundBy("127.0.0.1", false);
+        auto transport = online::MakeServerTransport();
+        const auto begun = Clock::now();
+        const bool open = transport->Open();
+        const double took = Since(begun);
+        Check(open, "an address nobody answers at, and the relay at its last known address: Open says yes");
+        Check(took >= 4500 && took < 6500, "...after the old address's five seconds, and in a moment more (" +
+                                               std::to_string(took) + " ms)");
+        Check(resolver.questions == 0, "...with nobody asked anything: the public resolvers are off unless switched on");
+        Check(transport->LocalId() == Relay::kId, "...and the relay at the last known address welcomed the copy");
+        transport.reset();
+        Check(Eventually([&] { return relay.byes == 1; }), "the copy says Bye when it goes");
+        auto again = online::MakeServerTransport();
+        const auto second = Clock::now();
+        const bool reopened = again->Open();
+        Check(reopened && Since(second) < 3000,
+              "the next try of the run goes to the address that answered, at once (" + std::to_string(Since(second)) + " ms)");
+        Check(relay.welcomes == 2, "...and is welcomed there");
+    }
+
+    // With MW2_SERVER_PUBLIC_DNS=1: a relay with no last known address whose
+    // name gives an address it has left; the public resolvers give the
+    // relay's. Open asks them when the old one has said nothing for its five
+    // seconds, and is welcomed; the next try of the run goes to it at once,
+    // without asking them again.
     void AStaleAddressIsPutRightByThePublicResolvers()
     {
         Relay relay(Relay::Mode::Welcomes);
@@ -553,12 +660,13 @@ namespace
         name->address = INADDR_LOOPBACK + 1;
         UseName(name);
         SetServerAt("stale.test", relay.port());
+        FoundBy("", true);
         auto transport = online::MakeServerTransport();
         const auto begun = Clock::now();
         const bool open = transport->Open();
         const double took = Since(begun);
         Check(open, "an address nobody answers at, and public resolvers that give the relay's: Open says yes");
-        Check(took >= 4500 && took < 9000, "...after the old address's five seconds (" + std::to_string(took) + " ms)");
+        Check(took >= 4500 && took < 7500, "...after the old address's five seconds (" + std::to_string(took) + " ms)");
         Check(resolver.questions == 1, "...the public resolver was asked once");
         Check(transport->LocalId() == Relay::kId, "...and the relay at their address welcomed the copy");
         transport.reset();
@@ -572,9 +680,9 @@ namespace
         Check(relay.welcomes == 2, "...and is welcomed there");
     }
 
-    // The public resolvers give the address that was tried: the relay is down,
-    // or not reached, and no name puts that right. Open says no, and the start
-    // tries again later.
+    // With MW2_SERVER_PUBLIC_DNS=1: the public resolvers give the address that
+    // was tried. The relay is down, or not reached, and no name puts that
+    // right: Open says no, and the start tries again later.
     void TheSameAddressFromThePublicResolversIsARelayThatIsDown()
     {
         Relay relay(Relay::Mode::Silent);
@@ -583,6 +691,7 @@ namespace
         name->port = relay.port();
         UseName(name);
         SetServerAt("down.test", relay.port());
+        FoundBy("", true);
         auto transport = online::MakeServerTransport();
         const auto begun = Clock::now();
         const bool open = transport->Open();
@@ -590,29 +699,77 @@ namespace
         Check(!open, "a relay that says nothing, at the address the public resolvers give too: Open says no");
         Check(transport->Retry(), "...and the start tries again later");
         Check(resolver.questions == 1, "...after asking the public resolver once");
-        Check(took >= 4500 && took < 8000, "...the old address's five seconds and the answer (" + std::to_string(took) + " ms)");
+        Check(took >= 4500 && took < 6500, "...the old address's five seconds and the answer (" + std::to_string(took) + " ms)");
     }
 
-    // Public resolvers that do not answer (a network that lets no DNS through
-    // but its own): Open says no after the old address's five seconds and
-    // their two, and the start tries again later.
+    // With MW2_SERVER_PUBLIC_DNS=1, public resolvers that do not answer (a
+    // network that lets no DNS through but its own): Open says no after the
+    // old address's five seconds and their two, and the start tries again.
     void PublicResolversThatDoNotAnswer()
     {
         Relay relay(Relay::Mode::Welcomes);
-        PublicResolver resolver(INADDR_LOOPBACK, true);
+        PublicResolver resolver(INADDR_LOOPBACK, PublicResolver::Mode::Silent);
         auto name = std::make_shared<Name>();
         name->port = relay.port();
         name->address = INADDR_LOOPBACK + 1;
         UseName(name);
         SetServerAt("unasked.test", relay.port());
+        FoundBy("", true);
         auto transport = online::MakeServerTransport();
         const auto begun = Clock::now();
         const bool open = transport->Open();
         const double took = Since(begun);
         Check(!open, "public resolvers that do not answer: Open says no");
         Check(transport->Retry(), "...and the start tries again later");
-        Check(took >= 6500 && took < 10000, "...after five seconds and two (" + std::to_string(took) + " ms)");
+        Check(took >= 6500 && took < 8500, "...after five seconds and two (" + std::to_string(took) + " ms)");
         Check(resolver.questions == 1 && relay.hellos == 0, "...the resolver was asked, and the relay never reached");
+    }
+
+    // With MW2_SERVER_PUBLIC_DNS=1, public resolvers that say at once that
+    // there is no such name (a relay of a player's own that the public do not
+    // know): their answer ends the wait, and Open says no with the old
+    // address's five seconds and nothing more.
+    void NoSuchNameEndsTheWaitForThePublicResolvers()
+    {
+        Relay relay(Relay::Mode::Welcomes);
+        PublicResolver resolver(INADDR_LOOPBACK, PublicResolver::Mode::NoSuchName);
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        name->address = INADDR_LOOPBACK + 1;
+        UseName(name);
+        SetServerAt("private.test", relay.port());
+        FoundBy("", true);
+        auto transport = online::MakeServerTransport();
+        const auto begun = Clock::now();
+        const bool open = transport->Open();
+        const double took = Since(begun);
+        Check(!open, "public resolvers that know no such name: Open says no");
+        Check(transport->Retry(), "...and the start tries again later");
+        Check(took >= 4500 && took < 6000, "...after the five seconds, not their two more (" + std::to_string(took) + " ms)");
+        Check(resolver.questions == 1 && relay.hellos == 0, "...the resolver was asked, and the relay never reached");
+    }
+
+    // With MW2_SERVER_PUBLIC_DNS=1, a relay given as an address (127.0.0.2,
+    // where nobody answers): there is no name to ask anyone for, and Open says
+    // no with its five seconds and nothing more.
+    void ARelayGivenAsAnAddressIsNotAskedFor()
+    {
+        Relay relay(Relay::Mode::Welcomes);
+        PublicResolver resolver(INADDR_LOOPBACK);
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        name->address = INADDR_LOOPBACK + 1;
+        UseName(name);
+        SetServerAt("127.0.0.2", relay.port());
+        FoundBy("", true);
+        auto transport = online::MakeServerTransport();
+        const auto begun = Clock::now();
+        const bool open = transport->Open();
+        const double took = Since(begun);
+        Check(!open, "a relay given as an address that says nothing: Open says no");
+        Check(transport->Retry(), "...and the start tries again later");
+        Check(took >= 4500 && took < 6000, "...after its five seconds and nothing more (" + std::to_string(took) + " ms)");
+        Check(resolver.questions == 0, "...and no resolver was asked for it");
     }
 
     // The start's owner is a static, as service.cpp's is; the relay never says
@@ -668,8 +825,11 @@ namespace
 int main(int argc, char** argv)
 {
     if (!udp::Startup()) return 2;
-    // No case asks the internet: the public resolvers are a loopback port nobody answers at, unless a case has its own.
+    // No case asks the internet: the public resolvers are a loopback port nobody answers at, unless a case has its own,
+    // and they are asked only in the cases that switch them on; the project's relay is never named without its last
+    // known address on the loopback.
     SetEnv("MW2_DEBUG_PUBLIC_DNS", "127.0.0.1:9");
+    FoundBy("", false);
     if (argc > 1 && std::strcmp(argv[1], "exit") == 0) return ExitWhileTheStartWaitsForWelcome();
     WelcomedAtOnce();
     NameAnswersLate();
@@ -679,9 +839,16 @@ int main(int argc, char** argv)
     RelayIsSilentAndTheStartIsCancelled();
     ADistantRelayEndsOnTheNormalPath();
     ADeadResolverHoldsTheTitleForTheFirstSecondOnly();
+    // These two before the one that is welcomed at the project's relay's last known address, which the run then
+    // goes to first.
+    TheKnownAddressIsTheOneTried();
+    NeitherTheOldNorTheKnownAddressAnswers();
+    AStaleAddressIsPutRightByTheKnownAddress();
     AStaleAddressIsPutRightByThePublicResolvers();
     TheSameAddressFromThePublicResolversIsARelayThatIsDown();
     PublicResolversThatDoNotAnswer();
+    NoSuchNameEndsTheWaitForThePublicResolvers();
+    ARelayGivenAsAnAddressIsNotAskedFor();
     std::printf("online server: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }
