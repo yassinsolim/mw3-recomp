@@ -305,6 +305,21 @@ address", and only then did the title start, offline. Now:
   the copy. The log says "the title is offline for now; the network service is
   tried again in N s" and, when one comes up, "the network service came up N s
   into the run".
+- **An address that does not answer.** A resolver that keeps an old answer
+  gives it at every try: a player's (C0424, a Retroid Pocket 6, 7 December
+  2026) gave `mw3.yassin.app` the address the relay had left weeks before, and
+  every try of the run said "did not answer within 5 seconds". When the relay
+  has said nothing for its five seconds at the address the system's resolver
+  gave, the start asks the public resolvers (1.1.1.1, 8.8.8.8 and 9.9.9.9)
+  for the name straight over UDP (`runtime/online/dns_query.h`, two seconds at
+  most) and tries an address of theirs that is not the one tried. One that
+  answers is where the run's later tries go at once, and the log says that
+  this network's resolver keeps an old address and what puts it right; the
+  same address from them is a relay that is down, or a network that does not
+  reach it, and the start goes on as before. `MW2_DEBUG_DNS=stale:<address>`
+  makes the system's lookup give that address, and `MW2_DEBUG_PUBLIC_DNS`
+  names other resolvers (`tests/online_server_test.cpp` has one of its own on
+  the loopback).
 - How long the title waits for the start (`online::Settle()`, once the
   renderer is up and just before the title's own code): **the first second of
   the start, and no more, when the server's name has not been found by then**
@@ -374,9 +389,10 @@ Xbox LIVE needs the game started again once it is back; and the sign-in
 screen's reason (`online::WhyNotLive`) says plainly "the network is back, but
 this run started without it: Xbox LIVE needs the game started again", as does
 Black Ops III's Play Online text. `MW2_DEBUG_DNS=fail:<s>` (the lookup blocks
-`<s>` seconds and says no), `late:<s>` (blocks, then answers) and `hang`
-(never answers) put a dead resolver in the process for testing, on Windows
-and, from the game folder's `.env`, on a phone.
+`<s>` seconds and says no), `late:<s>` (blocks, then answers), `hang` (never
+answers) and `stale:<address>` (answers with an address of its own at once)
+put a dead or wrong resolver in the process for testing, on Windows and, from
+the game folder's `.env`, on a phone.
 
 ### Steam
 

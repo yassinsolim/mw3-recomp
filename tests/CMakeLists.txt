@@ -799,6 +799,14 @@ add_test(NAME online-server COMMAND online-server-test)
 set_tests_properties(online-server PROPERTIES TIMEOUT 60)
 add_test(NAME online-server-exit COMMAND online-server-test exit)
 set_tests_properties(online-server-exit PROPERTIES TIMEOUT 60)
+# The question the relay's start asks the public resolvers when the address the
+# system's resolver gave does not answer (runtime/online/dns_query.h; C0424: a
+# router's cache with the relay's address of weeks before), and the reading of
+# their answer: the A records, past a CNAME, and nothing from what is not one.
+add_executable(dns-query-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/dns_query_test.cpp")
+target_include_directories(dns-query-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME dns-query COMMAND dns-query-test)
 
 # ---- whose a slot is, in a match with bots ----------------------------------
 # The test the title's own kick is overruled by (runtime/bot_slot.h, bots.cpp):

@@ -287,6 +287,7 @@ const online::StartInputs& online::Inputs()
         if (const char* value = env::Text("MW2_SERVER")) in.server = value;
         if (const char* value = env::Text("MW2_SERVER_PASSWORD")) in.password = value;
         if (const char* value = diag::Text("MW2_DEBUG_DNS")) in.dns = value;
+        if (const char* value = diag::Text("MW2_DEBUG_PUBLIC_DNS")) in.publicDns = value;
         if (const char* value = env::Text("MW2_NAME")) in.name = value;
         if (const char* value = env::Text("MW2_LAN_JOIN")) in.lanJoin = value;
         in.lanAccept = env::Flag("MW2_LAN_ACCEPT");

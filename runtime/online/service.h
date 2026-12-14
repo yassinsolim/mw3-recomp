@@ -319,6 +319,7 @@ namespace online
     struct StartInputs
     {
         std::string server, password, dns;         // MW2_SERVER, MW2_SERVER_PASSWORD, MW2_DEBUG_DNS
+        std::string publicDns;                     // MW2_DEBUG_PUBLIC_DNS: the public resolvers' addresses in place of 1.1.1.1, 8.8.8.8 and 9.9.9.9
         std::optional<std::string> name, lanJoin;  // MW2_NAME, MW2_LAN_JOIN
         bool lanAccept = false;                    // MW2_LAN_ACCEPT
         uint64_t profile = 0;                      // the profile at the first controller (signin.h), 48 bits
