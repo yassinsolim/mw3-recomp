@@ -201,7 +201,8 @@ class GamepadInput {
         val layout = axesOf(event)
         val triggersWere = layout.triggersOn
         val readings = PadReadings.of(event, layout)
-        if (layout.triggersOn != triggersWere) logTriggers(event, layout.triggersOn)
+        val learnt = layout.triggersOn
+        if (learnt != null && learnt != triggersWere) logTriggers(event, learnt)
 
         // A device with no slot gets one for a press, not for a stick at
         // rest: a pad's first report on connecting is its sticks centred.
@@ -231,13 +232,12 @@ class GamepadInput {
         return axes
     }
 
-    /** A pad with Z, RZ, RX and RY and no named trigger has shown which pair its triggers are on, or that the pair it had taken is a stick. */
-    private fun logTriggers(event: MotionEvent, on: AxisPair?) {
+    /** A pad with Z, RZ, RX and RY and no named trigger has shown which pair its triggers are on. */
+    private fun logTriggers(event: MotionEvent, on: AxisPair) {
         log(
             "pad: \"${event.device?.name ?: "?"}\" id ${event.deviceId}: " + when (on) {
                 AxisPair.ZRZ -> "its triggers rest on Z and RZ, its right stick is RX and RY"
                 AxisPair.RXRY -> "its triggers rest on RX and RY, its right stick is Z and RZ"
-                null -> "the axes it was reading as triggers rest in the middle: a stick, read as one again"
             },
         )
     }

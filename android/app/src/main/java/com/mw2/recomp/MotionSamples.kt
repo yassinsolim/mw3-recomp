@@ -69,11 +69,11 @@ internal enum class AxisPair(val left: Int, val right: Int) {
  *    go reports it, a trigger never moved does not (Android's 0 of an axis that has not reported is the middle of
  *    a range of -1 to 1, not the bottom), and the two axes of a stick cannot both be at the bottom, as the
  *    gate of a stick is round; and
- *  - the other pair was not at the bottom on any of them, and
- *  - the pair has not been seen to rest in the middle.
- * A pair whose two axes have both reported and then stayed in the middle for [CENTRED_FOR] reports in a row is a
- * stick, now and for the rest of the pad's time: it is never taken for the triggers, and it is given back if it
- * had been (a stick held in a corner of a square gate would have looked like triggers at rest).
+ *  - the other pair rests in the middle of its ranges on the last of them, one of its axes at least having
+ *    reported: a stick at rest. Two axes that have never reported may be triggers never pulled, so a stick held
+ *    in a corner of a square gate before then is not taken for the triggers.
+ * A pair taken stays the triggers until the other pair shows the same: triggers held half down, which rest in
+ * the middle as a stick does, do not give them up.
  *
  * No Android in here, so the rule is tested on its own (TriggerLearnerTest).
  */
@@ -82,8 +82,7 @@ internal class TriggerLearner(z: AxisRange, rz: AxisRange, rx: AxisRange, ry: Ax
     private val heard = BooleanArray(4)
     private val place = FloatArray(4)
     private val atBottom = IntArray(2)
-    private val atCentre = IntArray(2)
-    private val isStick = BooleanArray(2)
+    private val atRest = BooleanArray(2)
 
     /** The pair the triggers are on, once the pad has shown which it is; null until then. */
     var pair: AxisPair? = null
@@ -105,17 +104,13 @@ internal class TriggerLearner(z: AxisRange, rz: AxisRange, rx: AxisRange, ry: Ax
             val first = 2 * p
             val second = first + 1
             atBottom[p] = if (place[first] <= BOTTOM && place[second] <= BOTTOM) atBottom[p] + 1 else 0
-            val inMiddle = heard[first] && heard[second] && place[first] in MIDDLE_FROM..MIDDLE_TO &&
+            atRest[p] = (heard[first] || heard[second]) && place[first] in MIDDLE_FROM..MIDDLE_TO &&
                 place[second] in MIDDLE_FROM..MIDDLE_TO
-            atCentre[p] = if (inMiddle) atCentre[p] + 1 else 0
-            if (atCentre[p] >= CENTRED_FOR) isStick[p] = true
         }
-        val now = pair
         pair = when {
-            now != null && !isStick[now.ordinal] -> now
             ready(AxisPair.ZRZ, AxisPair.RXRY) -> AxisPair.ZRZ
             ready(AxisPair.RXRY, AxisPair.ZRZ) -> AxisPair.RXRY
-            else -> null
+            else -> pair
         }
     }
 
@@ -125,16 +120,13 @@ internal class TriggerLearner(z: AxisRange, rz: AxisRange, rx: AxisRange, ry: Ax
     }
 
     private fun ready(candidate: AxisPair, other: AxisPair): Boolean =
-        !isStick[candidate.ordinal] && atBottom[candidate.ordinal] >= RESTED_FOR && atBottom[other.ordinal] == 0
+        atBottom[candidate.ordinal] >= RESTED_FOR && atRest[other.ordinal]
 
     companion object {
         private val AXES = intArrayOf(MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RX, MotionEvent.AXIS_RY)
 
         /** Reports in a row with both axes of a pair at the bottom of their ranges before the pair is the triggers. */
         const val RESTED_FOR = 3
-
-        /** Reports in a row with both axes of a pair in the middle of their ranges before the pair is a stick. */
-        const val CENTRED_FOR = 10
 
         /** The bottom of a range: the lowest twentieth, -0.9 and under of -1 to 1. */
         private const val BOTTOM = 0.05f

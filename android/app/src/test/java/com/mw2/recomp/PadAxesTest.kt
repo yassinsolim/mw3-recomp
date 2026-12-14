@@ -234,23 +234,48 @@ class PadAxesTest {
     @Test
     fun theReportsOfOneEventAreLearntFromInTheOrderTheyCameAndEachIsReadAsLearntByThen() {
         val pad = Pad(padWith(*sticks, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RX, MotionEvent.AXIS_RY))
+        // The right stick moves within its middle (a stick at rest) while the triggers rest at the bottom.
         val readings = pad.readings(
             arrayOf(MotionEvent.AXIS_Z to -1f, MotionEvent.AXIS_RZ to -1f, MotionEvent.AXIS_RX to 0.1f),
-            arrayOf(MotionEvent.AXIS_RX to 0.2f),
-            arrayOf(MotionEvent.AXIS_RX to 0.3f),
-            arrayOf(MotionEvent.AXIS_RX to 0.4f),
+            arrayOf(MotionEvent.AXIS_RX to 0.12f),
+            arrayOf(MotionEvent.AXIS_RX to 0.15f),
+            arrayOf(MotionEvent.AXIS_RX to 0.18f),
         )
         // The first two reports are read as the pad always was: its right stick in a corner.
         assertEquals(-1f, readings[0].rx, 1e-6f)
         assertEquals(-1f, readings[0].ry, 1e-6f)
         assertEquals(-1f, readings[1].rx, 1e-6f)
         // The third has shown them to be triggers at rest.
-        assertEquals(dead(0.3f), readings[2].rx, 1e-6f)
+        assertEquals(dead(0.15f), readings[2].rx, 1e-6f)
         assertEquals(0f, readings[2].ry, 0f)
         assertEquals(0f, readings[2].lt, 0f)
         assertEquals(0f, readings[2].rt, 0f)
-        assertEquals(dead(0.4f), readings[3].rx, 1e-6f)
+        assertEquals(dead(0.18f), readings[3].rx, 1e-6f)
         assertEquals(AxisPair.ZRZ, pad.axes.triggersOn)
+    }
+
+    @Test
+    fun anXpadStylePadsTriggersHeldHalfDownStayItsTriggersAndLetGoDoNotTurnTheView() {
+        val pad = Pad(padWith(*sticks, MotionEvent.AXIS_Z, MotionEvent.AXIS_RZ, MotionEvent.AXIS_RX, MotionEvent.AXIS_RY))
+        pad.report(MotionEvent.AXIS_Z to -1f, MotionEvent.AXIS_RZ to -1f)
+        pad.report(MotionEvent.AXIS_RX to 0.01f)
+        pad.report(MotionEvent.AXIS_RX to 0.02f)
+        assertEquals(AxisPair.ZRZ, pad.axes.triggersOn)
+        // Aim and fire at half pressure for a while: half pulled triggers, the view still.
+        repeat(50) {
+            val held = pad.report(MotionEvent.AXIS_Z to 0.01f, MotionEvent.AXIS_RZ to 0.01f)
+            assertEquals(0.505f, held.lt, 1e-6f)
+            assertEquals(0.505f, held.rt, 1e-6f)
+            assertEquals(0f, held.rx, 0f)
+            assertEquals(0f, held.ry, 0f)
+        }
+        // Let go: no trigger, and the right stick at rest turns nothing.
+        val after = pad.report(MotionEvent.AXIS_Z to -1f, MotionEvent.AXIS_RZ to -1f)
+        assertEquals(AxisPair.ZRZ, pad.axes.triggersOn)
+        assertEquals(0f, after.lt, 0f)
+        assertEquals(0f, after.rt, 0f)
+        assertEquals(0f, after.rx, 0f)
+        assertEquals(0f, after.ry, 0f)
     }
 
     @Test

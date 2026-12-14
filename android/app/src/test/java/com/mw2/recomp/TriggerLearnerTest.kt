@@ -126,19 +126,13 @@ class TriggerLearnerTest {
     }
 
     @Test
-    fun aStickHeldInTheCornerOfASquareGateIsTakenBackWhenItComesToRest() {
+    fun aStickHeldInTheCornerOfASquareGateIsNotTakenForTheTriggersBeforeTheyHaveReported() {
         val pad = Pad()
-        // Pushed into the corner before anything else was seen of the pad: it passes for triggers at rest.
-        assertNull(pad.report(z = -1f, rz = -1f))
-        assertNull(pad.report(z = -1f, rz = -1f))
-        assertEquals(AxisPair.ZRZ, pad.report(z = -1f, rz = -1f))
-        // It comes back to the middle and rests there: nine reports are not yet ten.
-        assertEquals(AxisPair.ZRZ, pad.again(9) { pad.report(z = 0.01f, rz = -0.01f) })
-        assertNull(pad.report(z = 0.01f, rz = -0.01f))
-        // Never taken for triggers again, in the corner or anywhere.
-        assertNull(pad.again(10) { pad.report(z = -1f, rz = -1f) })
+        // Pushed into the corner before anything else was seen of the pad: it looks like triggers at rest, but the
+        // other pair has never reported and may be triggers not pulled yet.
+        repeat(20) { assertNull(pad.report(z = -1f, rz = -1f)) }
         pad.report(z = 0.01f, rz = -0.01f)
-        // The other pair may still show it is the triggers.
+        // The other pair shows it is the triggers once both are pulled and let go with the stick at rest.
         pad.report(rx = -0.99f)
         pad.report(rx = 1f)
         pad.report(rx = -1f)
@@ -147,10 +141,12 @@ class TriggerLearnerTest {
         assertNull(pad.report(ry = -1f))
         assertNull(pad.report(z = 0.02f))
         assertEquals(AxisPair.RXRY, pad.report(z = 0.03f))
+        // Back in the corner while the triggers rest at the bottom: still the stick.
+        assertEquals(AxisPair.RXRY, pad.again(20) { pad.report(z = -1f, rz = -1f) })
     }
 
     @Test
-    fun aPairThatHasRestedInTheMiddleIsNeverTakenForTheTriggers() {
+    fun aPairThatHasRestedInTheMiddleIsNotTakenForTheTriggersWhileTheOtherHasNeverReported() {
         val pad = Pad()
         assertNull(pad.again(10) { pad.report(z = 0.004f, rz = 0.004f) })
         assertNull(pad.again(10) { pad.report(z = -1f, rz = -1f) })
@@ -158,8 +154,8 @@ class TriggerLearnerTest {
 
     @Test
     fun anAxisThatHasNeverReportedIsNotTheMiddleOfAStick() {
-        // Z and RZ say 0 from the start and a trigger at rest sends nothing: that does not make them a stick,
-        // or the triggers would be given up before they were ever pulled.
+        // Z and RZ say 0 from the start and a trigger at rest sends nothing: that does not make them a stick at
+        // rest, or a stick held in a corner before they were ever pulled would be taken for the triggers.
         val pad = Pad()
         repeat(100) { pad.report(rx = 0.01f * (it % 7)) }
         pad.report(rz = -0.98f)
@@ -173,13 +169,17 @@ class TriggerLearnerTest {
     }
 
     @Test
-    fun bothTriggersHeldHalfWayForTenReportsAreTakenForAStickAndGivenUp() {
+    fun triggersHeldHalfDownForAsLongAsYouLikeAreStillTheTriggers() {
         val pad = Pad()
+        // Both pulled and let go, the right stick at rest: the triggers are known.
         pad.report(z = -1f, rz = -1f)
-        pad.report(z = -1f, rz = -1f)
-        assertEquals(AxisPair.ZRZ, pad.report(z = -1f, rz = -1f))
-        assertEquals(AxisPair.ZRZ, pad.again(9) { pad.report(z = 0.01f, rz = 0.01f) })
-        assertNull(pad.report(z = 0.01f, rz = 0.01f))
+        pad.report(rx = 0.01f)
+        assertEquals(AxisPair.ZRZ, pad.report(rx = 0.02f))
+        // Held half down together (aim and fire at half pressure): they rest in the middle as a stick does, and
+        // stay the triggers, while the stick moves and while it rests.
+        assertEquals(AxisPair.ZRZ, pad.again(100) { pad.report(z = 0.01f, rz = 0.01f) })
+        assertEquals(AxisPair.ZRZ, pad.again(100) { pad.report(z = -0.1f, rz = 0.15f, rx = 0.3f, ry = -0.4f) })
+        assertEquals(AxisPair.ZRZ, pad.again(100) { pad.report(z = 0.01f, rz = 0.01f, rx = 0.01f, ry = 0.01f) })
     }
 
     @Test
