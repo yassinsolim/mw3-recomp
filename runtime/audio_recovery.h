@@ -2,7 +2,7 @@
 // How the sound sink opens a stream again when the one it had is gone or never came
 // (runtime/android/audio.cpp), and the faults a test can make it meet.
 //
-// What the field sent: a Black Ops (CoD4) on a Galaxy S23 Ultra with Android 17 whose first
+// What the field sent: a Call of Duty 4 on a Galaxy S23 Ultra with Android 17 whose first
 // stream "would not start (AAUDIO_ERROR_DISCONNECTED)", after which the sink had no stream and
 // the run had no sound for good (C0475, C0498); and a World at War on an Odin 3 whose stream was
 // "disconnected (AAUDIO_ERROR_TIMEOUT)" every 2.2 seconds, opened again at once each time and
