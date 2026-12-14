@@ -69,25 +69,14 @@ object Dlc {
     }
 
     /**
-     * What a file says it is (PackageCheck): its first bytes, read from
-     * [input], of a file [size] bytes long, 0 when that is not known.
+     * What a file says it is (PackageCheck), by the stream [open] gives of a
+     * file [size] bytes long, 0 when that is not known: a file that cannot
+     * be opened or read is [PackageCheck.Problem.UNREADABLE], not a file
+     * that is no package.
      */
-    fun check(input: InputStream, size: Long): PackageCheck.Header {
-        val head = ByteArray(PackageCheck.HEADER)
-        var have = 0
-        while (have < head.size) {
-            val read = input.read(head, have, head.size - have)
-            if (read <= 0) break
-            have += read
-        }
-        return PackageCheck.header(head.copyOf(have), size, TITLE_ID, takesUpdate)
-    }
+    private fun check(open: () -> InputStream?, size: Long): PackageCheck.Header = PackageCheck.header(open, size, TITLE_ID, takesUpdate)
 
-    private fun check(file: File): PackageCheck.Header = try {
-        file.inputStream().use { check(it, file.length()) }
-    } catch (_: IOException) {
-        PackageCheck.Header(PackageCheck.Problem.NOT_A_PACKAGE)
-    }
+    private fun check(file: File): PackageCheck.Header = check({ file.inputStream() }, file.length())
 
     /** A package of this game's downloadable content or its title update, whole by its own account: null for anything else. */
     private fun header(file: File): Header? = check(file).let { if (it.problem == null) Header(it.name, it.update) else null }
@@ -111,6 +100,7 @@ object Dlc {
             PackageCheck.Problem.OLDER_UPDATE ->
                 UpdateNeeds.olderMessage(Title.titleId, name, found.blocks)?.let { UpdateNeeds.text(context, it) }
                     ?: context.getString(R.string.dlc_check_other_kind, name)
+            PackageCheck.Problem.UNREADABLE -> context.getString(R.string.dlc_check_unreadable, name)
             PackageCheck.Problem.NOT_A_PACKAGE, null -> context.getString(R.string.dlc_check_not_a_package, name)
         }
     }
@@ -288,7 +278,8 @@ object Dlc {
      * checked first by its header and then, as it is copied, block by block
      * against its own hashes (PackageCheck): one that is damaged or stops
      * short is not kept, and [Added.refused] says so. One of the same name
-     * and size is left as it is. [progress] is told the bytes copied of the
+     * and size whose header says it is a whole package is left as it is,
+     * any other is replaced by the copy. [progress] is told the bytes copied of the
      * bytes there are; [cancelled] ends it between blocks. Throws an
      * [IOException] that says what went wrong.
      */
@@ -299,11 +290,7 @@ object Dlc {
         val packages = ArrayList<Pair<Source, PackageCheck.Header>>()
         var notPackages = 0
         for (source in sources) {
-            val found = try {
-                context.contentResolver.openInputStream(source.uri)?.use { check(it, source.size) }
-            } catch (_: Exception) {
-                null
-            } ?: PackageCheck.Header(PackageCheck.Problem.NOT_A_PACKAGE)
+            val found = check({ context.contentResolver.openInputStream(source.uri) }, source.size)
             when (found.problem) {
                 null -> packages.add(source to found)
                 // A folder off a console holds much that is no package: saves, pictures, a profile.
@@ -311,7 +298,10 @@ object Dlc {
                 else -> refused.add(sentence(context, source.name, found))
             }
         }
-        val wanted = packages.filter { (source, _) -> File(folder, safeName(source.name)).let { there -> !there.isFile || there.length() != source.size } }
+        // One already there is left as it is only when it is a whole package by its header: a file of the right length that is none, or cannot be read, is copied again over it.
+        val wanted = packages.filter { (source, _) ->
+            File(folder, safeName(source.name)).let { there -> !PackageCheck.kept(source.size, if (there.isFile) there.length() else -1L) { check(there) } }
+        }
         val total = wanted.sumOf { it.first.size }
         if (total > folder.usableSpace) {
             throw IOException(context.getString(R.string.dlc_no_room, total / 1e9, folder.usableSpace / 1e9))

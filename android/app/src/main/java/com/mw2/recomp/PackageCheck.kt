@@ -1,5 +1,6 @@
 package com.mw2.recomp
 
+import java.io.InputStream
 import java.security.MessageDigest
 
 /**
@@ -42,9 +43,11 @@ object PackageCheck {
      * [WRONG_UPDATE] is a title update of another number than the one the game
      * needs, [UNNEEDED_UPDATE] one for a game that needs none, and [OLDER_UPDATE]
      * an update of the game's that is known to be an older one than the app is
-     * built for, which the number cannot tell (UpdateNeeds).
+     * built for, which the number cannot tell (UpdateNeeds). [UNREADABLE] is a
+     * file that cannot be opened or read: it may be a package, and is not told
+     * as a file that is none.
      */
-    enum class Problem { NOT_A_PACKAGE, OTHER_GAME, OTHER_KIND, DAMAGED, INCOMPLETE, WRONG_UPDATE, UNNEEDED_UPDATE, OLDER_UPDATE }
+    enum class Problem { NOT_A_PACKAGE, UNREADABLE, OTHER_GAME, OTHER_KIND, DAMAGED, INCOMPLETE, WRONG_UPDATE, UNNEEDED_UPDATE, OLDER_UPDATE }
 
     /**
      * A file's own account of itself: [problem] null for a whole package of
@@ -111,6 +114,41 @@ object PackageCheck {
         val problem = if (size in 1 until bytes) Problem.INCOMPLETE else null
         return Header(problem, name, type == UPDATE, word(head, 0x358), blocks, bytes, title)
     }
+
+    /**
+     * What the file that [open] gives says it is: [header] of its first
+     * [HEADER] bytes, or [Problem.UNREADABLE] when it cannot be opened (null
+     * is that too) or read that far. A file that cannot be read says nothing
+     * of what is in it, so it is not told as one that is no package.
+     */
+    fun header(open: () -> InputStream?, size: Long, titleId: Int, takesUpdate: Boolean): Header {
+        val head = try {
+            val input = open() ?: return Header(Problem.UNREADABLE)
+            input.use {
+                val bytes = ByteArray(HEADER)
+                var have = 0
+                while (have < bytes.size) {
+                    val read = it.read(bytes, have, bytes.size - have)
+                    if (read <= 0) break
+                    have += read
+                }
+                bytes.copyOf(have)
+            }
+        } catch (_: Exception) {
+            return Header(Problem.UNREADABLE)
+        }
+        return header(head, size, titleId, takesUpdate)
+    }
+
+    /**
+     * Whether the file already in the dlc folder, [there] bytes long, is the
+     * package of [size] bytes that is being added, so that it is not copied
+     * again: the same length and a header that says it is a whole package of
+     * this game ([found], looked at only when the lengths agree). A file of
+     * the right length that is not one, or cannot be read, is a copy that
+     * broke or a file put there by hand: Add DLC replaces it.
+     */
+    fun kept(size: Long, there: Long, found: () -> Header): Boolean = there == size && found().problem == null
 
     /**
      * A package's blocks against the hashes it keeps of them, as the file

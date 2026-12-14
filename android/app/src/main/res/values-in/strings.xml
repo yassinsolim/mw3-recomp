@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$s adalah title update %2$d, tetapi aplikasi ini memerlukan title update %3$d (file bernama %4$s).</string>
     <string name="dlc_check_unneeded_update">%1$s adalah title update. Game ini tidak memerlukannya: game ini memakai disk apa adanya, jadi jangan sertakan update itu.</string>
     <string name="dlc_check_not_a_package">%1$s bukan paket dari hard disk konsol.</string>
+    <string name="dlc_check_unreadable">%1$s tidak dapat dibaca. Tambahkan lagi.</string>
     <string name="dlc_check_twice">%1$s ada dua kali; salinan yang lebih baru yang dipakai.</string>
     <string name="dlc_unusable">%1$s tercantum di daftar, tetapi tidak dapat dipakai: %2$s. Salin lagi dari konsol Anda.</string>
     <string name="dlc_unusable_table">tabel filenya tidak dapat dibaca</string>

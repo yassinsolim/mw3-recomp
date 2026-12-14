@@ -116,6 +116,7 @@
     <string name="dlc_check_wrong_update">%1$s — это обновление игры %2$d, а приложению нужно обновление игры %3$d (файл с именем %4$s).</string>
     <string name="dlc_check_unneeded_update">%1$s — это обновление игры. Этой игре оно не нужно: она работает с диском как есть, так что обновление не добавляйте.</string>
     <string name="dlc_check_not_a_package">%1$s — это не пакет с жёсткого диска консоли.</string>
+    <string name="dlc_check_unreadable">Не удалось прочитать %1$s. Добавьте его ещё раз.</string>
     <string name="dlc_check_twice">%1$s найден дважды; используется более новая копия.</string>
     <string name="dlc_unusable">%1$s есть в списке, но использовать его не удалось: %2$s. Скопируйте его с консоли ещё раз.</string>
     <string name="dlc_unusable_table">не удаётся прочитать его таблицу файлов</string>

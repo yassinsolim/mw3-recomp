@@ -133,6 +133,7 @@
     <string name="dlc_check_older_update">%1$s is an older Black Ops III title update: %2$s bytes, often labelled Title Update %3$d. Every update of the game has the same file name, so the name does not tell them apart. This app needs the newest one: the file named %4$s that is exactly %5$s bytes.</string>
     <string name="dlc_check_unneeded_update">%1$s is a title update. This game needs none: it plays the disc as it is, so leave the update out.</string>
     <string name="dlc_check_not_a_package">%1$s is not a package from a console\'s hard disk.</string>
+    <string name="dlc_check_unreadable">%1$s could not be read. Add it again.</string>
     <string name="dlc_check_twice">%1$s is here twice; the newer copy is used.</string>
     <string name="dlc_unusable">%1$s is listed but could not be used: %2$s. Copy it again from your console.</string>
     <string name="dlc_unusable_table">its file table cannot be read</string>
