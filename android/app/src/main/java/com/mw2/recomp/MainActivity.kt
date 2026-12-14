@@ -118,6 +118,7 @@ class MainActivity : AppCompatActivity() {
             val id = intent.getLongExtra(DownloadManager.EXTRA_DOWNLOAD_ID, -1)
             if (id != pendingInstallId) return
             pendingInstallId = -1
+            prefs.pendingUpdateDownload = -1
             installDownloadedApk(id)
         }
     }
@@ -473,6 +474,9 @@ class MainActivity : AppCompatActivity() {
             pendingUpdateUrl = null
             if (packageManager.canRequestPackageInstalls()) startUpdateDownload(url)
         }
+        // A download asked for before this launcher was made again (its process is often ended under a run): what
+        // finished meanwhile is installed now, what failed is said (UpdateInstall).
+        resumeUpdateDownload()
     }
 
     private var driverBusy = false
@@ -1611,6 +1615,7 @@ class MainActivity : AppCompatActivity() {
                 )
                 .setAllowedOverMetered(true)
             pendingInstallId = manager.enqueue(request)
+            prefs.pendingUpdateDownload = pendingInstallId
             Toast.makeText(this, R.string.update_downloading, Toast.LENGTH_SHORT).show()
         } catch (_: Throwable) {
             openReleasesPage()
@@ -1621,17 +1626,53 @@ class MainActivity : AppCompatActivity() {
         try {
             val manager = getSystemService(DOWNLOAD_SERVICE) as DownloadManager
             val uri = manager.getUriForDownloadedFile(id) ?: throw java.io.IOException("the download failed")
-            val intent = Intent(Intent.ACTION_VIEW).apply {
-                setDataAndType(uri, "application/vnd.android.package-archive")
-                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            try {
+                // The installer's own action: ACTION_VIEW on a package archive is answered by every file manager
+                // and archive viewer too, and the player was asked which of them to open it with.
+                startActivity(UpdateInstall.installIntent(uri))
+            } catch (_: android.content.ActivityNotFoundException) {
+                // A system with no activity for it: the older way.
+                startActivity(UpdateInstall.viewIntent(uri))
             }
-            startActivity(intent)
         } catch (_: Throwable) {
-            AlertDialog.Builder(this)
-                .setMessage(R.string.update_failed)
-                .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
-                .setNegativeButton(R.string.cancel, null)
-                .show()
+            updateFailedDialog()
+        }
+    }
+
+    private fun updateFailedDialog() {
+        AlertDialog.Builder(this)
+            .setMessage(R.string.update_failed)
+            .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
+            .setNegativeButton(R.string.cancel, null)
+            .show()
+    }
+
+    /**
+     * The launcher is in front, and a download of an update was asked for: what the download manager did with it
+     * while the launcher's process was gone, or while the player was away, is dealt with here. What is still on its
+     * way is left to the receiver (it hears the end of it, and a new process is listening again from here on).
+     */
+    private fun resumeUpdateDownload() {
+        val id = prefs.pendingUpdateDownload
+        if (id < 0) return
+        val state = UpdateInstall.query(this, id)
+        when (UpdateInstall.outcome(state?.first)) {
+            UpdateInstall.Outcome.WAIT -> pendingInstallId = id
+            UpdateInstall.Outcome.INSTALL -> {
+                pendingInstallId = -1
+                prefs.pendingUpdateDownload = -1
+                installDownloadedApk(id)
+            }
+            UpdateInstall.Outcome.FAILED -> {
+                android.util.Log.w("update", "the update's download $id failed (reason ${state?.second})")
+                pendingInstallId = -1
+                prefs.pendingUpdateDownload = -1
+                updateFailedDialog()
+            }
+            UpdateInstall.Outcome.GONE -> {
+                pendingInstallId = -1
+                prefs.pendingUpdateDownload = -1
+            }
         }
     }
 

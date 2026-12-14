@@ -728,6 +728,8 @@ build may ask a server without TLS; signed again with the release key
 (`apksigner sign`), it stands in for the published app, and the newer one
 can then be a release's own APK.
 
+What "Download & install" does (`MainActivity`, `UpdateInstall.kt`): it asks Android's download manager for the release's APK (into Downloads, as `mw2-update.apk` or `mw3-update.apk`), asking first for "Install unknown apps" for this app if it has not been allowed (the system's own screen; the process is not ended by turning it on, on the Thor with Android 13), and when the download manager says it finished it opens the system's package installer on it with `ACTION_INSTALL_PACKAGE`, the action only the installer answers: `ACTION_VIEW` on a package archive is answered by every file manager and archive viewer too, and on the AYN Thor, with three of those installed, the first update asked "Open with" and put the package installer beside Cx File Explorer, Zalith Launcher and Termux. The download's id is kept in `Prefs.pendingUpdateDownload` and looked at again each time the launcher comes in front: the launcher's process is often ended under a run for its memory, and a launcher made again with the download finished, or failed, meanwhile takes it to the installer, or says so.
+
 The toolchain download is tried the same way, before its release is
 published: build the debug app with
 
