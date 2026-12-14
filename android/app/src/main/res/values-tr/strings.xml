@@ -423,6 +423,8 @@
     <string name="update_download">İndir ve yükle</string>
     <string name="update_downloading">Güncelleme indiriliyor…</string>
     <string name="update_failed">İndirme başarısız oldu. Bunun yerine sürüm sayfasını aç.</string>
+    <string name="update_incomplete">Güncelleme tam olarak indirilemedi (%1$d / %2$d bayt), bu yüzden açılmadı. Tekrar dene ya da bunun yerine sürüm sayfasını aç.</string>
+    <string name="update_permission_denied">Bu uygulamaya uygulama yükleme izni verilene kadar güncelleme indirilemez. Sistem ayarlarından bu uygulama için \"Bilinmeyen uygulamaları yükle\" seçeneğini aç, sonra güncellemeyi yeniden başlat ya da bunun yerine sürüm sayfasını aç.</string>
     <string name="open_page">Sürüm sayfası</string>
     <string name="skip_version">Bu sürümü atla</string>
     <string name="menu">Menü</string>

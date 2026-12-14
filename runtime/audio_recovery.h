@@ -22,6 +22,9 @@
 //    phone on which the one fails and the other does not, or the other way. The mode that last
 //    played stably is the one the count of failures starts from, so a phone that needs the
 //    ordinary mode does not go through the low-latency failures again at every route change.
+//  * A stream that was started and has not asked for sound once in kNeverAskedNs is not playing
+//    (a system that starts a stream, reports nothing and plays nothing): the sink ends it itself,
+//    and it is a failure like any that ended soon (NeverAsked).
 #include <algorithm>
 #include <cstdint>
 #include <cstdlib>
@@ -33,10 +36,15 @@ namespace audio_recovery
     constexpr int64_t kStableNs = 10'000 * kMs;
     constexpr int64_t kFirstDelayNs = 250 * kMs;
     constexpr int64_t kMaxDelayNs = 5'000 * kMs;
+    constexpr int64_t kNeverAskedNs = 3'000 * kMs;
 
     enum class Mode { LowLatency, Ordinary };
 
     inline const char* Name(Mode mode) { return mode == Mode::LowLatency ? "low-latency" : "ordinary"; }
+
+    // A stream that was started `sinceNs` ago, with the app in front all that time, and whose callback has been called `calls`
+    // times: whether it has never asked for sound and is not going to.
+    inline bool NeverAsked(int64_t sinceNs, uint64_t calls) { return calls == 0 && sinceNs >= kNeverAskedNs; }
 
     class Policy
     {
@@ -116,6 +124,8 @@ namespace audio_recovery
     //   fail:<n>      the first n tries, in either mode, fail as a start that was refused
     //   lowfail:<n>   the first n tries in the low-latency mode fail
     //   drop:<ms>     every stream in the low-latency mode is reported disconnected that long after it started
+    //   silent:<n>    the first n streams that start are made to look as if the system never asks them for sound
+    //   slow:<ms>     every try takes that long before the system is asked, as one does on a phone whose audio server struggles
     // Items are separated by commas: "lowfail:2,drop:2200". What it does not know is left out.
     class FaultPlan
     {
@@ -135,7 +145,7 @@ namespace audio_recovery
             return plan;
         }
 
-        bool Any() const { return fail_ || lowFail_ || dropAfterNs_; }
+        bool Any() const { return fail_ || lowFail_ || dropAfterNs_ || silent_ || slowNs_; }
 
         // A try is made in `mode`: whether it is to fail.
         bool FailThisTry(Mode mode)
@@ -151,9 +161,19 @@ namespace audio_recovery
             return dropAfterNs_ > 0 && mode == Mode::LowLatency && aliveNs >= dropAfterNs_;
         }
 
+        // A stream has started: whether it is to be made silent, its callback not counted (it plays silence and looks as if
+        // the system never asked it for sound).
+        bool SilentThisStream()
+        {
+            streams_++;
+            return streams_ <= silent_;
+        }
+
         uint32_t fail() const { return fail_; }
         uint32_t lowFail() const { return lowFail_; }
         int64_t dropAfterNs() const { return dropAfterNs_; }
+        uint32_t silent() const { return silent_; }
+        int64_t slowNs() const { return slowNs_; }
 
     private:
         void Item(const char* text, size_t length)
@@ -173,10 +193,12 @@ namespace audio_recovery
             if (const long long n = number("fail"); n >= 0) fail_ = uint32_t(std::min<long long>(n, 1000));
             else if (const long long n2 = number("lowfail"); n2 >= 0) lowFail_ = uint32_t(std::min<long long>(n2, 1000));
             else if (const long long ms = number("drop"); ms > 0) dropAfterNs_ = std::min<long long>(ms, 600'000) * kMs;
+            else if (const long long n3 = number("silent"); n3 >= 0) silent_ = uint32_t(std::min<long long>(n3, 1000));
+            else if (const long long slowMs = number("slow"); slowMs > 0) slowNs_ = std::min<long long>(slowMs, 5000) * kMs;
         }
 
-        uint32_t fail_ = 0, lowFail_ = 0;
-        int64_t dropAfterNs_ = 0;
-        uint32_t tries_ = 0, lowTries_ = 0;
+        uint32_t fail_ = 0, lowFail_ = 0, silent_ = 0;
+        int64_t dropAfterNs_ = 0, slowNs_ = 0;
+        uint32_t tries_ = 0, lowTries_ = 0, streams_ = 0;
     };
 }

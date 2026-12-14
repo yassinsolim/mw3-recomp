@@ -20,7 +20,10 @@ import java.io.File
  * cannot start its own successor after it is gone: this activity lives in the
  * launcher's process, is put in front by the run as its last act, waits until
  * the run's process has really ended, and starts the run again. What the new
- * run is to be is already written down (RunRequest).
+ * run is to be is already written down (RunRequest). A bots match of Black
+ * Ops or Black Ops II that the campaign's own menu starts asks for its map
+ * here first, as the launcher's entry does (BotsMap); Cancel goes back to the
+ * launcher with nothing started.
  */
 class HandOffActivity : AppCompatActivity() {
 
@@ -46,10 +49,22 @@ class HandOffActivity : AppCompatActivity() {
                     handler.postDelayed(this, POLL_MS)
                     return
                 }
-                startActivity(Intent(this@HandOffActivity, GameActivity::class.java))
-                finish()
+                val request = RunRequest.read(this@HandOffActivity)
+                if (BotsMap.asks(request, Prefs(this@HandOffActivity).botCount)) {
+                    BotsMap.pick(this@HandOffActivity, { map ->
+                        RunRequest(request.title, request.launchData, map).write(this@HandOffActivity)
+                        startRun()
+                    }, { finish() })
+                    return
+                }
+                startRun()
             }
         })
+    }
+
+    private fun startRun() {
+        startActivity(Intent(this, GameActivity::class.java))
+        finish()
     }
 
     override fun onDestroy() {

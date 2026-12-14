@@ -466,6 +466,8 @@
     <string name="update_download">Download &amp; install</string>
     <string name="update_downloading">Downloading update…</string>
     <string name="update_failed">The download failed. Open the release page instead.</string>
+    <string name="update_incomplete">The update did not download completely (%1$d of %2$d bytes), so it was not opened. Try again, or open the release page instead.</string>
+    <string name="update_permission_denied">The update cannot be downloaded until this app is allowed to install apps. Turn on \"Install unknown apps\" for it in the system settings, then start the update again, or open the release page instead.</string>
     <string name="open_page">Release page</string>
     <string name="skip_version">Skip this version</string>
 

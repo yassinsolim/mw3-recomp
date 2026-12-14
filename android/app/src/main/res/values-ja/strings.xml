@@ -422,6 +422,8 @@
     <string name="update_download">ダウンロード&amp;インストール</string>
     <string name="update_downloading">アップデートをダウンロード中…</string>
     <string name="update_failed">ダウンロードに失敗しました。リリースページを開いてください。</string>
+    <string name="update_incomplete">アップデートが最後までダウンロードされなかったため（%1$d / %2$d バイト）、開きませんでした。もう一度お試しいただくか、リリースページを開いてください。</string>
+    <string name="update_permission_denied">このアプリにアプリのインストールが許可されるまで、アップデートをダウンロードできません。システム設定でこのアプリの「不明なアプリのインストール」をオンにしてから、もう一度アップデートを開始するか、リリースページを開いてください。</string>
     <string name="open_page">リリースページ</string>
     <string name="skip_version">このバージョンをスキップ</string>
     <string name="menu">メニュー</string>

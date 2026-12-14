@@ -6,4 +6,6 @@
     <string name="entry_zombies">ZOMBIES</string>
     <string name="zombies_detail">Zombie z twojej płyty: Kino der Toten, „Five” i Dead Ops Arcade. Na konsoli są w pozycji Zombie w menu głównym, dwie ostatnie po odblokowaniu; tutaj wybierasz jedną z tej pozycji. Twoje postępy w kampanii się nie zmieniają.</string>
     <string name="disclaimer">NIEOFICJALNE. NIEPOWIĄZANE Z ACTIVISION, TREYARCH ANI MICROSOFT.</string>
+    <string name="bots_detail">Gracze komputerowi do trybu wieloosobowego: boty Treningu bojowego z samego Black Ops. Z botami tryb wieloosobowy prosi o mapę i od razu rozpoczyna na niej drużynowy deathmatch z nimi; bez botów są zwykłe menu gry. Wybierz tutaj ich liczbę i poziom, a potem uruchom tryb wieloosobowy.</string>
+    <string name="bot_count_hint">Boty Treningu bojowego z samego Black Ops. Z botami tryb wieloosobowy prosi o mapę i od razu rozpoczyna na niej drużynowy deathmatch z nimi, jeszcze przed menu gry; bez botów menu działa jak zwykle. Każdy bot kosztuje trochę wydajności, więc zacznij od kilku. Pozycja Boty w launcherze ustawia to samo.</string>
 </resources>
