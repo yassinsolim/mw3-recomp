@@ -425,6 +425,8 @@
     <string name="update_download">Скачать и установить</string>
     <string name="update_downloading">Загрузка обновления…</string>
     <string name="update_failed">Не удалось скачать. Откройте страницу релиза.</string>
+    <string name="update_incomplete">Обновление скачано не полностью (%1$d из %2$d байт), поэтому оно не было открыто. Повторите попытку или откройте страницу релиза.</string>
+    <string name="update_permission_denied">Обновление нельзя скачать, пока этому приложению не разрешена установка приложений. Включите для него «Установка неизвестных приложений» в настройках системы и запустите обновление снова либо откройте страницу релиза.</string>
     <string name="open_page">Страница релиза</string>
     <string name="skip_version">Пропустить эту версию</string>
     <string name="menu">Меню</string>

@@ -424,6 +424,8 @@
     <string name="update_download">Scarica e installa</string>
     <string name="update_downloading">Download dell\'aggiornamento…</string>
     <string name="update_failed">Download non riuscito. Apri invece la pagina della release.</string>
+    <string name="update_incomplete">L\'aggiornamento non è stato scaricato per intero (%1$d di %2$d byte), quindi non è stato aperto. Riprova, oppure apri invece la pagina della release.</string>
+    <string name="update_permission_denied">L\'aggiornamento non può essere scaricato finché questa app non è autorizzata a installare app. Attiva \"Installa app sconosciute\" per l\'app nelle impostazioni di sistema, poi avvia di nuovo l\'aggiornamento, oppure apri invece la pagina della release.</string>
     <string name="open_page">Pagina della release</string>
     <string name="skip_version">Salta questa versione</string>
     <string name="menu">Menu</string>

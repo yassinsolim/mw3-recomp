@@ -425,6 +425,8 @@
     <string name="update_download">Pobierz i zainstaluj</string>
     <string name="update_downloading">Pobieranie aktualizacji…</string>
     <string name="update_failed">Pobieranie nie powiodło się. Otwórz zamiast tego stronę wydania.</string>
+    <string name="update_incomplete">Aktualizacja nie została pobrana w całości (%1$d z %2$d bajtów), więc jej nie otwarto. Spróbuj ponownie albo otwórz zamiast tego stronę wydania.</string>
+    <string name="update_permission_denied">Aktualizacji nie można pobrać, dopóki ta aplikacja nie ma zgody na instalowanie aplikacji. Włącz dla niej \"Instalowanie nieznanych aplikacji\" w ustawieniach systemu, a potem uruchom aktualizację ponownie, albo otwórz zamiast tego stronę wydania.</string>
     <string name="open_page">Strona wydania</string>
     <string name="skip_version">Pomiń tę wersję</string>
     <string name="menu">Menu</string>

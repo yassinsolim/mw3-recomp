@@ -275,7 +275,8 @@ Built: the flavour, its resources in fourteen languages, the kit's entry,
 both libraries; `config/abi/bo1` and `bo1mp` are recorded (bo1
 `0f43188b5e31`, bo1mp `0922943fb3ce`). The launcher's Zombies entry starts
 Kino der Toten (`zombie_theater`) through the campaign's executable; Bots
-sets how many of the title's own bots the multiplayer starts Nuketown with.
+sets how many of the title's own bots the multiplayer starts its match with,
+on the map the app asks for first (`BotsMap.kt`; Nuketown when a run names none).
 
 Both phones through the app's own screens: the app found the disc image
 (Download on the Thor, the SD card's root on the Flip 2), "Use this file",
