@@ -2049,8 +2049,15 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 prefs.invertGyroHorizontal = it == 1
                 applyLook()
             })
+            // And its own up and down, on top of Invert looking up and down above.
+            rows.add(GameMenu.Choice(getString(R.string.invert_gyro_vertical), onOff(), if (prefs.invertGyroVertical) 1 else 0) {
+                prefs.invertGyroVertical = it == 1
+                applyLook()
+            })
         }
-        val gyroNote = if (gyro.available) "\n\n" + getString(R.string.invert_gyro_hint) else ""
+        val gyroNote = if (gyro.available) {
+            "\n\n" + getString(R.string.invert_gyro_hint) + "\n\n" + getString(R.string.invert_gyro_vertical_hint)
+        } else ""
         return GameMenu.Page(
             getString(R.string.menu_look), rows,
             getString(R.string.menu_look_note) + "\n\n" + getString(R.string.invert_pad_hint) + gyroNote,
