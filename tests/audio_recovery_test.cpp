@@ -234,6 +234,46 @@ namespace
             Check(sink.policy.NextMode() == Mode::Ordinary, "the count stands on the ordinary mode");
         }
     }
+
+    // A stream that starts and is never asked for sound (silent:<n> makes one): the sink ends it after kNeverAskedNs, and the
+    // rule counts that as a failure that ended soon, so the next try is at once, and the modes take their turns from there.
+    void AStreamThatIsNeverAskedForSoundIsEnded()
+    {
+        Check(!NeverAsked(kNeverAskedNs - 1, 0), "a stream that has waited a nanosecond less than the time is still given it");
+        Check(NeverAsked(kNeverAskedNs, 0), "one that has waited the time and has not been called once is not playing");
+        Check(!NeverAsked(1000 * kSecond, 1), "one that was called once has been asked for sound, however long ago");
+        Check(kNeverAskedNs == 3 * kSecond, "the time is three seconds");
+
+        FaultPlan plan = FaultPlan::Parse("silent:2");
+        Check(plan.Any() && plan.silent() == 2, "silent is a fault of its own");
+        Check(plan.SilentThisStream() && plan.SilentThisStream() && !plan.SilentThisStream(), "the first two streams are silent, the third plays");
+        Check(!FaultPlan::Parse("silent:x,silent:-1,silent").Any(), "a silent that is not a number is left out");
+        Check(FaultPlan::Parse("slow:300").Any() && FaultPlan::Parse("slow:300").slowNs() == 300 * kMs, "slow:<ms> makes every try take that long");
+        Check(!FaultPlan::Parse("slow:0,slow:x").Any() && FaultPlan::Parse("slow:99999").slowNs() == 5000 * kMs, "a slow of nothing is left out and a long one is cut at five seconds");
+
+        // silent:1 on a phone that gives a stream every time: the first stream plays 3 s of nothing, is ended, and the second
+        // (the same mode: one failure so far) is opened at once and plays.
+        FaultPlan one = FaultPlan::Parse("silent:1");
+        Sink sink;
+        Mode mode = sink.Try(true);
+        Check(one.SilentThisStream(), "the first stream is silent");
+        Check(!sink.policy.Due(sink.now + kNeverAskedNs), "a running stream is not replaced before the sink ends it");
+        sink.PlayFor(kNeverAskedNs);
+        Check(sink.policy.Failures() == 1 && !sink.policy.Running(), "ended after three seconds it is a failure");
+        Check(sink.policy.Due(sink.now), "and the next try is due at once");
+        Check(sink.Try(true) == mode, "in the same mode, for the modes take turns in pairs");
+        Check(!one.SilentThisStream(), "the second stream plays");
+        // silent:2: the second stream is silent too and the third is the other mode's.
+        FaultPlan two = FaultPlan::Parse("silent:2");
+        Sink second;
+        mode = second.Try(true);
+        two.SilentThisStream();
+        second.PlayFor(kNeverAskedNs);
+        second.Try(true);
+        two.SilentThisStream();
+        second.PlayFor(kNeverAskedNs);
+        Check(second.policy.Failures() == 2 && second.policy.NextMode() != mode, "two silent streams in a row: the third is tried in the other mode");
+    }
 }
 
 int main()
@@ -247,6 +287,7 @@ int main()
     NothingIsDueWhileAStreamPlays();
     TheFaultPlanReadsWhatItKnows();
     ThePlansAreMetByTheRule();
+    AStreamThatIsNeverAskedForSoundIsEnded();
     if (g_failures) { std::printf("%d checks failed\n", g_failures); return 1; }
     std::printf("audio recovery: all checks passed\n");
     return 0;
