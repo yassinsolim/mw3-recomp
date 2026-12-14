@@ -44,6 +44,7 @@
 #include "env.h"
 #include "log.h"
 #include "checkpoint_gate.h"
+#include "checkpoint_names.h"
 #include <cstring>
 
 #if defined(T_SaveMemory_Commit) && defined(T_G_FinishSaveRequest)
@@ -56,9 +57,10 @@ namespace
     // finished on the server's thread only.
     bool g_requestWrites = false;
 #ifdef T_SAVE_NAME_KEPT_IN_MEMORY
-    // Set by the last request finished when its save's name begins so: such
-    // a save is not a level of the campaign, and the one file on the device
-    // is the campaign's (title.h).
+    // Set by the last request finished when its save's name is one the
+    // runtime does not write to the device (checkpoint_names.h): a Nazi
+    // Zombies match's or the menu's Credits' own save is not a level of the
+    // campaign, and the one file on the device is the campaign's (title.h).
     bool g_keptInMemory = false;
 #endif
     // The save whose file waits for the client's half (checkpoint_gate.h).
@@ -83,7 +85,7 @@ GUEST_HOOK(T_G_FinishSaveRequest)
     g_requestWrites = flags && (uint32_t(*flags) & T_SAVE_REQUEST_WRITE);
 #ifdef T_SAVE_NAME_KEPT_IN_MEMORY
     const char* name = GuestPtr<char>(ctx.r3.u32);   // the request begins with the save's name
-    g_keptInMemory = name && !std::strncmp(name, T_SAVE_NAME_KEPT_IN_MEMORY, sizeof(T_SAVE_NAME_KEPT_IN_MEMORY) - 1);
+    g_keptInMemory = checkpoint::NameKeptInMemory(name);
 #endif
     GUEST_ORIG(T_G_FinishSaveRequest)(ctx, base);
     g_requestWrites = false;

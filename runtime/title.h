@@ -1764,6 +1764,15 @@
 // checkpoint, the one file on the device, which Resume Game loads; unhooked,
 // a match wrote nothing. A request whose name begins so stays in memory.
 #define T_SAVE_NAME_KEPT_IN_MEMORY "autosave\\nazi_zombie"
+// The menu's Credits commits a save too, at its level's start
+// ("autosave\credits", AUTOSAVE_LEVELSTART, the credits_load script). Written
+// as it was committed it took the place of the campaign's resume file the
+// same way the Zombies' match save did (C0423: after Credits, Solo -> Resume
+// Game reaches the credits roll, not the campaign; the campaign's save
+// survives only as the device's backup, and nothing in the menus restores
+// it). A request whose name begins so stays in memory as well
+// (checkpoint_names.h mirrors both prefixes).
+#define T_SAVE_NAME_CREDITS_KEPT_IN_MEMORY "autosave\\credits"
 // A save is made in two halves, and the file holds both. The server's (the
 // game's state: entities, scripts) is put in the save's first buffer by the
 // request itself (sub_821CE550). The client's (the effects, the HUD and the
