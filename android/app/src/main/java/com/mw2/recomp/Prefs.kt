@@ -1248,6 +1248,16 @@ class Prefs(context: Context) {
         set(value) = store.edit().putString(KEY_RELAY_ADDRESS, value.trim()).apply()
 
     /**
+     * The address the project's relay was last known at, as the newest
+     * release notes that give one say (ReleaseNotes.relayAddress; the update
+     * check reads them), for MW2_SERVER_KNOWN. Empty until one has: the
+     * runtime then has its own built in.
+     */
+    var relayKnownAddress: String
+        get() = store.getString(KEY_RELAY_KNOWN_ADDRESS, "") ?: ""
+        set(value) = store.edit().putString(KEY_RELAY_KNOWN_ADDRESS, value).apply()
+
+    /**
      * Modern Warfare 3's multiplayer, experimental: signed in to Xbox LIVE
      * (MW2_LIVE). Its Xbox LIVE menu also wants the publisher's servers, so
      * this is for testing; players meet in System Link without it.
@@ -1293,6 +1303,7 @@ class Prefs(context: Context) {
         const val MAX_PLAYER_NAME = 15
         private const val KEY_NETWORK_MODE = "networkMode"
         private const val KEY_RELAY_ADDRESS = "relayAddress"
+        private const val KEY_RELAY_KNOWN_ADDRESS = "relayKnownAddress"
         private const val KEY_LIVE_SIGN_IN = "liveSignIn"
         private const val KEY_FPS_LIMIT = "fpsLimit"
         private const val KEY_SUN_SHADOWS = "sunShadows"
