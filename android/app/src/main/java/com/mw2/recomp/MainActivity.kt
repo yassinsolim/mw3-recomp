@@ -961,6 +961,13 @@ class MainActivity : AppCompatActivity() {
 
         val ready = if (Setup.guided) refreshGuided() else refreshOneTitle(installed)
         directLaunchSwitch.visibility = if (ready) android.view.View.VISIBLE else android.view.View.GONE
+        // Before the direct launch: it can stop short of a run (the bots
+        // match's map list, the driver's gate) and leave this screen showing.
+        applyDriverChoice()
+        footer.text = getString(
+            R.string.footer, device(), currentDriverName(),
+            BuildConfig.BUILD_SHA, BuildConfig.BUILD_STAMP,
+        )
         if (ready && prefs.autoLaunch && !hasAutoLaunched) {
             hasAutoLaunched = true
             // The title played last, while its files are still there.
@@ -973,12 +980,6 @@ class MainActivity : AppCompatActivity() {
         // screen starts the game: coming back here from that run is a Quit,
         // and must not start the game a second time.
         if (!ready) hasAutoLaunched = true
-
-        applyDriverChoice()
-        footer.text = getString(
-            R.string.footer, device(), currentDriverName(),
-            BuildConfig.BUILD_SHA, BuildConfig.BUILD_STAMP,
-        )
     }
 
     /**
@@ -1254,9 +1255,8 @@ class MainActivity : AppCompatActivity() {
         // A second controller means a second player can join (split-screen
         // Spec Ops / multiplayer); the touch controls and the first controller
         // are both player one. Warn once: two viewports cost frames and heat.
-        // A level of a map pack is started for one player (Dlc.levels).
-        if (level.isEmpty() && !prefs.seenPadWarning && physicalPadCount() >= 2) {
-            showSplitscreenWarning(title, launchData)
+        if (warnsOfSplitScreen(title, level, prefs.seenPadWarning) { physicalPadCount() }) {
+            showSplitscreenWarning(title, launchData, level)
             return
         }
         GameActivity.start(this, title, launchData, level)
@@ -1436,15 +1436,15 @@ class MainActivity : AppCompatActivity() {
         return count
     }
 
-    private fun showSplitscreenWarning(title: Title, launchData: String) {
+    private fun showSplitscreenWarning(title: Title, launchData: String, level: String) {
         AlertDialog.Builder(this)
             .setTitle(R.string.splitscreen_title)
             .setMessage(R.string.splitscreen_warning)
-            .setPositiveButton(R.string.play_anyway) { _, _ -> GameActivity.start(this, title, launchData) }
+            .setPositiveButton(R.string.play_anyway) { _, _ -> GameActivity.start(this, title, launchData, level) }
             .setNegativeButton(R.string.cancel, null)
             .setNeutralButton(R.string.dont_show_again) { _, _ ->
                 prefs.seenPadWarning = true
-                GameActivity.start(this, title, launchData)
+                GameActivity.start(this, title, launchData, level)
             }
             .show()
     }
@@ -1823,3 +1823,13 @@ fun versionCodeOfTag(tag: String): Int {
     val parts = Regex("^v?(\\d+)\\.(\\d+)\\.(\\d+)").find(tag)?.groupValues ?: return 0
     return parts[1].toInt() * 10000 + parts[2].toInt() * 100 + parts[3].toInt()
 }
+
+/**
+ * Whether a run is started only after the one-time split-screen warning: not
+ * turned off ([seen]), and two controllers or more ([pads], asked last). A
+ * level of the campaign's (a map pack's, Dlc.levels) is started for one
+ * player; a bots match on the map the player picked (BotsMap) is a
+ * multiplayer one, which a second player can join.
+ */
+internal fun warnsOfSplitScreen(title: Title, level: String, seen: Boolean, pads: () -> Int): Boolean =
+    (level.isEmpty() || title == Title.MULTIPLAYER) && !seen && pads() >= 2

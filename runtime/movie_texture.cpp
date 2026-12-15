@@ -31,6 +31,8 @@ namespace
     {
         movie_planes::Copy copy;
         uint32_t physical = 0, address = 0;
+        // A read larger than its picture can be was told of (once a plane).
+        bool tooLarge = false;
     };
     std::mutex g_mutex;
     std::atomic<bool> g_active{false};
@@ -101,9 +103,21 @@ std::shared_ptr<const uint8_t[]> movie_texture::Read(uint32_t physical, size_t b
     Plane* plane = Find(physical);
     if (!plane) return {};
     const size_t published = plane->copy.size;
-    if (plane->copy.Widen(GuestPtr<uint8_t>(plane->address), bytes))
+    switch (plane->copy.Widen(GuestPtr<uint8_t>(plane->address), bytes))
+    {
+    case movie_planes::Copy::Fit::kTooLarge:
+        if (!plane->tooLarge)
+            LOGW("movie: plane %08X is read as %zu bytes, more than a texture of its %zu-byte picture is; "
+                 "that read is given guest memory", physical, bytes, plane->copy.decoded);
+        plane->tooLarge = true;
+        return {};
+    case movie_planes::Copy::Fit::kWidened:
         LOGI("movie: plane %08X is read as %zu bytes, the decoder's %zu; its copies hold that much now",
              physical, bytes, published);
+        break;
+    case movie_planes::Copy::Fit::kHeld:
+        break;
+    }
     g_reads++;
     if (Overtaken(*plane)) g_overtaken++;
     return plane->copy.bytes;

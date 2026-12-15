@@ -969,6 +969,20 @@ field_of_view_title(bo2 MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1)
 field_of_view_title(bo2mp MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1 BO2_TITLE=1 BO2_TITLE_MP=1)
 add_test(NAME field-of-view-bo2 COMMAND field-of-view-bo2-test)
 add_test(NAME field-of-view-bo2mp COMMAND field-of-view-bo2mp-test)
+# Modern Warfare 2's multiplayer, the disc's executable: no CG_CalcFov, the aim
+# state in a register, and a turn rate's factor kept against 65 degrees alone,
+# so the hip is read with cg_fovScale: split screen's hip turns as the
+# console's does there. The second factor (+292) is left to the title.
+add_executable(field-of-view-mw2mp-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/field_of_view_mw2mp_test.cpp"
+    "${MW2_RUNTIME}/field_of_view.cpp")
+target_include_directories(field-of-view-mw2mp-test PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
+target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
+if(WIN32)
+    target_link_options(field-of-view-mw2mp-test PRIVATE -static)
+endif()
+add_test(NAME field-of-view-mw2mp COMMAND field-of-view-mw2mp-test)
 
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the
