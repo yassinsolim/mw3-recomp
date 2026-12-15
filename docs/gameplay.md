@@ -321,7 +321,19 @@ the aim assist keeps at its state `+288` (`T_AimAssist_FovScale`, `820F44A8`
 in the disc's multiplayer; title update 6's is not mapped), and that hook
 divides it by what the hip's became. Measured on a Retroid Pocket Flip 2 with
 the right stick held from the hip: one turn every 1.37 s at 65 and every
-1.38 s at 100. The field after it, `+292`, is left as the title writes it,
+1.38 s at 100. Unlike Modern Warfare 3's, that scale is the view's tangent
+times one constant, kept against 65 degrees alone with no `cg_fovScale` in
+it, so the hip read back from it is always 32.5 degrees; the hook makes it
+that times `cg_fovScale` (its setting's pointer at `824C9438`, the scale
+`T_CG_ViewFov` multiplies the angle by), which the scripts set to 0.75 in
+split screen. Read as 32.5, split screen's hip turned 9.5% slower than the
+console's at 100: on the Flip 2, in split screen on Afghan with the right
+stick held 2.5 s, the scale was 0.6439 and the view turned 409.6 degrees,
+where at 65 it is 0.7112 and 452.4 degrees, as it is at 100 now. The field
+after it, `+292`, is tan(half of `cg_fov`) over the view's tangent: the aim
+assist multiplies its auto-aim and auto-melee regions by it (`820F3AA8`, at
+`+192` to `+204`; the slowdown and lock-on regions are not), which keeps
+their angle the console's at any view, so it is left as the title writes it,
 as Modern Warfare 3's `+284` is.
 
 Advanced Warfare reads the switch in its campaign and in both builds of its

@@ -305,6 +305,40 @@ address", and only then did the title start, offline. Now:
   the copy. The log says "the title is offline for now; the network service is
   tried again in N s" and, when one comes up, "the network service came up N s
   into the run".
+- **An address that does not answer.** A resolver that keeps an old answer
+  gives it at every try: a player's (C0424, a Retroid Pocket 6, 7 December
+  2026) gave `mw3.yassin.app` the address the relay had left weeks before, and
+  every try of the run said "did not answer within 5 seconds". When the relay
+  has said nothing for its five seconds at the address the system's resolver
+  gave, the start tries the address the project's relay was last known at,
+  for two seconds (`runtime/online/known_address.h`): the one built in, or the
+  one the newest release notes give in a `Relay address:` line, which the
+  Android app's update check already reads and hands over as
+  `MW2_SERVER_KNOWN` ([relay.md](relay.md), when the relay moves). Nobody is
+  asked anything for it, and no other relay has one. One that answers is
+  where the run's later tries go at once, and the log says that this
+  network's resolver keeps an old address and what puts it right; the same
+  address as the one tried is a relay that is down, or a network that does
+  not reach it, and nothing more is tried. With `MW2_SERVER_PUBLIC_DNS=1` --
+  off unless set, as an outside contact of its own ([PRIVACY.md](../PRIVACY.md))
+  -- the start then asks the public resolvers (1.1.1.1, 8.8.8.8 and 9.9.9.9)
+  for the name straight over UDP (`runtime/online/dns_query.h`; two seconds
+  at most, less once all three have answered, "no such name" included; never
+  for a relay given as an address) and tries each address of theirs it has
+  not tried, for two seconds. `MW2_DEBUG_DNS=stale:<address>` makes the
+  system's lookup give that address, and `MW2_DEBUG_PUBLIC_DNS` names other
+  resolvers (`tests/online_server_test.cpp` has one of its own on the
+  loopback).
+
+  How long into the run the title started, on a Retroid Pocket Flip 2
+  (Modern Warfare 2's multiplayer, 14 December 2026), before and after:
+
+  | Case | Before | After |
+  |---|---|---|
+  | No network: a resolver that never answers (`MW2_DEBUG_DNS=hang`) | 1.0 s, offline | 1.0 s, offline |
+  | The relay down (`mw3.yassin.app:3999`, where nothing answers) | 5.0 s, offline | 5.0 s, offline: its last known address is the one that was tried |
+  | An old address (`stale:85.38.29.147`) | 5.0 s, offline for the whole run | 5.2 s, online: welcomed at 129.146.70.100 at 5.20 s |
+  | An old address while the relay is down | 5.0 s, offline | 7.0 s, offline |
 - How long the title waits for the start (`online::Settle()`, once the
   renderer is up and just before the title's own code): **the first second of
   the start, and no more, when the server's name has not been found by then**
@@ -315,20 +349,27 @@ address", and only then did the title start, offline. Now:
   (one Hello lost, a relay 400 ms away: 1.7 s in the loopback test) is a
   start that is up when the title starts, as it was before, and not one that
   comes later. That wait is bounded by the handshake's own limits -- the
-  Welcome within 5 s of the first Hello, the playlists within 5 s of the
-  Welcome -- and a second of margin: **at most 12 s into the run in the worst
-  case**, which is a relay whose name resolves and that answers the Hello and
-  then not the playlists; a relay that is down and whose name resolves holds
-  the title for the 5 s of the Welcome wait it always had (about 6 s into the
-  run). A first try that says no ends the wait at once. `MW2_DEBUG_ONLINE_WAIT_MS`
-  sets the first second (0 for no wait at all, 10 s at most).
+  Welcome within 5 s of the first Hello at the address the system's resolver
+  gave and within 2 s at the relay's last known one, the playlists within 5 s
+  of the Welcome -- and a second of margin: **at most 14 s into the run in the
+  worst case**, which is a relay whose name resolves to an old address, that
+  answers the Hello at its last known one and then not the playlists. A relay
+  that is down and whose name resolves holds the title for the 5 s of the
+  Welcome wait it always had (5.0 s into the run on the Flip 2), and for 2 s
+  more when the address it was given is not its last known one (7.0 s); with
+  `MW2_SERVER_PUBLIC_DNS=1` the public resolvers' 2 s and 2 s at each address
+  of theirs come on top, and a first try that outlasts the wait goes on
+  beside the title. A first try that says no ends the wait at once.
+  `MW2_DEBUG_ONLINE_WAIT_MS` sets the first second (0 for no wait at all,
+  10 s at most).
 - Shutdown never waits for a lookup or a try that is out: `online::Stop()`
   ends the wait between tries and the wait for the relay, the threads are
   detached, and it is called on every way out of the run (the hand-over to
   the launcher, an error return, the end).
 - Nothing on the start's own thread reads the process. The environment
-  (`MW2_SERVER`, `MW2_SERVER_PASSWORD`, `MW2_NAME`, `MW2_LAN_*`,
-  `MW2_DEBUG_DNS`), the saves folder, the profile there (`signin::First()`)
+  (`MW2_SERVER`, `MW2_SERVER_PASSWORD`, `MW2_SERVER_KNOWN`,
+  `MW2_SERVER_PUBLIC_DNS`, `MW2_NAME`, `MW2_LAN_*`, `MW2_DEBUG_DNS`,
+  `MW2_DEBUG_PUBLIC_DNS`), the saves folder, the profile there (`signin::First()`)
   and the copy of the folder this is are read once, on the thread that starts
   the run, after the working directory is settled and before Android's GPU
   start can call `setenv`, and handed to the thread (`online::Inputs()`).
@@ -374,9 +415,10 @@ Xbox LIVE needs the game started again once it is back; and the sign-in
 screen's reason (`online::WhyNotLive`) says plainly "the network is back, but
 this run started without it: Xbox LIVE needs the game started again", as does
 Black Ops III's Play Online text. `MW2_DEBUG_DNS=fail:<s>` (the lookup blocks
-`<s>` seconds and says no), `late:<s>` (blocks, then answers) and `hang`
-(never answers) put a dead resolver in the process for testing, on Windows
-and, from the game folder's `.env`, on a phone.
+`<s>` seconds and says no), `late:<s>` (blocks, then answers), `hang` (never
+answers) and `stale:<address>` (answers with an address of its own at once)
+put a dead or wrong resolver in the process for testing, on Windows and, from
+the game folder's `.env`, on a phone.
 
 ### Steam
 

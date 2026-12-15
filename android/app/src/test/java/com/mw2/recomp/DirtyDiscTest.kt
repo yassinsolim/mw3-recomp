@@ -68,6 +68,29 @@ class DirtyDiscTest {
     }
 
     @Test
+    fun anImageCutShortIsSaidToBeAndByHowMuch() {
+        // A copy of Modern Warfare 3's disc cut at 68% (the Flip 2's test of a download that did not finish).
+        val cut = DirtyDisc.Image("mw3-cut68.iso", 5_943_328_768L, null, missing = 2_443_864_064L)
+        val said = DirtyDisc.paragraphs("Modern Warfare 3", listOf(cut), 8_738_846_720L) { it.toString() }
+        assertEquals(listOf(R.string.dirty_disc_message, R.string.dirty_disc_expected), said[0].map { it.id })
+        assertEquals(listOf(R.string.dirty_disc_your_file, R.string.disc_check_cut), said[1].map { it.id })
+        assertEquals(listOf<Any>("mw3-cut68.iso", "5943328768"), said[1][0].args)
+        assertEquals(listOf<Any>("2443864064"), said[1][1].args)
+        // A whole image that differs says so, and nothing of being cut short.
+        val differs = DirtyDisc.Image("mw3.iso", 8_738_846_720L, DiscHash.Verdict.DIFFERS)
+        assertEquals(
+            listOf(R.string.dirty_disc_your_file, R.string.dirty_disc_differs),
+            DirtyDisc.paragraphs("Modern Warfare 3", listOf(differs), 8_738_846_720L) { it.toString() }[1].map { it.id },
+        )
+        // Images found to be the supported disc: one sentence, the dirty disc is not theirs.
+        val same = DirtyDisc.Image("mw3.iso", 8_738_846_720L, DiscHash.Verdict.SAME)
+        assertEquals(
+            listOf(listOf(R.string.dirty_disc_message_same)),
+            DirtyDisc.paragraphs("Modern Warfare 3", listOf(same), 8_738_846_720L) { it.toString() }.map { p -> p.map { it.id } },
+        )
+    }
+
+    @Test
     fun theMessageIsInEveryLanguage() {
         val names = listOf(
             "dirty_disc_title", "dirty_disc_message", "dirty_disc_expected", "dirty_disc_your_file", "dirty_disc_differs",
