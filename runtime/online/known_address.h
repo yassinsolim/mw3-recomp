@@ -43,15 +43,30 @@ namespace online
         return address;
     }
 
+    // Whether an address (as Ipv4 gives it) names one host a relay can be
+    // at: not 0.x.x.x ("this network"), multicast (224 to 239), or the
+    // reserved and broadcast 240 and up. A loopback is one host, as the
+    // tests' relays are (tests/online_server_test.cpp). The app holds the
+    // release notes' address to this and refuses a loopback too, since the
+    // project's relay is never on the player's own phone
+    // (ReleaseNotes.relayAddress).
+    inline bool Unicast(uint32_t address)
+    {
+        uint8_t bytes[4];
+        std::memcpy(bytes, &address, 4);
+        return bytes[0] != 0 && bytes[0] < 224;
+    }
+
     // Where `host` was last known to be: `given` (MW2_SERVER_KNOWN) when it is
-    // an IPv4 address, else the built-in one, for the project's relay however
-    // its name is written (MW3.Yassin.App.); 0 for any other host.
+    // an IPv4 address of one host, else the built-in one, for the project's
+    // relay however its name is written (MW3.Yassin.App.); 0 for any other
+    // host.
     inline uint32_t KnownAddress(std::string host, const std::string& given)
     {
         if (!host.empty() && host.back() == '.') host.pop_back();
         for (char& c : host) c = char(std::tolower(static_cast<unsigned char>(c)));
         if (host != kProjectRelay) return 0;
-        if (const uint32_t address = Ipv4(given)) return address;
+        if (const uint32_t address = Ipv4(given); Unicast(address)) return address;
         return Ipv4(kProjectRelayAddress);
     }
 }
