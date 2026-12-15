@@ -162,13 +162,23 @@ namespace
         int64_t drainedAt = 0;
     } p;
 
+    // One giving back at a time, and the last of them is StopPreparing's: Android's request for memory comes on the
+    // app's own thread (android/perf.cpp, TrimMemory), at any moment of a run. Without this a request that arrived
+    // as the run ended destroyed the same modules the shutdown was destroying, or went on destroying them after the
+    // device was gone.
+    std::mutex g_releasing;
+
     // What the workers made and no draw took, given back: the module and the library the driver holds for each, the
     // words and the microcode here. A level of these titles hands over thousands of programs and draws with a few
     // hundred of them (Back on the Grid: 7836 handed over, 0 of them drawn with, 298 MB held in the driver and as
     // many here), and what was not wanted in the first minute of play is mostly not wanted at all. A draw that does
-    // want one compiles it as it did before the workers were there, and a later load hands the program over again.
+    // want one compiles it as it did before the workers were there. A later load makes them again where the title's
+    // loader hands every program over each time (shader_preload.cpp: a title without a list of known pipelines, or
+    // with its list not in use); where a list is in use a program is handed over once a run, and what was given back
+    // stays given back.
     size_t ReleaseReady()
     {
+        std::lock_guard one(g_releasing);
         std::unordered_map<uint64_t, Shader> gone;
         {
             std::lock_guard lock(p.lock);
@@ -426,12 +436,10 @@ namespace vk::renderer::detail
         if (o.worker.joinable()) o.worker.join();
         for (auto& [key, pipeline] : o.finished) g.replacedPipelines.push_back(pipeline);
         o.finished.clear();
-        for (auto& [hash, shader] : p.ready)
-        {
-            if (shader.library) vkDestroyPipeline(g.device, shader.library, nullptr);
-            if (shader.module) vkDestroyShaderModule(g.device, shader.module, nullptr);
-        }
-        p.ready.clear();
+        // What is left of what the workers made, through the one routine that gives it back: a request for memory
+        // still at work on another thread is waited for here, while the device is still there, and one that comes
+        // after this finds nothing (no program is taken from here on: `stopped`).
+        ReleaseReady();
     }
 
     void ReportPreparing()

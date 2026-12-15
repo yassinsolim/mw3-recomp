@@ -2,7 +2,8 @@
 // When the shaders the workers made while a level loaded, and no draw has taken, are given back
 // (gpu/vulkan/renderer_libraries.cpp, MW2_PREPARED_RELEASE_SECONDS): once a run of the world's frames has gone
 // on for as long as was asked, and not again in the same run. A run of play ends at half a second without the
-// world -- a loading screen, a menu -- and the next load fills the pool again.
+// world -- a loading screen, a menu -- and the next load fills the pool again where the title's loader hands its
+// programs over again (shader_preload.cpp).
 #include <cstdint>
 
 namespace prepared_release
