@@ -725,7 +725,8 @@ bool vk::renderer::Initialise()
     const bool uniformConstants = vk::pipeline::UniformPixelConstants();
     const bool texelViews = vk::pipeline::VertexTexels() || vk::pipeline::PixelTexels();
     VkDescriptorPoolSize sizes[3] = { { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 * kFrameSlots },
-                                      { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, kFrameSlots },
+                                      { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
+                                        (vk::pipeline::PixelRecordBlock() ? 2 : 1) * kFrameSlots },
                                       { VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, 2 * kFrameSlots } };
     uint32_t kinds = uniformConstants ? 2 : 1;
     if (texelViews) sizes[kinds++] = sizes[2];
@@ -765,8 +766,12 @@ bool vk::renderer::Initialise()
         // A slot's share ends 4 KB short of its memory, so the range is in
         // bounds wherever the constants are.
         VkDescriptorBufferInfo pixelConstants{ g.arena, slot.arenaBase, bindings::kFloatConstants * 16 };
-        VkWriteDescriptorSet writes[5]{};
-        for (uint32_t i = 0; i < 3; i++)
+        // A pixel shader's record, where it reads its texels as a uniform
+        // block: as far as the pixel shader's texels go, at the draw's
+        // record (bindings::kPixelRecord).
+        VkDescriptorBufferInfo pixelRecord{ g.arena, slot.arenaBase, bindings::kRecordTexelVertexTextures * 4 };
+        VkWriteDescriptorSet writes[6]{};
+        for (uint32_t i = 0; i < 4; i++)
         {
             writes[i].sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET;
             writes[i].dstSet = slot.memorySet;
@@ -782,6 +787,13 @@ bool vk::renderer::Initialise()
         writes[2].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
         writes[2].pBufferInfo = &pixelConstants;
         uint32_t written = uniformConstants ? 3 : 2;
+        if (vk::pipeline::PixelRecordBlock())
+        {
+            writes[written] = writes[2];
+            writes[written].dstBinding = bindings::kPixelRecord;
+            writes[written].pBufferInfo = &pixelRecord;
+            written++;
+        }
         // The share again as texels of four floats and of four dwords; the
         // shadow is not for a shader to read that way.
         struct { VkBufferView* view; VkFormat format; uint32_t binding; } const texels[2] = {

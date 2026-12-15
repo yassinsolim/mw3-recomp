@@ -12,7 +12,10 @@
 // constant range written at every draw was a third of the recorder thread's
 // time in RADV, which re-reads every bound shader's description to place the
 // values; a texture set bound at every draw was another tenth.
+#include <bit>
 #include <cstdint>
+#include <cstring>
+#include <iterator>
 
 namespace vk::bindings
 {
@@ -203,6 +206,14 @@ namespace vk::bindings
     // of four dwords a texel.
     constexpr uint32_t kArenaTexels = 3;
     constexpr uint32_t kArenaTexelWords = 4;
+    // MW2_PIXEL_RECORD_BLOCK (shader::Translate's recordBlock): a record's
+    // texels as a uniform block of four dwords a row, at the dynamic offset
+    // of a record. A pixel shader then reads its record's texels as uniforms
+    // and fetches none of them a pixel. The block is bound again by a draw
+    // whose pixel shader would read anything else from its own record than
+    // from the one the block is at (RecordTexelsDiffer), and by no other:
+    // every bind begins a hardware draw.
+    constexpr uint32_t kPixelRecord = 5;
 
     // A draw table: what a hardware draw names as its base vertex
     // (vertexOffset, or firstVertex for a draw without indices), as a dword
@@ -309,4 +320,58 @@ namespace vk::bindings
     constexpr uint32_t kRecordMostWords = kRecordTexelVertexTextures + kTextureSlots;
     // After the title's sixteen interpolators.
     constexpr uint32_t kRecordLocation = 16;
+
+    // The texels of its record a pixel program reads, a bit a texel from the
+    // record's first (shader::Translation::recordTexels). The block at
+    // kPixelRecord has a row for every texel up to the vertex textures', 69
+    // of them (five before the slots', then two a slot), which one 64-bit
+    // word does not hold: a program with thirty slots or more reads rows 64
+    // to 68, and a row that is read and not noted is never compared, so its
+    // draw would be shown the texture of the draw the block was bound for.
+    constexpr uint32_t kRecordBlockRows = kRecordTexelVertexTextures / 4;
+    struct RecordTexels
+    {
+        uint64_t bits[(kRecordBlockRows + 63) / 64]{};
+
+        // Nothing is noted past the block's last row: there is no such row
+        // to read from it.
+        constexpr void Note(uint32_t texel)
+        {
+            if (texel < kRecordBlockRows) bits[texel / 64] |= uint64_t(1) << texel % 64;
+        }
+        constexpr bool Reads(uint32_t texel) const
+        {
+            return texel < kRecordBlockRows && (bits[texel / 64] >> texel % 64 & 1);
+        }
+        constexpr bool Any() const
+        {
+            for (uint64_t word : bits)
+                if (word) return true;
+            return false;
+        }
+        constexpr bool operator==(const RecordTexels&) const = default;
+    };
+    static_assert(kRecordTexelVertexTextures % 4 == 0 && sizeof(RecordTexels) * 8 >= kRecordBlockRows,
+                  "a bit for every row of the block at kPixelRecord");
+
+    // Whether a pixel program that reads the texels `texels` of its record
+    // finds anything else in the record `own` than in the first `words`
+    // words of the record `bound`: what decides whether the block at
+    // kPixelRecord is bound again for a draw. The texel of the generated
+    // parameter starts with a word that is not a pixel's to read there,
+    // where the pixel constants are (kRecordOffsets), and that word is left
+    // out.
+    inline bool RecordTexelsDiffer(const RecordTexels& texels, const uint32_t* bound, uint32_t words,
+                                   const uint32_t* own)
+    {
+        for (uint32_t word = 0; word < std::size(texels.bits); word++)
+            for (uint64_t left = texels.bits[word]; left; left &= left - 1)
+            {
+                const uint32_t texel = word * 64 + uint32_t(std::countr_zero(left));
+                if (texel * 4 + 4 > words) return true;
+                const uint32_t skip = texel == kRecordParamGen / 4 ? kRecordParamGen % 4 : 0;
+                if (std::memcmp(bound + texel * 4 + skip, own + texel * 4 + skip, (4 - skip) * 4)) return true;
+            }
+        return false;
+    }
 }

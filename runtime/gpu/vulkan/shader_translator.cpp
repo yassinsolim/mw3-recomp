@@ -116,7 +116,7 @@ namespace
                    shader::PixelRecord record, shader::PixelConstants constants,
                    shader::VertexOrder order, shader::VertexArena arena, shader::PixelArena pixels,
                    uint32_t readBack, bool finitePosition, bool untested, bool relaxed, uint32_t images,
-                   bool unclipped, uint32_t paramGen)
+                   bool unclipped, uint32_t paramGen, bool recordBlock)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record != shader::PixelRecord::Pixel),
               m_rampsApart(type == shader::Type::Pixel && record == shader::PixelRecord::SubgroupButRamps),
@@ -133,6 +133,7 @@ namespace
               m_images(images)
         {
             m_debug = type == shader::Type::Pixel && DebugConfig().on && DebugConfig().hash == DebugProgramHash(words, count);
+            m_recordBlock = type == shader::Type::Pixel && recordBlock && !m_waterfall && m_pixelTexels;
         }
 
         shader::Translation Run();
@@ -353,6 +354,10 @@ namespace
         Id m_arenaFloats = 0;         // and as vec4
         Id m_arenaTexels = 0;         // or, for a vertex program's vec4, a texel buffer of them
         Id m_arenaWords4 = 0;         // and one of four dwords a texel
+        // A pixel program that finds its record's texels in a uniform block
+        // at the draw's own offset (bindings::kPixelRecord), and the block.
+        bool m_recordBlock = false;
+        Id m_pixelRecord = 0;
         Id m_uint4 = 0;
         // The two texels of the vertex's draw table entry (bindings::kTableTexelWords).
         Id m_entry[2]{};
@@ -968,6 +973,9 @@ namespace
         if (m_uniformConstants)
             m_pixelConstants = DeclareArrayBlock(m_float4, bindings::kFloatConstants, 16, bindings::kArenaSet,
                                                  bindings::kPixelConstants, "pixel_constants");
+        if (m_recordBlock)
+            m_pixelRecord = DeclareArrayBlock(m_uint4, bindings::kRecordTexelVertexTextures / 4, 16,
+                                              bindings::kArenaSet, bindings::kPixelRecord, "pixel_record");
 
         // Xenos can be told to skip the viewport transform, and then a vertex
         // program emits window coordinates itself -- D3D9's XYZRHW, a
@@ -1283,6 +1291,7 @@ namespace
     {
         Id& value = m_recordWords[kTexelLoad + texel];
         if (!value) value = m_module.Allocate();
+        if (m_type == shader::Type::Pixel) m_result.recordTexels.Note(texel);
         m_recordReads[kTexelLoad + texel].push_back({ m_block, m_module.Code().size() });
         return value;
     }
@@ -1353,6 +1362,16 @@ namespace
             m_result.loads[ofTable ? shader::kLoadConstantTable : shader::kLoadRecord]++;
             if (load.index >= kTexelLoad)
             {
+                if (m_recordBlock)
+                {
+                    // A row of the block bound at the record: no fetch.
+                    Module::Emit(words, Op::AccessChain,
+                                 { m_module.Pointer(StorageClass::Uniform, m_uint4), pointer, m_pixelRecord,
+                                   m_module.ConstantS(0), m_module.ConstantS(int32_t(load.index - kTexelLoad)) });
+                    Module::Emit(words, Op::Load, { m_uint4, m_recordWords[load.index], pointer });
+                    code.insert(code.begin() + std::ptrdiff_t(load.at), words.begin(), words.end());
+                    continue;
+                }
                 // The record starts at a texel.
                 const Id first = m_module.Allocate(), image = m_module.Allocate();
                 Module::Emit(words, Op::ShiftRightLogical, { m_uint, first, m_record, m_module.ConstantU(2) });
@@ -3986,10 +4005,10 @@ shader::Translation shader::Translate(Type type, const uint32_t* words, size_t c
                                       bool scaled, PixelRecord record, PixelConstants constants,
                                       VertexOrder order, VertexArena arena, PixelArena pixels, uint32_t readBack,
                                       bool finitePosition, bool untested, bool relaxed, uint32_t images,
-                                      bool unclipped, uint32_t paramGen)
+                                      bool unclipped, uint32_t paramGen, bool recordBlock)
 {
     Translator translator(type, words, count, scaled, record, constants, order, arena, pixels, readBack,
-                          finitePosition, untested, relaxed, images, unclipped, paramGen);
+                          finitePosition, untested, relaxed, images, unclipped, paramGen, recordBlock);
     return translator.Run();
 }
 

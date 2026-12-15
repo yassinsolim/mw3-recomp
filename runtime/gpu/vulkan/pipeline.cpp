@@ -9,6 +9,7 @@
 #include "parallel_pipelines.h"
 #include "lose_device.h"
 #include "pipeline_cache_rules.h"
+#include "record_block.h"
 
 #ifndef MW2_HAVE_VULKAN
 // No loader, so nothing here can be built. The callers all tolerate a device
@@ -46,6 +47,7 @@ bool     vk::pipeline::UniformPixelConstants() { return false; }
 bool     vk::pipeline::HostOrderVertices() { return false; }
 bool     vk::pipeline::VertexTexels() { return false; }
 bool     vk::pipeline::PixelTexels() { return false; }
+bool     vk::pipeline::PixelRecordBlock() { return false; }
 bool     vk::pipeline::FinitePosition() { return false; }
 bool     vk::pipeline::RelaxedPixels() { return false; }
 void     vk::pipeline::ArenaHasShadow(bool) {}
@@ -179,6 +181,7 @@ namespace
         bool uniformPixelConstants = false;
         bool vertexTexels = false;
         bool pixelTexels = false;
+        bool pixelRecordBlock = false;
         bool finitePosition = false;
         bool relaxedPixels = false;
         bool arenaShadow = false;
@@ -661,12 +664,16 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
         // A layout with an update-after-bind set is held to these limits for
         // every descriptor in it, set 2's included. A stage's resources are
         // what it can reach other than samplers, which that limit leaves out:
-        // set 1's images, set 2's two views of the arena, and for the pixel
-        // stage the one colour target the renderer draws into. Set 1's pool,
-        // samplers and all, counts against what all such pools may hold.
+        // set 1's images, set 2's two views of the arena and its two uniform
+        // blocks (bindings::kPixelConstants, kPixelRecord: counted whether
+        // this device is given them or not, which is decided below), and for
+        // the pixel stage the one colour target the renderer draws into. Set
+        // 1's pool, samplers and all, counts against what all such pools may
+        // hold.
         const uint32_t kTextures = g.imageCount + bindings::kSamplerCount;
         constexpr uint32_t kArenaViews = 2;
-        const uint32_t kStageResources = g.imageCount + kArenaViews + 1;
+        constexpr uint32_t kUniformBlocks = 2;
+        const uint32_t kStageResources = g.imageCount + kArenaViews + kUniformBlocks + 1;
         const char* missing =
             properties.apiVersion < VK_API_VERSION_1_1 ? "Vulkan 1.1"
             : !indexing.descriptorBindingSampledImageUpdateAfterBind ||
@@ -813,6 +820,25 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
             if (g.pixelTexels)
                 LOGI("vulkan: pixel shaders read the arena as texels: the alpha test, and a texel of the record"
                      " for each texture");
+            // The record's texels from a uniform block instead
+            // (bindings::kPixelRecord), where a pixel reads its own record
+            // and its constants are a uniform block already. A texel fetched
+            // is two load/store cycles a pixel on a Mali-G57 by its offline
+            // compiler, and a pixel program fetches two to six of the
+            // record's: on a K56 (Mali-G57 MC1) Advanced Warfare's two
+            // passes over the frame's surface took 8.1 and 4.8 ms a frame
+            // with the fetches and 3.7 and 3.4 with the block. A Mali's
+            // default, measured on that one; MW2_PIXEL_RECORD_BLOCK=0 is the
+            // fetches again, =1 the block on another chip that has the form
+            // (under Turnip that takes MW2_PIXEL_RECORDS=pixel as well).
+            // The rule is record_block::On.
+            g.pixelRecordBlock =
+                record_block::On(g.pixelTexels && g.uniformPixelConstants && !g.subgroupPixelRecords,
+                                 record_block::Asked(), physicalProperties.vendorID);
+            if (g.pixelRecordBlock)
+                LOGI("vulkan: pixel shaders read their record's texels from a uniform block, bound at a draw's"
+                     " record where the draw's pixel shader would read another from it (MW2_PIXEL_RECORD_BLOCK=0"
+                     " is a fetch a pixel again)");
         }
         enabled.shaderSampledImageArrayDynamicIndexing = VK_TRUE;
         indexing = VkPhysicalDeviceDescriptorIndexingFeatures{
@@ -1177,7 +1203,7 @@ namespace
         textureBindingFlags.bindingCount = 2;
         textureBindingFlags.pBindingFlags = textureFlags;
 
-        VkDescriptorSetLayoutBinding memory[5]{};
+        VkDescriptorSetLayoutBinding memory[6]{};
         for (uint32_t i = 0; i < 2; i++)
         {
             memory[i].binding = i ? bindings::kArenaFloats : bindings::kArenaBinding;
@@ -1197,6 +1223,14 @@ namespace
         // The uniform block is there or not, and the two texel views after
         // it, for the stages that read them.
         uint32_t memoryBindings = g.uniformPixelConstants ? 3 : 2;
+        if (g.pixelRecordBlock)
+        {
+            memory[memoryBindings].binding = bindings::kPixelRecord;
+            memory[memoryBindings].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+            memory[memoryBindings].descriptorCount = 1;
+            memory[memoryBindings].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+            memoryBindings++;
+        }
         for (uint32_t binding : { bindings::kArenaTexels, bindings::kArenaTexelWords })
         {
             if (!g.vertexTexels && !g.pixelTexels) break;
@@ -2019,6 +2053,7 @@ bool     vk::pipeline::HostOrderVertices()
 void     vk::pipeline::ArenaHasShadow(bool has) { g.arenaShadow = has; }
 bool     vk::pipeline::VertexTexels() { return g.vertexTexels; }
 bool     vk::pipeline::PixelTexels() { return g.pixelTexels; }
+bool     vk::pipeline::PixelRecordBlock() { return g.pixelRecordBlock; }
 bool     vk::pipeline::FinitePosition() { return g.finitePosition; }
 bool     vk::pipeline::RelaxedPixels() { return g.relaxedPixels; }
 bool     vk::pipeline::MirrorClampToEdge() { return g.mirrorClamp; }

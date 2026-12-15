@@ -1093,6 +1093,11 @@ void vk::renderer::Report()
              " index stream ended, another call came between, a draw was skipped); %llu hardware draws that sent no"
              " depth or stencil tests of their own were sent the last ones again (MW2_STATE_AT_DRAWS=%u)",
              (unsigned long long)made.bare.load(), (unsigned long long)made.testsAgain.load(), dispatch.stateAtDraws);
+    if (g.recordBlockBinds || g.recordBlockShared)
+        LOGI("renderer: %llu draws bound set 2 again for their record's block alone, %llu of them draws that would"
+             " have joined the hardware draw before; %llu draws with another record read the same from the block"
+             " and bound nothing (MW2_PIXEL_RECORD_BLOCK)", (unsigned long long)g.recordBlockBinds,
+             (unsigned long long)g.recordBlockCuts, (unsigned long long)g.recordBlockShared);
     if (g.cutoutsOwed)
         LOGI("renderer: %llu hardware draws of a cutout that writes its depth sent no tests of their own, in %llu of"
              " %llu frames: what a Mali's driver at r38 to r44 draws whole unless they are sent again"

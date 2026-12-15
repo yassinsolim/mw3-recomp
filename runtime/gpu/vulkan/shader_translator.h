@@ -49,6 +49,11 @@ namespace shader
         // record, one a slot and two for a volume
         // (bindings::kRecordPixelTexels).
         uint32_t textureTexels = 0;
+        // And every texel of its record such a pixel program reads: the
+        // alpha test's (bindings::kRecordPixel), the generated parameter's
+        // and its slots'. What bindings::RecordTexelsDiffer compares two
+        // records by.
+        vk::bindings::RecordTexels recordTexels;
         // The slots of a pixel program whose fetches undo the console's
         // gamma curve where the slot's handle says so
         // (bindings::kHandlePiecewise): `readBack` as asked of Translate, of
@@ -221,6 +226,11 @@ namespace shader
     // on a point, z on a line; z and w nought, where the console has a
     // point sprite's coordinates. kNoParamGen, the module is what it was
     // without the option.
+    // `recordBlock`: a pixel program that reads its own record's texels
+    // (PixelRecord::Pixel, PixelArena::Texels) takes them from a uniform
+    // block at the draw's own offset (bindings::kPixelRecord) instead of
+    // fetching them a pixel. Off, the module is what it was without the
+    // option.
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
@@ -229,7 +239,7 @@ namespace shader
                           PixelArena pixels = PixelArena::Storage,
                           uint32_t readBack = 0, bool finitePosition = false, bool untested = false,
                           bool relaxed = false, uint32_t images = vk::bindings::kImageCount,
-                          bool unclipped = false, uint32_t paramGen = kNoParamGen);
+                          bool unclipped = false, uint32_t paramGen = kNoParamGen, bool recordBlock = false);
 
     std::string Describe(const Translation& result);
 }

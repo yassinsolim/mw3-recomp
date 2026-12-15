@@ -3,6 +3,7 @@
 #include "renderer_state.h"
 #include "bind_state.h"
 #include "miss_budget.h"
+#include "record_block.h"
 #include "vertex_window.h"
 #include "../../diagnostics.h"
 #include "texture_cache.h"
@@ -418,9 +419,10 @@ namespace vk::renderer::detail
         // first entry for one without.
         uint32_t count = 0, firstIndex = 0, table = 0;
         // Set 2 and where in the slot's share the pixel constants are
-        // (bindings::kPixelConstants).
+        // (bindings::kPixelConstants) and, after them, the record
+        // (bindings::kPixelRecord).
         VkDescriptorSet memorySet = VK_NULL_HANDLE;
-        uint32_t pixelConstants = 0;
+        uint32_t pixelConstants[2]{};
         bool joins = false;
 
         static void SendBias(VkCommandBuffer command, const float* bias)
@@ -520,7 +522,8 @@ namespace vk::renderer::detail
             if (set & kPixelConstants)
                 vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                         static_cast<VkPipelineLayout>(vk::pipeline::Layout()),
-                                        bindings::kArenaSet, 1, &memorySet, 1, &pixelConstants);
+                                        bindings::kArenaSet, 1, &memorySet,
+                                        vk::pipeline::PixelRecordBlock() ? 2 : 1, pixelConstants);
             // A hardware draw begins here. On a Mali it is not made without
             // the tests sent since the draw before it (bind_state.h, "Every
             // hardware draw"): where this draw sent none they go again, as
@@ -2179,13 +2182,32 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // again, at this draw's, when a shader that reads any is given others
     // than the last. That ends the run of draws before it; on S.S.D.D. one
     // draw in thirty that would have joined does not.
-    if (vk::pipeline::UniformPixelConstants() && bound.pixelConstants != constants.pixelFloats &&
-        (pixel->translation.constantsRead || pixel->translation.addressedConstants))
+    // Where the record's texels are a uniform block too
+    // (bindings::kPixelRecord) the set is bound again, at this draw's
+    // record, when a texel the pixel shader reads is another in it than in
+    // the record the block is at: other textures, another alpha test. A
+    // record that differs in what the vertex shader reads alone -- where
+    // its constants are, as for every model drawn with one material --
+    // leaves the block where it is, and the draw joins the run before it.
+    bool forRecordAlone = false;
+    if (vk::pipeline::UniformPixelConstants())
     {
-        op.set |= DrawOp::kPixelConstants;
-        op.memorySet = g.slots[g.slot].memorySet;
-        op.pixelConstants = constants.pixelFloats;
-        bound.pixelConstants = constants.pixelFloats;
+        const bool constantsMoved = bound.pixelConstants != constants.pixelFloats &&
+            (pixel->translation.constantsRead || pixel->translation.addressedConstants);
+        const record_block::Decision block =
+            record_block::For(vk::pipeline::PixelRecordBlock(), constantsMoved, pixel->translation.recordTexels,
+                              bound.pixelRecord, bound.recordAt * 4, values, recordWords);
+        if (block.bind)
+        {
+            op.set |= DrawOp::kPixelConstants;
+            op.memorySet = g.slots[g.slot].memorySet;
+            if (constantsMoved) bound.pixelConstants = constants.pixelFloats;
+            op.pixelConstants[0] = bound.pixelConstants != UINT32_MAX ? bound.pixelConstants : 0;
+            if (vk::pipeline::PixelRecordBlock()) op.pixelConstants[1] = bound.pixelRecord.at;
+            forRecordAlone = block.forRecordAlone;
+        }
+        else if (block.shared)
+            g.recordBlockShared++;
     }
 
     if (call.indexed || rectangles || place.indexed)
@@ -2212,6 +2234,15 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
         // a gap, and a new command buffer has every state to set.
         op.joins = MergingDraws() && !(op.set & ~uint32_t(DrawOp::kIndexed)) &&
                    bound.runEnd == op.firstIndex && bound.runTable == op.table;
+        // The draws the record's block began a hardware draw for, and those
+        // of them that would have gone into the one before, for the report.
+        if (forRecordAlone)
+        {
+            g.recordBlockBinds++;
+            if (MergingDraws() && !(op.set & ~uint32_t(DrawOp::kIndexed | DrawOp::kPixelConstants)) &&
+                bound.runEnd == op.firstIndex && bound.runTable == op.table)
+                g.recordBlockCuts++;
+        }
         // MW2_DEBUG_CUT_RUNS: every nth of them begins a hardware draw of its
         // own all the same, sent nothing.
         if (static uint32_t joined = 0; op.joins && CutRuns() && ++joined % CutRuns() == 0) op.joins = false;
