@@ -118,7 +118,8 @@ namespace
                    uint32_t readBack, bool finitePosition, bool untested, bool relaxed, uint32_t images,
                    bool unclipped, uint32_t paramGen)
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
-              m_waterfall(type == shader::Type::Pixel && record == shader::PixelRecord::Subgroup),
+              m_waterfall(type == shader::Type::Pixel && record != shader::PixelRecord::Pixel),
+              m_rampsApart(type == shader::Type::Pixel && record == shader::PixelRecord::SubgroupButRamps),
               m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
               m_exchange(order == shader::VertexOrder::Guest),
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
@@ -225,6 +226,10 @@ namespace
         // A pixel program run once for each record its subgroup holds
         // (EmitBody), rather than each pixel reading its own.
         bool m_waterfall;
+        // Where the waterfall is asked for all programs but those that look
+        // a value up in a 1D texture (shader::PixelRecord::SubgroupButRamps):
+        // Run takes such a program out of it once Analyze has seen the fetch.
+        bool m_rampsApart;
         // A pixel program's float constants are a uniform block, bound at the
         // draw's own (shader::PixelConstants), rather than read from the arena
         // where the record says.
@@ -774,6 +779,10 @@ namespace
                         // other fetch's code was not valid SPIR-V for the image.
                         if (m_textureDimensions[slot] != FetchDimension::D3)
                             m_textureDimensions[slot] = f.Dimension();
+                        // A value looked up in a 1D texture (Translation::ramp).
+                        if (m_type == shader::Type::Pixel && f.Opcode() == FetchOpcode::TextureFetch &&
+                            f.Dimension() == FetchDimension::D1)
+                            m_result.ramp = true;
                     }
                     else if (f.Opcode() == FetchOpcode::SetGradientsH || f.Opcode() == FetchOpcode::SetGradientsV)
                         m_haveGradients = true;
@@ -3961,6 +3970,7 @@ namespace
         if (m_count < 3) { m_result.error = "program is too short"; return m_result; }
         if (!DecodeControlFlow()) return m_result;
         Analyze();
+        if (m_rampsApart && m_result.ramp) m_waterfall = false;
         FindPrecise();
         m_result.readBack = m_readBack & m_result.textureMask;
         DeclareInterface();

@@ -222,6 +222,16 @@ add_executable(bind-state-test
 target_include_directories(bind-state-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME bind-state COMMAND bind-state-test)
 
+# ---- a depth resolve's copy read for its stencil -----------------------------
+# Which fetch of a depth copy reads the surface's bytes (8_8_8_8: the stencil
+# is its blue), in which frames the resolves copy the stencil out for it, and
+# which frame's image a fetch is given (runtime/gpu/vulkan/stencil_copy.h):
+# Advanced Warfare's outline round a marked figure, which was not drawn.
+add_executable(stencil-copy-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/stencil_copy_test.cpp")
+target_include_directories(stencil-copy-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME stencil-copy COMMAND stencil-copy-test)
+
 # ---- how much of a frame may wait for a pipeline unskipped --------------------
 # The share of a frame's draws a Mali skips for pipelines still compiling
 # before the next waits for its own (runtime/gpu/vulkan/miss_budget.h); none
@@ -452,6 +462,18 @@ add_executable(untested-program-test
     "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
 target_include_directories(untested-program-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME untested-program COMMAND untested-program-test)
+
+# ---- a pixel program with a 1D lookup, out of the waterfall ----------------
+# Under Turnip a pixel program that looks a value up in a 1D texture reads its
+# own draw record (shader::PixelRecord::SubgroupButRamps): it is the module
+# the form without the waterfall gives, and every other program the module it
+# was.
+add_executable(ramp-record-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/ramp_record_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(ramp-record-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME ramp-record COMMAND ramp-record-test)
 
 # ---- a pixel program's generated parameter ---------------------------------
 # Where the title asks for it, a pixel program finds the pixel's place on the

@@ -40,6 +40,7 @@ bool     vk::pipeline::HasExtendedDynamicState() { return false; }
 bool     vk::pipeline::LegacyMode() { return false; }
 bool     vk::pipeline::TextureCompressionBC() { return false; }
 bool     vk::pipeline::SubgroupPixelRecords() { return false; }
+bool     vk::pipeline::RampsReadOwnRecord() { return false; }
 uint32_t vk::pipeline::ImageCount() { return vk::bindings::kImageCount; }
 bool     vk::pipeline::UniformPixelConstants() { return false; }
 bool     vk::pipeline::HostOrderVertices() { return false; }
@@ -173,6 +174,7 @@ namespace
         vk::device_commands::Route route;
         bool textureCompressionBC = false;
         bool subgroupPixelRecords = false;
+        bool rampsReadOwnRecord = false;
         uint32_t imageCount = vk::bindings::kImageCount;
         bool uniformPixelConstants = false;
         bool vertexTexels = false;
@@ -712,7 +714,8 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
         // otherwise where the device has the ballot, to compare the two on one.
         constexpr uint32_t kQualcomm = 0x5143, kArm = 0x13B5;
         const char* records = env::Text("MW2_PIXEL_RECORDS");
-        g.subgroupPixelRecords = ballot && (records ? std::strcmp(records, "subgroup") == 0
+        const bool rampsAsked = records && std::strcmp(records, "ramps") == 0;
+        g.subgroupPixelRecords = ballot && (records ? rampsAsked || std::strcmp(records, "subgroup") == 0
                                                     : properties.vendorID != kArm);
         LOGI("vulkan: subgroups of %u, stages 0x%X, operations 0x%X, size control %s: a pixel shader %s",
              subgroup.subgroupSize, subgroup.supportedStages, subgroup.supportedOperations,
@@ -725,6 +728,28 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
                  : records ? "reads its own draw record and indexes textures non-uniformly (MW2_PIXEL_RECORDS)"
                            : "reads its own draw record and indexes textures non-uniformly (a Mali:"
                              " MW2_PIXEL_RECORDS=subgroup for the other form)");
+        // Turnip's code for the waterfall hung the chip on a pixel program
+        // that looks a value up in a 1D texture: Advanced Warfare's colour
+        // grade, three fetches of one ramp at coordinates the program worked
+        // out, over the noise of the x-ray view in its hostage breach (AYN
+        // Thor, Adreno 740, Turnip 27.0.0: a hang a hundred frames or so,
+        // and the device lost at the third in two seconds). The same
+        // program reading a record a pixel, the same waterfall without
+        // those three fetches, and the waterfall whole under Qualcomm's own
+        // driver did not in thousands of frames (docs/AW-BRINGUP.md). So
+        // under Turnip such a program is kept out of the waterfall
+        // (shader::PixelRecord::SubgroupButRamps). MW2_PIXEL_RECORDS=subgroup
+        // puts it back, to see the hang, and =ramps is this form on any
+        // device with the ballot.
+        g.rampsReadOwnRecord = g.subgroupPixelRecords &&
+                               (records ? rampsAsked : driver.driverID == VK_DRIVER_ID_MESA_TURNIP);
+        if (g.rampsReadOwnRecord)
+        {
+            LOGI("vulkan: a pixel shader that looks a value up in a 1D texture reads its own draw record (%s)",
+                 records ? "MW2_PIXEL_RECORDS" : "Turnip: MW2_PIXEL_RECORDS=subgroup for the other form there too");
+            NoteFallback(records ? "a draw record a pixel for the pixel shaders with a 1D lookup (MW2_PIXEL_RECORDS)"
+                                 : "a draw record a pixel for the pixel shaders with a 1D lookup (Turnip)");
+        }
         // Without the ballot every pixel fetches each float constant it reads
         // from the arena, where its own record says: there the constants are a
         // uniform block instead (shader::PixelConstants). An Adreno is given
@@ -1983,6 +2008,7 @@ vk::device_commands::Function vk::pipeline::DeviceCommand(void* device, device_c
 uint32_t vk::pipeline::ApiVersion() { return g.route.Effective(); }
 bool     vk::pipeline::TextureCompressionBC() { return g.textureCompressionBC; }
 bool     vk::pipeline::SubgroupPixelRecords() { return g.subgroupPixelRecords; }
+bool     vk::pipeline::RampsReadOwnRecord() { return g.rampsReadOwnRecord; }
 uint32_t vk::pipeline::ImageCount() { return g.imageCount; }
 bool     vk::pipeline::UniformPixelConstants() { return g.uniformPixelConstants; }
 bool     vk::pipeline::HostOrderVertices()

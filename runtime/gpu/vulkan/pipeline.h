@@ -131,6 +131,13 @@ namespace vk::pipeline
     // fragment stage and is not a Mali, or as MW2_PIXEL_RECORDS says. Without
     // it each pixel reads its own.
     bool     SubgroupPixelRecords();
+    // Whether, with that, a pixel program that looks a value up in a 1D
+    // texture reads its own record all the same
+    // (shader::PixelRecord::SubgroupButRamps): under Turnip, whose code for
+    // the other form hung an Adreno 740 on one. MW2_PIXEL_RECORDS=subgroup
+    // asks for that form whatever the program, and =ramps for this one on
+    // any device.
+    bool     RampsReadOwnRecord();
     // The length of set 1's image array: bindings::kImageCount, or
     // bindings::kSmallerImageCount where the app's self-test found the
     // driver draws textures only out of a smaller set (MW2_DRIVER_FORM).

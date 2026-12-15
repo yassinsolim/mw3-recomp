@@ -21,6 +21,7 @@
 #include "shader_build.h"
 #include "shader_translator.h"
 #include "util.h"
+#include "stencil_copy.h"
 #include "../registers.h"
 #include "../texture.h"
 #include "../../scene_share.h"
@@ -295,6 +296,17 @@ namespace vk::renderer::detail
         VkDeviceMemory volumeMemory = VK_NULL_HANDLE;
         VkImageView volumeView = VK_NULL_HANDLE;
         uint32_t volumeDepth = 0;
+        // A depth copy's stencil as a colour image, for a title that fetches
+        // the copy as 8_8_8_8 (stencil_copy.h, State::stencilFetched): made
+        // at a resolve after such a fetch, filled through `stencilBytes` (a
+        // transfer cannot go from a stencil aspect to a colour image), and
+        // read in the frame it was filled in, `stencilFrame`.
+        VkImage stencilImage = VK_NULL_HANDLE;
+        VkDeviceMemory stencilMemory = VK_NULL_HANDLE;
+        VkImageView stencilView = VK_NULL_HANDLE;
+        VkBuffer stencilBytes = VK_NULL_HANDLE;
+        VkDeviceMemory stencilBytesMemory = VK_NULL_HANDLE;
+        uint64_t stencilFrame = vk::stencilcopy::kNever;
     };
 
     // The size a fetch gave a resolve's copy it reads as a volume.
@@ -870,6 +882,12 @@ namespace vk::renderer::detail
         // The resolve destinations a draw has fetched as a tiled volume, with
         // the volume's size: the next resolve there fills one as well.
         std::unordered_map<uint32_t, VolumeShape> fetchedVolume;
+        // The depth resolve destinations a draw has fetched as 8_8_8_8, for
+        // the stencil the console's texture has in its blue, with the frame
+        // of the last such fetch (stencil_copy.h): a depth resolve there in
+        // the frames after copies the stencil out as well
+        // (Resolved::stencilImage).
+        std::unordered_map<uint32_t, uint64_t> stencilFetched;
         uint64_t resolveEpoch = 0;     // moves on at every resolve: resolvedTo may have changed
         // Moves on when a resolve goes to an address none has gone to
         // before (ResolveCopyFor): until it does, a fetch that found no
@@ -1070,6 +1088,8 @@ namespace vk::renderer::detail
         uint64_t passFrames = 0;
         std::vector<std::string> targetSummary;   // the report outlives the images
         uint64_t depthResolves = 0, resolveImagesMade = 0;
+        // The depth resolves that copied their stencil out as well (CopyStencilOut).
+        uint64_t stencilCopies = 0;
         // Where a frame's wall clock goes, in nanoseconds. MW2_TIME_RENDER=1.
         uint64_t drawNanoseconds = 0, submitNanoseconds = 0, fenceNanoseconds = 0,
                  resolveNanoseconds = 0, textureNanoseconds = 0;
@@ -1351,16 +1371,18 @@ namespace vk::renderer::detail
     void ResumeRendering();
     // What a copy out of a target reads, in TRANSFER_SRC; a multisampled
     // target is resolved into its single-sampled twin first. Outside any pass.
+    // `stencil`: the depth's copy takes the stencil with it.
     VkImage BeginReadingColour(Target& target, VkOffset2D at, uint32_t width, uint32_t height);
     void EndReadingColour(Target& target);
-    VkImage BeginReadingDepth(Target& target, VkOffset2D at, uint32_t width, uint32_t height);
+    VkImage BeginReadingDepth(Target& target, VkOffset2D at, uint32_t width, uint32_t height, bool stencil = false);
     void EndReadingDepth(Target& target);
     // A multisampled target's rectangle resolved straight into a destination
     // at the same place (renderer_targets.cpp).
     void ResolveColourInto(Target& target, VkOffset2D at, uint32_t width, uint32_t height, VkImage into);
     void ResolveDepthInto(Target& target, VkOffset2D at, uint32_t width, uint32_t height,
                           VkImage into, VkImageView intoView, VkImageLayout before, VkPipelineStageFlags usedBy,
-                          VkImageLayout after, VkAccessFlags readAs, VkPipelineStageFlags readBy);
+                          VkImageLayout after, VkAccessFlags readAs, VkPipelineStageFlags readBy,
+                          bool stencil = false);
     void ClearAliasedDepth(uint32_t fromTile);
     // How many colour images a depth-only rectangle cleared, whole and in part; `anew`, those
     // of the whole ones the rule before this one left (State::coloursClearedAnew).
@@ -1691,6 +1713,7 @@ namespace vk::renderer::detail
     FrameReadBacks PlanReadBacks();
     ResolveRing* ResolvedAt(const gpu::TextureFetch& fetch);
     void DestroyResolveVolume(Resolved& resolved);
+    void DestroyResolveStencil(Resolved& resolved);
     bool DumpingResolves();
     void DumpResolve(const Resolved& into, uint32_t destination, const TargetKey& from);
     // Copies the finished frame out, inside its own command buffer.

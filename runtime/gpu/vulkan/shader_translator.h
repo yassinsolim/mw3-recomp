@@ -97,6 +97,10 @@ namespace shader
         // A pixel shader with a kill instruction of its own: it decides which
         // pixels there are even where nothing it computes is kept.
         bool kills = false;
+        // A pixel program that looks a value up in a 1D texture (a colour
+        // ramp), which PixelRecord::SubgroupButRamps keeps out of the
+        // waterfall.
+        bool ramp = false;
         // Vector kills and predicate pushes that name no register for their result
         // (xenos::Alu::VectorActs): the title's compiler writes `clip()` and the test of an
         // `if` so. For the renderer's count of the draws they are in.
@@ -119,7 +123,13 @@ namespace shader
     // record one value across it, and needs subgroup ballot in the fragment
     // stage; Pixel reads each pixel's own record and indexes the textures
     // NonUniform, which is slower and runs on any device the renderer takes.
-    enum class PixelRecord { Subgroup, Pixel };
+    // SubgroupButRamps is Subgroup for every program but one that looks a
+    // value up in a 1D texture (Translation::ramp), which is given Pixel's
+    // form: Turnip's code for the waterfall hangs an Adreno 740 on such a
+    // program where what it looks up differs from pixel to pixel as noise
+    // does (Advanced Warfare's colour grade, three fetches of one ramp, over
+    // the x-ray view of its hostage breach: docs/AW-BRINGUP.md).
+    enum class PixelRecord { Subgroup, Pixel, SubgroupButRamps };
 
     // Where a pixel shader finds its float constants. Arena: in the frame
     // arena, where its draw's record says, a fetch from a storage buffer for

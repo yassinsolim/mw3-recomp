@@ -693,8 +693,33 @@ destination address, and a texture fetch of that address binds the image.
   multisampled surface ([Multisampling](#multisampling)), at the place the
   rectangle names, with nothing in between. Colour also gets an sRGB view.
   Depth is sampled through a depth-only view, since the title reads scene
-  depth as a texture; nothing reads a resolved stencil, so a copy takes the
-  depth alone.
+  depth as a texture, and a copy takes the depth alone unless the title reads
+  the stencil too (next).
+- **A depth copy read for its stencil** (`stencil_copy.h`). The console's
+  texture after a depth resolve is the surface's 32 bits a sample, depth << 8
+  | stencil: fetched as `24_8` it is the depth, fetched as `8_8_8_8` it is
+  four bytes with the stencil in blue. Advanced Warfare draws the outline
+  round a marked figure from that (`HudOutlineEnable`, `r_hudOutlineEnable`;
+  [AW-BRINGUP.md](AW-BRINGUP.md#the-outline-round-a-marked-figure)): the
+  figure's draws write the colour's number into the stencil's top three bits,
+  and a quarter-size pass fetches the scene's depth copy as `8_8_8_8` and
+  makes the colour of `floor(blue * 255 / 32)`. A view of the stencil aspect
+  is an integer texture and cannot be bound where the program samples a
+  colour, so the stencil is copied out a second time: a draw that fetches a
+  depth's copy as `8_8_8_8` is remembered with its frame
+  (`State::stencilFetched`), and the depth resolves to that destination in
+  the frames after (`kFrames`, 4) take the stencil with the depth (both
+  aspects of the copy or the blit; the first sample of a multisampled
+  surface, which every device with a depth resolve has) and copy it from the
+  copy's stencil aspect into a buffer and from the buffer into an `R8` image
+  as large as the copy (`CopyStencilOut`; no transfer goes from a stencil
+  aspect to a colour image), whose view puts it in blue with nought in the
+  other three. The `8_8_8_8` fetch is given that view in the frame it was
+  filled in; in any other, the depth's view as before, so the first frame of
+  an outline is drawn without it and no frame is drawn with an older frame's.
+  The depth's three bytes (alpha, red, green on the console) are not there:
+  nothing known reads them. A title that never fetches a depth copy so pays
+  nothing, and Advanced Warfare pays in the frames that draw an outline.
 - **The frame** is the front buffer the swap packet names (`PM4_XE_SWAP`, which
   `VdSwap` writes): a resolve destination like any other. At the swap its
   newest copy is blitted into one of four present images, run through the

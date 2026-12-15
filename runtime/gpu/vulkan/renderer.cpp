@@ -905,12 +905,14 @@ void vk::renderer::Shutdown()
             if (resolved.gammaView) vkDestroyImageView(g.device, resolved.gammaView, nullptr);
             if (resolved.attachmentView) vkDestroyImageView(g.device, resolved.attachmentView, nullptr);
             DestroyResolveVolume(resolved);
+            DestroyResolveStencil(resolved);
             if (resolved.image) vkDestroyImage(g.device, resolved.image, nullptr);
             if (resolved.memory) vkFreeMemory(g.device, resolved.memory, nullptr);
         }
     g.resolvedTo.clear();
     g.fetchedWidth.clear();
     g.fetchedVolume.clear();
+    g.stencilFetched.clear();
     g.resolveEpoch++;
     g.resolveDestinations++;
     if (g.readBack) vkDestroyBuffer(g.device, g.readBack, nullptr);
