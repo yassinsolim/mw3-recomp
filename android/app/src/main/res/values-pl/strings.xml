@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Przywraca wszystko na tej stronie do stanu świeżo zainstalowanej aplikacji, a ustawienie wstępne na Automatyczny.</string>
     <string name="reset_graphics_done">Te ustawienia znów są automatyczne.</string>
     <string name="msaa">Wygładzanie krawędzi (multisampling)</string>
+    <string name="uclamp">Limit częstotliwości schedulera (uClamp)</string>
+    <string name="uclamp_hint">Utrzymuje wysoką częstotliwość procesora dla wątku gry, zamiast pozwalać schedulerowi ją obniżać, gdy spodziewa się bezczynności. Pomaga utrzymać stabilne 30 lub 60 FPS. Domyślnie wyłączone; na urządzeniach z jądrem, które tego nie obsługuje, środowisko uruchomieniowe ignoruje tę opcję i gra działa normalnie.</string>
     <string name="detail">Szczegóły w oddali: %1$s</string>
     <string-array name="detail_biases">
         <item>Jak na konsoli</item>

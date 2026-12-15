@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Bu sayfadaki her şeyi uygulama yeni kurulmuş gibi sıfırlar ve hazır ayarı Otomatik yapar.</string>
     <string name="reset_graphics_done">Bu ayarlar yeniden otomatik.</string>
     <string name="msaa">Yumuşak kenarlar (çoklu örnekleme)</string>
+    <string name="uclamp">Zamanlayıcı frekans sınırı (uClamp)</string>
+    <string name="uclamp_hint">Zamanlayıcının boşta kalmayı beklediğinde düşürmesine izin vermek yerine oyun iş parçacığının CPU frekansını yüksek tutar. 30 veya 60 fps\'i sabit tutmaya yardımcı olur. Varsayılan olarak kapalıdır; çekirdeği bunu desteklemeyen cihazlarda çalışma zamanı bunu yok sayar ve oyun normal çalışır.</string>
     <string name="detail">Uzaktaki ayrıntı: %1$s</string>
     <string-array name="detail_biases">
         <item>Konsoldaki gibi</item>
