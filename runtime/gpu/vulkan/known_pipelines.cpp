@@ -29,6 +29,8 @@ namespace
 #include "known_bo3zm.inc"
 #elif defined(AW_TITLE) && !defined(AW_TITLE_MP) && !defined(GHOSTS_TITLE)
 #include "known_aw.inc"
+#elif defined(GHOSTS_TITLE) && !defined(GHOSTS_TITLE_MP)
+#include "known_ghosts.inc"
 #elif defined(MW3_TITLE) && defined(MW3_TITLE_MP) && !defined(AW_TITLE) && !defined(BO3_TITLE) && \
     !defined(GHOSTS_TITLE) && !defined(WAW_TITLE)
 #include "known_mw3mp.inc"
@@ -58,6 +60,8 @@ vk::known::Title vk::known::ThisTitle()
     return Title::BlackOps3Zombies;
 #elif defined(AW_TITLE) && !defined(AW_TITLE_MP) && !defined(GHOSTS_TITLE)
     return Title::AdvancedWarfare;
+#elif defined(GHOSTS_TITLE) && !defined(GHOSTS_TITLE_MP)
+    return Title::GhostsCampaign;
 #elif defined(MW3_TITLE) && defined(MW3_TITLE_MP) && !defined(AW_TITLE) && !defined(BO3_TITLE) && \
     !defined(GHOSTS_TITLE) && !defined(WAW_TITLE)
     return Title::ModernWarfare3Multiplayer;

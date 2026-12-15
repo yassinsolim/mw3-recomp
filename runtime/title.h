@@ -978,6 +978,17 @@
 // the D3D9 library (XDK 21250)
 #define T_D3D_Present          820EFB60   // AW's sub_820D9030, 1.00; the one caller of VdSwap
 #define T_D3D_ArenaWait        820EB9C8   // AW's sub_820DD7F8, 1.00, and MW2's by tools/port_hooks.py
+// The routines every shader the title loads goes through (shader_preload.cpp):
+// sub_820E8590 is MW3's sub_820984F0 word for word (the leaf of fourteen) and
+// sub_820F5280 its sub_820A4468 (1572 bytes in both, with its four large
+// immediates), each the only match in the image (tools/port_hooks.py's
+// matching, MW3's disc executable against this one). For the app's list of a
+// level's pipelines (T_SHADERS_KNOWN, gpu/vulkan/known_pipelines.h); where no
+// list is in use nothing is done with the programs, as before the title had
+// the hooks.
+#define T_D3D_InitPixelShader  820E8590
+#define T_D3D_PatchVertexFetches 820F5280
+#define T_SHADERS_KNOWN        1
 // The flip packet writer (sub_820EEE18, AW's sub_820D82E8 with the same
 // offsets but for two addresses of data).
 #define T_DEV_PresentInterval  14000u
