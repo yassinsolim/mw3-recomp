@@ -319,9 +319,22 @@ is signed and read from the copy, and never write-watched or held. A plane's
 texture is larger than its picture, the rows rounded up to whole tiles (MW2's
 1280x720 luma is read as 1280x736), so the first read that asks for more
 widens the copy with the rows below the picture, and each publish after it
-copies that much (`runtime/movie_planes.h`, `tests/movie_planes_test.cpp`). At
+copies that much (`runtime/movie_planes.h`, `tests/movie_planes_test.cpp`). A
+read of more than an eighth over the picture (MW2's widest is its chroma's,
+6.7 % over) is not of the movie's picture, say the plane's memory taken for
+another texture after a movie that ended without publishing -1: it is given
+guest memory, and the log says so once a plane. Neither does a picture of
+another size at the same address keep what reads asked of the last one. At
 a movie's end the log says how many reads were given a published picture and
 how many of them came while the decoder was writing over it.
+
+Only MW2's campaign has this copy; the other titles' movies are read from guest
+memory like any texture. Their loading movies were checked at the 30 FPS limit
+on a Retroid Pocket Flip 2, with a screen capture every 1.5 s (the load under
+which MW2's briefing split): Modern Warfare 3's `hijack_load`, Call of Duty 4's
+`cargoship_load` and World at War's `mak_load` showed no picture made of two
+(0 of 3,778, 2,153 and 2,393 recorded frames, matched against the decoded
+movie as for mw2-recomp#16).
 
 A draw binding a slot to the same six fetch dwords as the last draw that bound
 it keeps that draw's image, without a lookup, and so does one binding fetch
