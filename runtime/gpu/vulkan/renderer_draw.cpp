@@ -244,6 +244,24 @@ namespace vk::renderer::detail
                 // And so is whether it is the depth's copy or the colour's
                 // (ResolveKey), and the copy's volume.
                 const bool linearise = !volume && !newest->depth && fetch.Linearises() && newest->gammaView;
+                // A depth's copy fetched as 8_8_8_8 is read for the bytes the
+                // console's texture has there, depth << 8 | stencil: the
+                // stencil in blue, which the copy's colour image holds once a
+                // resolve after this fetch has filled it (stencil_copy.h,
+                // CopyStencilOut). Until one has in this frame, the depth's
+                // view as before.
+                const bool bytes = vk::stencilcopy::ReadsBytes(newest->depth, fetch.Format());
+                if (bytes)
+                {
+                    uint64_t& last =
+                        g.stencilFetched.try_emplace(fetch.BaseAddress(), vk::stencilcopy::kNever).first->second;
+                    if (last == vk::stencilcopy::kNever)
+                        LOGI("renderer: the depth copy at %08X is fetched as 8_8_8_8; its resolves copy the"
+                             " stencil out as well while it is", fetch.BaseAddress());
+                    last = g.frames;
+                }
+                const bool stencil = bytes && newest->stencilView &&
+                                     vk::stencilcopy::Reads(g.frames, newest->stencilFrame);
                 // Read back through the console's curve: sampled as stored,
                 // the plain view, which is the entry a fetch that asks for
                 // nothing has too, where the pixel program undoes the curve
@@ -255,11 +273,13 @@ namespace vk::renderer::detail
                 const uint64_t key = ResolveKey(fetch.BaseAddress(), newest->depth) |
                                      (uint64_t(ring->newest + 1) << 32) |
                                      (uint64_t(linearise && !undone ? 1 : 0) << 34) |
-                                     (uint64_t(volume ? 1 : 0) << 35);
+                                     (uint64_t(volume ? 1 : 0) << 35) |
+                                     (uint64_t(stencil ? 1 : 0) << 36);
                 ids[slot] = volume
                     ? vk::textures::Adopt(key, newest->volumeView, fetch, fetch.Width() * newest->scale,
                                           fetch.Height() * newest->scale, newest->volumeDepth)
-                    : vk::textures::Adopt(key, linearise && !undone ? newest->gammaView : newest->view, fetch,
+                    : vk::textures::Adopt(key, stencil ? newest->stencilView
+                                               : linearise && !undone ? newest->gammaView : newest->view, fetch,
                                           newest->width * newest->scale, newest->height * newest->scale);
                 if (ids[slot])
                 {

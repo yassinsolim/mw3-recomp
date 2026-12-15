@@ -2207,3 +2207,61 @@ Not run on a phone: the Android side is the Depth of field row writing
 `Prefs.depthOfField`, which `GameActivity` gives the run as `MW2_DOF` and,
 while it runs, through `nativeApplyOption`, as every title that has the
 row does.
+
+## The outline round a marked figure
+
+15 December 2026, hub #569 (B17; C0437, C0503, C0573): at the hostage breach
+of Traffic (`lagos`) the player looks through a wall, tags four men with RT,
+locks with X and fires. Players wrote that the tag button does nothing.
+
+### What the game does and what was missing
+
+The level's script (`lagos_h_breach`) marks the figure under the reticle with
+`HudOutlineEnable( 3, 1 )` and a tagged one with `HudOutlineEnable( 1, 1 )`;
+RT is `+attack`, which the script hears as "MarkTarget"; a fifth tag is
+refused and RT on a tagged figure takes its tag off. A label with the
+figure's heart rate (about 90 for the four men to tag, in the 150s for the
+hostages) is all that tells them apart, and the outline is all that says
+whether a tag was taken. The button worked and the tag's sound was played:
+the outline was not drawn, so nothing on the screen answered the press.
+
+The engine draws the outline in two passes of the materials
+`hud_outline_stencil_fill` and `hud_outline_stencil_apply` (dvars
+`r_hudOutline*`): a marked figure's draws write its colour's number into the
+top bits of the stencil (reference 0x80 for the highlight, 0x40 for a tag),
+and a quarter-size pass fetches the scene's depth after its resolve as
+`8_8_8_8` and makes the colour from the stencil's byte. The renderer's depth
+resolve copied the depth alone, so that fetch read the depth's own bytes and
+the pass drew nothing. [rendering.md](rendering.md) has the fix (a depth
+copy read for its stencil, `stencil_copy.h`); the log says how often it was
+needed ("N of the depth resolves copied their stencil").
+
+Ghosts has the same two materials and dvars in its campaign and its
+multiplayer, as has Advanced Warfare's multiplayer; Modern Warfare 2, Call
+of Duty 4, World at War and Black Ops have none, and Black Ops II marks its
+figures with materials of its own (not looked into).
+
+### Reaching the scene
+
+`MW2_CONSOLE="24:set start pre_h_breach;25:map lagos"`. About two minutes
+later the player stands in front of the wall: walk forward and hold X to
+plant the device; the x-ray view follows some twenty seconds after. From
+then the game gives about 28 seconds to tag (`timescale 0.25` with
+`sv_cheats 1` gives four times that).
+
+### The loss of the graphics chip in the x-ray view
+
+With the outline drawn, the scene still ended on the AYN Thor (Adreno 740)
+under Turnip 27.0.0 with the device lost, 45 to 57 seconds in. A recording
+of the scene's draws (`MW2_RECORD_STREAM`, 400 frames) replayed on the
+device lost it within two passes under Turnip and drew six without a hang
+under Qualcomm's own driver, in the same form of the pixel records.
+Skipping one pixel program at a time (`MW2_SKIP_SHADER`), then
+cutting the one found short (`MW2_DEBUG_PS`), named the cause: the colour
+grade after the depth of field (pixel program `04FC97AECEF5E82C`), in its
+three dependent fetches of a 1D ramp, in the waterfall form of the pixel
+records. [shaders.md](shaders.md) has what was done (under Turnip a pixel
+program with a 1D fetch reads its own record) and what is not known (why
+Turnip's code for the waterfall fails on those fetches). On the PC the
+validation layer has nothing to say of the frame in either form, and no
+value that is not a number reaches the ramp's coordinates.

@@ -80,6 +80,21 @@ namespace vk::renderer::detail
         resolved.volumeDepth = 0;
     }
 
+    void DestroyResolveStencil(Resolved& resolved)
+    {
+        if (resolved.stencilView) vkDestroyImageView(g.device, resolved.stencilView, nullptr);
+        if (resolved.stencilImage) vkDestroyImage(g.device, resolved.stencilImage, nullptr);
+        if (resolved.stencilMemory) vkFreeMemory(g.device, resolved.stencilMemory, nullptr);
+        if (resolved.stencilBytes) vkDestroyBuffer(g.device, resolved.stencilBytes, nullptr);
+        if (resolved.stencilBytesMemory) vkFreeMemory(g.device, resolved.stencilBytesMemory, nullptr);
+        resolved.stencilView = VK_NULL_HANDLE;
+        resolved.stencilImage = VK_NULL_HANDLE;
+        resolved.stencilMemory = VK_NULL_HANDLE;
+        resolved.stencilBytes = VK_NULL_HANDLE;
+        resolved.stencilBytesMemory = VK_NULL_HANDLE;
+        resolved.stencilFrame = vk::stencilcopy::kNever;
+    }
+
     // `scale` is the surface's the copy comes out of: a copy is as many times
     // the title's size as that surface. `attachment`: a multisampled depth
     // surface is resolved into it (Resolved::attachmentView).
@@ -115,6 +130,7 @@ namespace vk::renderer::detail
         if (into.gammaView) vkDestroyImageView(g.device, into.gammaView, nullptr);
         if (into.attachmentView) vkDestroyImageView(g.device, into.attachmentView, nullptr);
         DestroyResolveVolume(into);
+        DestroyResolveStencil(into);
         if (into.image) vkDestroyImage(g.device, into.image, nullptr);
         if (into.memory) vkFreeMemory(g.device, into.memory, nullptr);
         into = Resolved{};
@@ -188,6 +204,123 @@ namespace vk::renderer::detail
              height * scale,
              depth ? "depth" : "colour");
         return true;
+    }
+
+    // The colour image a depth copy's stencil is read through, as large as
+    // the copy, and the buffer its bytes pass through. The console's texture
+    // has the surface's 32 bits a sample, depth << 8 | stencil: as 8_8_8_8
+    // that is the stencil in blue and the depth's three bytes in alpha, red
+    // and green. The stencil is what a title reads there (Advanced Warfare's
+    // outline takes `.z` alone), and the depth's bytes are a number this
+    // image has no room for: they read as nought.
+    bool MakeResolveStencil(Resolved& into)
+    {
+        if (into.stencilImage) return true;
+        const uint32_t width = into.width * into.scale, height = into.height * into.scale;
+        const auto made = [&] {
+            VkImageCreateInfo info{ VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO };
+            info.imageType = VK_IMAGE_TYPE_2D;
+            info.format = VK_FORMAT_R8_UNORM;
+            info.extent = { width, height, 1 };
+            info.mipLevels = 1;
+            info.arrayLayers = 1;
+            info.samples = VK_SAMPLE_COUNT_1_BIT;
+            info.tiling = VK_IMAGE_TILING_OPTIMAL;
+            info.usage = VK_IMAGE_USAGE_TRANSFER_DST_BIT | VK_IMAGE_USAGE_SAMPLED_BIT;
+            info.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+            info.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+            if (vkCreateImage(g.device, &info, nullptr, &into.stencilImage) != VK_SUCCESS) return false;
+            VkMemoryRequirements needs{};
+            vkGetImageMemoryRequirements(g.device, into.stencilImage, &needs);
+            VkMemoryAllocateInfo allocate{ VK_STRUCTURE_TYPE_MEMORY_ALLOCATE_INFO };
+            allocate.allocationSize = needs.size;
+            allocate.memoryTypeIndex = FindMemory(needs.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            if (allocate.memoryTypeIndex == UINT32_MAX ||
+                vkAllocateMemory(g.device, &allocate, nullptr, &into.stencilMemory) != VK_SUCCESS)
+                return false;
+            vkBindImageMemory(g.device, into.stencilImage, into.stencilMemory, 0);
+
+            VkImageViewCreateInfo view{ VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO };
+            view.image = into.stencilImage;
+            view.viewType = VK_IMAGE_VIEW_TYPE_2D;
+            view.format = VK_FORMAT_R8_UNORM;
+            view.components = { VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_ZERO, VK_COMPONENT_SWIZZLE_R,
+                                VK_COMPONENT_SWIZZLE_ZERO };
+            view.subresourceRange = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 1, 0, 1 };
+            if (vkCreateImageView(g.device, &view, nullptr, &into.stencilView) != VK_SUCCESS) return false;
+
+            VkBufferCreateInfo buffer{ VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO };
+            buffer.size = VkDeviceSize(width) * height;
+            buffer.usage = VK_BUFFER_USAGE_TRANSFER_SRC_BIT | VK_BUFFER_USAGE_TRANSFER_DST_BIT;
+            buffer.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+            if (vkCreateBuffer(g.device, &buffer, nullptr, &into.stencilBytes) != VK_SUCCESS) return false;
+            vkGetBufferMemoryRequirements(g.device, into.stencilBytes, &needs);
+            allocate.allocationSize = needs.size;
+            allocate.memoryTypeIndex = FindMemory(needs.memoryTypeBits, VK_MEMORY_PROPERTY_DEVICE_LOCAL_BIT);
+            if (allocate.memoryTypeIndex == UINT32_MAX ||
+                vkAllocateMemory(g.device, &allocate, nullptr, &into.stencilBytesMemory) != VK_SUCCESS)
+                return false;
+            return vkBindBufferMemory(g.device, into.stencilBytes, into.stencilBytesMemory, 0) == VK_SUCCESS;
+        };
+        if (!made())
+        {
+            DestroyResolveStencil(into);
+            return false;
+        }
+        LOGI("renderer: %ux%u image for the stencil of a depth resolve destination the title fetches as 8_8_8_8",
+             width, height);
+        return true;
+    }
+
+    // The stencil of a depth copy's rectangle (in the title's texels), which
+    // the resolve has just left in the copy for the shaders to read, into the
+    // copy's colour image at the same place: out of the stencil aspect into
+    // the buffer, a byte a texel, and out of the buffer into the image.
+    void CopyStencilOut(Resolved& into, uint32_t x, uint32_t y, uint32_t width, uint32_t height)
+    {
+        if (!width || !height || !MakeResolveStencil(into)) return;
+        VkBufferImageCopy region{};
+        region.imageSubresource = { VK_IMAGE_ASPECT_STENCIL_BIT, 0, 0, 1 };
+        region.imageOffset = Scaled(int32_t(x), int32_t(y), 0, into.scale);
+        region.imageExtent = { width * into.scale, height * into.scale, 1 };
+        const VkImage image = into.image, colour = into.stencilImage;
+        const VkBuffer bytes = into.stencilBytes;
+        // What an earlier resolve of this frame put there stays.
+        const VkImageLayout before = into.stencilFrame == g.frames ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+                                                                   : VK_IMAGE_LAYOUT_UNDEFINED;
+        into.stencilFrame = g.frames;
+        RecordBarrier(image, kDepthAspects, VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL,
+                      VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, VK_ACCESS_SHADER_READ_BIT, VK_ACCESS_TRANSFER_READ_BIT,
+                      ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
+        Record([=](VkCommandBuffer command) {
+            VkBufferMemoryBarrier pass{ VK_STRUCTURE_TYPE_BUFFER_MEMORY_BARRIER };
+            pass.srcQueueFamilyIndex = pass.dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED;
+            pass.buffer = bytes;
+            pass.size = VK_WHOLE_SIZE;
+            // After the copy out of it that the resolve before this one made.
+            pass.srcAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+            pass.dstAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+                                 0, nullptr, 1, &pass, 0, nullptr);
+            vkCmdCopyImageToBuffer(command, image, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL, bytes, 1, &region);
+            pass.srcAccessMask = VK_ACCESS_TRANSFER_WRITE_BIT;
+            pass.dstAccessMask = VK_ACCESS_TRANSFER_READ_BIT;
+            vkCmdPipelineBarrier(command, VK_PIPELINE_STAGE_TRANSFER_BIT, VK_PIPELINE_STAGE_TRANSFER_BIT, 0,
+                                 0, nullptr, 1, &pass, 0, nullptr);
+        });
+        RecordBarrier(image, kDepthAspects, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_READ_BIT, VK_ACCESS_SHADER_READ_BIT,
+                      VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
+        RecordBarrier(colour, VK_IMAGE_ASPECT_COLOR_BIT, before, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      0, VK_ACCESS_TRANSFER_WRITE_BIT, ReadStages(), VK_PIPELINE_STAGE_TRANSFER_BIT);
+        region.imageSubresource.aspectMask = VK_IMAGE_ASPECT_COLOR_BIT;
+        Record([=](VkCommandBuffer command) {
+            vkCmdCopyBufferToImage(command, bytes, colour, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL, 1, &region);
+        });
+        RecordBarrier(colour, VK_IMAGE_ASPECT_COLOR_BIT, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
+                      VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_TRANSFER_WRITE_BIT, VK_ACCESS_SHADER_READ_BIT,
+                      VK_PIPELINE_STAGE_TRANSFER_BIT, ReadStages());
+        g.stencilCopies++;
     }
 }
 
@@ -666,13 +799,21 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         // The second cascade keeps the first: it comes out of the layout the
         // first left it in rather than out of UNDEFINED, which may discard.
         const VkImageLayout before = keep ? VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL : VK_IMAGE_LAYOUT_UNDEFINED;
+        // The title fetched this destination's copy as 8_8_8_8 a frame or a
+        // few ago, for the stencil the console's texture has in its blue
+        // (stencil_copy.h): this copy takes the stencil with the depth, and
+        // hands it on as a colour image (CopyStencilOut).
+        const auto fetched = g.stencilFetched.find(surfaceBase);
+        const bool stencil = fetched != g.stencilFetched.end() &&
+                             vk::stencilcopy::Copies(g.frames, fetched->second);
+        const VkImageAspectFlags aspects = stencil ? kDepthAspects : VkImageAspectFlags(VK_IMAGE_ASPECT_DEPTH_BIT);
 
         // What a copy out of one surface is, where the copy is not the
         // surface's own resolve attachment: `rows` of `source` from `at`, to
         // row `toY` of the copy, which is left for the shaders to read.
         const auto copyOut = [&](Target& source, VkOffset2D at, uint32_t toY, uint32_t across, uint32_t rows,
                                  VkImageLayout layout) {
-            VkImage fromImage = BeginReadingDepth(source, at, across, rows);
+            VkImage fromImage = BeginReadingDepth(source, at, across, rows, stencil);
             if (!fromImage) return false;
             // Layouts change for both aspects together.
             RecordBarrier(into.image, kDepthAspects, layout, VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL,
@@ -680,13 +821,14 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
 
             // A copy rather than a blit: depth cannot be filtered on the way
             // through, and a plain copy asks nothing of the format beyond being
-            // transferable. Of the depth alone: the copy is sampled through a
-            // depth-only view, so its stencil is never read. The scene's
-            // depth drawn smaller is stretched as its colour is, unfiltered.
+            // transferable. Of the depth alone, unless the title reads the
+            // stencil (above): the copy is sampled through a depth-only view,
+            // so its stencil is not read otherwise. The scene's depth drawn
+            // smaller is stretched as its colour is, unfiltered.
             const VkImage intoImage = into.image;
             if (DrawnSmaller(source))
             {
-                const VkImageBlit blit = SceneBlit(source, VK_IMAGE_ASPECT_DEPTH_BIT, at,
+                const VkImageBlit blit = SceneBlit(source, aspects, at,
                                                    { int32_t(destX), int32_t(toY) }, across, rows);
                 Record([=](VkCommandBuffer command) {
                     vkCmdBlitImage(command, fromImage, VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL,
@@ -696,7 +838,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
             else
             {
                 VkImageCopy copy{};
-                copy.srcSubresource = { VK_IMAGE_ASPECT_DEPTH_BIT, 0, 0, 1 };
+                copy.srcSubresource = { aspects, 0, 0, 1 };
                 copy.srcOffset = Scaled(at.x, at.y, 0, source.scale);
                 copy.dstSubresource = copy.srcSubresource;
                 copy.dstOffset = Scaled(int32_t(destX), int32_t(toY), 0, source.scale);
@@ -719,7 +861,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         if (direct)
             ResolveDepthInto(*from, rect.offset, width, height, into.image, into.attachmentView, before,
                              ReadStages(), VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL, VK_ACCESS_SHADER_READ_BIT,
-                             ReadStages());
+                             ReadStages(), stencil);
         else if (!copyOut(*from, rect.offset, destY, width, height, before))
         {
             Skip("depth resolve of a multisampled surface");
@@ -728,6 +870,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         }
         // The rows past the surface's last are those of the surface after it
         // in EDRAM, each copied out to where the rectangle puts it.
+        uint32_t copied = height;
         for (uint32_t rows = from->height; Target* const part = after(rows); rows += part->height)
         {
             const uint32_t partRows = std::min({ part->height, bottom - rows,
@@ -738,7 +881,9 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
                 !copyOut(*part, { rect.offset.x, 0 }, row + rows, partWidth, partRows,
                          VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL))
                 break;
+            copied = row + rows + partRows - destY;
         }
+        if (stencil) CopyStencilOut(into, destX, destY, width, copied);
         PassTimesMark("depth resolve %ux%u %ux", width * from->scale, height * from->scale, unsigned(from->samples));
         g.depthResolves++;
         if (DumpingResolves())

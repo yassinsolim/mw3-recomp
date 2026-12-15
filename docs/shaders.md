@@ -237,6 +237,24 @@ or, where the pixel shaders read the arena as texels, from 20 on:
   same ([android.md](android.md#mali)), and `MW2_PIXEL_RECORDS=subgroup` is
   the waterfall there. The renderer picks the form once, when the device is
   made (`vk::pipeline::SubgroupPixelRecords`), and says which in the log.
+  The one known case against it: Advanced Warfare's colour grade (a full
+  screen draw after its depth of field) looks the graded colour up in a 1D
+  ramp, in three fetches whose coordinates it has worked out of what it
+  sampled. Over the noise of the x-ray view in its hostage breach, Turnip
+  27.0.0 on an Adreno 740 hung the graphics chip once in a hundred frames or
+  so (`adreno-gen7-gmu` in the kernel's log) and lost the device within two
+  passes of a 400-frame recording of the scene. Skipping that one program,
+  or cutting it short before the ramp's fetches, or giving it a record a
+  pixel drew pass after pass; skipping the other post-processing passes
+  that do not feed it did not. What in Turnip's code for the waterfall the
+  three fetches upset is not known (an explicit level of detail on them
+  changed nothing). So under Turnip a pixel program with a 1D fetch is kept
+  out of the waterfall (`shader::PixelRecord::SubgroupButRamps`,
+  `vk::pipeline::RampsReadOwnRecord`): it reads its own record, as on a
+  device without the ballot, and the rest stay as they were. Eighteen passes
+  of the recording (7200 frames) then drew without a hang.
+  `MW2_PIXEL_RECORDS=subgroup` asks for the waterfall whatever the program,
+  to see the hang, and `=ramps` for this form on any device.
 - **A pixel shader's float constants as a uniform block**
   (`shader::PixelConstants::Uniform`). Each pixel reading its own record
   fetched every float constant it read from the arena's storage buffer, at
