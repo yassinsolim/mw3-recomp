@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Riporta tutto in questa pagina come in un\'app appena installata e imposta la preimpostazione su Automatico.</string>
     <string name="reset_graphics_done">Queste impostazioni sono di nuovo automatiche.</string>
     <string name="msaa">Bordi smussati (multisampling)</string>
+    <string name="uclamp">Limite di frequenza dello scheduler (uClamp)</string>
+    <string name="uclamp_hint">Mantiene alta la frequenza della CPU del thread del gioco invece di lasciare che lo scheduler la abbassi quando prevede inattività. Aiuta a mantenere 30 o 60 fps stabili. Disattivato per impostazione predefinita; sui dispositivi con un kernel che non lo supporta, il runtime lo ignora e il gioco funziona normalmente.</string>
     <string name="detail">Dettaglio a distanza: %1$s</string>
     <string-array name="detail_biases">
         <item>Come su console</item>

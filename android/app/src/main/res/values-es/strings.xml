@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Devuelve todo lo de esta página a como viene en una app recién instalada, y el preajuste a Automático.</string>
     <string name="reset_graphics_done">Estos ajustes vuelven a ser automáticos.</string>
     <string name="msaa">Suavizar bordes (multimuestreo)</string>
+    <string name="uclamp">Límite de frecuencia del planificador (uClamp)</string>
+    <string name="uclamp_hint">Mantiene alta la frecuencia de la CPU del hilo del juego en lugar de dejar que el planificador la baje cuando espera inactividad. Ayuda a mantener unos 30 o 60 fps estables. Desactivado por defecto; en dispositivos con un kernel que no lo incluye, el runtime lo ignora y el juego funciona con normalidad.</string>
     <string name="detail">Detalle a distancia: %1$s</string>
     <string-array name="detail_biases">
         <item>Como en la consola</item>
