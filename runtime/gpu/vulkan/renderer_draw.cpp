@@ -3,6 +3,7 @@
 #include "renderer_state.h"
 #include "bind_state.h"
 #include "miss_budget.h"
+#include "record_block.h"
 #include "vertex_window.h"
 #include "../../diagnostics.h"
 #include "texture_cache.h"
@@ -2193,25 +2194,19 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     {
         const bool constantsMoved = bound.pixelConstants != constants.pixelFloats &&
             (pixel->translation.constantsRead || pixel->translation.addressedConstants);
-        const bool recordBlock = vk::pipeline::PixelRecordBlock();
-        const bool otherRecord = recordBlock && bound.pixelRecord != bound.recordAt * 4;
-        const bool recordMoved = otherRecord &&
-            bindings::RecordTexelsDiffer(pixel->translation.recordTexels, bound.block, bound.blockWords, values);
-        if (constantsMoved || recordMoved)
+        const record_block::Decision block =
+            record_block::For(vk::pipeline::PixelRecordBlock(), constantsMoved, pixel->translation.recordTexels,
+                              bound.pixelRecord, bound.recordAt * 4, values, recordWords);
+        if (block.bind)
         {
             op.set |= DrawOp::kPixelConstants;
             op.memorySet = g.slots[g.slot].memorySet;
             if (constantsMoved) bound.pixelConstants = constants.pixelFloats;
             op.pixelConstants[0] = bound.pixelConstants != UINT32_MAX ? bound.pixelConstants : 0;
-            if (recordBlock)
-            {
-                op.pixelConstants[1] = bound.pixelRecord = bound.recordAt * 4;
-                bound.blockWords = std::min(recordWords, bindings::kRecordTexelVertexTextures);
-                std::memcpy(bound.block, values, bound.blockWords * 4);
-            }
-            forRecordAlone = !constantsMoved;
+            if (vk::pipeline::PixelRecordBlock()) op.pixelConstants[1] = bound.pixelRecord.at;
+            forRecordAlone = block.forRecordAlone;
         }
-        else if (otherRecord && pixel->translation.recordTexels)
+        else if (block.shared)
             g.recordBlockShared++;
     }
 

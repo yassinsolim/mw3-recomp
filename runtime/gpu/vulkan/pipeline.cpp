@@ -9,6 +9,7 @@
 #include "parallel_pipelines.h"
 #include "lose_device.h"
 #include "pipeline_cache_rules.h"
+#include "record_block.h"
 
 #ifndef MW2_HAVE_VULKAN
 // No loader, so nothing here can be built. The callers all tolerate a device
@@ -663,12 +664,16 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
         // A layout with an update-after-bind set is held to these limits for
         // every descriptor in it, set 2's included. A stage's resources are
         // what it can reach other than samplers, which that limit leaves out:
-        // set 1's images, set 2's two views of the arena, and for the pixel
-        // stage the one colour target the renderer draws into. Set 1's pool,
-        // samplers and all, counts against what all such pools may hold.
+        // set 1's images, set 2's two views of the arena and its two uniform
+        // blocks (bindings::kPixelConstants, kPixelRecord: counted whether
+        // this device is given them or not, which is decided below), and for
+        // the pixel stage the one colour target the renderer draws into. Set
+        // 1's pool, samplers and all, counts against what all such pools may
+        // hold.
         const uint32_t kTextures = g.imageCount + bindings::kSamplerCount;
         constexpr uint32_t kArenaViews = 2;
-        const uint32_t kStageResources = g.imageCount + kArenaViews + 1;
+        constexpr uint32_t kUniformBlocks = 2;
+        const uint32_t kStageResources = g.imageCount + kArenaViews + kUniformBlocks + 1;
         const char* missing =
             properties.apiVersion < VK_API_VERSION_1_1 ? "Vulkan 1.1"
             : !indexing.descriptorBindingSampledImageUpdateAfterBind ||
@@ -823,11 +828,13 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
             // record's: on a K56 (Mali-G57 MC1) Advanced Warfare's two
             // passes over the frame's surface took 8.1 and 4.8 ms a frame
             // with the fetches and 3.7 and 3.4 with the block. A Mali's
-            // default; MW2_PIXEL_RECORD_BLOCK=0 is the fetches again, =1
-            // the block on another chip with that form (Turnip's
-            // MW2_PIXEL_RECORDS=pixel).
-            g.pixelRecordBlock = g.pixelTexels && g.uniformPixelConstants && !g.subgroupPixelRecords &&
-                                 (env::Text("MW2_PIXEL_RECORD_BLOCK") ? env::Flag("MW2_PIXEL_RECORD_BLOCK") : mali);
+            // default, measured on that one; MW2_PIXEL_RECORD_BLOCK=0 is the
+            // fetches again, =1 the block on another chip that has the form
+            // (under Turnip that takes MW2_PIXEL_RECORDS=pixel as well).
+            // The rule is record_block::On.
+            g.pixelRecordBlock =
+                record_block::On(g.pixelTexels && g.uniformPixelConstants && !g.subgroupPixelRecords,
+                                 record_block::Asked(), physicalProperties.vendorID);
             if (g.pixelRecordBlock)
                 LOGI("vulkan: pixel shaders read their record's texels from a uniform block, bound at a draw's"
                      " record where the draw's pixel shader would read another from it (MW2_PIXEL_RECORD_BLOCK=0"

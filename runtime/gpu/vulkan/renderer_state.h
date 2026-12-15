@@ -19,6 +19,7 @@
 #include "pipeline.h"
 #include "pipeline_key.h"
 #include "recorder.h"
+#include "record_block.h"
 #include "shader_build.h"
 #include "shader_translator.h"
 #include "util.h"
@@ -784,10 +785,8 @@ namespace vk::renderer::detail
             // And the record, where its texels are one too
             // (bindings::kPixelRecord), with what that record holds: a draw
             // whose pixel shader would read the same from it leaves it there
-            // (bindings::RecordTexelsDiffer).
-            uint32_t pixelRecord = UINT32_MAX;
-            uint32_t block[bindings::kRecordTexelVertexTextures]{};
-            uint32_t blockWords = 0;
+            // (record_block::For).
+            record_block::Bound pixelRecord;
         };
         Bound bound;
 

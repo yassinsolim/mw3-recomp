@@ -15,6 +15,7 @@
 #include <bit>
 #include <cstdint>
 #include <cstring>
+#include <iterator>
 
 namespace vk::bindings
 {
@@ -320,22 +321,57 @@ namespace vk::bindings
     // After the title's sixteen interpolators.
     constexpr uint32_t kRecordLocation = 16;
 
-    // Whether a pixel program that reads the texels `texels` of its record
-    // (a bit a texel, shader::Translation::recordTexels) finds anything else
-    // in the record `own` than in the first `words` words of the record
-    // `bound`: what decides whether the block at kPixelRecord is bound again
-    // for a draw. The texel of the generated parameter starts with a word
-    // that is not a pixel's to read there, where the pixel constants are
-    // (kRecordOffsets), and that word is left out.
-    inline bool RecordTexelsDiffer(uint64_t texels, const uint32_t* bound, uint32_t words, const uint32_t* own)
+    // The texels of its record a pixel program reads, a bit a texel from the
+    // record's first (shader::Translation::recordTexels). The block at
+    // kPixelRecord has a row for every texel up to the vertex textures', 69
+    // of them (five before the slots', then two a slot), which one 64-bit
+    // word does not hold: a program with thirty slots or more reads rows 64
+    // to 68, and a row that is read and not noted is never compared, so its
+    // draw would be shown the texture of the draw the block was bound for.
+    constexpr uint32_t kRecordBlockRows = kRecordTexelVertexTextures / 4;
+    struct RecordTexels
     {
-        for (; texels; texels &= texels - 1)
+        uint64_t bits[(kRecordBlockRows + 63) / 64]{};
+
+        // Nothing is noted past the block's last row: there is no such row
+        // to read from it.
+        constexpr void Note(uint32_t texel)
         {
-            const uint32_t texel = uint32_t(std::countr_zero(texels));
-            if (texel * 4 + 4 > words) return true;
-            const uint32_t skip = texel == kRecordParamGen / 4 ? kRecordParamGen % 4 : 0;
-            if (std::memcmp(bound + texel * 4 + skip, own + texel * 4 + skip, (4 - skip) * 4)) return true;
+            if (texel < kRecordBlockRows) bits[texel / 64] |= uint64_t(1) << texel % 64;
         }
+        constexpr bool Reads(uint32_t texel) const
+        {
+            return texel < kRecordBlockRows && (bits[texel / 64] >> texel % 64 & 1);
+        }
+        constexpr bool Any() const
+        {
+            for (uint64_t word : bits)
+                if (word) return true;
+            return false;
+        }
+        constexpr bool operator==(const RecordTexels&) const = default;
+    };
+    static_assert(kRecordTexelVertexTextures % 4 == 0 && sizeof(RecordTexels) * 8 >= kRecordBlockRows,
+                  "a bit for every row of the block at kPixelRecord");
+
+    // Whether a pixel program that reads the texels `texels` of its record
+    // finds anything else in the record `own` than in the first `words`
+    // words of the record `bound`: what decides whether the block at
+    // kPixelRecord is bound again for a draw. The texel of the generated
+    // parameter starts with a word that is not a pixel's to read there,
+    // where the pixel constants are (kRecordOffsets), and that word is left
+    // out.
+    inline bool RecordTexelsDiffer(const RecordTexels& texels, const uint32_t* bound, uint32_t words,
+                                   const uint32_t* own)
+    {
+        for (uint32_t word = 0; word < std::size(texels.bits); word++)
+            for (uint64_t left = texels.bits[word]; left; left &= left - 1)
+            {
+                const uint32_t texel = word * 64 + uint32_t(std::countr_zero(left));
+                if (texel * 4 + 4 > words) return true;
+                const uint32_t skip = texel == kRecordParamGen / 4 ? kRecordParamGen % 4 : 0;
+                if (std::memcmp(bound + texel * 4 + skip, own + texel * 4 + skip, (4 - skip) * 4)) return true;
+            }
         return false;
     }
 }

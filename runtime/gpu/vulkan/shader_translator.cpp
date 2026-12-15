@@ -1291,7 +1291,7 @@ namespace
     {
         Id& value = m_recordWords[kTexelLoad + texel];
         if (!value) value = m_module.Allocate();
-        if (m_type == shader::Type::Pixel && texel < 64) m_result.recordTexels |= uint64_t(1) << texel;
+        if (m_type == shader::Type::Pixel) m_result.recordTexels.Note(texel);
         m_recordReads[kTexelLoad + texel].push_back({ m_block, m_module.Code().size() });
         return value;
     }
