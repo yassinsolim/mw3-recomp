@@ -813,6 +813,12 @@ namespace vk::renderer::detail
             uint32_t levels = scene_share::kUsualLevels, top = 0;
             uint32_t usualLevels = scene_share::kUsualLevels;
             bool on = false;
+            // The scene's surfaces have the frame's pitch (a small chip's
+            // 960x540 scene under its 960x540 frame): the scene's are then
+            // the ones the title draws at 2x, and nothing is drawn smaller
+            // before a pass over one has been seen (`seen`).
+            bool sharesFrame = false, seen = false;
+            bool Live() const { return on && (!sharesFrame || seen); }
             // MW2_SCENE_SHARE: no stepping, one step, or it and the whole
             // scene in turn every so many frames.
             bool stepping = true;
