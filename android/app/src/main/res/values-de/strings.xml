@@ -190,7 +190,7 @@
     <string name="resolution">Auflösungsskalierung: %1$d%%</string>
     <string name="resolution_hint">Der Anteil der Bildschirmpixel, in dem das Bild berechnet wird; der Bildschirm vergrößert es. 60 bis 75% ist nah am Bild der Konsole.</string>
     <string name="resolution_mali">Auflösungsskalierung (3D-Szene): %1$d%%</string>
-    <string name="resolution_hint_mali">Bei diesem Grafikchip (einer Mali) bestimmt dieser Wert die Größe der 3D-Szene und nicht die des ganzen Bildes: die größte Breite, in der die Szene gezeichnet wird. Solange du den Regler nicht bewegst, wird die Szene wie bisher gezeichnet: ganz, und nur kleiner, solange der Grafikchip nicht hinterherkommt. Niedrigere Werte starten sie kleiner, bis hinunter zu 35%. Menüs und HUD bleiben scharf. Erfordert einen Neustart des Spiels.</string>
+    <string name="resolution_hint_mali">Bei diesem Grafikchip (einer Mali) bestimmt dieser Wert die Größe der 3D-Szene und nicht die des ganzen Bildes: die größte Breite, in der die Szene gezeichnet wird. Solange du den Regler nicht bewegst, wird die Szene wie bisher gezeichnet: ganz, und nur kleiner, solange der Grafikchip nicht hinterherkommt. Niedrigere Werte starten sie kleiner, bis hinunter zu 35%. Erfordert einen Neustart des Spiels.</string>
     <string name="render_scale">Render-Multiplikator: %1$dx</string>
     <string name="render_scale_hint">Zeichnet alles zwei- oder dreimal so breit und hoch wie die Konsole, für schärfere Kanten, bei zwei- bis vierfacher Arbeit für den Grafikchip. Erfordert einen Neustart des Spiels.</string>
     <string name="scene">Dynamische Auflösung: %1$s</string>
@@ -694,6 +694,7 @@
     <string name="dirty_disc_expected">Ein vollständiges Image der unterstützten Disc hat %1$s Bytes.</string>
     <string name="dirty_disc_your_file">Deine Datei %1$s hat %2$s Bytes.</string>
     <string name="dirty_disc_differs">Die Einrichtung hat sie mit der unterstützten Disc verglichen: gleiche Größe, aber nicht derselbe Inhalt.</string>
+    <string name="dirty_disc_cut">Die Dateien der Disc brauchen %1$s Bytes mehr, als die Datei hat: Sie ist abgeschnitten, zum Beispiel durch einen Download oder eine Kopie, die nicht fertig wurde.</string>
     <string name="dirty_disc_message_same">%1$s meldete, dass es einen Teil seiner Disc nicht lesen konnte (verschmutzte Disc), aber deine .iso-Datei ist identisch mit der unterstützten Disc: Die Einrichtung hat ihre SHA-256 geprüft. Das Image ist also nicht die Ursache. Bitte schick uns das Protokoll.</string>
     <string name="disc_check_title">Diese .iso-Datei ist vielleicht keine vollständige Kopie der Disc</string>
     <string name="disc_check_size">%1$s hat %2$s Bytes. Ein vollständiges Image der unterstützten %3$s-Disc hat %4$s Bytes, oder %5$s Bytes für ein Image nur ihrer Spielpartition.</string>

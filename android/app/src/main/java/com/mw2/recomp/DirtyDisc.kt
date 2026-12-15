@@ -68,7 +68,8 @@ object DirtyDisc {
      * What the message says for the [images] the game is played from, paragraph by paragraph, each a list of the
      * app's sentences and what they are formatted with; [expected] is the supported disc's size, [number] writes a
      * number of bytes. An image cut short says by how much and what does that (a download or a copy that did not
-     * finish): its size alone left the player to compare two long numbers (a copy cut at 68%).
+     * finish): its size alone left the player to compare two long numbers (a copy cut at 68%). The sentence is the
+     * setup's without its warning that the game will stop (`dirty_disc_cut`): here it has.
      */
     internal fun paragraphs(game: String, images: List<Image>, expected: Long?, number: (Long) -> String): List<List<DiscRefusalMessage>> {
         if (imagesVerified(images)) return listOf(listOf(DiscRefusalMessage(R.string.dirty_disc_message_same, listOf(game))))
@@ -79,7 +80,7 @@ object DirtyDisc {
             if (image.size < 0) continue
             val said = mutableListOf(DiscRefusalMessage(R.string.dirty_disc_your_file, listOf(image.label, number(image.size))))
             if (image.verdict == DiscHash.Verdict.DIFFERS) said += DiscRefusalMessage(R.string.dirty_disc_differs, emptyList())
-            if (image.missing > 0) said += DiscRefusalMessage(R.string.disc_check_cut, listOf(number(image.missing)))
+            if (image.missing > 0) said += DiscRefusalMessage(R.string.dirty_disc_cut, listOf(number(image.missing)))
             paragraphs += said
         }
         return paragraphs

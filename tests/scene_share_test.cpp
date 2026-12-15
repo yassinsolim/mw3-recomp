@@ -148,6 +148,16 @@ int main()
         same(scene_share::PartSpan(5, 1, 600, 210, 0.35f, scene_share::kTileRows), 1, 3, "one row at 35%");
     }
 
+    // Which passes are the scene's: by the surface's width, and by its sample count where the scene is as wide as
+    // the frame (Modern Warfare 3's 960x540 scene under a small chip's 960x540 frame: the scene 2x, the frame 1x).
+    Check(scene_share::OfScene(1040, 0, 1040, false), "a surface of the scene's pitch is the scene's");
+    Check(scene_share::OfScene(1040, 1, 1040, false), "a 2x surface of the scene's pitch is the scene's");
+    Check(!scene_share::OfScene(1280, 0, 1040, false), "the frame's pitch is not the scene's");
+    Check(!scene_share::OfScene(1280, 1, 1040, false), "a 2x surface of another pitch is not the scene's");
+    Check(scene_share::OfScene(960, 1, 960, true), "where the scene is as wide as the frame, the 2x surface is the scene's");
+    Check(!scene_share::OfScene(960, 0, 960, true), "where the scene is as wide as the frame, the 1x surface is the frame's");
+    Check(!scene_share::OfScene(800, 1, 960, true), "another pitch is not the scene's, 2x or not");
+
     if (g_failures) std::printf("%d failures\n", g_failures);
     else std::printf("scene share: all checks passed\n");
     return g_failures ? 1 : 0;

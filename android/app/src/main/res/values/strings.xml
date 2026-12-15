@@ -219,7 +219,7 @@
     <string name="resolution">Resolution scale: %1$d%%</string>
     <string name="resolution_hint">The share of the screen\'s pixels the picture is made at; the screen enlarges it. 60 to 75% is close to the console\'s own picture.</string>
     <string name="resolution_mali">Resolution scale (3D scene): %1$d%%</string>
-    <string name="resolution_hint_mali">On this graphics chip (a Mali) this sizes the 3D scene and not the whole picture: the most of its width the scene is drawn at. Until you move the slider the scene is drawn as before: whole, smaller only while the graphics chip is late. Lower values start it smaller, down to 35%. The menus and the HUD stay sharp. Needs the game restarted.</string>
+    <string name="resolution_hint_mali">On this graphics chip (a Mali) this sizes the 3D scene and not the whole picture: the most of its width the scene is drawn at. Until you move the slider the scene is drawn as before: whole, smaller only while the graphics chip is late. Lower values start it smaller, down to 35%. Needs the game restarted.</string>
     <string name="render_scale">Render multiplier: %1$dx</string>
     <string name="render_scale_hint">Draws everything two or three times wider and taller than the console did, for sharper edges, at two to four times the graphics chip\'s work. Needs the game restarted.</string>
     <string name="scene">Dynamic resolution: %1$s</string>
@@ -781,6 +781,7 @@
     <string name="dirty_disc_expected">A complete image of the supported disc is %1$s bytes.</string>
     <string name="dirty_disc_your_file">Your file %1$s is %2$s bytes.</string>
     <string name="dirty_disc_differs">The setup compared it with the supported disc: it has the same size but not the same contents.</string>
+    <string name="dirty_disc_cut">The disc\'s files need %1$s bytes more than the file has: it is cut short, for example by a download or copy that did not finish.</string>
     <string name="dirty_disc_message_same">%1$s reported that it could not read part of its disc (a dirty disc), but your .iso file is identical to the supported disc: the setup checked its SHA-256. So the image is not the cause. Please send us the log (Log, then Share).</string>
     <string name="disc_check_title">This .iso file may not be a complete copy of the disc</string>
     <string name="disc_check_size">%1$s is %2$s bytes. A complete image of the supported %3$s disc is %4$s bytes, or %5$s bytes for an image of its game partition alone.</string>

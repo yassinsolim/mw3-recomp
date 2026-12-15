@@ -190,7 +190,7 @@
     <string name="resolution">Escala de resolução: %1$d%%</string>
     <string name="resolution_hint">A parte dos pixels da tela em que a imagem é gerada; a tela a amplia. Com 60 a 75% isso fica próximo da imagem original do console.</string>
     <string name="resolution_mali">Escala de resolução (cena 3D): %1$d%%</string>
-    <string name="resolution_hint_mali">Neste chip gráfico (um Mali), isto define o tamanho da cena 3D e não o da imagem toda: a maior largura com que a cena é desenhada. Enquanto você não mexer no controle deslizante, a cena é desenhada como antes: inteira, e menor só enquanto o chip gráfico atrasa. Valores menores fazem a cena começar menor, até 35%. Os menus e o HUD continuam nítidos. É preciso reiniciar o jogo.</string>
+    <string name="resolution_hint_mali">Neste chip gráfico (um Mali), isto define o tamanho da cena 3D e não o da imagem toda: a maior largura com que a cena é desenhada. Enquanto você não mexer no controle deslizante, a cena é desenhada como antes: inteira, e menor só enquanto o chip gráfico atrasa. Valores menores fazem a cena começar menor, até 35%. É preciso reiniciar o jogo.</string>
     <string name="render_scale">Multiplicador de renderização: %1$dx</string>
     <string name="render_scale_hint">Desenha tudo duas ou três vezes mais largo e mais alto que o console, para bordas mais nítidas, com duas a quatro vezes mais trabalho para o chip gráfico. É preciso reiniciar o jogo.</string>
     <string name="scene">Resolução dinâmica: %1$s</string>
@@ -695,6 +695,7 @@
     <string name="dirty_disc_expected">Uma imagem completa do disco compatível tem %1$s bytes.</string>
     <string name="dirty_disc_your_file">Seu arquivo %1$s tem %2$s bytes.</string>
     <string name="dirty_disc_differs">A configuração o comparou com o disco compatível: mesmo tamanho, mas conteúdo diferente.</string>
+    <string name="dirty_disc_cut">Os arquivos do disco precisam de %1$s bytes a mais do que o arquivo tem: ele está cortado, por exemplo por um download ou cópia que não terminou.</string>
     <string name="dirty_disc_message_same">%1$s informou que não conseguiu ler parte do disco (disco sujo), mas o seu arquivo .iso é idêntico ao disco compatível: a configuração verificou o SHA-256 dele. Então a imagem não é a causa. Envie o registro para nós.</string>
     <string name="disc_check_title">Este arquivo .iso pode não ser uma cópia completa do disco</string>
     <string name="disc_check_size">%1$s tem %2$s bytes. Uma imagem completa do disco compatível de %3$s tem %4$s bytes, ou %5$s bytes para uma imagem só da partição do jogo.</string>

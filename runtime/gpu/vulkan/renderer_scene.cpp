@@ -114,15 +114,24 @@ namespace vk::renderer::detail
         if (!on && !fixed) return false;
         const render::Size size = render::SceneAsked(), frame = render::Frame();
         // A surface is a whole number of EDRAM tiles wide, and the scene's
-        // are told from the frame's by that width.
+        // are told from the frame's by that width, or by their sample count
+        // where the scene is as wide as the frame (scene_share::OfScene): a
+        // small chip's 960x540 scene, which "console" is under its 960x540
+        // frame and what the app's whole scene asks for.
         const uint32_t pitch = (size.width + 79) / 80 * 80;
-        if (pitch == (frame.width + 79) / 80 * 80 || g.scale != 1)
+        const bool sharesFrame = pitch == (frame.width + 79) / 80 * 80;
+        const bool bySamples = env::Text("MW2_SCENE_BY_SAMPLES") ? env::Flag("MW2_SCENE_BY_SAMPLES") : true;
+        if ((sharesFrame && !bySamples) || g.scale != 1)
         {
-            LOGI("renderer: the scene keeps its size: %s", g.scale != 1 ? "MW2_SCALE draws it larger"
-                                                                         : "its surfaces are as wide as the frame's");
+            LOGI("renderer: the scene keeps its size: %s",
+                 g.scale != 1 ? "MW2_SCALE draws it larger" : "its surfaces are as wide as the frame's (MW2_SCENE_BY_SAMPLES=0)");
             return false;
         }
+        if (sharesFrame)
+            LOGI("renderer: the scene is as wide as the frame: its surfaces are told from the frame's by their 2x samples"
+                 " (MW2_SCENE_BY_SAMPLES=0 keeps its size)");
         scene.on = true;
+        scene.sharesFrame = sharesFrame;
         scene.pitch = pitch;
         scene.width = size.width;
         scene.height = size.height;
@@ -173,7 +182,7 @@ namespace vk::renderer::detail
     void SceneFrame(bool world)
     {
         State::Scene& scene = g.scene;
-        if (!scene.on) return;
+        if (!scene.Live()) return;
         if (!world)
         {
             // A menu or a loading screen says nothing of the scene.
@@ -275,7 +284,7 @@ namespace vk::renderer::detail
         const State::Scene& scene = g.scene;
         adaptive::Scene now;
         // A fixed share (MW2_SCENE_SHARE) follows nothing.
-        now.dynamic = scene.on && scene.stepping;
+        now.dynamic = scene.Live() && scene.stepping;
         // The steps are counted from where the run starts: a scene that
         // starts at its ceiling is whole as far as the rate's rule goes
         // (it is never drawn larger), and its floor is the last step.
@@ -283,7 +292,7 @@ namespace vk::renderer::detail
         // The rate's rule uses the usual floor, or the current step if the
         // renderer has already gone lower under severe pressure.
         now.levels = std::min(scene.levels, std::max(scene.usualLevels, scene.level + 1)) - scene.top;
-        now.percent = scene.on ? scene_share::Percent(scene.level) : 100;
+        now.percent = scene.Live() ? scene_share::Percent(scene.level) : 100;
         return now;
     }
 
@@ -292,7 +301,7 @@ namespace vk::renderer::detail
         const State::Scene& scene = g.scene;
         uint64_t frames = 0;
         for (const uint64_t at : scene.framesAt) frames += at;
-        if (!scene.on || !frames) return;
+        if (!scene.Live() || !frames) return;
         char line[State::Scene::kLevels * 32];
         int length = 0;
         for (uint32_t level = scene.top; level < scene.levels; level++)

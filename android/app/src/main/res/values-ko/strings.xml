@@ -190,7 +190,7 @@
     <string name="resolution">해상도 배율: %1$d%%</string>
     <string name="resolution_hint">화면 픽셀 중 몇 퍼센트로 화면을 그릴지 정해요. 그린 화면은 디스플레이에 맞게 확대돼요. 추천 값은 60~75% i.e. 콘솔 원래 화질 수준이에요.</string>
     <string name="resolution_mali">해상도 배율 (3D 화면): %1$d%%</string>
-    <string name="resolution_hint_mali">이 그래픽 칩(Mali)에서는 화면 전체가 아니라 3D 화면의 크기를 정해요. 3D 화면을 그리는 가로 크기의 최대치예요. 슬라이더를 움직이기 전에는 예전처럼 전체 크기로 그리고, 그래픽 칩이 버거울 때만 작아져요. 값을 낮추면 처음부터 더 작게 그리고, 최소는 35%예요. 메뉴와 HUD는 선명하게 유지돼요. 게임을 다시 시작해야 해요.</string>
+    <string name="resolution_hint_mali">이 그래픽 칩(Mali)에서는 화면 전체가 아니라 3D 화면의 크기를 정해요. 3D 화면을 그리는 가로 크기의 최대치예요. 슬라이더를 움직이기 전에는 예전처럼 전체 크기로 그리고, 그래픽 칩이 버거울 때만 작아져요. 값을 낮추면 처음부터 더 작게 그리고, 최소는 35%예요. 게임을 다시 시작해야 해요.</string>
     <string name="render_scale">렌더 배수: %1$dx</string>
     <string name="render_scale_hint">모든 것을 콘솔보다 가로세로 두세 배 크게 그려서 테두리가 더 선명해지지만, 그래픽 칩 부담은 두 배에서 네 배로 늘어나요. 게임을 다시 시작해야 해요.</string>
     <string name="scene">동적 해상도: %1$s</string>
@@ -693,6 +693,7 @@
     <string name="dirty_disc_expected">지원되는 디스크의 완전한 이미지는 %1$s바이트예요.</string>
     <string name="dirty_disc_your_file">내 파일 %1$s은(는) %2$s바이트예요.</string>
     <string name="dirty_disc_differs">설정에서 지원되는 디스크와 비교했어요: 크기는 같지만 내용이 달라요.</string>
+    <string name="dirty_disc_cut">디스크의 파일에는 이 파일보다 %1$s바이트가 더 필요해요: 다운로드나 복사가 끝나지 않는 등의 이유로 파일이 잘렸어요.</string>
     <string name="dirty_disc_message_same">%1$s이(가) 디스크 일부를 읽지 못했다고 보고했지만(더러운 디스크), 내 .iso 파일은 지원되는 디스크와 똑같아요. 설정에서 SHA-256을 확인했어요. 따라서 원인은 이미지가 아니에요. 로그를 보내 주세요.</string>
     <string name="disc_check_title">이 .iso 파일은 디스크의 완전한 사본이 아닐 수 있어요</string>
     <string name="disc_check_size">%1$s은(는) %2$s바이트예요. 지원되는 %3$s 디스크의 완전한 이미지는 %4$s바이트, 게임 파티션만 담은 이미지는 %5$s바이트예요.</string>
