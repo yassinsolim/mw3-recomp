@@ -35,55 +35,66 @@ namespace
         return found;
     }
 
-    // The lists as the app is built with them, a title each.
+    // The lists as the app is built with them, a title each, and the stamp each says it is of. The name is undefined
+    // after each: a list without a stamp of its own (written before the stamps, or a merge that lost the line) then
+    // does not compile here, where it would otherwise pass as of the stamp of the list included before it.
     constexpr Pipeline kBlackOps[] = {
 #include "known_bo1.inc"
         {},
     };
     constexpr uint32_t kBlackOpsStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kBlackOpsMultiplayer[] = {
 #include "known_bo1mp.inc"
         {},
     };
     constexpr uint32_t kBlackOpsMultiplayerStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kCallOfDuty4Multiplayer[] = {
 #include "known_cod4mp.inc"
         {},
     };
     constexpr uint32_t kCallOfDuty4MultiplayerStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kCallOfDuty4[] = {
 #include "known_cod4.inc"
         {},
     };
     constexpr uint32_t kCallOfDuty4Stamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kModernWarfare3Multiplayer[] = {
 #include "known_mw3mp.inc"
         {},
     };
     constexpr uint32_t kModernWarfare3MultiplayerStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kModernWarfare3[] = {
 #include "known_mw3.inc"
         {},
     };
     constexpr uint32_t kModernWarfare3Stamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kAdvancedWarfare[] = {
 #include "known_aw.inc"
         {},
     };
     constexpr uint32_t kAdvancedWarfareStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kBlackOps3Zombies[] = {
 #include "known_bo3zm.inc"
         {},
     };
     constexpr uint32_t kBlackOps3ZombiesStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
     constexpr Pipeline kGhostsCampaign[] = {
 #include "known_ghosts.inc"
         {},
     };
     constexpr uint32_t kGhostsCampaignStamp = KNOWN_LIST_STAMP;
+#undef KNOWN_LIST_STAMP
 
-    // The pipeline key each list says it is of: its KNOWN_LIST_STAMP, which the include above has just set (the
-    // renderer's, in pipeline_key.h, is what a build that carries a list compares it with).
+    // The pipeline key each list says it is of: its KNOWN_LIST_STAMP as the include above set it (the renderer's, in
+    // pipeline_key.h, is what a build that carries a list compares it with).
     struct Stamped
     {
         const char* title;

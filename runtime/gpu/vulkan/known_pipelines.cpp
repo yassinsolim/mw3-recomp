@@ -42,12 +42,27 @@ namespace
         {},
     };
 
+    // The renderer's own number is what its key hashes to (pipeline_key.h): a
+    // key whose fields or revision changed and whose kKeyStamp did not would
+    // let every list through the comparison below with the rows of the key
+    // before. Here and not in the header, so that the test still builds and
+    // says the number to write.
+    static_assert(vk::renderer::detail::kKeyStamp == vk::renderer::detail::KeyStampNow(),
+                  "PipelineKey's layout or kKeyRevision changed and kKeyStamp did not: tests/known_pipelines_test.cpp "
+                  "(ctest -R known-pipelines) says the number to write (runtime/gpu/vulkan/pipeline_key.h)");
+
     // A list is of the pipeline key it was written for (pipeline_key.h): one
     // of another key names pipelines no draw of this renderer asks for, and a
-    // build that carries it does not compile.
+    // build that carries it does not compile; nor does one that carries a
+    // list without a stamp (written before the stamps, or a merge that lost
+    // the line), which nothing could compare.
 #if defined(KNOWN_LIST_STAMP)
     static_assert(KNOWN_LIST_STAMP == vk::renderer::detail::kKeyStamp,
                   "the list this build carries is of another pipeline key than the renderer's: make it again "
+                  "(runtime/gpu/vulkan/pipeline_key.h, tools/known_pipelines.py)");
+#else
+    static_assert(std::size(kList) == 1,
+                  "the list this build carries has no KNOWN_LIST_STAMP: make it again "
                   "(runtime/gpu/vulkan/pipeline_key.h, tools/known_pipelines.py)");
 #endif
 }

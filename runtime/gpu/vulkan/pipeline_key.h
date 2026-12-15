@@ -31,13 +31,36 @@
 //    makes every entry of every list a name for some other draw: raise the
 //    revision in the same commit.
 // kKeyStamp is both, as a number tools/known_pipelines.py can read; the test
-// says the number to put there when it is not what the key hashes to.
+// says the number to put there when it is not what the key hashes to, and a
+// title's build does not compile until it is (known_pipelines.cpp).
 //
-// What follows a change of the key, whether its layout or its revision: the
-// test fails with the stamp to write, and then with each list that has not
-// that stamp; a list is made again from the logs of runs of the new renderer
-// (the tool refuses a log of another stamp, and a list of another one), and a
-// list that the change does not touch is stamped by hand once.
+// What follows a change of the key, whether its layout or its revision:
+//  1. No title builds, and the test (ctest -R known-pipelines) fails with the
+//     stamp to write as kKeyStamp.
+//  2. With that written, the test fails for each of the nine lists and a
+//     build that carries one does not compile: every list has the stamp of
+//     the key before. Each is one of two cases, and which is a judgement about
+//     its rows, not about the build:
+//      * The change leaves its rows right (a field every listed pipeline has
+//        at its default, say): its stamp line is changed by hand, once.
+//      * Its rows name other pipelines now: the list is made again from the
+//        logs of runs of the new renderer. The tool refuses a log of another
+//        stamp, and a list of another one as a source to add to.
+//  3. Making a list again needs a build of its title, which the list itself
+//     stands in the way of. Leave it with no rows for those runs (its notes
+//     and the new stamp; the title then builds as one without a list, and the
+//     test's "the list is empty" is the reminder that it is not done). Never
+//     give the old rows the new stamp to get that build: the warm-up builds a
+//     list's rows behind the loading screen, the log has them as the same
+//     `building pipeline` lines a draw's are, and the tool would write them
+//     into the new list under the new stamp -- the stale list this file is
+//     here to stop. (MW2_KNOWN_PIPELINES=0 in the game folder's .env keeps a
+//     run from using a list it carries.)
+//  4. The runs are the ones a list's notes name, on the devices of its
+//     `Built on` lines: first visits on fresh installs with the app's
+//     defaults (known_pipelines.h), then
+//       python tools/known_pipelines.py known_<title>.inc --note "<which runs>" <a run>/game.log ...
+//     and the checks: ctest -R known-pipelines, tests/known_pipelines_tool_test.py.
 //
 // No Vulkan in it: the host tests include it.
 #include <compare>
