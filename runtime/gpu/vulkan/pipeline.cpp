@@ -2,6 +2,7 @@
 #include "bindings.h"
 #include "bc_decoder.h"
 #include "../../env.h"
+#include "../../occlusion_reset.h"
 #include "../../log.h"
 #include "../../platform.h"
 #include "../../report.h"
@@ -28,6 +29,7 @@ void*    vk::pipeline::PhysicalDevice() { return nullptr; }
 void*    vk::pipeline::Queue() { return nullptr; }
 uint32_t vk::pipeline::QueueFamily() { return 0; }
 bool     vk::pipeline::PreciseOcclusionQueries() { return false; }
+bool     vk::pipeline::HostQueryReset() { return false; }
 float    vk::pipeline::MaxAnisotropy() { return 1.0f; }
 bool     vk::pipeline::NonSeamlessCubes() { return false; }
 uint32_t vk::pipeline::MultiDraw() { return 0; }
@@ -129,6 +131,7 @@ namespace
         VkQueue queue = VK_NULL_HANDLE;
         uint32_t family = 0;
         bool preciseQueries = false;
+        bool hostQueryReset = false;
         float maxAnisotropy = 1.0f;
         bool nonSeamlessCubes = false;
         uint32_t multiDraw = 0;   // the most draws one vkCmdDrawMulti*EXT may make
@@ -928,6 +931,35 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
     {
         multiDraw.pNext = chain;
         chain = &multiDraw;
+    }
+    // The title's occlusion brackets reset their queries from the host as each
+    // opens (renderer_frame.cpp, BeginOcclusionQuery): a reset recorded in the
+    // command buffer has to be outside a rendering instance, which ended the
+    // instance at every bracket's start and end. The device is made with the
+    // extension only where the renderer will use it (on a Mali, or where
+    // MW2_HOST_QUERY_RESET=1 asks), so any other device is made as before.
+    VkPhysicalDeviceHostQueryResetFeatures hostReset{
+        VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES };
+    g.hostQueryReset = false;
+    if (occlusion_reset::Wanted(env::Text("MW2_HOST_QUERY_RESET") != nullptr, env::Flag("MW2_HOST_QUERY_RESET"),
+                                physicalProperties.vendorID) &&
+        DeviceHasExtension(physical, VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME))
+    {
+        VkPhysicalDeviceFeatures2 query{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_FEATURES_2 };
+        query.pNext = &hostReset;
+        vkGetPhysicalDeviceFeatures2(physical, &query);
+        if (hostReset.hostQueryReset)
+        {
+            extensions.push_back(VK_EXT_HOST_QUERY_RESET_EXTENSION_NAME);
+            g.hostQueryReset = true;
+        }
+    }
+    hostReset = VkPhysicalDeviceHostQueryResetFeatures{ VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_HOST_QUERY_RESET_FEATURES };
+    hostReset.hostQueryReset = VK_TRUE;
+    if (g.hostQueryReset)
+    {
+        hostReset.pNext = chain;
+        chain = &hostReset;
     }
     // Asked for only by MW2_SHADER_STATS=1: capturing statistics makes the
     // driver keep what it would otherwise drop, so a normal run neither
@@ -1925,6 +1957,7 @@ void*    vk::pipeline::PhysicalDevice() { return g.physical; }
 void*    vk::pipeline::Queue() { return g.queue; }
 uint32_t vk::pipeline::QueueFamily() { return g.family; }
 bool     vk::pipeline::PreciseOcclusionQueries() { return g.preciseQueries; }
+bool     vk::pipeline::HostQueryReset() { return g.hostQueryReset; }
 float    vk::pipeline::MaxAnisotropy() { return g.maxAnisotropy; }
 bool     vk::pipeline::NonSeamlessCubes() { return g.nonSeamlessCubes; }
 uint32_t vk::pipeline::MultiDraw() { return g.multiDraw; }

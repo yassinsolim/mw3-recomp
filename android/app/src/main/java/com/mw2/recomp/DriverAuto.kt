@@ -520,7 +520,9 @@ object DriverAuto {
      * or before the first picture are counted (Prefs.driverStreak). At
      * [DriverFallback.STRIKES] an app-chosen driver is struck out as one
      * that failed its self-test is; a player's choice is left to
-     * DriverRescue's question. Returns what to tell the player, or null.
+     * DriverRescue's question. A crash in Android's own drawing of the screen
+     * is said in the log and counted against nothing. Returns what to tell
+     * the player, or null.
      * Under the pass's lock: two launchers' passes would count a run twice.
      */
     fun afterRun(context: Context, prefs: Prefs): String? = synchronized(lock) {
@@ -538,6 +540,11 @@ object DriverAuto {
             val streak = DriverRescue.Streak.parse(prefs.driverStreak).after(run.id, verdict)
             prefs.driverStreak = streak.toString()
             if (verdict.end == DriverRescue.End.OTHER) continue
+            if (verdict.end == DriverRescue.End.UI_CRASH) {
+                log(context, "the run of pid ${end.pid} on ${run.id} crashed in Android's own drawing of the screen (libhwui, in " +
+                    (verdict.library.ifEmpty { "the phone's code" }) + "), not in the Vulkan driver the game runs on: not counted against ${run.id}")
+                continue
+            }
             log(context, "the run of pid ${end.pid} on ${run.id} " +
                 (if (verdict.end == DriverRescue.End.DRIVER_CRASH) "crashed inside the graphics driver (${verdict.library})" else "ended before its first picture") +
                 ", ${streak.count} of ${DriverFallback.STRIKES} in a row")

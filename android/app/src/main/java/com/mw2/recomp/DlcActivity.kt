@@ -38,6 +38,13 @@ class DlcActivity : AppCompatActivity() {
     private lateinit var build: Button
     private var packages: List<Dlc.Package> = emptyList()
 
+    /** The blocks of the packages here are being read against their hashes (Dlc.verify), in the background. */
+    @Volatile
+    private var checking = false
+
+    /** The packages looked at in this run of the screen, by path, length and time: one that could not be read is not tried again at every refresh. */
+    private val attempted = HashSet<String>()
+
     @Volatile
     private var cancelled = false
 
@@ -125,6 +132,7 @@ class DlcActivity : AppCompatActivity() {
     private fun refresh() {
         TitleUpdate.refresh(this)
         packages = Dlc.installed(this)
+        startChecking()
         val packs = packages.count { !it.header.update }
         val buildable = TitleUpdate.codeMissing && GameBuild.offered(this)
         val state = GameBuildService.State(this)
@@ -156,7 +164,7 @@ class DlcActivity : AppCompatActivity() {
             // Everything but a Compatibility Pack: the note below is the whole of it.
             TitleUpdate.missingPacks.isNotEmpty() -> getString(R.string.dlc_update_here, packs)
             else -> getString(R.string.dlc_update_missing, packs)
-        } + packsMissing(packages) + paragraph(Dlc.refused(this))
+        } + packsMissing(packages) + paragraph(Dlc.refused(this)) + checkingLine()
         build.visibility = if (buildable && !building) View.VISIBLE else View.GONE
         handler.removeCallbacks(tick)
         if (building) handler.postDelayed(tick, 2000)
@@ -169,6 +177,38 @@ class DlcActivity : AppCompatActivity() {
                 )
             },
         )
+    }
+
+    /**
+     * Whether the packages have been read to their ends against their own
+     * hashes: the header's check does not see a block that broke, and a
+     * package that passed it has been played with from a card that failed.
+     * Said while it goes on, and once it has come to its end with nothing
+     * wrong (a damaged package is told by [Dlc.refused]).
+     */
+    private fun checkingLine(): String = when {
+        packages.isEmpty() || progress.visibility == View.VISIBLE -> ""
+        checking -> "\n\n" + getString(R.string.dlc_checking)
+        packages.all { Dlc.checked(it.file) == true } -> "\n\n" + getString(R.string.dlc_checked)
+        else -> ""
+    }
+
+    /** Reads what is here and has not been read yet, off the main thread and one package after another, and looks again when it is done. */
+    private fun startChecking() {
+        if (checking || isFinishing || isDestroyed) return
+        val files = Dlc.unchecked(this).filter { attempted.add("${it.path}:${it.length()}:${it.lastModified()}") }
+        if (files.isEmpty()) return
+        checking = true
+        thread(name = "dlc-check", isDaemon = true, priority = Thread.MIN_PRIORITY) {
+            for (file in files) {
+                if (cancelled) break
+                Dlc.verify(this, file, { cancelled })
+            }
+            runOnUiThread {
+                checking = false
+                if (!isFinishing && !isDestroyed) refresh()
+            }
+        }
     }
 
     /**
@@ -208,7 +248,9 @@ class DlcActivity : AppCompatActivity() {
                 }
                 when {
                     added.copied.isNotEmpty() ->
-                        getString(R.string.dlc_added, added.copied.joinToString(", ")) + packsMissing(Dlc.installed(this))
+                        getString(R.string.dlc_added, added.copied.joinToString(", ")) +
+                            (if (added.repaired.isEmpty()) "" else " " + getString(R.string.dlc_repaired, added.repaired.joinToString(", "))) +
+                            packsMissing(Dlc.installed(this))
                     added.refused.isNotEmpty() -> ""
                     added.already > 0 -> getString(R.string.dlc_already)
                     else -> getString(

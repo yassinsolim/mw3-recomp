@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s은(는) 콘솔 하드 디스크의 패키지가 아니에요.</string>
     <string name="dlc_check_unreadable">%1$s을(를) 읽을 수 없어요. 다시 추가해 주세요.</string>
     <string name="dlc_check_twice">%1$s 파일이 두 개 있어요. 더 최신 파일을 사용해요.</string>
+    <string name="dlc_check_block">%1$s 파일이 손상되었어요. 블록 하나가 해시와 맞지 않아요(복사가 깨졌거나 파일이 바뀌었어요). 콘솔에서 다시 추가해 주세요. 손상된 복사본은 교체돼요.</string>
+    <string name="dlc_checking">백그라운드에서 패키지를 해시와 대조해 확인하고 있어요…</string>
+    <string name="dlc_checked">확인했어요: 여기 있는 모든 패키지의 모든 블록이 해시와 일치해요.</string>
+    <string name="dlc_repaired">손상된 복사본을 교체했어요: %1$s</string>
     <string name="dlc_unusable">%1$s 파일이 목록에는 있지만 사용할 수 없어요: %2$s. 콘솔에서 다시 복사하세요.</string>
     <string name="dlc_unusable_table">파일 테이블을 읽을 수 없어요</string>
     <string name="dlc_unusable_file">%1$s 파일이 패키지 끝을 넘어가요</string>

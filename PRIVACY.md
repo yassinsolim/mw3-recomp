@@ -8,6 +8,7 @@ internet for these things, and the last of them only if you say yes:
 | Update check | When the launcher opens | A request to GitHub for the list of releases. Nothing about you or the phone. |
 | Build tools download | Once, when the game code is built on the phone | A download from GitHub. |
 | Online play | When you play online | Game traffic through the relay you chose (the project's is `mw3.yassin.app`), as with any game server: it sees your IP address while you are connected and logs it with the time you joined and left. Other players see the relay's address, never yours. |
+| Finding the relay when your network gives it an old address | **Off in this release** (`MW2_SERVER_PUBLIC_DNS`). When it is on: only when the relay does not answer at the address your network gave, nor at the address the project's relay was last known at | A DNS question for the relay's name, to Cloudflare (1.1.1.1), Google (8.8.8.8) and Quad9 (9.9.9.9), straight past your phone's own DNS settings: each of them sees the relay's name and your IP address. |
 | Is the report server there? | At most once a day, when the launcher opens, from your first finished session until you have answered the question below; and each time you turn performance reports on in Settings | An empty request to `mw3.yassin.app`, so that you are not asked to send reports to a server that is not there. It carries nothing, and that server writes no access log. |
 | **Performance reports** | After a session, **only if you turned them on** | The report described below. |
 
