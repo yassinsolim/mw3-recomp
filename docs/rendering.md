@@ -967,7 +967,10 @@ size and the renderer draws into a part of them, from the first pixel:
   (World at War's Dome 0.944 to 1.069 of it, Modern Warfare 2's S.S.D.D.
   0.955; with the sun's shadows off, `MW2_SHADOWS=0`, 0.9992).
 - **The frame**, with the HUD and the menus, is another surface and keeps
-  its pixels.
+  its pixels. Call of Duty 4 has no such surface beside a scene the size
+  of its frame: it draws the frame's passes into the scene's own surface,
+  so a scene that takes a share is given 16 pixels narrower than the frame
+  there (`render::SceneApart`, `MW2_FRAME_APART`).
 - **Occlusion counts** of a pass drawn smaller are divided by the share of
   the title's pixels it drew, as `MW2_SCALE`'s are by the scale squared.
 - **The steps** are 92, 84, 76, 70, 64 and 58% of the scene's width and

@@ -79,6 +79,19 @@ namespace render
                scene.height <= most.height && scene.width % 16 == 0 && scene.height % 2 == 0;
     }
 
+    // The scene a title that keeps no frame of its own beside a scene of the
+    // frame's size is given in place of that one, where the scene is drawn
+    // at a share of its size (render_size.cpp, MW2_FRAME_APART): 16 pixels
+    // narrower than the frame and of its shape, as near as a whole number of
+    // 2 rows comes, so that the title makes the two apart and the share is
+    // the scene's alone. 944x530 under a small chip's 960x540 frame: the
+    // scene's surfaces stay as wide as the frame's in EDRAM tiles.
+    constexpr Size SceneApart(Size frame)
+    {
+        const uint32_t width = frame.width - 16;
+        return { width, width * frame.height / frame.width / 2 * 2 };
+    }
+
     // The scene an Adreno 6xx under Android starts Modern Warfare 2 with
     // (render_size.cpp): two thirds of the console's pixels, its shape.
     constexpr Size kAdreno6Scene{ 832, 480 };

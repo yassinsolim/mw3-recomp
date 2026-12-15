@@ -39,6 +39,21 @@ namespace scene_share
         return level;
     }
 
+    // Whether a run draws its scene smaller at any time, by the three things
+    // it is started with (gpu/vulkan/renderer_scene.cpp, StartScene): the
+    // scene following the load (`follows`: MW2_SCENE_DYNAMIC, or what the
+    // device sustains where nothing says), a share held for the whole run
+    // (`share`: MW2_SCENE_SHARE's percent, 0 for none) and the most it is
+    // drawn at (`ceiling`: MW2_SCENE_CEILING's percent, 0 for none). A share
+    // is held whatever the load, so one that is the whole scene's step (93%
+    // and more) draws nothing smaller; without one a scene that follows the
+    // load may step down, and one that does not is held at its ceiling.
+    inline bool DrawsSmaller(bool follows, uint32_t share, uint64_t ceiling)
+    {
+        if (share) return LevelFor(share) != 0;
+        return follows || (ceiling && ceiling < 100 && LevelFor(uint32_t(ceiling)) != 0);
+    }
+
     // The part of a scene's width or height a step draws (level 0 the whole),
     // a whole number of 2 pixels, as the title's own sizes are.
     inline uint32_t Part(uint32_t whole, uint32_t level)

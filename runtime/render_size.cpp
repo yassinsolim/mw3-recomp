@@ -41,6 +41,10 @@
 #include "render_size.h"
 #include "env.h"
 #include "log.h"
+#ifdef COD4_TITLE
+#include "adaptive.h"
+#include "scene_share.h"
+#endif
 
 #ifdef MW2_ANDROID
 #include "android/android.h"
@@ -297,9 +301,50 @@ render::Size render::Shown(Size image)
     return Picture43() && Widescreen(image) ? Size{ 4, 3 } : image;
 }
 
+#ifdef COD4_TITLE
+namespace
+{
+    // Call of Duty 4 keeps no frame of its own beside a scene of the frame's
+    // size: the copy of the scene, the bloom over it, the HUD and a menu over
+    // the game are then drawn into the scene's surface, at its 2x, where a
+    // scene of another size has them in the frame's 1x one (Modern Warfare 2
+    // and 3 and Advanced Warfare keep the two apart at any size). A small
+    // chip's whole scene is the size of its frame (MW2_SCENE=console under
+    // 960x540), so a share of it (gpu/vulkan/renderer_scene.cpp) took the HUD
+    // and the save notice down with the scene: a K56 at 50% drew them at
+    // 480x270. Where the scene is drawn at a share, then, it is the next size
+    // under the frame's (render::SceneApart, 944x530), the title makes the
+    // frame apart, and the HUD and the menus are drawn at the frame's size as
+    // in the other three. A scene that is never drawn smaller stays the
+    // frame's size, in the one surface: one that follows nothing and has no
+    // share, and one drawn larger (MW2_SCALE), which takes no share.
+    // MW2_FRAME_APART=0 is the old way.
+    render::Size ApartFromFrame(render::Size scene)
+    {
+        const render::Size frame = render::Frame();
+        if (scene != frame) return scene;
+        if (env::Text("MW2_FRAME_APART") && !env::Flag("MW2_FRAME_APART")) return scene;
+        // What the renderer starts its scene with, and what it refuses a share for (StartScene).
+        const bool follows = env::Text("MW2_SCENE_DYNAMIC") ? env::Flag("MW2_SCENE_DYNAMIC") : adaptive::On();
+        unsigned share = 0;
+        if (const char* const text = env::Text("MW2_SCENE_SHARE")) std::sscanf(text, "%u", &share);
+        const bool bySamples = env::Text("MW2_SCENE_BY_SAMPLES") ? env::Flag("MW2_SCENE_BY_SAMPLES") : true;
+        if (!bySamples || env::Number("MW2_SCALE", 1) > 1 ||
+            !scene_share::DrawsSmaller(follows, share, env::Number("MW2_SCENE_CEILING", 0)))
+            return scene;
+        const render::Size apart = render::SceneApart(frame);
+        LOGI("render: the scene is %ux%u under the %ux%u frame, not the frame's size: it is drawn at a share, and the"
+             " title draws its HUD and its menus into the surface of a scene the size of its frame; MW2_FRAME_APART=0"
+             " for the frame's size",
+             apart.width, apart.height, frame.width, frame.height);
+        return apart;
+    }
+}
+#endif
+
 render::Size render::SceneAsked()
 {
-    static const Size scene = [] {
+    static const Size wanted = [] {
         const Size frame = Frame();
         const Size own = Scene(frame);
         const char* asked = env::Text("MW2_SCENE");
@@ -347,7 +392,12 @@ render::Size render::SceneAsked()
         return *size;
 #endif
     }();
+#ifdef COD4_TITLE
+    static const Size scene = ApartFromFrame(wanted);
     return scene;
+#else
+    return wanted;
+#endif
 }
 
 #ifdef T_R_VideoSizes

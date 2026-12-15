@@ -2,6 +2,7 @@
 // through (runtime/scene_share.h): what MW2_SCENE_SHARE, MW2_SCENE_FLOOR and
 // MW2_SCENE_CEILING ask for, which the Android app's Resolution scale gives on
 // a Mali (docs/switches.md). The renderer's stepper reads the same table.
+#include "render_size.h"
 #include "scene_share.h"
 
 #include <cstdio>
@@ -157,6 +158,39 @@ int main()
     Check(scene_share::OfScene(960, 1, 960, true), "where the scene is as wide as the frame, the 2x surface is the scene's");
     Check(!scene_share::OfScene(960, 0, 960, true), "where the scene is as wide as the frame, the 1x surface is the frame's");
     Check(!scene_share::OfScene(800, 1, 960, true), "another pitch is not the scene's, 2x or not");
+
+    // Whether a run draws its scene smaller at any time: what decides that Call of Duty 4's scene is given apart from
+    // its frame (render_size.cpp, MW2_FRAME_APART). The app's three: the whole scene at 100% (MW2_SCENE_DYNAMIC=0),
+    // the whole scene under 100% (MW2_SCENE_SHARE), and a scene that follows the load.
+    Check(!scene_share::DrawsSmaller(false, 0, 0), "a scene that follows nothing and has no share is never smaller");
+    Check(scene_share::DrawsSmaller(false, 50, 0), "a share of 50% is smaller");
+    Check(scene_share::DrawsSmaller(true, 50, 0), "and so it is where the scene would follow the load");
+    Check(scene_share::DrawsSmaller(false, 92, 0), "92% is the first step under the whole");
+    Check(!scene_share::DrawsSmaller(false, 93, 0), "a share of 93% is the whole scene's step");
+    Check(!scene_share::DrawsSmaller(true, 100, 0), "a share of 100% is held whole whatever the load");
+    Check(scene_share::DrawsSmaller(true, 0, 0), "a scene that follows the load may step down");
+    Check(scene_share::DrawsSmaller(true, 0, 100), "with a ceiling of 100% too");
+    Check(scene_share::DrawsSmaller(false, 0, 58), "a ceiling alone holds the scene at it");
+    Check(!scene_share::DrawsSmaller(false, 0, 100), "a ceiling of 100% alone is the whole scene");
+    Check(!scene_share::DrawsSmaller(false, 0, 95), "and so is one of the whole scene's step");
+    Check(!scene_share::DrawsSmaller(false, 0, 120), "and one above it");
+
+    // The scene such a title is given then: the next size under the frame's, of its shape, a scene the title takes,
+    // and as wide as the frame in EDRAM tiles, so that its surfaces are still told from the frame's by their samples.
+    {
+        const render::Size apart = render::SceneApart(render::kSmallFrame);
+        Check(apart == render::Size{ 944, 530 }, "944x530 under a small chip's 960x540 frame");
+        Check(render::SceneValid(apart, render::kSmallFrame), "which is a scene the title can be given");
+        Check((apart.width + 79) / 80 == (render::kSmallFrame.width + 79) / 80, "and is as wide as the frame in tiles");
+        // The other frames of the console's shape whose own scene is their size (render::Scene): each has a scene apart.
+        for (const render::Size frame : { render::Size{ 640, 360 }, render::Size{ 896, 504 }, render::Size{ 1024, 576 } })
+        {
+            const std::string size = std::to_string(frame.width) + "x" + std::to_string(frame.height);
+            Check(render::FrameValid(frame) && render::Scene(frame) == frame, "a " + size + " frame's own scene is its size");
+            const render::Size under = render::SceneApart(frame);
+            Check(under != frame && render::SceneValid(under, frame), "a scene apart from a " + size + " frame");
+        }
+    }
 
     if (g_failures) std::printf("%d failures\n", g_failures);
     else std::printf("scene share: all checks passed\n");
