@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Restaura tudo nesta página como em um app recém-instalado e volta a predefinição para Automático.</string>
     <string name="reset_graphics_done">Essas configurações voltaram a ser automáticas.</string>
     <string name="msaa">Suavizar bordas (multisampling)</string>
+    <string name="uclamp">Limite de frequência do agendador (uClamp)</string>
+    <string name="uclamp_hint">Mantém alta a frequência da CPU da thread do jogo em vez de deixar o agendador baixá-la quando espera ociosidade. Ajuda a manter 30 ou 60 fps estáveis. Desativado por padrão; em dispositivos com um kernel que não oferece isso, o runtime ignora a opção e o jogo roda normalmente.</string>
     <string name="detail">Detalhes à distância: %1$s</string>
     <string-array name="detail_biases">
         <item>Como no console</item>
