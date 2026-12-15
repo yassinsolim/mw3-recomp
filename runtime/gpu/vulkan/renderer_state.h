@@ -17,6 +17,7 @@
 #include "bindings.h"
 #include "texture_cache.h"
 #include "pipeline.h"
+#include "pipeline_key.h"
 #include "recorder.h"
 #include "shader_build.h"
 #include "shader_translator.h"
@@ -109,21 +110,8 @@ namespace vk::renderer::detail
         auto operator<=>(const TargetKey&) const = default;
     };
 
-    // Everything about a pipeline: the two shaders, the formats of the targets
-    // they draw into (dynamic rendering: there is no render pass object), and
-    // the fixed-function register bits they are drawn with.
-    struct PipelineKey
-    {
-        uint64_t vertexShader = 0, pixelShader = 0;
-        uint32_t colourFormat = 0, depthFormat = 0;
-        uint32_t topology = 0;
-        uint32_t blendControl = 0;
-        uint32_t colourMask = 0;
-        uint32_t samples = 1;   // the render pass's, so the rasteriser matches it
-        uint32_t depthControl = 0; // for legacy mode where depth/stencil is static
-        uint32_t modeCntl = 0;     // for legacy mode where cull/frontface is static
-        auto operator<=>(const PipelineKey&) const = default;
-    };
+    // PipelineKey, the pipeline's key, is pipeline_key.h's (with the stamp of
+    // its layout the lists of known pipelines carry).
 
     // A rendering instance's beginning, as the recorder makes it: the two
     // attachments' views, the area, and where there is no dynamic rendering

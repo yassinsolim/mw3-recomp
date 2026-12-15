@@ -5,6 +5,9 @@
 // Built on: Arm Mali (Mali-G57, vendor 13B5 device 90910010), driver Mali-G57 v1.r41p0-01eac0.018fc629603b7a70cc68d32f78ac8686 (41.0.0), Vulkan 1.3.225
 // Built on: Qualcomm Adreno (Turnip Adreno (TM) 650, vendor 5143 device 06050002), driver Turnip Mesa 27.0.0-devel (git-2648b2059f) (26.99.99), Vulkan 1.3.367
 // Built on: Qualcomm Adreno (Turnip Adreno (TM) 740, vendor 5143 device 43050A01), driver Turnip Mesa 27.0.0-devel (git-2648b2059f) (26.99.99), Vulkan 1.4.367
+// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one does not compile
+#undef KNOWN_LIST_STAMP
+#define KNOWN_LIST_STAMP 0x874496CC
 // vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples
 { 0x410D6A3498A19A76ull, 0xDB8EA0EB7FC160B9ull, 37, 129, 3, 0x00010001, 0xF, 1 },
 { 0x89F5495C0CEA6FEFull, 0x3C84454EDE2D3281ull, 37, 129, 0, 0x00010001, 0x0, 1 },

@@ -3,6 +3,7 @@
 // programs a loader hands over go to the renderer's shader workers (the ones the list does not name do: another
 // level of the title has thousands), and what the lists the app carries hold.
 #include "known_pipelines.h"
+#include "pipeline_key.h"
 
 #include <cstdio>
 #include <iterator>
@@ -39,37 +40,65 @@ namespace
 #include "known_bo1.inc"
         {},
     };
+    constexpr uint32_t kBlackOpsStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kBlackOpsMultiplayer[] = {
 #include "known_bo1mp.inc"
         {},
     };
+    constexpr uint32_t kBlackOpsMultiplayerStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kCallOfDuty4Multiplayer[] = {
 #include "known_cod4mp.inc"
         {},
     };
+    constexpr uint32_t kCallOfDuty4MultiplayerStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kCallOfDuty4[] = {
 #include "known_cod4.inc"
         {},
     };
+    constexpr uint32_t kCallOfDuty4Stamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kModernWarfare3Multiplayer[] = {
 #include "known_mw3mp.inc"
         {},
     };
+    constexpr uint32_t kModernWarfare3MultiplayerStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kModernWarfare3[] = {
 #include "known_mw3.inc"
         {},
     };
+    constexpr uint32_t kModernWarfare3Stamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kAdvancedWarfare[] = {
 #include "known_aw.inc"
         {},
     };
+    constexpr uint32_t kAdvancedWarfareStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kBlackOps3Zombies[] = {
 #include "known_bo3zm.inc"
         {},
     };
+    constexpr uint32_t kBlackOps3ZombiesStamp = KNOWN_LIST_STAMP;
     constexpr Pipeline kGhostsCampaign[] = {
 #include "known_ghosts.inc"
         {},
+    };
+    constexpr uint32_t kGhostsCampaignStamp = KNOWN_LIST_STAMP;
+
+    // The pipeline key each list says it is of: its KNOWN_LIST_STAMP, which the include above has just set (the
+    // renderer's, in pipeline_key.h, is what a build that carries a list compares it with).
+    struct Stamped
+    {
+        const char* title;
+        uint32_t stamp;
+    };
+    const Stamped kStamped[] = {
+        { "Black Ops", kBlackOpsStamp },
+        { "Black Ops' multiplayer", kBlackOpsMultiplayerStamp },
+        { "Call of Duty 4", kCallOfDuty4Stamp },
+        { "Call of Duty 4's multiplayer", kCallOfDuty4MultiplayerStamp },
+        { "Modern Warfare 3", kModernWarfare3Stamp },
+        { "Modern Warfare 3's multiplayer", kModernWarfare3MultiplayerStamp },
+        { "Advanced Warfare", kAdvancedWarfareStamp },
+        { "Black Ops III's zombies", kBlackOps3ZombiesStamp },
+        { "Ghosts' campaign", kGhostsCampaignStamp },
     };
 
     // Every list the app carries, a title each, without the array's end.
@@ -326,6 +355,35 @@ int main()
                   std::string(title) + ": every program the list has is kept for it and none goes to the workers");
             Check(strangers > 0 && strangersKept == 0 && strangersToWorkers == strangers,
                   std::string(title) + ": every program the list has no name for goes to the workers and none is kept");
+        }
+    }
+
+    // The pipeline key. Its stamp is what pipeline_key.h says it is (the number tools/known_pipelines.py reads) and
+    // is the layout and the revision the header computes, so that a key whose fields changed fails here with the
+    // number to write; and every list the app carries is of that stamp, so that a list that was not made again for
+    // the new key fails here too, which the build of a title that carries one does as well (known_pipelines.cpp).
+    {
+        using vk::renderer::detail::kKeyRevision;
+        using vk::renderer::detail::kKeyStamp;
+        using vk::renderer::detail::KeyStampNow;
+        using vk::renderer::detail::KeyStampOf;
+        char said[512];
+        std::snprintf(said, sizeof said,
+                      "pipeline_key.h says the pipeline key's stamp is 0x%08X, and its layout and revision %u hash to 0x%08X: "
+                      "write 0x%08X as kKeyStamp, then make the lists of known pipelines again (tools/known_pipelines.py) "
+                      "from runs of the new renderer, or where the change leaves a list's rows right, give the list that stamp",
+                      unsigned(kKeyStamp), unsigned(kKeyRevision), unsigned(KeyStampNow()), unsigned(KeyStampNow()));
+        Check(kKeyStamp == KeyStampNow(), said);
+        Check(KeyStampOf(0x007B820D, 1) != KeyStampOf(0x007B820D, 2) && KeyStampOf(0x007B820D, 1) != KeyStampOf(0x007B820E, 1),
+              "the stamp is of the layout and of the revision both");
+        for (const auto& [title, stamp] : kStamped)
+        {
+            std::snprintf(said, sizeof said,
+                          "%s: its list is of pipeline key stamp 0x%08X and the renderer's is 0x%08X: make the list again "
+                          "from runs of this renderer (tools/known_pipelines.py), or where the key's change leaves its rows "
+                          "right, give it the stamp",
+                          title, unsigned(stamp), unsigned(kKeyStamp));
+            Check(stamp == kKeyStamp, said);
         }
     }
 

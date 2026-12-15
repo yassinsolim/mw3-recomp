@@ -8,6 +8,7 @@
 // defines it: every title but Modern Warfare 2 is built with MW3_TITLE, and
 // Ghosts with AW_TITLE as well, so a title's own name is asked first.
 #include "known_pipelines.h"
+#include "pipeline_key.h"
 
 #include <iterator>
 
@@ -40,6 +41,15 @@ namespace
         // The array's end, not a pipeline: a title without a list has it alone.
         {},
     };
+
+    // A list is of the pipeline key it was written for (pipeline_key.h): one
+    // of another key names pipelines no draw of this renderer asks for, and a
+    // build that carries it does not compile.
+#if defined(KNOWN_LIST_STAMP)
+    static_assert(KNOWN_LIST_STAMP == vk::renderer::detail::kKeyStamp,
+                  "the list this build carries is of another pipeline key than the renderer's: make it again "
+                  "(runtime/gpu/vulkan/pipeline_key.h, tools/known_pipelines.py)");
+#endif
 }
 
 std::span<const vk::known::Pipeline> vk::known::List() { return { kList, std::size(kList) - 1 }; }

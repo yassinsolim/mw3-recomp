@@ -1361,6 +1361,10 @@ namespace vk::renderer::detail
 
     void StartKnown()
     {
+        // The key the lists are of, in every run's log: tools/known_pipelines.py
+        // writes a list only from the runs of the key it is written for
+        // (pipeline_key.h).
+        LOGI("renderer: pipeline key stamp 0x%08X", unsigned(kKeyStamp));
         std::lock_guard lock(known::g_lock);
         known::Index();
         // A list holds the formats of the device its runs were made on: one

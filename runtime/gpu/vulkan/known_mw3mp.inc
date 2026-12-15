@@ -1,6 +1,9 @@
 // Written by tools/known_pipelines.py from the logs of 9 run(s): 478 pipelines (381, 381 of them new; 428, 69 of them new; 389, 4 of them new; 414, 14 of them new; 442, 7 of them new; 337, 2 of them new; 316, 0 of them new; 335, 0 of them new; 342, 1 of them new).
 // Note: Modern Warfare 3's multiplayer (a match with bots on Dome): the K56 performance contest judge's 9 runs of scene mw3-bots with the baseline build (origin/android 65cd3dd0, the app's defaults), rounds 1 to 4, 3 to 6 December 2026.
 // Built on: Arm Mali (Mali-G57, vendor 13B5 device 90910010), driver Mali-G57 v1.r41p0-01eac0.018fc629603b7a70cc68d32f78ac8686 (41.0.0), Vulkan 1.3.225
+// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one does not compile
+#undef KNOWN_LIST_STAMP
+#define KNOWN_LIST_STAMP 0x874496CC
 // vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples
 { 0x6FF925AF38A19A76ull, 0xD0C7E9595FC160B9ull, 37, 129, 3, 0x00010001, 0xF, 1 },
 { 0x6F396A6C4CEA6FEFull, 0x3C84454EDE2D3281ull, 37, 129, 0, 0x00010001, 0x0, 1 },

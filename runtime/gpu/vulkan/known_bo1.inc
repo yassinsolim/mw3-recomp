@@ -1,6 +1,9 @@
 // Written by tools/known_pipelines.py from the logs of 31 run(s): 635 pipelines (542, 542 of them new; 441, 5 of them new; 467, 9 of them new; 489, 5 of them new; 560, 38 of them new; 559, 15 of them new; 468, 0 of them new; 465, 1 of them new; 457, 0 of them new; 469, 1 of them new; 453, 1 of them new; 482, 0 of them new; 543, 7 of them new; 471, 0 of them new; 463, 0 of them new; 538, 6 of them new; 453, 2 of them new; 472, 0 of them new; 468, 0 of them new; 251, 3 of them new; 309, 0 of them new; 249, 0 of them new; 326, 0 of them new; 257, 0 of them new; 246, 0 of them new; 329, 0 of them new; 333, 0 of them new; 322, 0 of them new; 353, 0 of them new; 266, 0 of them new; 321, 0 of them new).
 // Note: Black Ops' campaign (Operation 40): the K56 performance contest judge's 31 runs of scene bo1-campaign with the baseline build (origin/android 65cd3dd0, the app's defaults), rounds 1 to 4, 3 to 6 December 2026.
 // Built on: Arm Mali (Mali-G57, vendor 13B5 device 90910010), driver Mali-G57 v1.r41p0-01eac0.018fc629603b7a70cc68d32f78ac8686 (41.0.0), Vulkan 1.3.225
+// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one does not compile
+#undef KNOWN_LIST_STAMP
+#define KNOWN_LIST_STAMP 0x874496CC
 // vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples
 { 0x6F396A6C4CEA6FEFull, 0x3C84454EDE2D3281ull, 37, 129, 0, 0x00010001, 0x0, 1 },
 { 0x6FF925AF38A19A76ull, 0xD0C7E9595FC160B9ull, 37, 129, 3, 0x00010001, 0xF, 1 },

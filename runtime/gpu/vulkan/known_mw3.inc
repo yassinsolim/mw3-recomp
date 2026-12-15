@@ -3,6 +3,9 @@
 // Note: Modern Warfare 3's campaign (Black Tuesday, devmap sp_ny_manhattan, the scripted walk of scene mw3-campaign): first visits on fresh installs of origin/android c90548ca with the app's defaults, K56Queue9's c1 and K56Queue10's c2 and c3 on the K56, then ThorQueue23's on the AYN Thor (the sun's shadows on from 137 s), 5 to 7 December 2026.
 // Built on: Arm Mali (Mali-G57, vendor 13B5 device 90910010), driver Mali-G57 v1.r41p0-01eac0.018fc629603b7a70cc68d32f78ac8686 (41.0.0), Vulkan 1.3.225
 // Built on: Qualcomm Adreno (Turnip Adreno (TM) 740, vendor 5143 device 43050A01), driver Turnip Mesa 27.0.0-devel (git-2648b2059f) (26.99.99), Vulkan 1.4.367
+// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one does not compile
+#undef KNOWN_LIST_STAMP
+#define KNOWN_LIST_STAMP 0x874496CC
 // vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples
 { 0x6FF925AF38A19A76ull, 0xD0C7E9595FC160B9ull, 37, 129, 3, 0x00010001, 0xF, 1 },
 { 0x6F396A6C4CEA6FEFull, 0x3C84454EDE2D3281ull, 37, 129, 0, 0x00010001, 0x0, 1 },
