@@ -110,6 +110,7 @@ namespace vk::known
         ModernWarfare3Multiplayer,
         AdvancedWarfare,
         BlackOps3Zombies,
+        GhostsCampaign,
     };
 
     // This build's title's list: empty where it has none (known_pipelines.cpp).
