@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s ليس حزمة من القرص الصلب لجهاز ألعاب.</string>
     <string name="dlc_check_unreadable">تعذّرت قراءة %1$s. أضفه مرة أخرى.</string>
     <string name="dlc_check_twice">‏%1$s موجود مرتين؛ سيتم استخدام النسخة الأحدث.</string>
+    <string name="dlc_check_block">الملف %1$s تالف: كتلة منه لا تطابق قيمة التجزئة الخاصة بها (نسخة تعطّلت أو ملف جرى تغييره). أضفه مجددًا من جهازك: سيتم استبدال النسخة التالفة.</string>
+    <string name="dlc_checking">جارٍ فحص الحزم بقيم التجزئة الخاصة بها في الخلفية…</string>
+    <string name="dlc_checked">تم الفحص: كل كتلة من كل حزمة هنا تطابق قيمة التجزئة الخاصة بها.</string>
+    <string name="dlc_repaired">تم استبدال نسخة تالفة من: %1$s.</string>
     <string name="dlc_unusable">‏%1$s مدرج في القائمة لكن تعذّر استخدامه: %2$s. انسخه مجددًا من جهازك.</string>
     <string name="dlc_unusable_table">تعذّرت قراءة جدول ملفاته</string>
     <string name="dlc_unusable_file">‏%1$s ينتهي بعد نهاية الحزمة</string>

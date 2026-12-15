@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s nie jest pakietem z dysku twardego konsoli.</string>
     <string name="dlc_check_unreadable">Nie można odczytać %1$s. Dodaj go ponownie.</string>
     <string name="dlc_check_twice">%1$s występuje dwa razy; używana jest nowsza kopia.</string>
+    <string name="dlc_check_block">Plik %1$s jest uszkodzony: jeden z jego bloków nie zgadza się ze swoim skrótem (kopia się zepsuła albo plik został zmieniony). Dodaj go ponownie z konsoli: uszkodzona kopia zostanie zastąpiona.</string>
+    <string name="dlc_checking">Sprawdzanie pakietów według ich skrótów w tle…</string>
+    <string name="dlc_checked">Sprawdzono: każdy blok każdego pakietu tutaj zgadza się ze swoim skrótem.</string>
+    <string name="dlc_repaired">Zastąpiono uszkodzoną kopię: %1$s.</string>
     <string name="dlc_unusable">%1$s jest na liście, ale nie można go użyć: %2$s. Skopiuj go ponownie z konsoli.</string>
     <string name="dlc_unusable_table">nie można odczytać jego tabeli plików</string>
     <string name="dlc_unusable_file">%1$s kończy się poza końcem pakietu</string>

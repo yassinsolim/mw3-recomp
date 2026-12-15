@@ -143,12 +143,43 @@ object PackageCheck {
     /**
      * Whether the file already in the dlc folder, [there] bytes long, is the
      * package of [size] bytes that is being added, so that it is not copied
-     * again: the same length and a header that says it is a whole package of
-     * this game ([found], looked at only when the lengths agree). A file of
-     * the right length that is not one, or cannot be read, is a copy that
-     * broke or a file put there by hand: Add DLC replaces it.
+     * again: the same length, a header that says it is a whole package of
+     * this game ([found], looked at only when the lengths agree), and every
+     * block of it what its hash says ([whole], read only when the header
+     * is right: the file is read to its end). A file of the right length
+     * that is not one, or cannot be read, or has a block that broke, is a
+     * copy that broke or a file put there by hand: Add DLC replaces it.
      */
-    fun kept(size: Long, there: Long, found: () -> Header): Boolean = there == size && found().problem == null
+    fun kept(size: Long, there: Long, whole: () -> Boolean = { true }, found: () -> Header): Boolean =
+        there == size && found().problem == null && whole()
+
+    /**
+     * Whether the package that [open] gives, of [blocks] data blocks by its
+     * header, is whole: read to its end against its own hashes
+     * ([Blocks]). Null when it cannot be opened or read, or [cancelled] says
+     * to stop; [progress] is told the bytes read so far, a megabyte at a time.
+     */
+    fun wholeFile(open: () -> InputStream?, blocks: Int, cancelled: () -> Boolean = { false }, progress: (Long) -> Unit = {}): Boolean? {
+        val check = Blocks(blocks)
+        try {
+            val input = open() ?: return null
+            input.use {
+                val buffer = ByteArray(1 shl 20)
+                var done = 0L
+                while (true) {
+                    if (cancelled()) return null
+                    val read = it.read(buffer)
+                    if (read <= 0) break
+                    check.feed(buffer, 0, read)
+                    done += read
+                    progress(done)
+                }
+            }
+        } catch (_: java.io.IOException) {
+            return null
+        }
+        return check.whole
+    }
 
     /**
      * A package's blocks against the hashes it keeps of them, as the file

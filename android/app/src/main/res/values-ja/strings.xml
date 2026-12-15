@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s は本体のハードディスクのパッケージではありません。</string>
     <string name="dlc_check_unreadable">%1$s を読み込めませんでした。もう一度追加してください。</string>
     <string name="dlc_check_twice">%1$s が重複しています。新しい方を使用します。</string>
+    <string name="dlc_check_block">%1$s が破損しています。ブロックの1つがハッシュと一致しません（コピーが壊れたか、ファイルが変更されました）。本体からもう一度追加してください。破損したコピーは置き換えられます。</string>
+    <string name="dlc_checking">バックグラウンドでパッケージをハッシュと照合しています…</string>
+    <string name="dlc_checked">確認しました：ここにあるすべてのパッケージのすべてのブロックがハッシュと一致しています。</string>
+    <string name="dlc_repaired">破損したコピーを置き換えました: %1$s</string>
     <string name="dlc_unusable">%1$s は一覧にありますが、使用できませんでした: %2$s。本体からもう一度コピーしてください。</string>
     <string name="dlc_unusable_table">ファイルテーブルを読み取れません</string>
     <string name="dlc_unusable_file">%1$s がパッケージの終端を超えています</string>
