@@ -176,7 +176,8 @@ int main()
     Check(!scene_share::DrawsSmaller(false, 0, 120), "and one above it");
 
     // The scene such a title is given then: the next size under the frame's, of its shape, a scene the title takes,
-    // and as wide as the frame in EDRAM tiles, so that its surfaces are still told from the frame's by their samples.
+    // and under the small chip's frame as wide as the frame in EDRAM tiles, so that its surfaces are still told from
+    // the frame's by their samples.
     {
         const render::Size apart = render::SceneApart(render::kSmallFrame);
         Check(apart == render::Size{ 944, 530 }, "944x530 under a small chip's 960x540 frame");
@@ -190,6 +191,39 @@ int main()
             const render::Size under = render::SceneApart(frame);
             Check(under != frame && render::SceneValid(under, frame), "a scene apart from a " + size + " frame");
         }
+    }
+
+    // The gate itself (render::SceneGiven, what render_size.cpp's ApartFromFrame decides with): Call of Duty 4 on a
+    // small Mali (960x540 frame) with the app's whole scene (MW2_SCENE=console: the frame's size) at a share.
+    {
+        const render::Size frame = render::kSmallFrame, apart{ 944, 530 };
+        render::ApartRun cod4;
+        cod4.keepsNoFrame = true;
+        cod4.share = 50;
+        Check(render::SceneGiven(frame, frame, cod4) == apart, "Call of Duty 4's whole scene at 50% is given apart");
+        render::ApartRun run = cod4;
+        run.share = 92;
+        Check(render::SceneGiven(frame, frame, run) == apart, "and at 92%, the first step under the whole");
+        run.share = 100;
+        Check(render::SceneGiven(frame, frame, run) == frame, "at 100% it stays the frame's size, in the one surface");
+        run = cod4; run.share = 0; run.follows = true;
+        Check(render::SceneGiven(frame, frame, run) == apart, "a scene that follows the load is given apart");
+        run = cod4; run.share = 0;
+        Check(render::SceneGiven(frame, frame, run) == frame, "one that follows nothing and has no share is not");
+        run.ceiling = 58;
+        Check(render::SceneGiven(frame, frame, run) == apart, "one held at a ceiling of 58% is");
+        run = cod4; run.asked = false;
+        Check(render::SceneGiven(frame, frame, run) == frame, "MW2_FRAME_APART=0 keeps the frame's size");
+        run = cod4; run.bySamples = false;
+        Check(render::SceneGiven(frame, frame, run) == frame, "MW2_SCENE_BY_SAMPLES=0 takes no share, so nothing is apart");
+        run = cod4; run.larger = true;
+        Check(render::SceneGiven(frame, frame, run) == frame, "a run drawn larger (MW2_SCALE) takes no share either");
+        run = cod4; run.keepsNoFrame = false;
+        Check(render::SceneGiven(frame, frame, run) == frame, "another title keeps the scene it asked for");
+        // A scene that is not the frame's size is the title's own two surfaces already.
+        const render::Size smallScene{ 768, 432 }, console{ 1280, 720 }, consoleScene{ 1024, 600 };
+        Check(render::SceneGiven(smallScene, frame, cod4) == smallScene, "the small chip's default 768x432 scene is left");
+        Check(render::SceneGiven(consoleScene, console, cod4) == consoleScene, "and the console's 1024x600 under 1280x720");
     }
 
     if (g_failures) std::printf("%d failures\n", g_failures);

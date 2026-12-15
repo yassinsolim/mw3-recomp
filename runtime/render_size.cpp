@@ -322,17 +322,17 @@ namespace
     render::Size ApartFromFrame(render::Size scene)
     {
         const render::Size frame = render::Frame();
-        if (scene != frame) return scene;
-        if (env::Text("MW2_FRAME_APART") && !env::Flag("MW2_FRAME_APART")) return scene;
         // What the renderer starts its scene with, and what it refuses a share for (StartScene).
-        const bool follows = env::Text("MW2_SCENE_DYNAMIC") ? env::Flag("MW2_SCENE_DYNAMIC") : adaptive::On();
-        unsigned share = 0;
-        if (const char* const text = env::Text("MW2_SCENE_SHARE")) std::sscanf(text, "%u", &share);
-        const bool bySamples = env::Text("MW2_SCENE_BY_SAMPLES") ? env::Flag("MW2_SCENE_BY_SAMPLES") : true;
-        if (!bySamples || env::Number("MW2_SCALE", 1) > 1 ||
-            !scene_share::DrawsSmaller(follows, share, env::Number("MW2_SCENE_CEILING", 0)))
-            return scene;
-        const render::Size apart = render::SceneApart(frame);
+        render::ApartRun run;
+        run.keepsNoFrame = true;
+        run.asked = !env::Text("MW2_FRAME_APART") || env::Flag("MW2_FRAME_APART");
+        run.bySamples = !env::Text("MW2_SCENE_BY_SAMPLES") || env::Flag("MW2_SCENE_BY_SAMPLES");
+        run.larger = env::Number("MW2_SCALE", 1) > 1;
+        run.follows = env::Text("MW2_SCENE_DYNAMIC") ? env::Flag("MW2_SCENE_DYNAMIC") : adaptive::On();
+        if (const char* const text = env::Text("MW2_SCENE_SHARE")) std::sscanf(text, "%u", &run.share);
+        run.ceiling = env::Number("MW2_SCENE_CEILING", 0);
+        const render::Size apart = render::SceneGiven(scene, frame, run);
+        if (apart == scene) return scene;
         LOGI("render: the scene is %ux%u under the %ux%u frame, not the frame's size: it is drawn at a share, and the"
              " title draws its HUD and its menus into the surface of a scene the size of its frame; MW2_FRAME_APART=0"
              " for the frame's size",
