@@ -398,7 +398,9 @@ namespace vk::renderer::detail
             p.running = true;
         }
         const unsigned threads = std::clamp(std::thread::hardware_concurrency() / 4, 1u, 4u);
-        g_releaseAfterMs = int64_t(env::Number("MW2_PREPARED_RELEASE_SECONDS")) * 1000;
+        // Not by the clock where pipelines are linked from libraries (prepared_release.h).
+        g_releaseAfterMs = prepared_release::AfterMs(env::Number("MW2_PREPARED_RELEASE_SECONDS"),
+                                                     vk::pipeline::PipelineLibraries());
         for (unsigned i = 0; i < threads; i++) p.workers.emplace_back(Work);
         if (vk::pipeline::PipelineLibraries())
         {

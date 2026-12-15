@@ -34,6 +34,14 @@ int main()
     Check(!Due(kMinute, 10, true, false), "a new run of play has not played for the time yet");
     Check(Due(kMinute, kMinute + 10, true, false), "and gives them back when it has");
 
+    // The seconds asked for count on a device of whole pipelines alone: where pipelines are linked from libraries
+    // the pool holds each program compiled, and the clock does not give it back.
+    using prepared_release::AfterMs;
+    Check(AfterMs(60, false) == kMinute, "a device of whole pipelines takes the seconds asked");
+    Check(AfterMs(0, false) == 0 && !Due(AfterMs(0, false), 10 * kMinute, true, false), "and none asked is never");
+    Check(AfterMs(60, true) == 0 && !Due(AfterMs(60, true), 10 * kMinute, true, false),
+          "a device that links its pipelines from libraries keeps the pool whatever was asked");
+
     if (g_failures) std::printf("%d check%s failed\n", g_failures, g_failures == 1 ? "" : "s");
     else std::printf("ok\n");
     return g_failures ? 1 : 0;
