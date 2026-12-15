@@ -1,0 +1,57 @@
+===== new run, pid 15312 =====
+    0.006 [i] step: game-code (loading the recompiled game code from its package)
+    0.041 [i] step: start (memory defaults and the game thread)
+    0.044 [i] step: image (reading and decrypting the executable)
+    1.049 [i] step: online (starting the network service)
+    1.049 [i] step: guest-memory (reserving the console's 4 GiB of address space and its 512 MB bank)
+    1.069 [i] step: kernel (the console's kernel and the game's files)
+    1.089 [i] step: gpu (bringing up the renderer)
+    1.089 [i] step: vulkan-library (opening the Vulkan driver)
+    1.090 [i] step: surface (waiting for the screen's surface)
+    1.090 [i] step: vulkan-instance (vkCreateInstance)
+    1.095 [i] step: vulkan-surface (the surface, and choosing the GPU)
+    1.095 [i] step: vulkan-device (the device's features and extensions, and vkCreateDevice)
+    1.101 [i] step: swapchain (the swapchain and its frames)
+    1.109 [i] step: pipeline-layout (the descriptor sets, the pipeline cache and the pipeline layout)
+    1.130 [i] step: textures (the texture cache's staging memory)
+    1.146 [i] step: arena (allocating the frame arena, with the shadow of guest memory where it fits)
+  129.683 [E] ---- guest fault: SIGSEGV at host 0x7abfa478d6 ----
+  129.683 [E] last step: guest
+  129.683 [E] SEGV_ACCERR, mapped but the access is not allowed (si_code 2)
+  129.693 [E] mapped as: 7ab0604000-7ac0543000 ---p 00000000 00:00 0                              [anon:scudo:primary_reserve]
+  129.693 [E] outside the guest space (offset +14610196694) -- fault in host runtime code
+  129.700 [E] ---- fault backtrace (33 frames) ----
+  129.701 [E]  #00 libbo3.so+0x23cedc
+  129.702 [E]  #01 _ZN8platform14PrintBacktraceEPKcc+0x58 (libbo3.so)
+  129.702 [E]  #02 libbo3.so+0x11c604
+  129.702 [E]  #03 _ZN3art11SignalChain7HandlerEiP7siginfoPv+0x484 (libsigchain.so)
+  129.702 [E]  #04 __kernel_rt_sigreturn+0x0 ([vdso])
+  129.702 [E]  #05 libGLES_mali.so+0xa177bc
+  129.702 [E]  #06 libGLES_mali.so+0x1be24c8
+  129.702 [E]  #07 libGLES_mali.so+0x1a39fb0
+  129.704 [E]  #08 libGLES_mali.so+0x96b21c
+  129.704 [E]  #09 libGLES_mali.so+0x96c37c
+  129.704 [E]  #10 libGLES_mali.so+0x95c2ac
+  129.704 [E]  #11 libGLES_mali.so+0x95bdec
+  129.704 [E]  #12 glTexImage2D+0xe4 (libGLES_mali.so)
+  129.704 [E]  #13 libhwui.so+0xa55f3c
+  129.704 [E]  #14 libhwui.so+0xa546f0
+  129.704 [E]  #15 libhwui.so+0xa54178
+  129.704 [E]  #16 libhwui.so+0x557618
+  129.704 [E]  #17 libhwui.so+0x4aba64
+  129.704 [E]  #18 libhwui.so+0x4ab558
+  129.704 [E]  #19 libhwui.so+0x4ab3d4
+  129.705 [E]  #20 libhwui.so+0xa103ac
+  129.705 [E]  #21 libhwui.so+0x477a9c
+  129.705 [E]  #22 libhwui.so+0x4009b4
+  129.705 [E]  #23 libhwui.so+0x49b1bc
+  129.705 [E]  #24 libhwui.so+0x49b01c
+  129.706 [E]  #25 libhwui.so+0x8d7e68
+  129.706 [E]  #26 libhwui.so+0x49f250
+  129.706 [E]  #27 libhwui.so+0x8a9cb0
+  129.706 [E]  #28 libhwui.so+0x61e108
+  129.707 [E]  #29 _ZN7android6Thread11_threadLoopEPv+0x1cc (libutils.so)
+  129.707 [E]  #30 libutils.so+0x3bcd8
+  129.707 [E]  #31 libc.so+0x84290
+  129.707 [E]  #32 libc.so+0x767b4
+  129.707 [E] --------------------------------

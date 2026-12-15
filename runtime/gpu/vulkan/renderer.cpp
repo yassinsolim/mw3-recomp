@@ -47,6 +47,7 @@ void vk::renderer::StoodForPipelines(uint64_t& microseconds, uint64_t& times) { 
 #include "../../crash.h"
 #include "../../env.h"
 #include "../../log.h"
+#include "../../occlusion_reset.h"
 #include "../../report.h"
 #include "../../render_size.h"
 #include "../../title.h"
@@ -538,6 +539,32 @@ bool vk::renderer::Initialise()
     queries.queryCount = kGuestQueryRing;
     if (vkCreateQueryPool(g.device, &queries, nullptr, &g.guestQueries) != VK_SUCCESS)
         g.guestQueries = VK_NULL_HANDLE;
+    g.hostResetQueries = nullptr;
+    if (g.guestQueries)
+    {
+        // The device was made with VK_EXT_host_query_reset only where it is
+        // wanted: on a Mali, where the instances it saves were measured, and
+        // elsewhere where MW2_HOST_QUERY_RESET=1 asks (pipeline.cpp).
+        const bool asked = env::Text("MW2_HOST_QUERY_RESET") != nullptr;
+        if (vk::pipeline::HostQueryReset())
+        {
+            g.hostResetQueries = PFN_vkResetQueryPool(vkGetDeviceProcAddr(g.device, "vkResetQueryPoolEXT"));
+            if (!g.hostResetQueries)
+                LOGW("renderer: the device has VK_EXT_host_query_reset but gave no vkResetQueryPoolEXT");
+            else
+                LOGI("renderer: the title's occlusion queries are reset from the host (VK_EXT_host_query_reset%s)",
+                     asked ? ", MW2_HOST_QUERY_RESET" : ", a Mali");
+        }
+        else
+        {
+            VkPhysicalDeviceProperties device{};
+            vkGetPhysicalDeviceProperties(g.physical, &device);
+            const bool wanted = occlusion_reset::Wanted(asked, env::Flag("MW2_HOST_QUERY_RESET"), device.vendorID);
+            LOGI("renderer: the title's occlusion queries are reset in the command buffer (%s)",
+                 wanted ? "the device has no VK_EXT_host_query_reset"
+                        : asked ? "MW2_HOST_QUERY_RESET=0" : "not a Mali");
+        }
+    }
     // The chip's time is what the scene's size follows, and what the frame
     // rate and the sun's shadows do where the run follows the device.
     const bool scene = StartScene();

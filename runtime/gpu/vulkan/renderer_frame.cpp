@@ -7,6 +7,7 @@
 #include "presenter.h"
 #include "texture_cache.h"
 #include "../../log.h"
+#include "../../occlusion_reset.h"
 #include "../../pacing_trace.h"
 #include "../../report.h"
 
@@ -731,11 +732,32 @@ using namespace vk::renderer::detail;
 
 // The title's own occlusion query. Everything drawn between the two calls is
 // counted, however many render passes and command buffers that takes.
+//
+// A reset recorded in the command buffer has to be outside a rendering
+// instance, so a bracket ended the instance as it opened, and again as it
+// closed: Black Ops brackets about two dozen sprites' draws a frame (glow
+// quads drawn in the scene's own pass), and on a Mali-G57 that came to 37
+// rendering instances of one draw each, begun and ended with their
+// attachments loaded and stored. Where the device can reset queries from the
+// host (State::hostResetQueries) the bracket's window is reset as it opens,
+// in whatever instance is open, and the instance goes on past both ends of
+// the bracket: only the query begins and ends in it (CloseGuestQuery).
 void vk::renderer::BeginOcclusionQuery()
 {
     if (!g.guestQueries) return;
-    // Any query still open belongs to a bracket the title abandoned.
-    EndPass();
+    // A bracket still open is one the title abandoned (a begin without its
+    // end). Its queries are in the recording, on this very window: reset from
+    // the host, the window would be reset under queries a submission may
+    // still hold (VUID-vkResetQueryPool-firstQuery-02741), and this bracket's
+    // first begin would find its query used (VUID-vkCmdBeginQuery-None-00807).
+    // So that one is reset behind them in the recording, the old way.
+    const bool abandoned = g.guestCounting;
+    if (abandoned && !g.guestBracketsAbandoned++)
+        LOGI("renderer: the title began an occlusion bracket while another was open; this one's queries are"
+             " reset in the command buffer (said once)");
+    const bool fromHost = occlusion_reset::FromHost(g.hostResetQueries != nullptr, abandoned);
+    // Any query still open belongs to that abandoned bracket.
+    if (fromHost) CloseGuestQuery(); else EndPass();
     if (!BeginFrame()) return;
     if (g.guestQueryNext + kMaxGuestQueries > kGuestQueryRing) g.guestQueryNext = 0;
     const uint32_t first = g.guestQueryNext, last = first + kMaxGuestQueries;
@@ -755,12 +777,14 @@ void vk::renderer::BeginOcclusionQuery()
             Read(query);
         }
     const VkQueryPool pool = g.guestQueries;
-    Record([=](VkCommandBuffer command) {
-        vkCmdResetQueryPool(command, pool, first, kMaxGuestQueries);
-    });
+    if (fromHost)
+        g.hostResetQueries(g.device, pool, first, kMaxGuestQueries);
+    else
+        Record([=](VkCommandBuffer command) { vkCmdResetQueryPool(command, pool, first, kMaxGuestQueries); });
     g.guestQueryFirst = first;
     g.guestQueryCount = 0;
     g.guestCounting = true;
+    if (fromHost && (g.currentColour || g.currentDepth)) OpenGuestQuery();
 }
 
 // Not submitted here: the count goes out with the rest of the frame and is
@@ -772,7 +796,7 @@ bool vk::renderer::EndOcclusionQuery(uint32_t tag, uint64_t& samples)
 {
     samples = 0;
     if (!g.guestQueries || !g.guestCounting) return true;
-    EndPass();
+    if (g.hostResetQueries) CloseGuestQuery(); else EndPass();
     g.guestCounting = false;
     const uint32_t counted = g.guestQueryCount;
     g.guestQueryCount = 0;

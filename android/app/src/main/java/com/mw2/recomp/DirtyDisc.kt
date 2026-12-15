@@ -35,19 +35,28 @@ object DirtyDisc {
     fun pending(context: Context, prefs: Prefs): Int? =
         reportedBy(DriverRescue.gameLog(context))?.takeIf { it != prefs.dirtyDiscSeen }
 
-    /** An image the game is played from: what the player calls it, its size (below zero: unknown) and its SHA-256's verdict. */
-    class Image(val label: String, val size: Long, val verdict: DiscHash.Verdict?)
+    /**
+     * An image the game is played from: what the player calls it, its size (below zero: unknown), its SHA-256's
+     * verdict, and how many bytes the disc's files need past its end (0: none, or not known).
+     */
+    class Image(val label: String, val size: Long, val verdict: DiscHash.Verdict?, val missing: Long = 0L)
 
     /** Every image the game is played from, as the message names them. Opens them, so not for the main thread. */
     fun images(context: Context, prefs: Prefs): List<Image> =
-        listOf(prefs.discImage, prefs.installDiscImage).filter { it.isNotEmpty() }.map { image ->
-            val size = try {
-                DiscImage.open(context, image).use { it.size() }
-            } catch (_: Throwable) {
-                -1L
+        listOf(prefs.discImage to DiscImage.Kind.GAME, prefs.installDiscImage to DiscImage.Kind.INSTALL)
+            .filter { it.first.isNotEmpty() }
+            .map { (image, kind) ->
+                val size = try {
+                    DiscImage.open(context, image).use { it.size() }
+                } catch (_: Throwable) {
+                    -1L
+                }
+                Image(
+                    DiscImage.label(context, image).substringAfterLast('/'), size,
+                    if (size < 0) null else DiscHash.verdict(prefs, image, size),
+                    if (size < 0) 0L else DiscCheck.check(context, image, kind)?.missing ?: 0L,
+                )
             }
-            Image(DiscImage.label(context, image).substringAfterLast('/'), size, if (size < 0) null else DiscHash.verdict(prefs, image, size))
-        }
 
     /**
      * Whether the images the game is played from were all found to be the
@@ -55,20 +64,32 @@ object DirtyDisc {
      */
     fun imagesVerified(images: List<Image>): Boolean = images.isNotEmpty() && images.all { it.verdict == DiscHash.Verdict.SAME }
 
+    /**
+     * What the message says for the [images] the game is played from, paragraph by paragraph, each a list of the
+     * app's sentences and what they are formatted with; [expected] is the supported disc's size, [number] writes a
+     * number of bytes. An image cut short says by how much and what does that (a download or a copy that did not
+     * finish): its size alone left the player to compare two long numbers (a copy cut at 68%).
+     */
+    internal fun paragraphs(game: String, images: List<Image>, expected: Long?, number: (Long) -> String): List<List<DiscRefusalMessage>> {
+        if (imagesVerified(images)) return listOf(listOf(DiscRefusalMessage(R.string.dirty_disc_message_same, listOf(game))))
+        val first = mutableListOf(DiscRefusalMessage(R.string.dirty_disc_message, listOf(game)))
+        if (expected != null) first += DiscRefusalMessage(R.string.dirty_disc_expected, listOf(number(expected)))
+        val paragraphs = mutableListOf<List<DiscRefusalMessage>>(first)
+        for (image in images) {
+            if (image.size < 0) continue
+            val said = mutableListOf(DiscRefusalMessage(R.string.dirty_disc_your_file, listOf(image.label, number(image.size))))
+            if (image.verdict == DiscHash.Verdict.DIFFERS) said += DiscRefusalMessage(R.string.dirty_disc_differs, emptyList())
+            if (image.missing > 0) said += DiscRefusalMessage(R.string.disc_check_cut, listOf(number(image.missing)))
+            paragraphs += said
+        }
+        return paragraphs
+    }
+
     /** What the message says, for the [images] the game is played from. */
     fun message(context: Context, images: List<Image>): String {
         val game = Setup.gameName(context) ?: context.getString(R.string.game_title)
-        if (imagesVerified(images)) return context.getString(R.string.dirty_disc_message_same, game)
         val numbers = NumberFormat.getIntegerInstance()
-        val expected = DiscCheck.disc()?.size
-        return buildString {
-            append(context.getString(R.string.dirty_disc_message, game))
-            if (expected != null) append(' ').append(context.getString(R.string.dirty_disc_expected, numbers.format(expected)))
-            for (image in images) {
-                if (image.size < 0) continue
-                append("\n\n").append(context.getString(R.string.dirty_disc_your_file, image.label, numbers.format(image.size)))
-                if (image.verdict == DiscHash.Verdict.DIFFERS) append(' ').append(context.getString(R.string.dirty_disc_differs))
-            }
-        }
+        return paragraphs(game, images, DiscCheck.disc()?.size) { numbers.format(it) }
+            .joinToString("\n\n") { sentences -> sentences.joinToString(" ") { context.getString(it.id, *it.args.toTypedArray()) } }
     }
 }

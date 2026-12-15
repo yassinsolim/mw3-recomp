@@ -5,7 +5,7 @@
     <string name="title_multiplayer">ZOMBIE</string>
     <string name="setup_build_sentence">Aplikacja buduje teraz %1$s z twojej płyty i twojej aktualizacji tytułu, tutaj na tym urządzeniu. Zawiera tryb wieloosobowy i zombie. Trwa to około 8 minut na AYN Thor i 14 na Retroid Pocket Flip 2. Jeśli Android zapyta o powiadomienia, zezwól na nie: pokazują postęp budowania.</string>
     <string name="setup_build_sentence_tools">Aplikacja buduje teraz %1$s z twojej płyty i twojej aktualizacji tytułu, tutaj na tym urządzeniu. Zawiera tryb wieloosobowy i zombie. Trwa to około 8 minut na AYN Thor i 14 na Retroid Pocket Flip 2.\n\nZa pierwszym razem aplikacja pobiera narzędzia do budowania (ok. 45 MB), a Android zada trzy pytania. Powiadomienia: dotknij Zezwól. Instalowanie nieznanych aplikacji: dotknij Ustawienia, włącz Zezwalaj z tego źródła i wróć tutaj. Zainstalować tę aplikację: dotknij Zainstaluj.</string>
-    <string name="game_code_missing">Kodu gry nie ma na tym urządzeniu. Powstaje tutaj z twojej płyty i aktualizacji tytułu: Dodaj DLC pobiera aktualizację i go buduje.</string>
+    <string name="game_code_missing">Kodu gry nie ma na tym urządzeniu, a ta kopia aplikacji nie potrafi go zbudować. Zainstaluj aplikację ze strony Releases projektu: buduje ona grę z twojej własnej płyty i aktualizacji tytułu.</string>
     <string name="build_code_missing">Kodu gry nie ma jeszcze na tym urządzeniu: powstaje z twojej płyty i aktualizacji tytułu.\nDodaj DLC go buduje i pokazuje postęp; trwa to kilka minut i działa w tle.</string>
     <string name="status_update_needed">Black Ops III na tej konsoli uzupełniają najnowsza aktualizacja tytułu (dokładnie 116 740 096 bajtów) oraz Compatibility Packs 1 i 2: sama płyta nie ma żadnej mapy.\nWybierz Dodaj DLC i wskaż folder Content\\0000000000000000\\4156091D skopiowany z dysku twojego Xbox 360. Kod gry zostanie wtedy zbudowany z twojej płyty i aktualizacji, tutaj, na tym urządzeniu.</string>
     <string name="build_update_missing">Kod gry powstaje z twojej płyty i najnowszej aktualizacji tytułu, a aktualizacji nie ma w folderze DLC: najpierw dodaj ją przez Dodaj DLC.</string>
@@ -24,4 +24,13 @@
     <string name="dlc_nothing_found_update">Żaden z tych plików nie jest pakietem Black Ops III. To pliki bez rozszerzenia, z nazwami z liter i cyfr, w Content\\0000000000000000\\4156091D na dysku twardym konsoli.</string>
     <string name="disclaimer">NIEOFICJALNE. NIEPOWIĄZANE Z ACTIVISION, TREYARCH ANI MICROSOFT.</string>
     <string name="network_mode_hint">Zarówno Online, jak i LAN pokazują gry innych graczy w menu Find LAN Game w grze: hostuj tam grę albo dołącz do jednej z listy. Działa od następnego uruchomienia gry.</string>
+    <string name="multiplayer_detail">Zombie: Shadows of Evil oraz mapy z twoich własnych pakietów map (The Giant, Awakening).</string>
+    <string name="status_ready">Gotowe – tryb wieloosobowy i zombie zainstalowane</string>
+    <string name="setup_button_start_hint">4 kroki. Potrzebujesz swojego pliku .iso i swojej aktualizacji tytułu.</string>
+    <string name="setup_disc_incomplete">To jest %1$s, ale brakuje w nim części płyty (trybu zombie). Wybierz kompletny plik .iso swojej płyty.</string>
+    <string name="setup_build_sentence_update">Ta aktualizacja aplikacji wymaga ponownego zbudowania %1$s z twojej płyty i twojej aktualizacji tytułu. Zajmie to kilka minut. Twoje zapisy i ustawienia zostaną zachowane.</string>
+    <string name="setup_build_running">Budowanie %1$s z twojej płyty i twojej aktualizacji tytułu: tryb wieloosobowy i zombie.</string>
+    <string name="setup_dlc_heading">Opcjonalnie: dodaj swoje pakiety map</string>
+    <string name="setup_dlc_sentence">Masz pakiety map do tej gry (The Giant, Awakening)? Są na dysku konsoli w Content\\0000000000000000\\%1$s\\00000002, obok Compatibility Packs: te z wybranego folderu są już dodane. Dodaj pozostałe teraz albo później przyciskiem Dodaj DLC na ekranie głównym.</string>
+    <string name="setup_done_sentence">Tryb wieloosobowy i zombie są zainstalowane. Zostaw plik .iso tam, gdzie jest: gra uruchamia się z niego.\n\nMożesz teraz odinstalować \"CoD recompilation build tools\" w Ustawieniach Androida, aby zwolnić miejsce. Są wspólne dla wszystkich portów: poczekaj, aż żaden nie będzie się budował. Jeśli aktualizacja wymaga ponownego zbudowania, aplikacja pobierze narzędzia ponownie, a Android poprosi o ich instalację. Zachowaj aplikację gry i kod gry.</string>
 </resources>

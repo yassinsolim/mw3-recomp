@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s bukan paket dari hard disk konsol.</string>
     <string name="dlc_check_unreadable">%1$s tidak dapat dibaca. Tambahkan lagi.</string>
     <string name="dlc_check_twice">%1$s ada dua kali; salinan yang lebih baru yang dipakai.</string>
+    <string name="dlc_check_block">%1$s rusak: satu bloknya tidak sesuai dengan hash-nya (salinan yang rusak, atau berkas yang diubah). Tambahkan lagi dari konsol Anda: salinan yang rusak akan diganti.</string>
+    <string name="dlc_checking">Memeriksa paket dengan hash-nya di latar belakang…</string>
+    <string name="dlc_checked">Sudah diperiksa: setiap blok dari setiap paket di sini sesuai dengan hash-nya.</string>
+    <string name="dlc_repaired">Salinan yang rusak diganti: %1$s.</string>
     <string name="dlc_unusable">%1$s tercantum di daftar, tetapi tidak dapat dipakai: %2$s. Salin lagi dari konsol Anda.</string>
     <string name="dlc_unusable_table">tabel filenya tidak dapat dibaca</string>
     <string name="dlc_unusable_file">%1$s berakhir melewati akhir paket</string>

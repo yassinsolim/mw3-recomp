@@ -5,7 +5,7 @@
     <string name="title_multiplayer">ZOMBİLER</string>
     <string name="setup_build_sentence">Uygulama şimdi %1$s oyununu diskinden ve oyun güncellemenden, bu cihazda derliyor. Çok oyunculu ve zombiler ikisi de dahil. AYN Thor\'da yaklaşık 8, Retroid Pocket Flip 2\'de 14 dakika sürer. Android bildirimler için sorarsa izin ver: derlemenin ne kadar ilerlediğini gösterirler.</string>
     <string name="setup_build_sentence_tools">Uygulama şimdi %1$s oyununu diskinden ve oyun güncellemenden, bu cihazda derliyor. Çok oyunculu ve zombiler ikisi de dahil. AYN Thor\'da yaklaşık 8, Retroid Pocket Flip 2\'de 14 dakika sürer.\n\nİlk seferde uygulama derleme araçlarını indirir (yaklaşık 45 MB) ve Android üç şey sorar. Bildirimler: İzin ver\'e dokun. Bilinmeyen uygulamaları yükleme: Ayarlar\'a dokun, Bu kaynaktan izin ver\'i aç, sonra buraya dön. Bu uygulamayı yükle: Yükle\'ye dokun.</string>
-    <string name="game_code_missing">Oyun kodu bu cihazda yok. Kendi diskinden ve oyun güncellemesinden burada oluşturulur: DLC ekle güncellemeyi alır ve derler.</string>
+    <string name="game_code_missing">Oyun kodu bu cihazda yok ve uygulamanın bu kopyası onu derleyemez. Uygulamayı projenin Releases sayfasından yükle: oyunu kendi diskinden ve oyun güncellemenden derler.</string>
     <string name="build_code_missing">Oyun kodu henüz bu cihazda yok: kendi diskinden ve oyun güncellemesinden oluşturulur.\nDLC ekle onu derler ve ne kadar ilerlediğini gösterir; birkaç dakika sürer ve arka planda devam eder.</string>
     <string name="status_update_needed">Bu konsoldaki Black Ops III, en yeni oyun güncellemesi (tam olarak 116.740.096 bayt) ve Compatibility Pack 1 ile 2 ile tamamlanır: disk tek başına hiç harita içermez.\nDLC ekle\'yi seç ve Xbox 360\'ının sabit diskinden kopyalanan Content\\0000000000000000\\4156091D klasörünü göster. Ardından oyun kodu diskinden ve güncellemeden burada, bu cihazda derlenir.</string>
     <string name="build_update_missing">Oyun kodu diskinden ve en yeni oyun güncellemesinden oluşturulur, ama güncelleme DLC klasöründe yok: önce DLC ekle ile ekle.</string>
@@ -24,4 +24,13 @@
     <string name="dlc_nothing_found_update">Bu dosyaların hiçbiri bir Black Ops III paketi değil. Paketler, konsolun sabit diskindeki Content\\0000000000000000\\4156091D içinde bulunan, uzantısız ve adları harf ile rakamlardan oluşan dosyalardır.</string>
     <string name="disclaimer">RESMİ DEĞİLDİR. ACTIVISION, TREYARCH VEYA MICROSOFT İLE BAĞLANTISI YOKTUR.</string>
     <string name="network_mode_hint">Çevrim içi ve LAN, diğer oyuncuların oyunlarını oyunun Find LAN Game menüsünde gösterir: orada bir oyun kur ya da listeden birine katıl. Oyun bir sonraki başlatılışında etkinleşir.</string>
+    <string name="multiplayer_detail">Zombiler: Shadows of Evil ve kendi harita paketlerinin haritaları (The Giant, Awakening).</string>
+    <string name="status_ready">Hazır - çok oyunculu ve zombiler yüklü</string>
+    <string name="setup_button_start_hint">4 adım. .iso dosyan ve oyun güncellemen gerekli.</string>
+    <string name="setup_disc_incomplete">Bu %1$s, ama diskin bir kısmı eksik (zombiler). Diskinin eksiksiz .iso dosyasını seç.</string>
+    <string name="setup_build_sentence_update">Uygulamanın bu güncellemesi için %1$s oyununun diskinden ve oyun güncellemenden yeniden derlenmesi gerekiyor. Birkaç dakika sürer. Kayıtların ve ayarların korunur.</string>
+    <string name="setup_build_running">%1$s diskinden ve oyun güncellemenden derleniyor: çok oyunculu ve zombiler.</string>
+    <string name="setup_dlc_heading">İsteğe bağlı: harita paketlerini ekle</string>
+    <string name="setup_dlc_sentence">Bu oyun için harita paketlerin var mı (The Giant, Awakening)? Konsolun sabit diskinde Content\\0000000000000000\\%1$s\\00000002 içinde, Compatibility Pack\'lerin yanındalar: seçtiğin klasördekiler zaten eklendi. Diğerlerini şimdi ekle ya da daha sonra ana ekrandaki DLC ekle ile ekle.</string>
+    <string name="setup_done_sentence">Çok oyunculu ve zombiler yüklendi. .iso dosyanı olduğu yerde tut: oyun ondan çalışır.\n\nArtık yer açmak için Android Ayarlar\'ından \"CoD recompilation build tools\" uygulamasını kaldırabilirsin. Tüm portlar bunları ortak kullanır: hiçbiri derleme yapmıyorken kaldır. Bir güncelleme yeniden derleme gerektirirse uygulama araçları tekrar indirir ve Android senden yüklemeni ister. Oyun uygulamasını ve oyun kodunu sakla.</string>
 </resources>
