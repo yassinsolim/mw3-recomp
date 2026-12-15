@@ -120,6 +120,44 @@ object Dlc {
         if (unreadableCache.containsKey(key)) unreadableCache[key] else StfsPackage.unreadable(file).also { unreadableCache[key] = it }
     }
 
+    private val integrityCache = HashMap<String, Boolean>()
+
+    private fun integrityKey(file: File) = "${file.path}:${file.length()}:${file.lastModified()}"
+
+    /**
+     * What reading [file] to its end against its own hashes found
+     * ([verify]): true when every block is what its hash says, false when one
+     * is not, null while it has not been read as it is now (the path, the
+     * length and the time are the key, so a file replaced is read again).
+     */
+    fun checked(file: File): Boolean? = synchronized(integrityCache) { integrityCache[integrityKey(file)] }
+
+    /**
+     * Reads the package [file] to its end against the hashes it keeps of its
+     * blocks, which the header's check does not: a file of the right length
+     * with a good header and a block that broke (a copy that was cut and
+     * resumed, a card that failed) passed it. Two gigabytes for a map pack, so
+     * off the main thread; the verdict is kept for the file as it is, and said
+     * in the report a bug report carries. Null when it cannot be read, is not
+     * a whole package by its header, or [cancelled] says to stop. [progress]
+     * is told the bytes read so far.
+     */
+    fun verify(context: Context, file: File, cancelled: () -> Boolean = { false }, progress: (Long) -> Unit = {}): Boolean? {
+        checked(file)?.let { return it }
+        val found = check(file)
+        if (found.problem != null) return null
+        val key = integrityKey(file)
+        val started = System.nanoTime()
+        val whole = PackageCheck.wholeFile({ file.inputStream() }, found.blocks, cancelled, progress) ?: return null
+        synchronized(integrityCache) { integrityCache[key] = whole }
+        val what = if (whole) "every block is what its hash says" else "a block is not what its hash says"
+        GameBuild.logLine(context, "dlc: ${file.name}, ${file.length()} bytes, $what, read in ${(System.nanoTime() - started) / 1_000_000} ms")
+        return whole
+    }
+
+    /** The packages in the dlc folder that have not been read against their hashes as they are now. */
+    fun unchecked(context: Context): List<File> = installed(context).map { it.file }.filter { checked(it) == null }
+
     /** Why a package that [Add DLC] lists cannot be used, in English as the log is. */
     private fun reason(found: StfsPackage.Unreadable): String =
         if (found.file.isEmpty()) "its file table cannot be read" else "${found.file} ends past the end of the package"
@@ -143,6 +181,9 @@ object Dlc {
      * a file put there by hand or by a copy that broke, which the game
      * would call a corrupt content pack, and the older of two copies of one
      * pack (the runtime takes the newer: runtime/kernel/content_route.h).
+     * Also a pack that [verify] found a block of that is not what its hash
+     * says: the game is still given that one (its header is whole), and it
+     * is said so that the player adds it again and Add DLC replaces it.
      */
     fun refused(context: Context): List<String> {
         val said = ArrayList<String>()
@@ -156,6 +197,10 @@ object Dlc {
             val passedOver = unreadable(file)
             if (passedOver != null) {
                 said.add(unusable(context, found.name.ifEmpty { file.name }, passedOver))
+                continue
+            }
+            if (checked(file) == false) {
+                said.add(context.getString(R.string.dlc_check_block, found.name.ifEmpty { file.name }))
                 continue
             }
             if (found.update) continue
@@ -268,8 +313,16 @@ object Dlc {
         return Source(uri, name, size)
     }
 
-    /** What [add] did with the files it was given: [refused] has a sentence for each package that was not kept. */
-    class Added(val copied: List<String>, val already: Int, val notPackages: Int, val refused: List<String>)
+    /**
+     * What [add] did with the files it was given: [refused] has a sentence for
+     * each package that was not kept, and [repaired] names those of [copied]
+     * that took the place of a copy already there that was damaged (a block
+     * of it was not what its hash says, or it could not be read).
+     */
+    class Added(
+        val copied: List<String>, val already: Int, val notPackages: Int, val refused: List<String>,
+        val repaired: List<String> = emptyList(),
+    )
 
     /**
      * Copies those of [sources] that are this game's packages into the dlc
@@ -278,8 +331,10 @@ object Dlc {
      * checked first by its header and then, as it is copied, block by block
      * against its own hashes (PackageCheck): one that is damaged or stops
      * short is not kept, and [Added.refused] says so. One of the same name
-     * and size whose header says it is a whole package is left as it is,
-     * any other is replaced by the copy. [progress] is told the bytes copied of the
+     * and size that is a whole package, by its header and by every block of
+     * it against its own hashes (verify: it is read to its end, once for a
+     * file as it is), is left as it is, any other is replaced by the copy.
+     * [progress] is told the bytes copied of the
      * bytes there are; [cancelled] ends it between blocks. Throws an
      * [IOException] that says what went wrong.
      */
@@ -298,9 +353,14 @@ object Dlc {
                 else -> refused.add(sentence(context, source.name, found))
             }
         }
-        // One already there is left as it is only when it is a whole package by its header: a file of the right length that is none, or cannot be read, is copied again over it.
-        val wanted = packages.filter { (source, _) ->
-            File(folder, safeName(source.name)).let { there -> !PackageCheck.kept(source.size, if (there.isFile) there.length() else -1L) { check(there) } }
+        // One already there is left as it is only when it is a whole package: by its header, and by every block of it against its own hashes (the file is read to its end, once for a file as it is). A file of the right length that is none, or cannot be read, or has a block that broke, is copied again over it.
+        val damaged = HashSet<String>()
+        val wanted = packages.filter { (source, found) ->
+            val there = File(folder, safeName(source.name))
+            !PackageCheck.kept(
+                source.size, if (there.isFile) there.length() else -1L,
+                whole = { (verify(context, there, cancelled) == true).also { whole -> if (!whole) damaged.add(found.name.ifEmpty { source.name }) } },
+            ) { check(there) }
         }
         val total = wanted.sumOf { it.first.size }
         if (total > folder.usableSpace) {
@@ -342,7 +402,7 @@ object Dlc {
             }
         }
         TitleUpdate.refresh(context)
-        return Added(copied, packages.size - wanted.size, notPackages, refused)
+        return Added(copied, packages.size - wanted.size, notPackages, refused, copied.filter { it in damaged })
     }
 
     /** A document's name as a file's: the console's names are letters and digits, and nothing else is let through as a path. */

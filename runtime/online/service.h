@@ -261,12 +261,16 @@ namespace online
     // Before the title's own code runs: waits for a start that is still going
     // on -- for the first second of it (MW2_DEBUG_ONLINE_WAIT_MS, 0 for none,
     // 10 s at most) and, when the server's name has been found by then, for
-    // the end of its first try, which is at most 11 s of the handshake's own (a
-    // Welcome within 5 s, the playlists within 5 s, a second of margin). A name
-    // that has not been found -- a dead resolver -- holds the title for that
-    // first second and no longer. A start still out goes on beside the title,
-    // which starts offline. Settles what the title is to see for the whole run:
-    // Live() and the player's number. Returns at once with nothing starting.
+    // the end of its first try, which is at most 13 s of the handshake's own (a
+    // Welcome within 5 s at the address the system's resolver gave and within
+    // 2 s at the relay's last known one, the playlists within 5 s, a second of
+    // margin; with MW2_SERVER_PUBLIC_DNS the public resolvers' 2 s and 2 s at
+    // each address of theirs come on top, and a try that outlasts the wait goes
+    // on beside the title). A name that has not been found -- a dead resolver
+    // -- holds the title for that first second and no longer. A start still
+    // out goes on beside the title, which starts offline. Settles what the
+    // title is to see for the whole run: Live() and the player's number.
+    // Returns at once with nothing starting.
     void Settle();
     // The run is ending: no more tries, and a start that is waiting on the
     // network ends. Does not wait for a lookup that is out.
@@ -319,6 +323,9 @@ namespace online
     struct StartInputs
     {
         std::string server, password, dns;         // MW2_SERVER, MW2_SERVER_PASSWORD, MW2_DEBUG_DNS
+        std::string serverKnown;                   // MW2_SERVER_KNOWN: the address the project's relay was last known at, from the release notes
+        bool publicDns = false;                    // MW2_SERVER_PUBLIC_DNS: the public resolvers may be asked for the relay's name
+        std::string publicResolvers;               // MW2_DEBUG_PUBLIC_DNS: their addresses in place of 1.1.1.1, 8.8.8.8 and 9.9.9.9
         std::optional<std::string> name, lanJoin;  // MW2_NAME, MW2_LAN_JOIN
         bool lanAccept = false;                    // MW2_LAN_ACCEPT
         uint64_t profile = 0;                      // the profile at the first controller (signin.h), 48 bits

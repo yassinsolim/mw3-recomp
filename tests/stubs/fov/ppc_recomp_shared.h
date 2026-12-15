@@ -1,8 +1,9 @@
 #pragma once
-// Stand-in for the generated ppc_recomp_shared.h for the field of view's test
-// (tests/field_of_view_test.cpp): the registers the hooks of
-// runtime/field_of_view.cpp read and the big-endian memory accessors, over a
-// guest space the test reserves. No recompiled code and no game data.
+// Stand-in for the generated ppc_recomp_shared.h for the field of view's
+// tests (tests/field_of_view_test.cpp, tests/field_of_view_mw2mp_test.cpp):
+// the registers the hooks of runtime/field_of_view.cpp read and the
+// big-endian memory accessors, over a guest space the test reserves. No
+// recompiled code and no game data.
 #include <cstdint>
 #include <cstring>
 

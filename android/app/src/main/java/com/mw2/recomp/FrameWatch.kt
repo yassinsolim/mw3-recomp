@@ -199,4 +199,17 @@ object DriverFallback {
                 (library.isNotEmpty() && name == library)
         }?.substringAfterLast('/')
     }
+
+    /**
+     * Whether the crashing thread of [trace] (a tombstone's text or a fault
+     * report's backtrace, as [driverLibraryOf] reads them) is Android's own
+     * drawing of the screen: one of its frames is in libhwui.so, whose
+     * RenderThread draws the game's buttons and menus, in the game's process,
+     * with the phone's own OpenGL ES driver. A crash under it can be inside a
+     * file that is named like a graphics driver (libGLES_mali.so) and still
+     * not be in the driver the game runs on, which is Vulkan's.
+     */
+    fun inUiRenderer(trace: String): Boolean =
+        trace.lineSequence().mapNotNull { frameLine.find(it)?.value }
+            .any { frameFile(it).substringAfterLast('/') == "libhwui.so" }
 }

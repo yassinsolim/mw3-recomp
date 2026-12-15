@@ -135,6 +135,10 @@
     <string name="dlc_check_not_a_package">%1$s is not a package from a console\'s hard disk.</string>
     <string name="dlc_check_unreadable">%1$s could not be read. Add it again.</string>
     <string name="dlc_check_twice">%1$s is here twice; the newer copy is used.</string>
+    <string name="dlc_check_block">%1$s is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). Add it again from your console: the damaged copy is replaced.</string>
+    <string name="dlc_checking">Checking the packages against their hashes in the background…</string>
+    <string name="dlc_checked">Checked: every block of every package here is what its hash says.</string>
+    <string name="dlc_repaired">Replaced a damaged copy of: %1$s.</string>
     <string name="dlc_unusable">%1$s is listed but could not be used: %2$s. Copy it again from your console.</string>
     <string name="dlc_unusable_table">its file table cannot be read</string>
     <string name="dlc_unusable_file">%1$s ends past the end of the package</string>

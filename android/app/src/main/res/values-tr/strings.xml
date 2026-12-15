@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s bir konsol sabit diskinden alınmış bir paket değil.</string>
     <string name="dlc_check_unreadable">%1$s okunamadı. Yeniden ekleyin.</string>
     <string name="dlc_check_twice">%1$s iki kez var; yeni olan kullanılıyor.</string>
+    <string name="dlc_check_block">%1$s hasarlı: bir bloğu karma değeriyle (hash) uyuşmuyor (kopya bozulmuş ya da dosya değiştirilmiş). Konsolundan yeniden ekle: hasarlı kopya değiştirilir.</string>
+    <string name="dlc_checking">Paketler arka planda karma değerlerine (hash) göre denetleniyor…</string>
+    <string name="dlc_checked">Denetlendi: buradaki her paketin her bloğu karma değeriyle uyuşuyor.</string>
+    <string name="dlc_repaired">Hasarlı bir kopya değiştirildi: %1$s.</string>
     <string name="dlc_unusable">%1$s listede var ama kullanılamadı: %2$s. Konsolundan yeniden kopyala.</string>
     <string name="dlc_unusable_table">dosya tablosu okunamıyor</string>
     <string name="dlc_unusable_file">%1$s paketin sonunun ötesine uzanıyor</string>

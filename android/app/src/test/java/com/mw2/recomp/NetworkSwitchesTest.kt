@@ -6,7 +6,8 @@ import org.junit.Test
 
 /**
  * Settings, NETWORK, as each title's run is given it: the service, the
- * relay, and whether the title signs in to Live (MW2_LIVE).
+ * relay, its last known address, and whether the title signs in to Live
+ * (MW2_LIVE).
  */
 class NetworkSwitchesTest {
 
@@ -18,7 +19,8 @@ class NetworkSwitchesTest {
         mw3Multiplayer: Boolean = false,
         liveSignIn: Boolean = false,
         relayAddress: String = relay,
-    ) = NetworkSwitches.forRun(mode, relayAddress, bo3, mw3Multiplayer, liveSignIn).toMap()
+        knownRelayAddress: String = "",
+    ) = NetworkSwitches.forRun(mode, relayAddress, knownRelayAddress, bo3, mw3Multiplayer, liveSignIn).toMap()
 
     @Test
     fun theServiceFollowsTheChoiceAndOnlineNeedsAnAddress() {
@@ -38,6 +40,18 @@ class NetworkSwitchesTest {
             assertEquals("", switches(Prefs.NETWORK_LAN, bo3 = bo3)["MW2_SERVER"])
             assertEquals("", switches(Prefs.NETWORK_OFF, bo3 = bo3)["MW2_SERVER"])
         }
+    }
+
+    @Test
+    fun theRelaysLastKnownAddressGoesWithTheRelay() {
+        val known = "129.146.70.100"
+        assertEquals(known, switches(Prefs.NETWORK_ONLINE, knownRelayAddress = known)["MW2_SERVER_KNOWN"])
+        // None from the release notes yet: written out empty, and the runtime has its own.
+        assertEquals("", switches(Prefs.NETWORK_ONLINE)["MW2_SERVER_KNOWN"])
+        // No relay, nothing of it: the local network, no network, Online with the address cleared.
+        assertEquals("", switches(Prefs.NETWORK_LAN, knownRelayAddress = known)["MW2_SERVER_KNOWN"])
+        assertEquals("", switches(Prefs.NETWORK_OFF, knownRelayAddress = known)["MW2_SERVER_KNOWN"])
+        assertEquals("", switches(Prefs.NETWORK_ONLINE, relayAddress = "", knownRelayAddress = known)["MW2_SERVER_KNOWN"])
     }
 
     @Test

@@ -21,10 +21,15 @@ import java.io.File
  */
 object DriverRescue {
 
-    /** How a run ended, as far as its driver goes. */
-    enum class End { DRIVER_CRASH, NO_PICTURE, OTHER }
+    /**
+     * How a run ended, as far as its driver goes. UI_CRASH is a crash in
+     * Android's own drawing of the screen (libhwui's RenderThread, which draws
+     * the game's buttons and menus with the phone's OpenGL ES driver): not the
+     * driver the game runs on, which is Vulkan's, whatever file it was in.
+     */
+    enum class End { DRIVER_CRASH, NO_PICTURE, UI_CRASH, OTHER }
 
-    /** A run's end and, for a crash inside the driver, the driver's file it was in. */
+    /** A run's end and, for a crash inside a driver's file, the file it was in. */
     data class Verdict(val end: End, val library: String = "")
 
     /** The start-up steps (runtime crash::Step) that are the graphics driver's work. */
@@ -66,13 +71,18 @@ object DriverRescue {
      * driver's file ("" for the phone's own).
      *
      * A crash inside the driver is told by the crashing thread's innermost
-     * frames, the tombstone's or else the runtime's own fault report's. A
-     * crash anywhere before the first frame counts as one before the picture
-     * when start-up had got to the driver's steps; a crash in the game's own
-     * code after start-up (the "guest" step) is neither.
+     * frames, the tombstone's or else the runtime's own fault report's, unless
+     * the thread is Android's drawing of the screen ([DriverFallback.inUiRenderer]):
+     * that is [End.UI_CRASH], which is neither the driver's nor a run that
+     * showed no picture. A crash anywhere before the first frame counts as one
+     * before the picture when start-up had got to the driver's steps; a crash
+     * in the game's own code after start-up (the "guest" step) is neither.
      */
     fun classify(nativeCrash: Boolean, tombstone: String?, run: RunLog?, framed: Boolean?, library: String): Verdict {
         if (!nativeCrash && run?.faulted != true) return Verdict(End.OTHER)
+        val traces = listOfNotNull(tombstone, run?.backtrace)
+        if (traces.any { DriverFallback.inUiRenderer(it) })
+            return Verdict(End.UI_CRASH, traces.firstNotNullOfOrNull { DriverFallback.driverLibraryOf(it, library) }.orEmpty())
         val file = tombstone?.let { DriverFallback.driverLibraryOf(it, library) }
             ?: run?.let { DriverFallback.driverLibraryOf(it.backtrace, library) }
         if (file != null) return Verdict(End.DRIVER_CRASH, file)
@@ -87,9 +97,9 @@ object DriverRescue {
     data class Streak(val id: String, val crashes: Int, val noPicture: Int, val library: String) {
         val count: Int get() = crashes + noPicture
 
-        /** After one more run on [runId]: a run that ended well, or on another driver, starts again. */
+        /** After one more run on [runId]: a run that ended well, in the UI's drawing or otherwise not in the driver, or on another driver, starts again. */
         fun after(runId: String, verdict: Verdict): Streak = when {
-            verdict.end == End.OTHER -> NONE
+            verdict.end == End.OTHER || verdict.end == End.UI_CRASH -> NONE
             runId != id -> Streak(runId, 0, 0, "").after(runId, verdict)
             verdict.end == End.DRIVER_CRASH -> copy(crashes = crashes + 1, library = verdict.library)
             else -> copy(noPicture = noPicture + 1)
