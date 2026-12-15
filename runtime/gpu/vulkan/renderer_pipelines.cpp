@@ -17,6 +17,7 @@
 #include "../../said_once.h"
 #include "../../title_pulse.h"
 #include "pipeline.h"
+#include "image_memory.h"
 
 #include <bit>
 #include <chrono>
@@ -1424,6 +1425,33 @@ namespace vk::renderer::detail
         std::lock_guard queue(warmup::g_warmupMutex);
         warmup::g_progress.Finish(uint32_t(warmup::g_knownQueue.size()));
         warmup::g_knownQueue.clear();
+    }
+
+    // A line of the log about where the renderer's memory is, at the end of a run: the shaders it holds, the ones the
+    // workers made at load that no draw has taken (renderer_libraries.cpp), and the texture cache's blocks. The
+    // graphics chip's own memory by use is what a census of the process's mappings gives (the frame arena, the
+    // upload staging, the blocks); this is what such a census cannot tell apart on the host's heap.
+    void ReportMemory()
+    {
+        uint64_t microcode = 0, shaders = 0, modules = 0, libraries = 0;
+        {
+            std::lock_guard lock(g_shadersMutex);
+            for (const auto& [hash, shader] : g.shaders)
+            {
+                shaders++;
+                microcode += uint64_t(shader.code.capacity()) * sizeof(uint32_t);
+                modules += shader.module != VK_NULL_HANDLE;
+                libraries += shader.library != VK_NULL_HANDLE;
+            }
+        }
+        const vk::imagememory::Totals blocks = vk::imagememory::Held();
+        LOGI("renderer: memory: %llu shaders held (%llu with a module, %llu with a library, their microcode %llu MB)"
+             " and %llu more that the workers made and no draw has taken; the texture cache's memory is %llu blocks"
+             " of %llu MB holding %llu MB of images, and %llu images of their own, %llu MB; %zu pipelines",
+             (unsigned long long)shaders, (unsigned long long)modules, (unsigned long long)libraries,
+             (unsigned long long)(microcode >> 20), (unsigned long long)PreparedHeld(), (unsigned long long)blocks.blocks,
+             (unsigned long long)(blocks.blockBytes >> 20), (unsigned long long)(blocks.usedBytes >> 20),
+             (unsigned long long)blocks.alone, (unsigned long long)(blocks.aloneBytes >> 20), g.pipelines.size());
     }
 
     void ReportKnown()

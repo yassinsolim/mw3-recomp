@@ -21,6 +21,9 @@ namespace platform
     void LowerThreadPriority();
     // Only the time nothing else wants.
     void IdleThreadPriority();
+    // After a lot of memory was freed: hands back to the system the pages the C library keeps for itself, where it
+    // does (bionic's purge, which is what Android's trim-memory asks of an app). Nothing elsewhere.
+    void ReturnFreedMemory();
 
     enum class ThreadAffinityRole {
         PrimeCore,       // The ring consumer: the one stage every frame goes through, the only thread let on the fastest core

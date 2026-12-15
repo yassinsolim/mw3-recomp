@@ -59,6 +59,12 @@ namespace vk::renderer
     // Whether the renderer has said yet if this run uses a list: not before
     // Initialise, when LoadsWanted answers as if it did. Any thread.
     bool LoadsDecided();
+    // Gives back the shaders PrepareShader made that no draw has taken, and
+    // the memory the driver holds for each: after the first minute of a
+    // level's play where MW2_PREPARED_RELEASE_SECONDS asks, and when Android
+    // asks for memory back. A draw that wants one compiles it as it would
+    // have without the workers. Any thread; `why` is for the log.
+    void ReleasePrepared(const char* why);
 
     // The game is going out of sight and may not come back: what the run
     // has recorded and compiled since the last save is written now (the
