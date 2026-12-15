@@ -10,6 +10,8 @@
 #include <cstdio>
 #include <optional>
 
+#include "scene_share.h"
+
 namespace render
 {
     struct Size
@@ -77,6 +79,47 @@ namespace render
         const Size most = Scene(frame);
         return scene.width >= 512 && scene.height >= 300 && scene.width <= most.width &&
                scene.height <= most.height && scene.width % 16 == 0 && scene.height % 2 == 0;
+    }
+
+    // The scene a title that keeps no frame of its own beside a scene of the
+    // frame's size is given in place of that one, where the scene is drawn
+    // at a share of its size (render_size.cpp, MW2_FRAME_APART): 16 pixels
+    // narrower than the frame and of its shape, as near as a whole number of
+    // 2 rows comes, so that the title makes the two apart and the share is
+    // the scene's alone. 944x530 under a small chip's 960x540 frame: there
+    // the scene's surfaces stay as wide as the frame's in EDRAM tiles (12).
+    // Under another frame they may be a tile narrower (880 under 896: 11
+    // against 12), and the scene is then told from the frame by its pitch.
+    constexpr Size SceneApart(Size frame)
+    {
+        const uint32_t width = frame.width - 16;
+        return { width, width * frame.height / frame.width / 2 * 2 };
+    }
+
+    // What a run is started with, as far as it decides whether such a title
+    // is given the scene apart (render_size.cpp reads it from the build and
+    // the environment).
+    struct ApartRun
+    {
+        bool keepsNoFrame = false;  // the title is one that keeps no frame beside a scene of its size: Call of Duty 4
+        bool asked = true;          // MW2_FRAME_APART (unset is 1)
+        bool bySamples = true;      // MW2_SCENE_BY_SAMPLES (unset is 1): the scene as wide as the frame takes a share
+        bool larger = false;        // MW2_SCALE above 1, which takes no share
+        bool follows = false;       // the scene follows the load (MW2_SCENE_DYNAMIC, or what the device sustains)
+        uint32_t share = 0;         // MW2_SCENE_SHARE's percent, 0 for none
+        uint64_t ceiling = 0;       // MW2_SCENE_CEILING's percent, 0 for none
+    };
+
+    // The scene the title is given for the one asked for: the scene apart
+    // where the title keeps no frame of its own, the scene asked for is the
+    // frame's size and the run draws it smaller at any time
+    // (scene_share::DrawsSmaller); the scene asked for everywhere else.
+    inline Size SceneGiven(Size scene, Size frame, const ApartRun& run)
+    {
+        if (!run.keepsNoFrame || scene != frame || !run.asked || !run.bySamples || run.larger ||
+            !scene_share::DrawsSmaller(run.follows, run.share, run.ceiling))
+            return scene;
+        return SceneApart(frame);
     }
 
     // The scene an Adreno 6xx under Android starts Modern Warfare 2 with
