@@ -69,6 +69,88 @@ class LogSummaryTest {
         assertFalse("... " in out)
     }
 
+    /** A run of [count] lines with the seconds in front of them (MW2_LOG_TIME) running from 0 to [seconds], after the marker of the run [pid]. */
+    private fun timed(pid: Int, count: Int, seconds: Double): String = buildString {
+        append('\n').append("===== new run, pid $pid =====").append('\n')
+        for (i in 0 until count)
+            append("%9.3f ".format(java.util.Locale.ROOT, seconds * i / (count - 1))).append("[i] pid $pid line $i of the run\n")
+    }
+
+    @Test
+    fun aRestartDoesNotPushTheRunThatFrozeOutOfTheReport() {
+        // The run that froze: an hour of play. Then the game was started again and left after fourteen
+        // seconds, six thousand lines of pipelines among them: too long for the report by itself.
+        val froze = timed(14483, 9_000, 3_600.0)
+        val again = timed(28989, 6_500, 14.25)
+        val out = LogSummary.fit(froze + again, 70_000, 15_000)
+        assertTrue(out.length <= 70_000)
+        // Both runs are in it, in the order they ran, each from its marker to its last line.
+        val first = out.indexOf("===== new run, pid 14483")
+        val second = out.indexOf("===== new run, pid 28989")
+        assertTrue(first in 0 until second)
+        assertTrue("pid 14483 line 8999 of the run\n" in out)
+        assertTrue("pid 14483 line 0 of the run\n" in out)
+        assertTrue("pid 28989 line 6499 of the run\n" in out)
+        // The restart keeps its start too: the device and the driver it ran on.
+        assertTrue("pid 28989 line 0 of the run\n" in out)
+        // Each of them says how much of it was cut, and has half of the share.
+        assertEquals(2, Regex("""\.\.\. \d+ lines cut \.\.\.""").findAll(out).count())
+        assertTrue(second - first in 34_000..35_000)
+        assertTrue(out.length - second in 34_000..36_000)
+    }
+
+    @Test
+    fun aRunBeforeARestartThatFitsInItsHalfIsWholeAndTheRestartHasTheRest() {
+        val froze = timed(14483, 200, 600.0)
+        val again = timed(28989, 6_500, 14.25)
+        val out = LogSummary.fit(froze + again, 70_000, 15_000)
+        assertTrue(out.length <= 70_000)
+        assertTrue(out.startsWith(froze))
+        assertEquals(1, Regex("""\.\.\. \d+ lines cut \.\.\.""").findAll(out).count())
+        // What the run before did not need is the restart's: well over its own half.
+        assertTrue(out.length - out.indexOf("===== new run, pid 28989") > 55_000)
+    }
+
+    @Test
+    fun aRunThatWasPlayedIsReportedOnItsOwnAsBefore() {
+        val froze = timed(11111, 2_000, 3_000.0)
+        val played = timed(22222, 6_500, 600.0)
+        val out = LogSummary.fit(froze + played, 70_000, 15_000)
+        assertFalse("pid 11111" in out)
+        assertTrue(out.trimStart().startsWith("===== new run, pid 22222"))
+        assertTrue("pid 22222 line 6499 of the run\n" in out)
+        // So is one whose lines have no seconds, where there is no telling how long it ran.
+        assertFalse("pid 4242" in LogSummary.fit(run(100) + run(4_000).replace("4242", "4343"), 70_000, 15_000))
+    }
+
+    @Test
+    fun severalRestartsInARowEachKeepTheirEnd() {
+        val out = LogSummary.fit(timed(1001, 9_000, 3_600.0) + timed(1002, 6_500, 9.0) + timed(1003, 6_500, 14.25), 70_000, 15_000)
+        assertTrue(out.length <= 70_000)
+        val at = listOf(1001, 1002, 1003).map { out.indexOf("===== new run, pid $it") }
+        assertTrue(at.all { it >= 0 })
+        assertEquals(at.sorted(), at)
+        assertTrue("pid 1001 line 8999 of the run\n" in out)
+        assertTrue("pid 1002 line 6499 of the run\n" in out)
+        assertTrue("pid 1003 line 6499 of the run\n" in out)
+    }
+
+    @Test
+    fun manyQuickRestartsInARowStayWithinTheShareAndTheNewestKeepsItsEnd() {
+        // A game that died within a minute, started again and again, each run thousands of lines of pipelines.
+        val runs = (1..40).map { timed(3000 + it, 2_000, 30.0) }
+        val out = LogSummary.fit(runs.joinToString(""), 70_000, 15_000)
+        assertTrue(out.length <= 70_000)
+        // The newest and the run before it each keep their start and their end; the oldest are left out.
+        assertTrue("pid 3040 line 0 of the run\n" in out)
+        assertTrue("pid 3040 line 1999 of the run\n" in out)
+        assertTrue("pid 3039 line 0 of the run\n" in out)
+        assertTrue("pid 3039 line 1999 of the run\n" in out)
+        assertFalse("pid 3001 " in out)
+        // The newest still has at least half of the share.
+        assertTrue(out.length - out.indexOf("===== new run, pid 3040") >= 35_000)
+    }
+
     @Test
     fun runsOfStutterAndDisplayLinesAreOneLineWithACount() {
         val lines = listOf(
