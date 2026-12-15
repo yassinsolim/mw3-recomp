@@ -1,6 +1,9 @@
 // Written by tools/known_pipelines.py from the logs of 18 run(s): 470 pipelines (323, 323 of them new; 328, 43 of them new; 305, 17 of them new; 273, 10 of them new; 339, 12 of them new; 298, 2 of them new; 363, 22 of them new; 304, 6 of them new; 273, 2 of them new; 307, 1 of them new; 328, 4 of them new; 329, 0 of them new; 4, 0 of them new; 345, 18 of them new; 301, 1 of them new; 318, 4 of them new; 329, 3 of them new; 289, 2 of them new).
 // Note: Black Ops' multiplayer (a match with bots on Nuketown): the K56 performance contest judge's 18 runs of scene bo1-bots with the baseline build (origin/android 65cd3dd0, the app's defaults), rounds 1 to 4, 3 to 6 December 2026.
 // Built on: Arm Mali (Mali-G57, vendor 13B5 device 90910010), driver Mali-G57 v1.r41p0-01eac0.018fc629603b7a70cc68d32f78ac8686 (41.0.0), Vulkan 1.3.225
+// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one does not compile
+#undef KNOWN_LIST_STAMP
+#define KNOWN_LIST_STAMP 0x874496CC
 // vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples
 { 0x593ACC2A2026FA0Cull, 0x6586C965749E76FCull, 37, 129, 3, 0x010B0706, 0xF, 1 },
 { 0x6F396A6C4CEA6FEFull, 0xD0C7E9595FC160B9ull, 37, 129, 0, 0x00010001, 0x0, 1 },

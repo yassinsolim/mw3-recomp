@@ -17,6 +17,7 @@
 #include "bindings.h"
 #include "texture_cache.h"
 #include "pipeline.h"
+#include "pipeline_key.h"
 #include "recorder.h"
 #include "shader_build.h"
 #include "shader_translator.h"
@@ -110,21 +111,8 @@ namespace vk::renderer::detail
         auto operator<=>(const TargetKey&) const = default;
     };
 
-    // Everything about a pipeline: the two shaders, the formats of the targets
-    // they draw into (dynamic rendering: there is no render pass object), and
-    // the fixed-function register bits they are drawn with.
-    struct PipelineKey
-    {
-        uint64_t vertexShader = 0, pixelShader = 0;
-        uint32_t colourFormat = 0, depthFormat = 0;
-        uint32_t topology = 0;
-        uint32_t blendControl = 0;
-        uint32_t colourMask = 0;
-        uint32_t samples = 1;   // the render pass's, so the rasteriser matches it
-        uint32_t depthControl = 0; // for legacy mode where depth/stencil is static
-        uint32_t modeCntl = 0;     // for legacy mode where cull/frontface is static
-        auto operator<=>(const PipelineKey&) const = default;
-    };
+    // PipelineKey, the pipeline's key, is pipeline_key.h's (with the stamp of
+    // its layout the lists of known pipelines carry).
 
     // A rendering instance's beginning, as the recorder makes it: the two
     // attachments' views, the area, and where there is no dynamic rendering
@@ -1403,6 +1391,9 @@ namespace vk::renderer::detail
     // device's frames beside it (adaptive.h).
     adaptive::Scene SceneNow();
     void SceneReport();
+    // What the renderer holds, in a line of the log (the shaders' SPIR-V and microcode, the texture cache's blocks, the
+    // arena): where a run's memory goes, for the logs of low-memory phones.
+    void ReportMemory();
     void ToDrawnScene(VkViewport& viewport, VkRect2D& scissor);
     inline bool DrawnSmaller(const Target& target)
     {
@@ -1574,6 +1565,8 @@ namespace vk::renderer::detail
     void StartPreparing();
     void StopPreparing();
     void ReportPreparing();
+    // How many shaders the workers have made that no draw has taken yet.
+    uint64_t PreparedHeld();
     // MW2_SHADER_STATS=1: what each vertex shader was drawn for, to read beside
     // the driver's statistics for it. Noted on the ring consumer by every draw
     // that reaches the recorder; reported at the end of the run.

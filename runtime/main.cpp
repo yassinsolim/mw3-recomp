@@ -326,7 +326,8 @@ int mw2::Run(int argc, char** argv)
     crash::Step("guest-memory", "reserving the console's 4 GiB of address space and its 512 MB bank");
     if (!guest::Initialise()) return 1;
     if (!LoadImage(launch.image)) return 1;
-    launch.image = {};
+    // Freed, not emptied: `= {}` on a vector is assign(), which keeps what it held (the decoded executable, 68 MB resident for the run).
+    std::vector<uint8_t>().swap(launch.image);
     watchpoint::Install();
 
     size_t mapped = BuildFunctionTable();

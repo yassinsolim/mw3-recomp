@@ -23,6 +23,8 @@
 // the backtrace below is written by hand there.
 #if !defined(__ANDROID__)
 #include <execinfo.h>
+#else
+#include <malloc.h>
 #endif
 #include <pthread.h>
 #include <sched.h>
@@ -90,6 +92,7 @@ void platform::SetThreadName(const char* name)
 
 void platform::LowerThreadPriority() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_BELOW_NORMAL); }
 void platform::IdleThreadPriority() { SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_IDLE); }
+void platform::ReturnFreedMemory() {}
 
 // Only Android pins threads (below): a desktop scheduler places them better
 // than a guess at the machine's cores would.
@@ -243,6 +246,13 @@ void platform::IdleThreadPriority()
 {
     sched_param none{};
     if (pthread_setschedparam(pthread_self(), SCHED_IDLE, &none) != 0) LowerThreadPriority();
+}
+
+void platform::ReturnFreedMemory()
+{
+#if defined(__ANDROID__) && defined(M_PURGE)
+    mallopt(M_PURGE, 0);
+#endif
 }
 
 #if defined(__ANDROID__)

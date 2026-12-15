@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">このページの設定をすべてインストール直後の状態に戻し、プリセットを「自動」にします。</string>
     <string name="reset_graphics_done">これらの設定を自動に戻しました。</string>
     <string name="msaa">エッジを滑らかに (マルチサンプリング)</string>
+    <string name="uclamp">スケジューラの周波数クランプ (uClamp)</string>
+    <string name="uclamp_hint">スケジューラがアイドルを見込んでゲームスレッドのCPU周波数を下げてしまわないよう、高く保ちます。30または60fpsを安定して維持するのに役立ちます。初期設定ではオフです。カーネルが対応していない端末では、ランタイムがこの設定を無視し、ゲームは通常どおり動作します。</string>
     <string name="detail">遠景のディテール: %1$s</string>
     <string-array name="detail_biases">
         <item>本体と同じ</item>

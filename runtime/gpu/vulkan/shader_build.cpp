@@ -178,6 +178,10 @@ vk::shaders::Built vk::shaders::Build(shader::Type type, const uint32_t* code, s
     info.codeSize = built.translation.spirv.size() * 4;
     info.pCode = built.translation.spirv.data();
     const VkResult made = vkCreateShaderModule(Device(), &info, nullptr, &built.module);
+    // The driver keeps its own copy of the words, and nothing reads this one again: the shader cache is written from
+    // the microcode, a pipeline is made from the module. A level's thousands of shaders are 300 MB twice over on a Mali
+    // otherwise (Modern Warfare 3's Back on the Grid: 7836 prepared at load, 298 MB here and 298 MB in the driver).
+    std::vector<uint32_t>().swap(built.translation.spirv);
     g_moduleMicroseconds.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
         std::chrono::steady_clock::now() - translated).count()), std::memory_order_relaxed);
     if (made != VK_SUCCESS)

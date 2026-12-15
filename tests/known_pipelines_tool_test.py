@@ -5,8 +5,11 @@ written before is added to and keeps its notes, its devices and its marks; the d
 heading; a pipeline no run built while the sun cast no shadows is marked as drawn only with them; a log of a device
 that keys its pipelines by more than a list holds (render passes: the depth control and the mode) is refused, since a
 list of it would name pipelines that are not the ones its draws ask for, and so is a log of a start that rebuilt a
-previous run's recorded pipelines, which names every level that install drew. Nothing of a title is read: the logs'
-lines are two program names and numbers of state."""
+previous run's recorded pipelines, which names every level that install drew. A list carries the stamp of the pipeline
+key it was written for (runtime/gpu/vulkan/pipeline_key.h) and a run's log says the stamp of its renderer's: a run of
+another key is refused, and so is a list of one (or of none, as before the stamps) as a source to add to, since
+pipelines of another key are not the ones a draw asks for. Nothing of a title is read: the logs' lines are two
+program names and numbers of state."""
 import importlib.util
 import io
 import os
@@ -47,9 +50,13 @@ class KnownPipelinesTool(unittest.TestCase):
     def path(self, name):
         return os.path.join(self.folder.name, name)
 
-    def log(self, name, lines, device=DEVICE):
+    def log(self, name, lines, device=DEVICE, stamp=True):
+        """A log of a run: the renderer's key stamp (True: this tree's; a string: another's; None: no line, as a
+        build before the stamps), the device and what the test says the run did."""
         with open(self.path(name), "w", encoding="utf-8") as file:
             file.write("    0.100 [i] something else\n")
+            if stamp:
+                file.write(f"    0.120 [i] renderer: pipeline key stamp 0x{tool.key_stamp() if stamp is True else stamp}\n")
             if device:
                 file.write(f"    1.275 [i] device: {device}; fallbacks: BC textures decoded in software\n")
             file.writelines(lines)
@@ -76,7 +83,8 @@ class KnownPipelinesTool(unittest.TestCase):
         self.assertIn("from the logs of 2 run(s): 4 pipelines (2, 2 of them new; 3, 2 of them new)", text)
         # What the C++ includes: one aggregate a line, nothing else but comments.
         for line in text.splitlines():
-            self.assertTrue(line.startswith("// ") or tool.LISTED.fullmatch(line), line)
+            self.assertTrue(line.startswith("// ") or line.startswith("#undef KNOWN_LIST_STAMP") or
+                            line.startswith("#define KNOWN_LIST_STAMP 0x") or tool.LISTED.fullmatch(line), line)
 
     def test_a_list_written_before_is_added_to_and_keeps_its_notes(self):
         out = self.path("known.inc")
@@ -120,7 +128,8 @@ class KnownPipelinesTool(unittest.TestCase):
         self.assertIn("// Drawn only with the sun's shadows on (vk::known::kShadowsOnly): 1 of them.", text)
         self.assertIn("0xF, 1, vk::known::kShadowsOnly },", text)
         for line in text.splitlines():
-            self.assertTrue(line.startswith("// ") or tool.LISTED.fullmatch(line), line)
+            self.assertTrue(line.startswith("// ") or line.startswith("#undef KNOWN_LIST_STAMP") or
+                            line.startswith("#define KNOWN_LIST_STAMP 0x") or tool.LISTED.fullmatch(line), line)
         # Read back and added to, the mark stays where no run drew the pipeline without the shadows, and goes where
         # a later one does.
         self.run_tool(out, out)
@@ -146,6 +155,59 @@ class KnownPipelinesTool(unittest.TestCase):
         with self.assertRaises(SystemExit) as refused:
             self.run_tool(self.path("known.inc"), log)
         self.assertIn("fresh install", str(refused.exception))
+
+    def test_a_list_carries_the_stamp_of_the_key_it_is_of(self):
+        out = self.path("known.inc")
+        self.run_tool(out, self.log("first.log", [built(*A)]))
+        self.assertEqual(tool.stamp_of(out), tool.key_stamp())
+        text = Path(out).read_text(encoding="utf-8")
+        self.assertEqual(text.count("#define KNOWN_LIST_STAMP 0x" + tool.key_stamp() + "\n"), 1)
+        self.assertEqual(text.count("#undef KNOWN_LIST_STAMP\n"), 1)
+        # Where the C++ has it: after the heading's comments, before the first pipeline.
+        lines = text.splitlines()
+        first = min(i for i, line in enumerate(lines) if tool.LISTED.fullmatch(line))
+        self.assertLess(max(i for i, line in enumerate(lines) if line.startswith("// ")), first)
+        self.assertLess(lines.index("#undef KNOWN_LIST_STAMP"), first)
+        # A list added to is of the same stamp still.
+        self.run_tool(out, out, self.log("later.log", [built(*B)]))
+        self.assertEqual(tool.stamp_of(out), tool.key_stamp())
+
+    def test_the_stamp_the_tool_writes_is_the_one_the_header_has(self):
+        header = (ROOT / "runtime/gpu/vulkan/pipeline_key.h").read_text(encoding="utf-8")
+        self.assertIn("constexpr uint32_t kKeyStamp = 0x" + tool.key_stamp() + ";", header)
+
+    def test_a_run_of_another_key_is_refused(self):
+        for stamp, said in (("DEADBEEF", "of pipeline key stamp 0xDEADBEEF"), (None, "with no pipeline key stamp")):
+            log = self.log("other.log", [built(*A)], stamp=stamp)
+            with self.assertRaises(SystemExit) as refused:
+                self.run_tool(self.path("known.inc"), log)
+            self.assertIn("a run of a renderer " + said, str(refused.exception))
+            self.assertIn("0x" + tool.key_stamp(), str(refused.exception))
+            self.assertFalse(os.path.exists(self.path("known.inc")))
+
+    def test_a_run_of_another_key_among_runs_of_the_key_refuses_the_whole(self):
+        mine = self.log("mine.log", [built(*A)])
+        other = self.log("other.log", [built(*B)], stamp="DEADBEEF")
+        with self.assertRaises(SystemExit):
+            self.run_tool(self.path("known.inc"), mine, other)
+        self.assertFalse(os.path.exists(self.path("known.inc")))
+
+    def test_a_list_of_another_key_is_not_added_to(self):
+        out = self.path("known.inc")
+        self.run_tool(out, self.log("first.log", [built(*A)]))
+        written = Path(out).read_text(encoding="utf-8")
+        stale = self.path("stale.inc")
+        Path(stale).write_text(written.replace("0x" + tool.key_stamp(), "0xDEADBEEF"), encoding="utf-8")
+        unstamped = self.path("old.inc")
+        Path(unstamped).write_text("\n".join(line for line in written.splitlines() if "KNOWN_LIST_STAMP" not in line) + "\n",
+                                   encoding="utf-8")
+        self.assertEqual(tool.stamp_of(stale), "DEADBEEF")
+        self.assertIsNone(tool.stamp_of(unstamped))
+        for path, said in ((stale, "a list of pipeline key stamp 0xDEADBEEF"), (unstamped, "a list with no pipeline key stamp")):
+            with self.assertRaises(SystemExit) as refused:
+                self.run_tool(self.path("again.inc"), path, self.log("later.log", [built(*B)]))
+            self.assertIn(said, str(refused.exception))
+            self.assertFalse(os.path.exists(self.path("again.inc")))
 
     def test_every_device_is_kept(self):
         out = self.path("known.inc")
@@ -174,6 +236,8 @@ class KnownPipelinesTool(unittest.TestCase):
             self.assertEqual(text.count("kShadowsOnly },"), len(marked), path.name)
             self.assertTrue(device and device.startswith("Arm Mali"), path.name)
             self.assertTrue(tool.notes_of(str(path)), path.name)
+            # Of the key the renderer has: the app's build and tests/known_pipelines_test.cpp say so as well.
+            self.assertEqual(tool.stamp_of(str(path)), tool.key_stamp(), path.name)
 
 
 if __name__ == "__main__":

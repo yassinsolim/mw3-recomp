@@ -633,6 +633,13 @@ add_executable(scene-share-test
 target_include_directories(scene-share-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME scene-share COMMAND scene-share-test)
 
+# When the shaders the workers made at load and no draw has taken are given
+# back (runtime/prepared_release.h): MW2_PREPARED_RELEASE_SECONDS.
+add_executable(prepared-release-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/prepared_release_test.cpp")
+target_include_directories(prepared-release-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME prepared-release COMMAND prepared-release-test)
+
 # Which devices reset the title's occlusion brackets' queries from the host and
 # which bracket does (runtime/occlusion_reset.h): MW2_HOST_QUERY_RESET, and
 # the bracket the title left open, which is reset in the recording.

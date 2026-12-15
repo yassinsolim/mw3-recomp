@@ -20,6 +20,7 @@
 #include "uclamp.h"
 #include "../gpu/vulkan/texture_cache.h"
 #include "../gpu/vulkan/renderer.h"
+#include "../platform.h"
 
 #include <malloc.h>
 #include <pthread.h>
@@ -366,6 +367,11 @@ void android::perf::ApplyMemoryDefaults()
     // a device with room to spare keeps it.
     if (totalMB <= 6000) setenv("MW2_NO_SHADOW", "1", 0);
 
+    // What the shader workers make while a level loads and its draws never take (Back on the Grid: 7836 of them,
+    // 300 MB in the driver, 300 MB here before the words were let go) is given back once the level has played for a
+    // minute, where memory is what a phone is short of: the killer counted 1.7 to 1.8 GB on a 3.6 GB one.
+    if (totalMB <= 6000) setenv("MW2_PREPARED_RELEASE_SECONDS", "60", 0);
+
     // Multisampling is the single most expensive thing a mobile GPU can be
     // asked for, and the title asks for 2x and 4x by default.
     setenv("MW2_NO_MSAA", "1", 0);
@@ -456,12 +462,12 @@ void android::perf::TrimMemory(int level)
         vk::textures::SetBudget(g_fullTextureBudget);
     }
 
+    // What the shader workers made and no draw has taken is the one thing that can all be made again.
+    if (level >= 10) vk::renderer::ReleasePrepared("the system asked for memory back");
+
     // Bionic keeps freed pages around rather than returning them to the
-    // kernel; this hands them back. The option is bionic's own, so it is
-    // asked for only where it exists.
-#if defined(M_PURGE)
-    mallopt(M_PURGE, 0);
-#endif
+    // kernel; this hands them back.
+    platform::ReturnFreedMemory();
 }
 
 #endif  // MW2_ANDROID
