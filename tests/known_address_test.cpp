@@ -57,6 +57,21 @@ namespace
         Check(online::KnownAddress("mw3.yassin.app", "not an address") == Address(129, 146, 70, 100),
               "...and anything but an address does not");
     }
+
+    void AnAddressOfNoOneHostIsNotTaken()
+    {
+        // The review of #21: a broadcast or "this network" address would have been taken as the relay's.
+        for (const char* text : { "0.0.0.0", "0.1.2.3", "224.0.0.1", "239.255.255.250", "240.0.0.1", "255.255.255.255" })
+        {
+            Check(!online::Unicast(online::Ipv4(text)), std::string(text) + " names no one host");
+            Check(online::KnownAddress("mw3.yassin.app", text) == Address(129, 146, 70, 100),
+                  std::string(text) + " from the release notes leaves the built-in address");
+        }
+        // A loopback is one host: the online tests' relays are at one.
+        Check(online::Unicast(Address(10, 0, 0, 2)) && online::Unicast(Address(127, 0, 0, 1)) &&
+                  online::Unicast(Address(223, 255, 255, 254)),
+              "10.0.0.2, 127.0.0.1 and 223.255.255.254 each name one host");
+    }
 }
 
 int main()
@@ -64,6 +79,7 @@ int main()
     AnAddressIsFourNumbers();
     OnlyTheProjectsRelayIsKnown();
     TheReleaseNotesAddressComesFirst();
+    AnAddressOfNoOneHostIsNotTaken();
     if (g_failures) { std::printf("%d checks failed\n", g_failures); return 1; }
     std::printf("known address: all checks passed\n");
     return 0;
