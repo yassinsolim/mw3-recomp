@@ -1548,7 +1548,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // (Title.coopOnline).
         if (hasNetwork) {
             NetworkSwitches.forRun(
-                prefs.networkMode, prefs.relayAddress,
+                prefs.networkMode, prefs.relayAddress, prefs.relayKnownAddress,
                 bo3 = Title.isBo3, mw3Multiplayer = isMw3Multiplayer, liveSignIn = prefs.liveSignIn,
             ).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         }

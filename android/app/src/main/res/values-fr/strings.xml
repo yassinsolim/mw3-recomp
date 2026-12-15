@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s n\'est pas un paquet provenant du disque dur d\'une console.</string>
     <string name="dlc_check_unreadable">%1$s n\'a pas pu être lu. Ajoutez-le à nouveau.</string>
     <string name="dlc_check_twice">%1$s est présent deux fois ; la copie la plus récente est utilisée.</string>
+    <string name="dlc_check_block">%1$s est endommagé : un de ses blocs ne correspond pas à son empreinte (une copie abîmée, ou un fichier modifié). Ajoutez-le à nouveau depuis votre console : la copie endommagée est remplacée.</string>
+    <string name="dlc_checking">Vérification des paquets d\'après leurs empreintes, en arrière-plan…</string>
+    <string name="dlc_checked">Vérifié : chaque bloc de chaque paquet ici correspond à son empreinte.</string>
+    <string name="dlc_repaired">Copie endommagée remplacée : %1$s.</string>
     <string name="dlc_unusable">%1$s figure dans la liste, mais n\'a pas pu être utilisé : %2$s. Copiez-le à nouveau depuis votre console.</string>
     <string name="dlc_unusable_table">sa table de fichiers est illisible</string>
     <string name="dlc_unusable_file">%1$s dépasse la fin du paquet</string>

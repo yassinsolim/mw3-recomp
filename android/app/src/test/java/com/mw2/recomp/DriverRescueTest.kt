@@ -1,9 +1,11 @@
 package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
 
@@ -22,6 +24,10 @@ import java.io.File
  *  - The same Advanced Warfare log's other crash: the game's recompiled code
  *    (libawgame.so) on its Database thread, after start-up, which is not the
  *    driver's.
+ *  - The POCO X6 Pro (cases C0450, Ghosts 0.1.2, and C0397, Black Ops III
+ *    0.1.4: Mali-G615, driver r44p1, Android 16): the RenderThread of
+ *    Android's own UI drawing, in libGLES_mali.so under libhwui.so
+ *    (the tombstone of the one, the runtime's fault report of the other).
  */
 class DriverRescueTest {
     private fun resource(name: String): String =
@@ -31,6 +37,8 @@ class DriverRescueTest {
     private val homuraLog = resource("homura_game.trace")
     private val shiotaLog = resource("shiota_game.trace")
     private val gameCodeTombstone = resource("aw_game_code_tombstone.trace")
+    private val pocoTombstone = resource("poco_tombstone.trace")
+    private val pocoLog = resource("poco_game.trace")
 
     @Test
     fun homurasCrashIsInQualcommsShaderCompiler() {
@@ -80,6 +88,58 @@ class DriverRescueTest {
         // A run that ended without a crash says nothing against its driver, whatever step it was at.
         assertEquals(DriverRescue.End.OTHER,
             DriverRescue.classify(false, null, DriverRescue.RunLog("vulkan-device", false, ""), framed = false, library = "").end)
+    }
+
+    @Test
+    fun aCrashUnderAndroidsOwnDrawingOfTheScreenIsNotTheVulkanDrivers() {
+        // The case of the POCO X6 Pro (Mali-G615, driver r44p1, Android 16): Ghosts 0.1.2 (C0450) and Black Ops III
+        // 0.1.4 (C0397) died in libGLES_mali.so, the first frames of the crashing thread, which a driver's name
+        // takes for the graphics driver. The thread is HWUI's RenderThread, drawing the buttons (a rectangle's
+        // draw in one, glTexImage2D in the other) with the phone's OpenGL ES driver, which the game does not use.
+        assertEquals("libGLES_mali.so", DriverFallback.driverLibraryOf(pocoTombstone, ""))
+        assertTrue(DriverFallback.inUiRenderer(pocoTombstone))
+        val run = DriverRescue.runLog(pocoLog, 15312)!!
+        assertEquals("guest", run.lastStep)
+        assertEquals("libGLES_mali.so", DriverFallback.driverLibraryOf(run.backtrace, ""))
+        assertTrue(DriverFallback.inUiRenderer(run.backtrace))
+        val ui = DriverRescue.Verdict(DriverRescue.End.UI_CRASH, "libGLES_mali.so")
+        assertEquals(ui, DriverRescue.classify(true, pocoTombstone, run, framed = true, library = ""))
+        assertEquals(ui, DriverRescue.classify(true, pocoTombstone, null, framed = true, library = ""))
+        // Android 11 keeps no tombstone an app may read: the runtime's report says it too.
+        assertEquals(ui, DriverRescue.classify(true, null, run, framed = true, library = ""))
+        // Nor is it a run that showed no picture, when it happened before the first.
+        assertEquals(ui, DriverRescue.classify(true, pocoTombstone, run, framed = false, library = ""))
+        assertEquals(ui, DriverRescue.classify(true, null, DriverRescue.RunLog("vulkan-device", true, run.backtrace), framed = false, library = ""))
+    }
+
+    @Test
+    fun theDriversOwnCrashesAreStillTheDrivers() {
+        assertFalse(DriverFallback.inUiRenderer(homuraTombstone))
+        assertFalse(DriverFallback.inUiRenderer(DriverRescue.runLog(homuraLog, 23362)!!.backtrace))
+        assertFalse(DriverFallback.inUiRenderer(gameCodeTombstone))
+        assertFalse(DriverFallback.inUiRenderer(""))
+        // The same library at the same place on the game's own render thread: the Vulkan driver's.
+        val onTheGamesThread = pocoTombstone.lines().take(2).joinToString("\n") + "\n" +
+            pocoTombstone.lines().filter { "libGLES_mali" in it }.joinToString("\n") + "\n" +
+            "      #11 pc 00000000001a2b3c  /data/app/~~x/com.bo3.recomp-y/lib/arm64/libbo3.so\n"
+        assertFalse(DriverFallback.inUiRenderer(onTheGamesThread))
+        assertEquals(DriverRescue.Verdict(DriverRescue.End.DRIVER_CRASH, "libGLES_mali.so"),
+            DriverRescue.classify(true, onTheGamesThread, null, framed = true, library = ""))
+    }
+
+    @Test
+    fun aCrashInTheUiDrawingIsNoStrikeAndEndsTheRunsInARow() {
+        val crash = DriverRescue.Verdict(DriverRescue.End.DRIVER_CRASH, "libGLES_mali.so")
+        val ui = DriverRescue.Verdict(DriverRescue.End.UI_CRASH, "libGLES_mali.so")
+        // Two of them in a row, as the phone of the case had, never reach the strikes that switch a driver.
+        val twice = DriverRescue.Streak.NONE.after("system", ui).after("system", ui)
+        assertEquals(DriverRescue.Streak.NONE, twice)
+        assertEquals(0, twice.count)
+        // One between two crashes of the driver is not carried over either: they were not in a row.
+        val one = DriverRescue.Streak.NONE.after("system", crash)
+        assertEquals(1, one.count)
+        assertEquals(DriverRescue.Streak.NONE, one.after("system", ui))
+        assertEquals(1, one.after("system", ui).after("system", crash).count)
     }
 
     @Test

@@ -52,6 +52,17 @@ class ReleaseNotesTest {
     }
 
     @Test
+    fun theRelaysAddressIsReadAndNotShown() {
+        val notes = "What's new\n- Faster.\n\nRelay address: 129.146.70.100\r\nAPK versionCode: 120\n"
+        assertEquals("129.146.70.100", ReleaseNotes.relayAddress(notes))
+        assertTrue(ReleaseNotes.read(notes).none { it.text.contains("Relay address") })
+        assertEquals(null, ReleaseNotes.relayAddress("No address here.\n- Relay address: 129.146.70.100"))
+        assertEquals(null, ReleaseNotes.relayAddress("Relay address: 300.1.1.1"))
+        assertEquals(null, ReleaseNotes.relayAddress("Relay address: mw3.yassin.app"))
+        assertEquals("203.0.113.7", ReleaseNotes.relayAddress("Relay address: 300.1.1.1\nRelay address: 203.0.113.7"))
+    }
+
+    @Test
     fun longNotesEndAtAWholeLine() {
         val lines = ReleaseNotes.read((1..2000).joinToString("\n") { "- line number $it" })
         assertEquals("\u2026", lines.last().text)

@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s não é um pacote do disco rígido de um console.</string>
     <string name="dlc_check_unreadable">Não foi possível ler %1$s. Adicione-o novamente.</string>
     <string name="dlc_check_twice">%1$s aparece duas vezes; a cópia mais recente será usada.</string>
+    <string name="dlc_check_block">%1$s está danificado: um bloco dele não corresponde ao seu hash (uma cópia que quebrou, ou um arquivo que foi alterado). Adicione-o de novo a partir do seu console: a cópia danificada é substituída.</string>
+    <string name="dlc_checking">Verificando os pacotes pelos hashes em segundo plano…</string>
+    <string name="dlc_checked">Verificado: cada bloco de cada pacote aqui corresponde ao seu hash.</string>
+    <string name="dlc_repaired">Cópia danificada substituída: %1$s.</string>
     <string name="dlc_unusable">%1$s está na lista, mas não pôde ser usado: %2$s. Copie-o de novo do seu console.</string>
     <string name="dlc_unusable_table">a tabela de arquivos dele não pode ser lida</string>
     <string name="dlc_unusable_file">%1$s termina além do fim do pacote</string>

@@ -3960,18 +3960,28 @@
 #define T_DATA_AimAssistState     0x82452790u
 // The turn rates' scale and the function that keeps it (field_of_view.cpp):
 // sub_820F44A8 takes the client's aim state in r3 and a float of the view in
-// f1, and every frame keeps state + 288 as the factor the pad's turn rates
-// are multiplied by -- 1 from the hip and less down a sight. The state is
-// 0x82452790 + the client's index * 3712, in use while +176 is set, and +292
-// is the second field of the family (sub_820F6840 defaults both to the same
-// float). The rates themselves are sub_820F54D0, driven per frame by
-// CL_GamepadMove (sub_8217D208). MW2 has no CG_CalcFov of its own
-// (T_CG_SetViewFov), so the sensitivity side of the runtime FOV correction
-// does not apply here (mw2#15).
+// f1, tan(half its height), and every frame keeps state + 288 as the factor
+// the pad's turn rates are multiplied by: f1 times one constant, 1 at a view
+// of 65 degrees. Unlike Modern Warfare 3's, the constant has no cg_fovScale
+// in it, so split screen (cg_fovScale 0.75, a view of 48.75) turns at 0.71
+// from the hip on the console, and the hip the hook reads back is always 32.5
+// degrees: the hook takes cg_fovScale's value from its dvar (the pointer at
+// T_DATA_CgFovScaleDvar, which T_CG_ViewFov multiplies the angle by) and
+// makes the hip that times 32.5. The state is 0x82452790 + the client's index
+// * 3712, in use while +176 is set. +292 is tan(cg_fov / 2) over f1 (cg_fov's
+// dvar at 0x824C9BA8): 1 from the hip and more down a sight. sub_820F3AA8
+// multiplies the auto-aim and auto-melee regions by it (+192 to +204; the
+// slowdown and lock-on regions at +184, +188, +208 and +212 are not), which
+// keeps their angle the console's at any view, so it is left to the title.
+// The rates themselves are sub_820F54D0, driven per frame by CL_GamepadMove
+// (sub_8217D208). MW2 has no CG_CalcFov of its own (T_CG_SetViewFov), so the
+// sensitivity side of the runtime FOV correction does not apply here (mw2#15).
 #define T_AimAssist_FovScale     820F44A8
 #define T_AIM_STATE_REGISTER      r3
 #define T_AIM_TURN_RATE_SCALE     288u
 #define T_AIMASSIST_FOV_SCALE     T_AIM_TURN_RATE_SCALE
+#define T_DATA_CgFovScaleDvar     0x824C9438u
+#define T_DVAR_REAL               12u
 #define T_CL_ControllerOf       821AB3C0   // (local client) -> its controller
 #define T_Gamepad_Settings      82193688   // (controller) -> its settings, the Sensitivity option at +4
 

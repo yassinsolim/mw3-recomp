@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s 不是来自主机硬盘的数据包。</string>
     <string name="dlc_check_unreadable">无法读取 %1$s。请重新添加。</string>
     <string name="dlc_check_twice">%1$s 有两份，将使用较新的那份。</string>
+    <string name="dlc_check_block">%1$s 已损坏：其中一个块与其哈希值不符（副本损坏，或文件被改动过）。请从主机重新添加：损坏的副本会被替换。</string>
+    <string name="dlc_checking">正在后台按哈希值检查这些数据包……</string>
+    <string name="dlc_checked">已检查：这里每个数据包的每个块都与其哈希值相符。</string>
+    <string name="dlc_repaired">已替换损坏的副本：%1$s</string>
     <string name="dlc_unusable">%1$s 已列出，但无法使用：%2$s。请从主机重新复制。</string>
     <string name="dlc_unusable_table">无法读取其文件表</string>
     <string name="dlc_unusable_file">%1$s 超出了数据包的末尾</string>

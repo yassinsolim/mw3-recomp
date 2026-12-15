@@ -188,10 +188,11 @@ namespace online
     };
 
     // The title waits for the first try to end: for `grace` after the start began and, when that runs out with the
-    // server's name found (`nameFound`), for what is left of the handshake, `handshake` at most (the handshake's
-    // own worst case: server.cpp's two five-second waits). A name that is not found -- the dead resolver a phone's
-    // Wi-Fi had -- holds the title for the grace and no longer. A try that says no ends the wait as one that works
-    // does: the retry, a few seconds later, is not waited for.
+    // server's name found (`nameFound`), for what is left of the handshake, `handshake` at most (the first try's own
+    // worst case: server.cpp's waits for a Welcome, at the address the system's resolver gave and at the relay's last
+    // known one, and for the playlists). A name that is not found -- the dead resolver a phone's Wi-Fi had -- holds
+    // the title for the grace and no longer. A try that says no ends the wait as one that works does: the retry, a
+    // few seconds later, is not waited for.
     inline Wait WaitForStart(const BackgroundStart& start, const std::function<bool()>& nameFound,
                              std::chrono::milliseconds grace, std::chrono::milliseconds handshake)
     {

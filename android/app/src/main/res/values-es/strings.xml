@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s no es un paquete del disco duro de una consola.</string>
     <string name="dlc_check_unreadable">No se pudo leer %1$s. Añádelo de nuevo.</string>
     <string name="dlc_check_twice">%1$s está dos veces; se usa la copia más reciente.</string>
+    <string name="dlc_check_block">%1$s está dañado: un bloque no coincide con su hash (una copia que se rompió, o un archivo que se modificó). Añádelo de nuevo desde tu consola: la copia dañada se sustituye.</string>
+    <string name="dlc_checking">Comprobando los paquetes con sus hashes en segundo plano…</string>
+    <string name="dlc_checked">Comprobado: cada bloque de cada paquete de aquí coincide con su hash.</string>
+    <string name="dlc_repaired">Se sustituyó una copia dañada de: %1$s.</string>
     <string name="dlc_unusable">%1$s aparece en la lista, pero no se pudo usar: %2$s. Vuelve a copiarlo desde tu consola.</string>
     <string name="dlc_unusable_table">no se puede leer su tabla de archivos</string>
     <string name="dlc_unusable_file">%1$s termina más allá del final del paquete</string>

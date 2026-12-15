@@ -118,6 +118,10 @@
     <string name="dlc_check_not_a_package">%1$s ist kein Paket von der Festplatte einer Konsole.</string>
     <string name="dlc_check_unreadable">%1$s konnte nicht gelesen werden. Füge es noch einmal hinzu.</string>
     <string name="dlc_check_twice">%1$s ist doppelt vorhanden; die neuere Kopie wird verwendet.</string>
+    <string name="dlc_check_block">%1$s ist beschädigt: Ein Block davon stimmt nicht mit seiner Prüfsumme überein (eine Kopie ist kaputtgegangen oder die Datei wurde verändert). Füge es noch einmal von deiner Konsole hinzu: Die beschädigte Kopie wird ersetzt.</string>
+    <string name="dlc_checking">Die Pakete werden im Hintergrund anhand ihrer Prüfsummen geprüft…</string>
+    <string name="dlc_checked">Geprüft: Jeder Block jedes Pakets hier stimmt mit seiner Prüfsumme überein.</string>
+    <string name="dlc_repaired">Eine beschädigte Kopie wurde ersetzt: %1$s.</string>
     <string name="dlc_unusable">%1$s ist aufgeführt, konnte aber nicht verwendet werden: %2$s. Kopiere es erneut von deiner Konsole.</string>
     <string name="dlc_unusable_table">seine Dateitabelle kann nicht gelesen werden</string>
     <string name="dlc_unusable_file">%1$s reicht über das Ende des Pakets hinaus</string>
