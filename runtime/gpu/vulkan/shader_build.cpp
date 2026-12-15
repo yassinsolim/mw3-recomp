@@ -168,7 +168,7 @@ vk::shaders::Built vk::shaders::Build(shader::Type type, const uint32_t* code, s
                                               ? shader::PixelArena::Texels : shader::PixelArena::Storage,
                                           readBack, vk::pipeline::FinitePosition(), untested,
                                           vk::pipeline::RelaxedPixels(), vk::pipeline::ImageCount(), unclipped,
-                                          paramGen);
+                                          paramGen, vk::pipeline::PixelRecordBlock());
     const auto translated = std::chrono::steady_clock::now();
     g_translateMicroseconds.fetch_add(uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(
         translated - from).count()), std::memory_order_relaxed);

@@ -46,6 +46,7 @@ bool     vk::pipeline::UniformPixelConstants() { return false; }
 bool     vk::pipeline::HostOrderVertices() { return false; }
 bool     vk::pipeline::VertexTexels() { return false; }
 bool     vk::pipeline::PixelTexels() { return false; }
+bool     vk::pipeline::PixelRecordBlock() { return false; }
 bool     vk::pipeline::FinitePosition() { return false; }
 bool     vk::pipeline::RelaxedPixels() { return false; }
 void     vk::pipeline::ArenaHasShadow(bool) {}
@@ -179,6 +180,7 @@ namespace
         bool uniformPixelConstants = false;
         bool vertexTexels = false;
         bool pixelTexels = false;
+        bool pixelRecordBlock = false;
         bool finitePosition = false;
         bool relaxedPixels = false;
         bool arenaShadow = false;
@@ -813,6 +815,13 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
             if (g.pixelTexels)
                 LOGI("vulkan: pixel shaders read the arena as texels: the alpha test, and a texel of the record"
                      " for each texture");
+            // MW2_PIXEL_RECORD_BLOCK=1: the record's texels from a uniform
+            // block at the draw's record instead (bindings::kPixelRecord).
+            g.pixelRecordBlock = env::Flag("MW2_PIXEL_RECORD_BLOCK") && g.pixelTexels &&
+                                 g.uniformPixelConstants && !g.subgroupPixelRecords;
+            if (g.pixelRecordBlock)
+                LOGI("vulkan: pixel shaders read their record's texels from a uniform block every draw binds"
+                     " at its record (MW2_PIXEL_RECORD_BLOCK)");
         }
         enabled.shaderSampledImageArrayDynamicIndexing = VK_TRUE;
         indexing = VkPhysicalDeviceDescriptorIndexingFeatures{
@@ -1177,7 +1186,7 @@ namespace
         textureBindingFlags.bindingCount = 2;
         textureBindingFlags.pBindingFlags = textureFlags;
 
-        VkDescriptorSetLayoutBinding memory[5]{};
+        VkDescriptorSetLayoutBinding memory[6]{};
         for (uint32_t i = 0; i < 2; i++)
         {
             memory[i].binding = i ? bindings::kArenaFloats : bindings::kArenaBinding;
@@ -1197,6 +1206,14 @@ namespace
         // The uniform block is there or not, and the two texel views after
         // it, for the stages that read them.
         uint32_t memoryBindings = g.uniformPixelConstants ? 3 : 2;
+        if (g.pixelRecordBlock)
+        {
+            memory[memoryBindings].binding = bindings::kPixelRecord;
+            memory[memoryBindings].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+            memory[memoryBindings].descriptorCount = 1;
+            memory[memoryBindings].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
+            memoryBindings++;
+        }
         for (uint32_t binding : { bindings::kArenaTexels, bindings::kArenaTexelWords })
         {
             if (!g.vertexTexels && !g.pixelTexels) break;
@@ -2019,6 +2036,7 @@ bool     vk::pipeline::HostOrderVertices()
 void     vk::pipeline::ArenaHasShadow(bool has) { g.arenaShadow = has; }
 bool     vk::pipeline::VertexTexels() { return g.vertexTexels; }
 bool     vk::pipeline::PixelTexels() { return g.pixelTexels; }
+bool     vk::pipeline::PixelRecordBlock() { return g.pixelRecordBlock; }
 bool     vk::pipeline::FinitePosition() { return g.finitePosition; }
 bool     vk::pipeline::RelaxedPixels() { return g.relaxedPixels; }
 bool     vk::pipeline::MirrorClampToEdge() { return g.mirrorClamp; }

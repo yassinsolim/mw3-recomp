@@ -543,6 +543,16 @@ add_executable(relaxed-pixels-test
 target_include_directories(relaxed-pixels-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
 
+# MW2_PIXEL_RECORD_BLOCK: a pixel program's record texels from a uniform block
+# bound at the draw's record; no fetch of the arena is left in that form, and
+# every other form and the option off are the modules they were.
+add_executable(pixel-record-block-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pixel_record_block_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(pixel-record-block-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME pixel-record-block COMMAND pixel-record-block-test)
+
 # ---- what the gradients instruction answers with ------------------------------
 # getGradients names two components of its source and answers each one's
 # change across the screen and then down it, (d/dx a, d/dy a, d/dx b, d/dy b):

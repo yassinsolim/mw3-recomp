@@ -221,6 +221,11 @@ namespace shader
     // on a point, z on a line; z and w nought, where the console has a
     // point sprite's coordinates. kNoParamGen, the module is what it was
     // without the option.
+    // `recordBlock`: a pixel program that reads its own record's texels
+    // (PixelRecord::Pixel, PixelArena::Texels) takes them from a uniform
+    // block at the draw's own offset (bindings::kPixelRecord) instead of
+    // fetching them a pixel. Off, the module is what it was without the
+    // option.
     Translation Translate(Type type, const uint32_t* words, size_t count, bool scaled = false,
                           PixelRecord record = PixelRecord::Subgroup,
                           PixelConstants constants = PixelConstants::Arena,
@@ -229,7 +234,7 @@ namespace shader
                           PixelArena pixels = PixelArena::Storage,
                           uint32_t readBack = 0, bool finitePosition = false, bool untested = false,
                           bool relaxed = false, uint32_t images = vk::bindings::kImageCount,
-                          bool unclipped = false, uint32_t paramGen = kNoParamGen);
+                          bool unclipped = false, uint32_t paramGen = kNoParamGen, bool recordBlock = false);
 
     std::string Describe(const Translation& result);
 }

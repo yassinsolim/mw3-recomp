@@ -203,6 +203,12 @@ namespace vk::bindings
     // of four dwords a texel.
     constexpr uint32_t kArenaTexels = 3;
     constexpr uint32_t kArenaTexelWords = 4;
+    // MW2_PIXEL_RECORD_BLOCK=1 (shader::Translate's recordBlock): the draw's
+    // record as a uniform block of four dwords a row, at the dynamic offset
+    // of the record, bound again by every draw whose record is another. A
+    // pixel shader then reads the record's texels as uniforms and fetches
+    // none of them a pixel.
+    constexpr uint32_t kPixelRecord = 5;
 
     // A draw table: what a hardware draw names as its base vertex
     // (vertexOffset, or firstVertex for a draw without indices), as a dword

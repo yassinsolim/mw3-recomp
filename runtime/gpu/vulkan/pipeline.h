@@ -169,6 +169,11 @@ namespace vk::pipeline
     // Adreno under Turnip, and as MW2_PIXEL_TEXELS says where the device
     // has such views.
     bool     PixelTexels();
+    // Whether the pixel shaders read their record's texels from a uniform
+    // block the draw binds at its record (bindings::kPixelRecord): only as
+    // MW2_PIXEL_RECORD_BLOCK=1 says, and only with the uniform pixel
+    // constants, the pixel texels and a record a pixel.
+    bool     PixelRecordBlock();
     // Whether vertex shaders turn a position with a NaN in it into one far
     // outside the clip volume (shader::Translate's finitePosition): by
     // default on a Mali (vendor 0x13B5), whose compiler at r32p1 aborts on

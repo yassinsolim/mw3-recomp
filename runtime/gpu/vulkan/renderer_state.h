@@ -781,6 +781,8 @@ namespace vk::renderer::detail
             // share, on a device that takes them as a uniform block
             // (bindings::kPixelConstants); UINT32_MAX before a draw has said.
             uint32_t pixelConstants = UINT32_MAX;
+            // And the record, where it is one too (bindings::kPixelRecord).
+            uint32_t pixelRecord = UINT32_MAX;
         };
         Bound bound;
 

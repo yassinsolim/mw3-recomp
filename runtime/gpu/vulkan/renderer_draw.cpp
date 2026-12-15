@@ -418,9 +418,10 @@ namespace vk::renderer::detail
         // first entry for one without.
         uint32_t count = 0, firstIndex = 0, table = 0;
         // Set 2 and where in the slot's share the pixel constants are
-        // (bindings::kPixelConstants).
+        // (bindings::kPixelConstants) and, after them, the record
+        // (bindings::kPixelRecord).
         VkDescriptorSet memorySet = VK_NULL_HANDLE;
-        uint32_t pixelConstants = 0;
+        uint32_t pixelConstants[2]{};
         bool joins = false;
 
         static void SendBias(VkCommandBuffer command, const float* bias)
@@ -520,7 +521,8 @@ namespace vk::renderer::detail
             if (set & kPixelConstants)
                 vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
                                         static_cast<VkPipelineLayout>(vk::pipeline::Layout()),
-                                        bindings::kArenaSet, 1, &memorySet, 1, &pixelConstants);
+                                        bindings::kArenaSet, 1, &memorySet,
+                                        vk::pipeline::PixelRecordBlock() ? 2 : 1, pixelConstants);
             // A hardware draw begins here. On a Mali it is not made without
             // the tests sent since the draw before it (bind_state.h, "Every
             // hardware draw"): where this draw sent none they go again, as
@@ -2179,13 +2181,21 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     // again, at this draw's, when a shader that reads any is given others
     // than the last. That ends the run of draws before it; on S.S.D.D. one
     // draw in thirty that would have joined does not.
-    if (vk::pipeline::UniformPixelConstants() && bound.pixelConstants != constants.pixelFloats &&
-        (pixel->translation.constantsRead || pixel->translation.addressedConstants))
+    // Where the record is a uniform block too (bindings::kPixelRecord), a
+    // draw whose record is another than the last's binds the set as well.
+    if (vk::pipeline::UniformPixelConstants())
     {
-        op.set |= DrawOp::kPixelConstants;
-        op.memorySet = g.slots[g.slot].memorySet;
-        op.pixelConstants = constants.pixelFloats;
-        bound.pixelConstants = constants.pixelFloats;
+        const bool constantsMoved = bound.pixelConstants != constants.pixelFloats &&
+            (pixel->translation.constantsRead || pixel->translation.addressedConstants);
+        const bool recordBlock = vk::pipeline::PixelRecordBlock();
+        if (constantsMoved || (recordBlock && bound.pixelRecord != bound.recordAt * 4))
+        {
+            op.set |= DrawOp::kPixelConstants;
+            op.memorySet = g.slots[g.slot].memorySet;
+            if (constantsMoved) bound.pixelConstants = constants.pixelFloats;
+            op.pixelConstants[0] = bound.pixelConstants != UINT32_MAX ? bound.pixelConstants : 0;
+            if (recordBlock) op.pixelConstants[1] = bound.pixelRecord = bound.recordAt * 4;
+        }
     }
 
     if (call.indexed || rectangles || place.indexed)
