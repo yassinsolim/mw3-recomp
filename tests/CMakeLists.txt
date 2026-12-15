@@ -796,9 +796,29 @@ if(WIN32)
     target_link_libraries(online-server-test PRIVATE ws2_32)
 endif()
 add_test(NAME online-server COMMAND online-server-test)
-set_tests_properties(online-server PROPERTIES TIMEOUT 60)
+# Its cases that wait out a relay's silence take five to seven seconds each.
+set_tests_properties(online-server PROPERTIES TIMEOUT 120)
 add_test(NAME online-server-exit COMMAND online-server-test exit)
 set_tests_properties(online-server-exit PROPERTIES TIMEOUT 60)
+# The question the relay's start asks the public resolvers when neither the
+# address the system's resolver gave nor the relay's last known one answers,
+# with MW2_SERVER_PUBLIC_DNS (runtime/online/dns_query.h; C0424: a router's
+# cache with the relay's address of weeks before), and the reading of their
+# answer: the A records, past a CNAME, and nothing from what is not one; an
+# answer without an address still ends the wait for that resolver.
+add_executable(dns-query-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/dns_query_test.cpp")
+target_include_directories(dns-query-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME dns-query COMMAND dns-query-test)
+# The address the project's relay was last known at, which the start tries
+# before anything else when the system's address does not answer
+# (runtime/online/known_address.h): only for that relay's name, however it is
+# written, and the release notes' address (MW2_SERVER_KNOWN) in place of the
+# built-in one when it is an IPv4 address.
+add_executable(known-address-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/known_address_test.cpp")
+target_include_directories(known-address-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME known-address COMMAND known-address-test)
 
 # ---- whose a slot is, in a match with bots ----------------------------------
 # The test the title's own kick is overruled by (runtime/bot_slot.h, bots.cpp):
@@ -949,6 +969,20 @@ field_of_view_title(bo2 MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1)
 field_of_view_title(bo2mp MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1 BO2_TITLE=1 BO2_TITLE_MP=1)
 add_test(NAME field-of-view-bo2 COMMAND field-of-view-bo2-test)
 add_test(NAME field-of-view-bo2mp COMMAND field-of-view-bo2mp-test)
+# Modern Warfare 2's multiplayer, the disc's executable: no CG_CalcFov, the aim
+# state in a register, and a turn rate's factor kept against 65 degrees alone,
+# so the hip is read with cg_fovScale: split screen's hip turns as the
+# console's does there. The second factor (+292) is left to the title.
+add_executable(field-of-view-mw2mp-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/field_of_view_mw2mp_test.cpp"
+    "${MW2_RUNTIME}/field_of_view.cpp")
+target_include_directories(field-of-view-mw2mp-test PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
+target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
+if(WIN32)
+    target_link_options(field-of-view-mw2mp-test PRIVATE -static)
+endif()
+add_test(NAME field-of-view-mw2mp COMMAND field-of-view-mw2mp-test)
 
 if(WIN32)
     # The same rule the game is linked with: no C++ runtime beside the

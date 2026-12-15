@@ -11,5 +11,12 @@
             android:exported="true"
             android:permission="android.permission.DUMP"
             android:process=":game" />
+        <!-- What a controller comes to, with no game built (DebugPadProbe). A pad
+             that brings a keyboard does not start it again and lose what it showed. -->
+        <activity
+            android:name=".DebugPadProbe"
+            android:configChanges="keyboard|keyboardHidden|navigation|touchscreen"
+            android:exported="true"
+            android:theme="@android:style/Theme.Material.NoActionBar" />
     </application>
 </manifest>

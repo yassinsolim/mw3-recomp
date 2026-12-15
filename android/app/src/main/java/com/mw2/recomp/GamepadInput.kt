@@ -32,6 +32,9 @@ class GamepadInput {
     private val axes = Array(4) { FloatArray(4) }       // lx, ly, rx, ry
     private val triggers = Array(4) { PadTriggers() }
 
+    /** Which axes are the right stick and the triggers of each pad: asked of the device once, then what its reports show (PadAxes); dropped with the pad. */
+    private val padAxes = HashMap<Int, PadAxes>()
+
     private var inputManager: InputManager? = null
 
     /**
@@ -109,10 +112,12 @@ class GamepadInput {
     fun hasAnyPad(): Boolean = !slots.isEmpty()
 
     private fun drop(deviceId: Int) {
+        padAxes.remove(deviceId)
         gone(slots.remove(deviceId) ?: return)
     }
 
     private fun gone(gone: PadSlots.Gone) {
+        padAxes.remove(gone.device.id)
         log("pad: \"${gone.device.name}\" id ${gone.device.id} gone from slot ${gone.slot}")
         if (!gone.slotEmpty) return
         val slot = gone.slot
@@ -193,7 +198,11 @@ class GamepadInput {
         // (a tap) is in the history and nowhere else, so every report is read, oldest first, and what is a
         // button (the triggers, the hat) is passed on as it was: the runtime's tap latch can only keep a
         // pull it was told of (PadReplay).
-        val readings = PadReadings.of(event)
+        val layout = axesOf(event)
+        val triggersWere = layout.triggersOn
+        val readings = PadReadings.of(event, layout)
+        val learnt = layout.triggersOn
+        if (learnt != null && learnt != triggersWere) logTriggers(event, learnt)
 
         // A device with no slot gets one for a press, not for a stick at
         // rest: a pad's first report on connecting is its sticks centred.
@@ -213,6 +222,24 @@ class GamepadInput {
             push(slot, state)
         }
         return true
+    }
+
+    private fun axesOf(event: MotionEvent): PadAxes {
+        padAxes[event.deviceId]?.let { return it }
+        val axes = PadAxes.of(event)
+        // Not kept for an event that names no device: the answer is the usual axes, not what the pad has.
+        if (event.device != null) padAxes[event.deviceId] = axes
+        return axes
+    }
+
+    /** A pad with Z, RZ, RX and RY and no named trigger has shown which pair its triggers are on. */
+    private fun logTriggers(event: MotionEvent, on: AxisPair) {
+        log(
+            "pad: \"${event.device?.name ?: "?"}\" id ${event.deviceId}: " + when (on) {
+                AxisPair.ZRZ -> "its triggers rest on Z and RZ, its right stick is RX and RY"
+                AxisPair.RXRY -> "its triggers rest on RX and RY, its right stick is Z and RZ"
+            },
+        )
     }
 
     private fun push(

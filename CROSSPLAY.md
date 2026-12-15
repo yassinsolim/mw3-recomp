@@ -98,7 +98,12 @@ Every update ships through CI; skip only components whose code did not change:
    `assembleCampaignTu6Release`, `assembleMultiplayerTu0Release`,
    `assembleMultiplayerTu6Release`.)
 3. New tag (`v0.1.0-alpha.N`), pre-release, with notes. Notes MUST carry an
-   `APK versionCode: N` line — the in-app updater reads it.
+   `APK versionCode: N` line — the in-app updater reads it. After the relay
+   moves, the notes of each game's next release carry a `Relay address:
+   <IPv4>` line too: the app's update check reads it and hands it to the
+   runtime as the address `mw3.yassin.app` was last known at
+   (`MW2_SERVER_KNOWN`), which a player whose network still gives the old
+   address is sent to; neither line is shown to the player.
 4. Dispatch `Build PC TU0` and `Build PC TU6` with that tag: they attach the
    PC archives themselves.
 5. Attach all four APK artifacts to the release by hand (workflows do not;
