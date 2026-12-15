@@ -151,6 +151,23 @@ int main()
         Check(!RecordTexelsDiffer(generated, bound, words, own), name + ": the pixel constants' offset is not compared");
         own[vk::bindings::kRecordParamGen] ^= 1;
         Check(RecordTexelsDiffer(generated, bound, words, own), name + ": the generated parameter's words are");
+        // Word by word: each word of a texel the program reads binds -- the
+        // first of a texel (the alpha function, a texture's image and
+        // sampler) and the last (the gamma flag, a texture's height) as
+        // much as those between -- and no word of another texel does.
+        for (uint32_t i = 0; i < words; i++) own[i] = bound[i];
+        for (uint32_t i = 0; i < words; i++)
+        {
+            const bool read = block.recordTexels >> i / 4 & 1;
+            const bool generates = i / 4 == vk::bindings::kRecordParamGen / 4 && i >= vk::bindings::kRecordParamGen;
+            own[i] ^= 1;
+            Check(RecordTexelsDiffer(block.recordTexels, bound, words, own) == read,
+                  name + ": word " + std::to_string(i) + (read ? " binds" : " is not this program's"));
+            Check(RecordTexelsDiffer(generated, bound, words, own) == generates,
+                  name + ": word " + std::to_string(i) +
+                      (generates ? " binds a program with the generated parameter" : " is not the generated parameter's"));
+            own[i] = bound[i];
+        }
     }
 
     // A vertex program is the same module either way.
