@@ -63,6 +63,19 @@ class ReleaseNotesTest {
     }
 
     @Test
+    fun aRelayAddressThatNamesNoOneHostIsNotTaken() {
+        // The review of #21: a broadcast or "this network" address would have been taken as where the relay is.
+        for (address in listOf("0.0.0.0", "0.1.2.3", "224.0.0.1", "239.255.255.250", "240.0.0.1", "255.255.255.255")) {
+            assertEquals(address, null, ReleaseNotes.relayAddress("Relay address: $address"))
+        }
+        assertEquals("10.0.0.2", ReleaseNotes.relayAddress("Relay address: 10.0.0.2"))
+        assertEquals("127.0.0.1", ReleaseNotes.relayAddress("Relay address: 127.0.0.1"))
+        assertEquals("223.255.255.254", ReleaseNotes.relayAddress("Relay address: 223.255.255.254"))
+        // A first line that names no host gives way to a later one that does.
+        assertEquals("203.0.113.7", ReleaseNotes.relayAddress("Relay address: 255.255.255.255\nRelay address: 203.0.113.7"))
+    }
+
+    @Test
     fun longNotesEndAtAWholeLine() {
         val lines = ReleaseNotes.read((1..2000).joinToString("\n") { "- line number $it" })
         assertEquals("\u2026", lines.last().text)

@@ -103,7 +103,8 @@ Every update ships through CI; skip only components whose code did not change:
    <IPv4>` line too: the app's update check reads it and hands it to the
    runtime as the address `mw3.yassin.app` was last known at
    (`MW2_SERVER_KNOWN`), which a player whose network still gives the old
-   address is sent to; neither line is shown to the player.
+   address is sent to; neither line is shown to the player. The address must
+   name one host (not 0.x.x.x, or 224 and up): any other is left out.
 4. Dispatch `Build PC TU0` and `Build PC TU6` with that tag: they attach the
    PC archives themselves.
 5. Attach all four APK artifacts to the release by hand (workflows do not;

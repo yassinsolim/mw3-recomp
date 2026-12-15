@@ -43,13 +43,18 @@ object ReleaseNotes {
 
     /**
      * The address the notes give the project's relay: four numbers of 0 to
-     * 255, or null when they give none. The runtime tries it when the address
-     * the player's network gives does not answer (MW2_SERVER_KNOWN,
-     * NetworkSwitches).
+     * 255 that name one host (not 0.x.x.x, multicast, or the reserved and
+     * broadcast 240 and up), or null when they give none. The runtime tries
+     * it when the address the player's network gives does not answer
+     * (MW2_SERVER_KNOWN, NetworkSwitches), and holds it to the same.
      */
     fun relayAddress(body: String): String? = body.lineSequence()
         .mapNotNull { relayAddressLine.matchEntire(it)?.groupValues?.get(1) }
-        .firstOrNull { address -> address.split('.').all { it.toInt() <= 255 } }
+        .firstOrNull { address -> unicast(address.split('.').map { it.toInt() }) }
+
+    /** Whether the four numbers of an IPv4 address name one host a relay can be at (runtime: online::Unicast). */
+    private fun unicast(octets: List<Int>): Boolean =
+        octets.size == 4 && octets.all { it in 0..255 } && octets[0] != 0 && octets[0] < 224
 
     fun read(body: String): List<Line> {
         var text = body.replace("\r\n", "\n").replace('\r', '\n')
