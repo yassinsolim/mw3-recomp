@@ -208,6 +208,8 @@
     <string name="reset_graphics_hint">Remet tous les réglages de cette page comme sur une app fraîchement installée, et le préréglage sur Automatique.</string>
     <string name="reset_graphics_done">Ces réglages sont de nouveau automatiques.</string>
     <string name="msaa">Bords lissés (multi-échantillonnage)</string>
+    <string name="uclamp">Limite de fréquence de l\'ordonnanceur (uClamp)</string>
+    <string name="uclamp_hint">Maintient haute la fréquence du CPU du thread du jeu au lieu de laisser l\'ordonnanceur l\'abaisser quand il s\'attend à de l\'inactivité. Aide à tenir 30 ou 60 fps de façon stable. Désactivé par défaut ; sur les appareils dont le noyau ne le prend pas en charge, le runtime l\'ignore et le jeu fonctionne normalement.</string>
     <string name="detail">Détails à distance : %1$s</string>
     <string-array name="detail_biases">
         <item>Comme sur la console</item>
