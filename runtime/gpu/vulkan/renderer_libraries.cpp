@@ -29,6 +29,7 @@
 #include "../../crash.h"
 #include "../../log.h"
 #include "../../pacing_trace.h"
+#include "../../prepared_release.h"
 
 #include "../../platform.h"
 #include "../../report.h"
@@ -121,6 +122,12 @@ namespace
         return g_worldRun.load(std::memory_order_relaxed) >= 30 &&
                Now() - g_lastWorldFrame.load(std::memory_order_relaxed) < 500;
     }
+    // The run of world frames now going began at this time, and what the workers made at load and no draw has taken
+    // was given back (ReleasePrepared) in it or not; MW2_PREPARED_RELEASE_SECONDS, the seconds of play after which it
+    // is, 0 for never.
+    std::atomic<int64_t> g_worldStart{ 0 };
+    std::atomic<bool> g_gaveBack{ false };
+    int64_t g_releaseAfterMs = 0;
     // Checked again this often while play holds the work back.
     constexpr auto kRecheck = std::chrono::milliseconds(100);
 
@@ -155,6 +162,37 @@ namespace
         int64_t drainedAt = 0;
     } p;
 
+    // One giving back at a time, and the last of them is StopPreparing's: Android's request for memory comes on the
+    // app's own thread (android/perf.cpp, TrimMemory), at any moment of a run. Without this a request that arrived
+    // as the run ended destroyed the same modules the shutdown was destroying, or went on destroying them after the
+    // device was gone.
+    std::mutex g_releasing;
+
+    // What the workers made and no draw took, given back: the module and the library the driver holds for each, the
+    // words and the microcode here. A level of these titles hands over thousands of programs and draws with a few
+    // hundred of them (Back on the Grid: 7836 handed over, 0 of them drawn with, 298 MB held in the driver and as
+    // many here), and what was not wanted in the first minute of play is mostly not wanted at all. A draw that does
+    // want one compiles it as it did before the workers were there. A later load makes them again where the title's
+    // loader hands every program over each time (shader_preload.cpp: a title without a list of known pipelines, or
+    // with its list not in use); where a list is in use a program is handed over once a run, and what was given back
+    // stays given back.
+    size_t ReleaseReady()
+    {
+        std::lock_guard one(g_releasing);
+        std::unordered_map<uint64_t, Shader> gone;
+        {
+            std::lock_guard lock(p.lock);
+            gone.swap(p.ready);
+            for (const auto& [hash, shader] : gone) p.known.erase(hash);
+        }
+        for (auto& [hash, shader] : gone)
+        {
+            if (shader.library) vkDestroyPipeline(g.device, shader.library, nullptr);
+            if (shader.module) vkDestroyShaderModule(g.device, shader.module, nullptr);
+        }
+        return gone.size();
+    }
+
     void Work()
     {
         crash::RegisterThread("shader compiler");
@@ -165,6 +203,15 @@ namespace
             p.work.wait_for(lock, kRecheck,
                             [] { return (!p.jobs.empty() && !Playing()) || !p.running; });
             if (!p.running) return;
+            if (prepared_release::Due(g_releaseAfterMs, Now() - g_worldStart.load(std::memory_order_relaxed), Playing(),
+                                      g_gaveBack.load(std::memory_order_relaxed)))
+            {
+                g_gaveBack.store(true, std::memory_order_relaxed);
+                lock.unlock();
+                vk::renderer::ReleasePrepared("the level has played for the time asked");
+                lock.lock();
+                continue;
+            }
             if (p.jobs.empty() || Playing()) continue;
             Preparing::Job job = std::move(p.jobs.front());
             p.jobs.pop_front();
@@ -335,7 +382,11 @@ namespace vk::renderer::detail
         const int64_t now = Now();
         // Half a second without the world is a loading screen or a menu.
         if (now - g_lastWorldFrame.load(std::memory_order_relaxed) >= 500)
+        {
             g_worldRun.store(0, std::memory_order_relaxed);
+            g_worldStart.store(now, std::memory_order_relaxed);
+            g_gaveBack.store(false, std::memory_order_relaxed);
+        }
         g_worldRun.fetch_add(1, std::memory_order_relaxed);
         g_lastWorldFrame.store(now, std::memory_order_relaxed);
     }
@@ -347,6 +398,9 @@ namespace vk::renderer::detail
             p.running = true;
         }
         const unsigned threads = std::clamp(std::thread::hardware_concurrency() / 4, 1u, 4u);
+        // Not by the clock where pipelines are linked from libraries (prepared_release.h).
+        g_releaseAfterMs = prepared_release::AfterMs(env::Number("MW2_PREPARED_RELEASE_SECONDS"),
+                                                     vk::pipeline::PipelineLibraries());
         for (unsigned i = 0; i < threads; i++) p.workers.emplace_back(Work);
         if (vk::pipeline::PipelineLibraries())
         {
@@ -384,12 +438,10 @@ namespace vk::renderer::detail
         if (o.worker.joinable()) o.worker.join();
         for (auto& [key, pipeline] : o.finished) g.replacedPipelines.push_back(pipeline);
         o.finished.clear();
-        for (auto& [hash, shader] : p.ready)
-        {
-            if (shader.library) vkDestroyPipeline(g.device, shader.library, nullptr);
-            if (shader.module) vkDestroyShaderModule(g.device, shader.module, nullptr);
-        }
-        p.ready.clear();
+        // What is left of what the workers made, through the one routine that gives it back: a request for memory
+        // still at work on another thread is waited for here, while the device is still there, and one that comes
+        // after this finds nothing (no program is taken from here on: `stopped`).
+        ReleaseReady();
     }
 
     void ReportPreparing()
@@ -412,6 +464,12 @@ namespace vk::renderer::detail
         LOGI("renderer: %llu pipelines linked from libraries, %llu replaced by an optimised link",
              (unsigned long long)g.pipelinesLinked, (unsigned long long)g.pipelinesOptimised);
     }
+
+    uint64_t PreparedHeld()
+    {
+        std::lock_guard lock(p.lock);
+        return p.ready.size();
+    }
 }
 
 void vk::renderer::PrepareShader(bool pixel, const uint32_t* code, size_t words)
@@ -428,9 +486,20 @@ void vk::renderer::PrepareShader(bool pixel, const uint32_t* code, size_t words)
     p.work.notify_one();
 }
 
+void vk::renderer::ReleasePrepared(const char* why)
+{
+    if (!g.device) return;
+    const size_t gave = ReleaseReady();
+    if (!gave) return;
+    LOGI("renderer: gave back %zu shaders the workers made at load and no draw has taken: %s", gave, why);
+    // Their words and microcode went with them: many small blocks the C library would keep.
+    platform::ReturnFreedMemory();
+}
+
 #else
 
 void vk::renderer::PrepareShader(bool, const uint32_t*, size_t) {}
+void vk::renderer::ReleasePrepared(const char*) {}
 bool vk::renderer::LoadedShader(bool, const uint32_t*, size_t) { return false; }
 bool vk::renderer::LoadsWanted(bool) { return false; }
 bool vk::renderer::LoadsDecided() { return true; }

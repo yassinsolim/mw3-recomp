@@ -1369,6 +1369,9 @@ namespace vk::renderer::detail
     // device's frames beside it (adaptive.h).
     adaptive::Scene SceneNow();
     void SceneReport();
+    // What the renderer holds, in a line of the log (the shaders' SPIR-V and microcode, the texture cache's blocks, the
+    // arena): where a run's memory goes, for the logs of low-memory phones.
+    void ReportMemory();
     void ToDrawnScene(VkViewport& viewport, VkRect2D& scissor);
     inline bool DrawnSmaller(const Target& target)
     {
@@ -1540,6 +1543,8 @@ namespace vk::renderer::detail
     void StartPreparing();
     void StopPreparing();
     void ReportPreparing();
+    // How many shaders the workers have made that no draw has taken yet.
+    uint64_t PreparedHeld();
     // MW2_SHADER_STATS=1: what each vertex shader was drawn for, to read beside
     // the driver's statistics for it. Noted on the ring consumer by every draw
     // that reaches the recorder; reported at the end of the run.

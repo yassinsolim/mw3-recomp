@@ -859,6 +859,7 @@ void vk::renderer::Shutdown()
     vk::gpu_time::Stop();
     StopPassTimes();
     SceneReport();
+    ReportMemory();
     StopPreparing();
     vk::display::Shutdown();
     SaveCachesAtEnd();
