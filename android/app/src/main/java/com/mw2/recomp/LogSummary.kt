@@ -48,7 +48,7 @@ object LogSummary {
     private val ADDRESS = Regex("0x[0-9a-fA-F]+")
 
     /** The seconds MW2_LOG_TIME puts in front of a line (runtime/log.h, Stamp), on Android by default: "   12.345 ". */
-    private val STAMP = Regex("""^\s*\d+\.\d{3} (?=\[)""")
+    private val STAMP = Regex("""^\s*(\d+\.\d{3}) (?=\[)""")
 
     /** A line of the kinds that come a hundred at a time in a run that did not play smoothly. */
     private val NOISE = Regex("""^\s*(?:\d+\.\d{3} )?\[[a-zA-Z]\] (STUTTER(?! MARK)|DISPLAY)\b""")
@@ -65,6 +65,16 @@ object LogSummary {
 
     /** The cut marker's room: "... 1234567 lines cut ...\n". */
     private const val kCutMarkerRoom = 40
+
+    /**
+     * A run over within this many seconds of its start was not played: it is the
+     * game started again, which a player does after a freeze and before sharing
+     * the log ([fit]).
+     */
+    private const val kRestartSeconds = 60.0
+
+    /** What the run before such a restart keeps of its start: its marker, which has the pid the exits list names, and the lines after it. */
+    private const val kBeforeRestartHead = 2_000
 
     /**
      * The header's line of the renderer ("device · backend · texture path"), or
@@ -246,6 +256,13 @@ object LogSummary {
      * the log holds the runs before it too, and they only fill what the newest
      * leaves.
      *
+     * The exception is a newest run that was over within [kRestartSeconds] of
+     * its start and still does not fit (the first seconds of a run on a cold
+     * pipeline cache are thousands of lines): that is the game started again,
+     * which is what a player does after it froze and before sharing the log,
+     * and the run that froze is the one the report is about. Each of the two
+     * has half of the share then, and what one does not use the other has.
+     *
      * Before anything is cut the runs of STUTTER and DISPLAY lines are folded
      * to one line each with a count ([squeeze]), so the end holds more of what
      * differs. Cuts are made between lines.
@@ -255,7 +272,8 @@ object LogSummary {
         if (text.length <= most) return text
         val runAt = text.lastIndexOf(kRunMarker).coerceAtLeast(0)
         val earlier = text.substring(0, runAt)
-        val entries = squeeze(text.substring(runAt).lines().dropLastWhile { it.isEmpty() })
+        val lines = text.substring(runAt).lines().dropLastWhile { it.isEmpty() }
+        val entries = squeeze(lines)
         val size = entries.sumOf { it.text.length + 1 }
 
         // The newest run fits once it is folded: the runs before it take what is left.
@@ -274,6 +292,21 @@ object LogSummary {
             }
         }
 
+        val seconds = lastSeconds(lines)
+        if (earlier.isNotBlank() && seconds != null && seconds < kRestartSeconds)
+        {
+            val before = fit(earlier, most / 2, kBeforeRestartHead)
+            return before + cut(entries, most - before.length, head)
+        }
+        return cut(entries, most, head)
+    }
+
+    /**
+     * [entries], a run that does not fit, in at most [most] characters: its first
+     * [head] characters, how many lines are left out, and its end.
+     */
+    private fun cut(entries: List<Entry>, most: Int, head: Int): String
+    {
         var headCount = 0
         var headSize = 0
         while (headCount < entries.size && headSize + entries[headCount].text.length + 1 <= head)
@@ -293,6 +326,10 @@ object LogSummary {
             for (i in tailFrom until entries.size) append(entries[i].text).append('\n')
         }
     }
+
+    /** The seconds in front of the last of [lines] that has them (MW2_LOG_TIME), which is how long the run ran, or null for a run whose lines have none. */
+    private fun lastSeconds(lines: List<String>): Double? =
+        lines.asReversed().firstNotNullOfOrNull { STAMP.find(it)?.groupValues?.get(1)?.toDouble() }
 
     /** A line of the report: its text, and how many lines of the log it stands for. */
     internal class Entry(val text: String, val lines: Int)
