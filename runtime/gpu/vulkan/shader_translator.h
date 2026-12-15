@@ -49,6 +49,11 @@ namespace shader
         // record, one a slot and two for a volume
         // (bindings::kRecordPixelTexels).
         uint32_t textureTexels = 0;
+        // And every texel of its record such a pixel program reads, a bit a
+        // texel from the record's first: the alpha test's
+        // (bindings::kRecordPixel), the generated parameter's and its
+        // slots'. What bindings::RecordTexelsDiffer compares two records by.
+        uint64_t recordTexels = 0;
         // The slots of a pixel program whose fetches undo the console's
         // gamma curve where the slot's handle says so
         // (bindings::kHandlePiecewise): `readBack` as asked of Translate, of

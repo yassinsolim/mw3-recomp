@@ -12,7 +12,9 @@
 // constant range written at every draw was a third of the recorder thread's
 // time in RADV, which re-reads every bound shader's description to place the
 // values; a texture set bound at every draw was another tenth.
+#include <bit>
 #include <cstdint>
+#include <cstring>
 
 namespace vk::bindings
 {
@@ -203,11 +205,13 @@ namespace vk::bindings
     // of four dwords a texel.
     constexpr uint32_t kArenaTexels = 3;
     constexpr uint32_t kArenaTexelWords = 4;
-    // MW2_PIXEL_RECORD_BLOCK=1 (shader::Translate's recordBlock): the draw's
-    // record as a uniform block of four dwords a row, at the dynamic offset
-    // of the record, bound again by every draw whose record is another. A
-    // pixel shader then reads the record's texels as uniforms and fetches
-    // none of them a pixel.
+    // MW2_PIXEL_RECORD_BLOCK (shader::Translate's recordBlock): a record's
+    // texels as a uniform block of four dwords a row, at the dynamic offset
+    // of a record. A pixel shader then reads its record's texels as uniforms
+    // and fetches none of them a pixel. The block is bound again by a draw
+    // whose pixel shader would read anything else from its own record than
+    // from the one the block is at (RecordTexelsDiffer), and by no other:
+    // every bind begins a hardware draw.
     constexpr uint32_t kPixelRecord = 5;
 
     // A draw table: what a hardware draw names as its base vertex
@@ -315,4 +319,23 @@ namespace vk::bindings
     constexpr uint32_t kRecordMostWords = kRecordTexelVertexTextures + kTextureSlots;
     // After the title's sixteen interpolators.
     constexpr uint32_t kRecordLocation = 16;
+
+    // Whether a pixel program that reads the texels `texels` of its record
+    // (a bit a texel, shader::Translation::recordTexels) finds anything else
+    // in the record `own` than in the first `words` words of the record
+    // `bound`: what decides whether the block at kPixelRecord is bound again
+    // for a draw. The texel of the generated parameter starts with a word
+    // that is not a pixel's to read there, where the pixel constants are
+    // (kRecordOffsets), and that word is left out.
+    inline bool RecordTexelsDiffer(uint64_t texels, const uint32_t* bound, uint32_t words, const uint32_t* own)
+    {
+        for (; texels; texels &= texels - 1)
+        {
+            const uint32_t texel = uint32_t(std::countr_zero(texels));
+            if (texel * 4 + 4 > words) return true;
+            const uint32_t skip = texel == kRecordParamGen / 4 ? kRecordParamGen % 4 : 0;
+            if (std::memcmp(bound + texel * 4 + skip, own + texel * 4 + skip, (4 - skip) * 4)) return true;
+        }
+        return false;
+    }
 }

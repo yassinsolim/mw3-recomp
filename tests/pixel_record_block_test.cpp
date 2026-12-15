@@ -113,6 +113,44 @@ int main()
                   block.interpolatorMask == plain.interpolatorMask &&
                   block.constantsRead == plain.constantsRead,
               name + ": the two read and write the same");
+        // What the block is bound again by: the texels the program reads. The
+        // alpha test's and its one slot's, and not the row of offsets, which
+        // is another for every model drawn.
+        const uint64_t alpha = uint64_t(1) << vk::bindings::kRecordPixel / 4;
+        const uint64_t slot = uint64_t(1) << vk::bindings::kRecordPixelTexels / 4;
+        Check((block.recordTexels & alpha) && (block.recordTexels & slot),
+              name + ": the program is known to read the alpha test's texel and its slot's");
+        Check(!(block.recordTexels & 1), name + ": and not the texel of the offsets");
+        Check(!(block.recordTexels >> (vk::bindings::kRecordPixelTexels / 4 + block.textureTexels)),
+              name + ": nor a texel after its slots'");
+        Check(block.recordTexels == plain.recordTexels, name + ": the same texels fetched or from the block");
+
+        uint32_t bound[vk::bindings::kRecordTexelVertexTextures]{}, own[vk::bindings::kRecordTexelVertexTextures]{};
+        const uint32_t words = vk::bindings::kRecordPixelTexels + 4 * block.textureTexels;
+        for (uint32_t i = 0; i < words; i++) bound[i] = own[i] = 0x1000 + i;
+        using vk::bindings::RecordTexelsDiffer;
+        Check(!RecordTexelsDiffer(block.recordTexels, bound, words, own), name + ": a record like the bound one joins");
+        for (uint32_t i = 0; i < vk::bindings::kRecordPixel; i++) own[i] ^= 0xFFFF;
+        Check(!RecordTexelsDiffer(block.recordTexels, bound, words, own),
+              name + ": other offsets, another generated parameter and another viewport are not this program's");
+        own[vk::bindings::kRecordPixel + 1] ^= 1;
+        Check(RecordTexelsDiffer(block.recordTexels, bound, words, own), name + ": another alpha reference binds");
+        own[vk::bindings::kRecordPixel + 1] ^= 1;
+        own[vk::bindings::kRecordPixelTexels + 2] ^= 1;
+        Check(RecordTexelsDiffer(block.recordTexels, bound, words, own), name + ": another texture binds");
+        own[vk::bindings::kRecordPixelTexels + 2] ^= 1;
+        Check(RecordTexelsDiffer(block.recordTexels, bound, vk::bindings::kRecordPixelTexels, own),
+              name + ": a bound record that ends before the program's slots binds");
+        Check(RecordTexelsDiffer(block.recordTexels, bound, 0, own), name + ": nothing bound yet binds");
+        Check(!RecordTexelsDiffer(0, bound, 0, own), name + ": a program that reads no texel never binds");
+        // The generated parameter's texel begins with where the pixel
+        // constants are, which is left out of it.
+        const uint64_t generated = uint64_t(1) << vk::bindings::kRecordParamGen / 4;
+        for (uint32_t i = 0; i < words; i++) own[i] = bound[i];
+        own[vk::bindings::kRecordParamGen - 1] ^= 1;
+        Check(!RecordTexelsDiffer(generated, bound, words, own), name + ": the pixel constants' offset is not compared");
+        own[vk::bindings::kRecordParamGen] ^= 1;
+        Check(RecordTexelsDiffer(generated, bound, words, own), name + ": the generated parameter's words are");
     }
 
     // A vertex program is the same module either way.

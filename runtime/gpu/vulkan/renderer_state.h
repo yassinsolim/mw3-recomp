@@ -781,8 +781,13 @@ namespace vk::renderer::detail
             // share, on a device that takes them as a uniform block
             // (bindings::kPixelConstants); UINT32_MAX before a draw has said.
             uint32_t pixelConstants = UINT32_MAX;
-            // And the record, where it is one too (bindings::kPixelRecord).
+            // And the record, where its texels are one too
+            // (bindings::kPixelRecord), with what that record holds: a draw
+            // whose pixel shader would read the same from it leaves it there
+            // (bindings::RecordTexelsDiffer).
             uint32_t pixelRecord = UINT32_MAX;
+            uint32_t block[bindings::kRecordTexelVertexTextures]{};
+            uint32_t blockWords = 0;
         };
         Bound bound;
 
@@ -925,6 +930,11 @@ namespace vk::renderer::detail
         // of its own (bind_state.h, "Every hardware draw"), and the frames
         // that had one.
         uint64_t cutoutsOwed = 0, cutoutsOwedFrames = 0, cutoutsOwedFrame = UINT64_MAX;
+        // MW2_PIXEL_RECORD_BLOCK: draws that bound set 2 again for their
+        // record alone, those of them that would have joined the hardware
+        // draw before, and draws with another record than the block's whose
+        // pixel shader reads the same from it and so bound nothing.
+        uint64_t recordBlockBinds = 0, recordBlockCuts = 0, recordBlockShared = 0;
 
         // ---- counted for the report only; kept through Shutdown ----
         uint64_t resolves = 0, submits = 0;

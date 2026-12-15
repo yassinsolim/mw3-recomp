@@ -815,13 +815,23 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
             if (g.pixelTexels)
                 LOGI("vulkan: pixel shaders read the arena as texels: the alpha test, and a texel of the record"
                      " for each texture");
-            // MW2_PIXEL_RECORD_BLOCK=1: the record's texels from a uniform
-            // block at the draw's record instead (bindings::kPixelRecord).
-            g.pixelRecordBlock = env::Flag("MW2_PIXEL_RECORD_BLOCK") && g.pixelTexels &&
-                                 g.uniformPixelConstants && !g.subgroupPixelRecords;
+            // The record's texels from a uniform block instead
+            // (bindings::kPixelRecord), where a pixel reads its own record
+            // and its constants are a uniform block already. A texel fetched
+            // is two load/store cycles a pixel on a Mali-G57 by its offline
+            // compiler, and a pixel program fetches two to six of the
+            // record's: on a K56 (Mali-G57 MC1) Advanced Warfare's two
+            // passes over the frame's surface took 8.1 and 4.8 ms a frame
+            // with the fetches and 3.7 and 3.4 with the block. A Mali's
+            // default; MW2_PIXEL_RECORD_BLOCK=0 is the fetches again, =1
+            // the block on another chip with that form (Turnip's
+            // MW2_PIXEL_RECORDS=pixel).
+            g.pixelRecordBlock = g.pixelTexels && g.uniformPixelConstants && !g.subgroupPixelRecords &&
+                                 (env::Text("MW2_PIXEL_RECORD_BLOCK") ? env::Flag("MW2_PIXEL_RECORD_BLOCK") : mali);
             if (g.pixelRecordBlock)
-                LOGI("vulkan: pixel shaders read their record's texels from a uniform block every draw binds"
-                     " at its record (MW2_PIXEL_RECORD_BLOCK)");
+                LOGI("vulkan: pixel shaders read their record's texels from a uniform block, bound at a draw's"
+                     " record where the draw's pixel shader would read another from it (MW2_PIXEL_RECORD_BLOCK=0"
+                     " is a fetch a pixel again)");
         }
         enabled.shaderSampledImageArrayDynamicIndexing = VK_TRUE;
         indexing = VkPhysicalDeviceDescriptorIndexingFeatures{
