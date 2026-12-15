@@ -19,7 +19,10 @@ object NetworkSwitches {
 
     /**
      * The switches in the order they are set. A public relay asks for no
-     * password.
+     * password. MW2_SERVER_KNOWN, the address the project's relay was last
+     * known at as the release notes say ([knownRelayAddress], Prefs; empty
+     * for the runtime's own): what the runtime tries when the address this
+     * network's resolver gives does not answer (runtime/online/known_address.h).
      *
      * MW2_LIVE, signed in to Live: the runtime signs Modern Warfare 3's and
      * Advanced Warfare's multiplayer and Black Ops III in on a relay and
@@ -38,6 +41,7 @@ object NetworkSwitches {
     fun forRun(
         networkMode: String,
         relayAddress: String,
+        knownRelayAddress: String,
         bo3: Boolean,
         mw3Multiplayer: Boolean,
         liveSignIn: Boolean,
@@ -47,6 +51,7 @@ object NetworkSwitches {
             "MW2_NETWORK" to backend,
             "MW2_SERVER" to if (backend == "server") relayAddress else "",
             "MW2_SERVER_PASSWORD" to "",
+            "MW2_SERVER_KNOWN" to if (backend == "server") knownRelayAddress else "",
         )
         when {
             bo3 -> switches += "MW2_LIVE" to if (backend == "server") "1" else "0"

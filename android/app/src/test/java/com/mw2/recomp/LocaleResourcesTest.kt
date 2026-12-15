@@ -127,4 +127,37 @@ class LocaleResourcesTest {
         if (problems.isNotEmpty()) fail(problems.joinToString("\n", "${problems.size} translations differ from their English:\n"))
         assertTrue("no translations were found under ${File("src").absolutePath}", locales > 0 && checked > 0)
     }
+
+    /**
+     * A game's own wording (its flavour's values/strings.xml: what it says in
+     * place of the main text, such as Black Ops III's multiplayer and zombies
+     * where the main text has a campaign and a multiplayer) is translated
+     * whole into every language the app has. A string the flavour does not
+     * translate falls back, in that language, to the main text, which speaks
+     * of another game ("campaign and multiplayer", and of no title update):
+     * nine of Black Ops III's did in twelve languages, and the placeholder
+     * test above passes over a string that is missing.
+     */
+    @Test
+    fun everyFlavourTranslatesEveryOneOfItsOwnStrings() {
+        val languages = File("src/main/res").listFiles { file -> file.isDirectory && file.name.startsWith("values-") }.orEmpty()
+            .filter { File(it, "strings.xml").isFile }.map { it.name }.sorted()
+        assertTrue("no translations of the main text were found under ${File("src/main/res").absolutePath}", languages.isNotEmpty())
+        val problems = mutableListOf<String>()
+        var flavours = 0
+        for (set in sourceSets.filter { it.name != "main" }) {
+            val own = File(set, "res/values/strings.xml").takeIf { it.isFile }?.let { read(it) }.orEmpty().filterValues { it.translatable }
+            if (own.isEmpty()) continue
+            flavours++
+            for (language in languages) {
+                val file = File(set, "res/$language/strings.xml")
+                if (!file.isFile) { problems += "${set.name}/$language: no strings.xml, for ${own.size} strings of its own"; continue }
+                val translated = read(file)
+                val missing = own.keys.filter { it !in translated }
+                if (missing.isNotEmpty()) problems += "${set.name}/$language: no translation of ${missing.joinToString(", ") { it.substringAfter('/') }}"
+            }
+        }
+        if (problems.isNotEmpty()) fail(problems.joinToString("\n", "${problems.size} languages lack translations of a game's own strings:\n"))
+        assertTrue("no flavour with strings of its own was found", flavours > 0)
+    }
 }
