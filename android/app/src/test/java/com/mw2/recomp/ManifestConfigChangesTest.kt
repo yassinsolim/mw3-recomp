@@ -16,17 +16,24 @@ class ManifestConfigChangesTest {
 
     @Test
     fun everyScreenTakesAControllersKeyboardAsItComes() {
-        val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
-            .newDocumentBuilder().parse(File("src/main/AndroidManifest.xml"))
-        val activities = manifest.getElementsByTagName("activity")
-        assertTrue("no activity in the manifest", activities.length > 0)
-        for (i in 0 until activities.length) {
-            val activity = activities.item(i) as Element
-            val name = activity.getAttributeNS(ANDROID, "name")
-            val changes = activity.getAttributeNS(ANDROID, "configChanges").split('|').toSet()
-            for (wanted in listOf("keyboard", "keyboardHidden", "navigation"))
-                assertTrue("$name: its configChanges have no $wanted", wanted in changes)
+        // Every source set's manifest: main's screens and the debug build's own.
+        val manifests = File("src").listFiles().orEmpty().map { File(it, "AndroidManifest.xml") }.filter { it.isFile }
+        assertTrue("no main manifest", manifests.any { it.parentFile.name == "main" })
+        var screens = 0
+        for (file in manifests) {
+            val manifest = DocumentBuilderFactory.newInstance().apply { isNamespaceAware = true }
+                .newDocumentBuilder().parse(file)
+            val activities = manifest.getElementsByTagName("activity")
+            for (i in 0 until activities.length) {
+                val activity = activities.item(i) as Element
+                val name = activity.getAttributeNS(ANDROID, "name")
+                val changes = activity.getAttributeNS(ANDROID, "configChanges").split('|').toSet()
+                for (wanted in listOf("keyboard", "keyboardHidden", "navigation", "touchscreen"))
+                    assertTrue("${file.parentFile.name}: $name: its configChanges have no $wanted", wanted in changes)
+                screens++
+            }
         }
+        assertTrue("no activity in the manifests", screens > 0)
     }
 
     private companion object {
