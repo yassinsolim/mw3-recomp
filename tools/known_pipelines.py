@@ -28,11 +28,22 @@ every level that install ever drew, and is refused. Another renderer, or
 another device's formats, names pipelines no draw of this one asks for, which
 are then compiled for nothing.
 
+The pipeline key's layout is a part of the renderer a list is for: every run's
+log says the stamp of its renderer's key (`renderer: pipeline key stamp 0x...`,
+runtime/gpu/vulkan/pipeline_key.h), and a list carries the stamp of the key it
+was written for (`#define KNOWN_LIST_STAMP 0x...`, which the app's build and
+tests/known_pipelines_test.cpp compare with the renderer's). The tool takes
+the logs of runs of this tree's key alone, and adds to the lists of its stamp
+alone: a list of another key names pipelines no draw of this renderer asks for
+and is made again from runs of the renderer that has the new key.
+
     python tools/known_pipelines.py runtime/gpu/vulkan/known_bo1.inc <run>/game.log <another run>/game.log
     python tools/known_pipelines.py runtime/gpu/vulkan/known_bo1.inc runtime/gpu/vulkan/known_bo1.inc <a later run>/game.log
 """
+import functools
 import re
 import sys
+from pathlib import Path
 
 BUILT = re.compile(r"renderer: building pipeline ([0-9A-F]{16})/([0-9A-F]{16}) \(c=(\d+), d=(\d+), topo=(\d+), s=(\d+), "
                    r"blend=([0-9A-F]{8}), mask=([0-9A-F]+), depth=([0-9A-F]{8}), mode=([0-9A-F]{8})")
@@ -47,20 +58,60 @@ LISTED = re.compile(r"\{ 0x([0-9A-F]{16})ull, 0x([0-9A-F]{16})ull, (\d+), (\d+),
                     r"(, " + re.escape(SHADOWS_ONLY) + r")? \},")
 LISTED_ON = re.compile(r"// Built on: (.*)")
 NOTED = re.compile(r"// Note: (.*)")
+# The key the renderer has (runtime/gpu/vulkan/pipeline_key.h), the one a run says it has (StartKnown in
+# renderer_pipelines.cpp), and the one a list says it is of.
+KEY_HEADER = Path(__file__).resolve().parent.parent / "runtime/gpu/vulkan/pipeline_key.h"
+KEY_STAMP = re.compile(r"constexpr uint32_t kKeyStamp = 0x([0-9A-Fa-f]{8});")
+RUN_STAMP = re.compile(r"renderer: pipeline key stamp 0x([0-9A-Fa-f]{8})")
+LIST_STAMP = re.compile(r"#define KNOWN_LIST_STAMP 0x([0-9A-Fa-f]{8})")
+
+
+@functools.cache
+def key_stamp():
+    """The stamp of the pipeline key this tree's renderer has (pipeline_key.h), in capitals."""
+    found = KEY_STAMP.search(KEY_HEADER.read_text(encoding="utf-8"))
+    if not found:
+        raise SystemExit(f"{KEY_HEADER}: no `constexpr uint32_t kKeyStamp = 0x...;` line")
+    return found.group(1).upper()
+
+
+def stamp_of(path):
+    """The stamp of the pipeline key a list was written for (None: it has none, as before the stamps)."""
+    with open(path, encoding="utf-8") as file:
+        for line in file:
+            found = LIST_STAMP.match(line)
+            if found:
+                return found.group(1).upper()
+    return None
+
+
+def refuse_another_key(path, what, stamp):
+    raise SystemExit(f"{path}: {what} {'of pipeline key stamp 0x' + stamp if stamp else 'with no pipeline key stamp'}, "
+                     f"and this tree's renderer has 0x{key_stamp()} (runtime/gpu/vulkan/pipeline_key.h): "
+                     "pipelines of another key are not the ones its draws ask for. Take runs of a build of this tree, "
+                     "and make the list again from them")
 
 
 def read(path):
     """The pipelines a log (or a list written before) names, in its order, the devices it says it ran on, and those of
     its pipelines it built only while the sun cast shadows (or a list marks so)."""
     if path.endswith(".inc"):
+        if stamp_of(path) != key_stamp():
+            refuse_another_key(path, "a list", stamp_of(path))
         keys, _ = read_list(path)
         return keys, devices_of(path), shadows_of(path)
     keys, device = [], None
     seen, shadowed = set(), set()
     # None: the log has not said, which marks nothing.
     shadows = None
+    # None: the log has not said which pipeline key its renderer has.
+    stamp = None
     with open(path, encoding="utf-8", errors="replace") as log:
         for line in log:
+            if stamp is None:
+                said = RUN_STAMP.search(line)
+                if said:
+                    stamp = said.group(1).upper()
             if device is None:
                 said = DEVICE.search(line)
                 if said:
@@ -89,6 +140,8 @@ def read(path):
                 keys.append(key)
                 if shadows:
                     shadowed.add(key)
+    if stamp != key_stamp():
+        refuse_another_key(path, "a run of a renderer", stamp)
     return keys, [device] if device else [], shadowed
 
 
@@ -171,6 +224,9 @@ def main(arguments):
             file.write("// Note: %s\n" % note)
         for device in devices:
             file.write("// Built on: %s\n" % device)
+        file.write("// Key stamp: the pipeline key this list is of (runtime/gpu/vulkan/pipeline_key.h); a build with another one"
+                   " does not compile\n")
+        file.write("#undef KNOWN_LIST_STAMP\n#define KNOWN_LIST_STAMP 0x%s\n" % key_stamp())
         file.write("// vertex program, pixel program, colour format, depth format, topology, blend control, colour mask, samples\n")
         for key in listed:
             vertex, pixel, colour, depth, topology, blend, mask, samples = key

@@ -70,6 +70,13 @@
 // and the run's last lines say how much of its list a run used
 // (`renderer: MW2_KNOWN_PIPELINES: ...`).
 //
+// An entry is a key of the renderer's PipelineKey (pipeline_key.h), so a list
+// carries the stamp of the key it was written for (`KNOWN_LIST_STAMP`, the
+// line after its notes): the tool writes it and takes runs and lists of the
+// renderer's stamp alone, a title's build does not compile with a list of
+// another, and tests/known_pipelines_test.cpp fails for each of the nine that
+// is not the renderer's, and for a key whose layout changed without its stamp.
+//
 // This header is the list, how a program just loaded is told to be one it
 // names, and what is done with the programs it does not. No device in it
 // (tests/known_pipelines_test.cpp).
