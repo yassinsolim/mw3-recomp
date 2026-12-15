@@ -47,7 +47,9 @@ namespace online
     // at: not 0.x.x.x ("this network"), multicast (224 to 239), or the
     // reserved and broadcast 240 and up. A loopback is one host, as the
     // tests' relays are (tests/online_server_test.cpp). The app holds the
-    // release notes' address to the same (ReleaseNotes.relayAddress).
+    // release notes' address to this and refuses a loopback too, since the
+    // project's relay is never on the player's own phone
+    // (ReleaseNotes.relayAddress).
     inline bool Unicast(uint32_t address)
     {
         uint8_t bytes[4];

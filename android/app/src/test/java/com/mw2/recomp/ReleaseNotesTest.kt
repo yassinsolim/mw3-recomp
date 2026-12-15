@@ -64,12 +64,17 @@ class ReleaseNotesTest {
 
     @Test
     fun aRelayAddressThatNamesNoOneHostIsNotTaken() {
-        // The review of #21: a broadcast or "this network" address would have been taken as where the relay is.
-        for (address in listOf("0.0.0.0", "0.1.2.3", "224.0.0.1", "239.255.255.250", "240.0.0.1", "255.255.255.255")) {
+        // The review of #21: a broadcast or "this network" address would have been taken as where the relay is, and
+        // a loopback would send a player's Hello to whatever on his own phone listens there.
+        val noOneHost = listOf(
+            "0.0.0.0", "0.1.2.3", "127.0.0.1", "127.0.0.2", "224.0.0.1", "239.255.255.250", "240.0.0.1", "255.255.255.255",
+        )
+        for (address in noOneHost) {
             assertEquals(address, null, ReleaseNotes.relayAddress("Relay address: $address"))
         }
         assertEquals("10.0.0.2", ReleaseNotes.relayAddress("Relay address: 10.0.0.2"))
-        assertEquals("127.0.0.1", ReleaseNotes.relayAddress("Relay address: 127.0.0.1"))
+        assertEquals("126.255.255.254", ReleaseNotes.relayAddress("Relay address: 126.255.255.254"))
+        assertEquals("128.0.0.1", ReleaseNotes.relayAddress("Relay address: 128.0.0.1"))
         assertEquals("223.255.255.254", ReleaseNotes.relayAddress("Relay address: 223.255.255.254"))
         // A first line that names no host gives way to a later one that does.
         assertEquals("203.0.113.7", ReleaseNotes.relayAddress("Relay address: 255.255.255.255\nRelay address: 203.0.113.7"))

@@ -187,7 +187,8 @@ takes both: the new address in that header for the next build, and the line in
 the notes of each game's next release for the copies already out there. The
 line's address must name one host: one that begins with 0 or is 224 or above
 (multicast, reserved, the broadcast 255.255.255.255) is not taken, by the app
-or by the runtime, and the built-in one stays.
+or by the runtime, nor by the app a loopback (127.x.x.x), and the built-in one
+stays.
 
 The relay logs a line, with the time in UTC, for each player who joins,
 leaves, goes quiet, or is refused, and why, and for each packet a limit

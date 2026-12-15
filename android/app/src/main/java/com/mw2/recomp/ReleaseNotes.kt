@@ -43,18 +43,24 @@ object ReleaseNotes {
 
     /**
      * The address the notes give the project's relay: four numbers of 0 to
-     * 255 that name one host (not 0.x.x.x, multicast, or the reserved and
-     * broadcast 240 and up), or null when they give none. The runtime tries
-     * it when the address the player's network gives does not answer
-     * (MW2_SERVER_KNOWN, NetworkSwitches), and holds it to the same.
+     * 255 that name one host other than this phone (not 0.x.x.x, a loopback
+     * 127.x.x.x, multicast, or the reserved and broadcast 240 and up), or null
+     * when they give none. The runtime tries it when the address the player's
+     * network gives does not answer (MW2_SERVER_KNOWN, NetworkSwitches), and
+     * holds it to one host as well (online::Unicast, which keeps a loopback for
+     * the online tests' relays).
      */
     fun relayAddress(body: String): String? = body.lineSequence()
         .mapNotNull { relayAddressLine.matchEntire(it)?.groupValues?.get(1) }
-        .firstOrNull { address -> unicast(address.split('.').map { it.toInt() }) }
+        .firstOrNull { address -> relayCanBeAt(address.split('.').map { it.toInt() }) }
 
-    /** Whether the four numbers of an IPv4 address name one host a relay can be at (runtime: online::Unicast). */
-    private fun unicast(octets: List<Int>): Boolean =
-        octets.size == 4 && octets.all { it in 0..255 } && octets[0] != 0 && octets[0] < 224
+    /**
+     * Whether the four numbers of an IPv4 address name one host the project's
+     * relay can be at for every player: not this phone itself (127.x.x.x),
+     * which another app on it could answer from.
+     */
+    private fun relayCanBeAt(octets: List<Int>): Boolean =
+        octets.size == 4 && octets.all { it in 0..255 } && octets[0] != 0 && octets[0] != 127 && octets[0] < 224
 
     fun read(body: String): List<Line> {
         var text = body.replace("\r\n", "\n").replace('\r', '\n')
