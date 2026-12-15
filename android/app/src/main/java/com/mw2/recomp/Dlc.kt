@@ -181,6 +181,9 @@ object Dlc {
      * a file put there by hand or by a copy that broke, which the game
      * would call a corrupt content pack, and the older of two copies of one
      * pack (the runtime takes the newer: runtime/kernel/content_route.h).
+     * Also a pack that [verify] found a block of that is not what its hash
+     * says: the game is still given that one (its header is whole), and it
+     * is said so that the player adds it again and Add DLC replaces it.
      */
     fun refused(context: Context): List<String> {
         val said = ArrayList<String>()
