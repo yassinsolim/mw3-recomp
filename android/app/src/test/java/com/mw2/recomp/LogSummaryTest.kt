@@ -136,6 +136,22 @@ class LogSummaryTest {
     }
 
     @Test
+    fun manyQuickRestartsInARowStayWithinTheShareAndTheNewestKeepsItsEnd() {
+        // A game that died within a minute, started again and again, each run thousands of lines of pipelines.
+        val runs = (1..40).map { timed(3000 + it, 2_000, 30.0) }
+        val out = LogSummary.fit(runs.joinToString(""), 70_000, 15_000)
+        assertTrue(out.length <= 70_000)
+        // The newest and the run before it each keep their start and their end; the oldest are left out.
+        assertTrue("pid 3040 line 0 of the run\n" in out)
+        assertTrue("pid 3040 line 1999 of the run\n" in out)
+        assertTrue("pid 3039 line 0 of the run\n" in out)
+        assertTrue("pid 3039 line 1999 of the run\n" in out)
+        assertFalse("pid 3001 " in out)
+        // The newest still has at least half of the share.
+        assertTrue(out.length - out.indexOf("===== new run, pid 3040") >= 35_000)
+    }
+
+    @Test
     fun runsOfStutterAndDisplayLinesAreOneLineWithACount() {
         val lines = listOf(
             "[i] gpu: started",

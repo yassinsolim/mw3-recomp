@@ -262,6 +262,10 @@ object LogSummary {
      * which is what a player does after it froze and before sharing the log,
      * and the run that froze is the one the report is about. Each of the two
      * has half of the share then, and what one does not use the other has.
+     * The rule goes on down the runs while a half still has room for a run's
+     * start and some of its end (twice [kBeforeRestartHead]): a log of many
+     * quick restarts in a row then keeps its newest five runs, each with its
+     * start and its end, and never more than the share.
      *
      * Before anything is cut the runs of STUTTER and DISPLAY lines are folded
      * to one line each with a count ([squeeze]), so the end holds more of what
@@ -293,7 +297,7 @@ object LogSummary {
         }
 
         val seconds = lastSeconds(lines)
-        if (earlier.isNotBlank() && seconds != null && seconds < kRestartSeconds)
+        if (earlier.isNotBlank() && seconds != null && seconds < kRestartSeconds && most / 2 >= 2 * kBeforeRestartHead)
         {
             val before = fit(earlier, most / 2, kBeforeRestartHead)
             return before + cut(entries, most - before.length, head)
