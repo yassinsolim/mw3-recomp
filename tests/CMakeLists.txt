@@ -611,6 +611,14 @@ add_executable(scene-share-test
 target_include_directories(scene-share-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME scene-share COMMAND scene-share-test)
 
+# Which devices reset the title's occlusion brackets' queries from the host and
+# which bracket does (runtime/occlusion_reset.h): MW2_HOST_QUERY_RESET, and
+# the bracket the title left open, which is reset in the recording.
+add_executable(occlusion-reset-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/occlusion_reset_test.cpp")
+target_include_directories(occlusion-reset-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME occlusion-reset COMMAND occlusion-reset-test)
+
 # The Adreno 6xx gen1 class (runtime/adreno_class.h: 615 to 619) over the chip
 # names a kernel gives, and what only it is given: the shader budget the start
 # compiles, the scene's floor, and the bytes the scheduler's utilization clamp
