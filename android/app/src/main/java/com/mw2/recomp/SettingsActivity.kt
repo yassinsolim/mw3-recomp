@@ -418,7 +418,12 @@ class SettingsActivity : PadActivity() {
             { getString(R.string.touch_look_aiming, 25 + it * 5) },
             { prefs.touchLookAiming = (25 + it * 5) / 100f },
         )
-        switch(R.id.tap_to_fire, prefs.tapToFire) { prefs.tapToFire = it }
+        // The double tap's switch says whether it is used (LookSprint.acts).
+        lateinit var showLookSprint: () -> Unit
+        switch(R.id.tap_to_fire, prefs.tapToFire) {
+            prefs.tapToFire = it
+            showLookSprint()
+        }
         switch(R.id.aim_when_firing, prefs.aimWhenFiring) { prefs.aimWhenFiring = it }
         slider(
             R.id.aim_when_firing_delay, R.id.aim_when_firing_delay_label,
@@ -429,7 +434,10 @@ class SettingsActivity : PadActivity() {
         )
         switch(R.id.floating_stick, prefs.floatingStick) { prefs.floatingStick = it }
         switch(R.id.auto_sprint, prefs.autoSprint) { prefs.autoSprint = it }
-        switch(R.id.look_sprint, prefs.lookSprint) { prefs.lookSprint = it }
+        showLookSprint = switch(
+            R.id.look_sprint, prefs.lookSprint,
+            { if (prefs.tapToFire) getString(R.string.look_sprint_unavailable) else null },
+        ) { prefs.lookSprint = it }
 
         // The gyroscope, where the phone has one.
         if (GyroInput(this).available) {
@@ -1143,23 +1151,34 @@ class SettingsActivity : PadActivity() {
         })
     }
 
-    private fun switch(id: Int, initial: Boolean, onChange: (Boolean) -> Unit) {
+    /**
+     * A switch with On or Off under its label. [unused] names why the
+     * setting does nothing just now, or null while it acts: the reason is
+     * shown in the place of On and Off and the switch is greyed and cannot
+     * be changed, its value kept. What is returned shows the switch again,
+     * for when the reason has changed.
+     */
+    private fun switch(id: Int, initial: Boolean, unused: () -> String? = { null }, onChange: (Boolean) -> Unit): () -> Unit {
         val view: SwitchCompat = findViewById(id)
         val label = view.text.toString()
         fun show(on: Boolean) {
-            val state = getString(if (on) R.string.state_on else R.string.state_off)
+            val why = unused()
+            val state = why ?: getString(if (on) R.string.state_on else R.string.state_off)
             val text = android.text.SpannableString(label + "\n" + state)
             val from = label.length + 1
             text.setSpan(android.text.style.RelativeSizeSpan(0.8f), from, text.length, 0)
             text.setSpan(
-                android.text.style.ForegroundColorSpan(if (on) 0xFFFF7A1A.toInt() else 0xFF7D8792.toInt()),
+                android.text.style.ForegroundColorSpan(if (on && why == null) 0xFFFF7A1A.toInt() else 0xFF7D8792.toInt()),
                 from, text.length, 0,
             )
             view.text = text
+            view.isEnabled = why == null
+            view.alpha = if (why == null) 1f else 0.5f
         }
         view.isChecked = initial
         show(initial)
         view.setOnCheckedChangeListener { _, checked -> show(checked); onChange(checked) }
+        return { show(view.isChecked) }
     }
 
     /** Paints the value after the last ": " of a label in the accent colour. */

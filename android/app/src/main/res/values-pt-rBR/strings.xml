@@ -298,7 +298,8 @@
     <string name="auto_sprint">Corrida automática</string>
     <string name="auto_sprint_hint">Segure o analógico de movimento na borda por um instante e a corrida (o clique do analógico esquerdo) é pressionada por você; volte e ela é solta.</string>
     <string name="look_sprint">Toque duplo na área de visão para correr</string>
-    <string name="look_sprint_hint">Toque duas vezes rápido na área de visão e a corrida (o clique do analógico esquerdo) é pressionada por você. O segundo toque continua girando a visão como sempre, e o botão de corrida continua funcionando.</string>
+    <string name="look_sprint_hint">Toque duas vezes rápido na área de visão e a corrida (o clique do analógico esquerdo) é pressionada por você. O segundo toque continua girando a visão como sempre, e o botão de corrida continua funcionando. Não faz nada enquanto “Toque na área de visão para atirar” estiver ativado: um toque ali atira.</string>
+    <string name="look_sprint_unavailable">Sem efeito enquanto “Toque na área de visão para atirar” estiver ativado</string>
     <string name="gyro_aiming">Mira com giroscópio</string>
     <string name="gyro_label">Mira com giroscópio: %1$s</string>
     <string-array name="gyro_choices">

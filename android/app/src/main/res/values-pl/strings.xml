@@ -298,7 +298,8 @@
     <string name="auto_sprint">Automatyczny sprint</string>
     <string name="auto_sprint_hint">Przytrzymaj drążek ruchu przy krawędzi na chwilę, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie; cofnij, a zostanie puszczony.</string>
     <string name="look_sprint">Dotknij dwukrotnie obszaru rozglądania, by biec</string>
-    <string name="look_sprint_hint">Dotknij szybko dwa razy obszaru rozglądania, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie. Drugie dotknięcie nadal obraca widok jak zwykle, a przycisk sprintu działa dalej.</string>
+    <string name="look_sprint_hint">Dotknij szybko dwa razy obszaru rozglądania, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie. Drugie dotknięcie nadal obraca widok jak zwykle, a przycisk sprintu działa dalej. Nie działa, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”: dotknięcie tam strzela.</string>
+    <string name="look_sprint_unavailable">Nieużywane, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”</string>
     <string name="gyro_aiming">Celowanie żyroskopem</string>
     <string name="gyro_label">Celowanie żyroskopem: %1$s</string>
     <string-array name="gyro_choices">

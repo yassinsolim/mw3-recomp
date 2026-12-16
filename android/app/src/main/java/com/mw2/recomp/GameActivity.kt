@@ -1556,6 +1556,7 @@ class GameActivity : PadActivity(), NativeListener {
         DebugOptions.apply(this)
         applyLook()
         NativeBridge.nativePadEnabled(prefs.gamepadEnabled)
+        swapInUse.changedTo(prefs.swapFaceButtons)
         logFaceButtonSwap()
     }
 
@@ -2009,6 +2010,8 @@ class GameActivity : PadActivity(), NativeListener {
         // Read by the on-screen pad as each touch comes up.
         rows.add(GameMenu.Choice(getString(R.string.tap_to_fire), onOff(), if (prefs.tapToFire) 1 else 0) {
             prefs.tapToFire = it == 1
+            // The row of the double tap says whether it is used (LookSprint.acts).
+            menu.replace(lookPage())
         })
         // Read by the on-screen pad as Fire goes down (AimWhenFiring).
         rows.add(GameMenu.Choice(getString(R.string.aim_when_firing), onOff(), if (prefs.aimWhenFiring) 1 else 0) {
@@ -2028,10 +2031,16 @@ class GameActivity : PadActivity(), NativeListener {
         rows.add(GameMenu.Choice(getString(R.string.auto_sprint), onOff(), if (prefs.autoSprint) 1 else 0) {
             prefs.autoSprint = it == 1
         })
-        // Read by the on-screen pad as a finger comes down on the look area (LookSprint).
-        rows.add(GameMenu.Choice(getString(R.string.look_sprint), onOff(), if (prefs.lookSprint) 1 else 0) {
-            prefs.lookSprint = it == 1
-        })
+        // Read by the on-screen pad as a finger comes down on the look area (LookSprint). A tap there cannot
+        // both fire and be the first of the two that sprint: with "Tap the look area to fire" on the row says
+        // that it is not used, and the player's choice is kept for when that is off again.
+        if (prefs.tapToFire) {
+            rows.add(GameMenu.Info(getString(R.string.look_sprint), detail = getString(R.string.look_sprint_unavailable), dimmed = true))
+        } else {
+            rows.add(GameMenu.Choice(getString(R.string.look_sprint), onOff(), if (prefs.lookSprint) 1 else 0) {
+                prefs.lookSprint = it == 1
+            })
+        }
 
         if (gyro.available) {
             rows.add(GameMenu.Choice(
@@ -2200,10 +2209,17 @@ class GameActivity : PadActivity(), NativeListener {
         applyMenuButton()
     }
 
+    /** The swap the last key was given with (SwapInUse). */
+    private val swapInUse = SwapInUse()
+
     /** A and B, X and Y of the controllers changed over, or as they are sent (PadButtonSwap). */
     private fun setSwapFaceButtons(on: Boolean) {
         prefs.swapFaceButtons = on
-        // Nothing stays held under its old name, and the log names each button again.
+        if (swapInUse.changedTo(on)) faceButtonsChangedOver()
+    }
+
+    /** The swap is not what the last key was given with: nothing stays held under its old name, and the log names each button again. */
+    private fun faceButtonsChangedOver() {
         pads.release()
         faceButtonsLogged = 0
         logFaceButtonSwap()
@@ -2498,7 +2514,10 @@ class GameActivity : PadActivity(), NativeListener {
         if (started && !overlay.editing) {
             // A and B, X and Y changed over if the player swapped them: once, here, for the help, the menu and
             // the game alike (PadButtonSwap). What none of them takes goes on as it came (PadActivity).
-            val key = PadScreens.swapped(event, prefs.swapFaceButtons)
+            val swap = prefs.swapFaceButtons
+            // Changed in Settings while the game waited behind it: it counts from this key, every button let go first.
+            if (swapInUse.changedTo(swap)) faceButtonsChangedOver()
+            val key = PadScreens.swapped(event, swap)
             // The help of a first run is closed by the pad, and passes nothing on.
             if (help.isOpen && help.onKey(key)) return true
             if (menu.isOpen) return menu.onKey(key) || super.dispatchKeyEvent(event)

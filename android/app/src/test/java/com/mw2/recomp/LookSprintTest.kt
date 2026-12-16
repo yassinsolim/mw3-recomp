@@ -102,11 +102,79 @@ class LookSprintTest {
     }
 
     @Test
-    fun theViewAsksOnlyWhenTheSettingIsOn() {
-        // Off, a touch of the look area is what it was: LookSprint is not told of it and the press is not claimed.
+    fun theViewAsksOnlyWhenTheSettingActs() {
+        // Off, or with a tap there firing, a touch of the look area is what it was: LookSprint is not told of it
+        // and the press is not claimed.
         val view = java.io.File("src/main/java/com/mw2/recomp/TouchOverlayView.kt").readText()
-        assertTrue(view.contains("look.sprinted = prefs.lookSprint && lookSprint.down("))
-        assertTrue(view.contains("if (prefs.lookSprint) lookSprint.up("))
+        assertTrue(view.contains("look.sprinted = prefs.lookSprintActs && lookSprint.down("))
+        assertTrue(view.contains("if (prefs.lookSprintActs) lookSprint.up("))
+        // Nowhere does the view read the setting by itself, without what tap to fire says.
+        assertFalse(Regex("""prefs\.lookSprint\b(?!Acts)""").containsMatchIn(view))
+        val prefs = java.io.File("src/main/java/com/mw2/recomp/Prefs.kt").readText()
+        assertTrue(prefs.contains("get() = LookSprint.acts(lookSprint, tapToFire)"))
+    }
+
+    @Test
+    fun withTapToFireOnTheDoubleTapIsNotUsed() {
+        assertFalse(LookSprint.acts(lookSprint = false, tapToFire = false))
+        assertTrue(LookSprint.acts(lookSprint = true, tapToFire = false))
+        assertFalse(LookSprint.acts(lookSprint = true, tapToFire = true))
+        assertFalse(LookSprint.acts(lookSprint = false, tapToFire = true))
+    }
+
+    /**
+     * [taps] quick taps on the look area as TouchOverlayView's two lines deal with them (held to the source by
+     * theViewAsksOnlyWhenTheSettingActs): the shots fired and the sprints pressed.
+     */
+    private fun quickTaps(taps: Int, lookSprint: Boolean, tapToFire: Boolean): Pair<Int, Int> {
+        val sprint = LookSprint()
+        var shots = 0
+        var sprints = 0
+        for (i in 0 until taps) {
+            val downAt = 1000L + i * 150
+            val acts = LookSprint.acts(lookSprint, tapToFire)
+            val sprinted = acts && sprint.down(900f, 500f, downAt, reach)
+            if (sprinted) sprints++
+            // The touch that sprinted is no tap; every other comes up 60 ms later as one.
+            if (!sprinted) {
+                if (acts) sprint.up(900f, 500f, downAt + 60, tap = true)
+                if (tapToFire) shots++
+            }
+        }
+        return shots to sprints
+    }
+
+    @Test
+    fun aDoubleTapSprintsOrFiresNeverBoth() {
+        // The double tap alone: a sprint and no shot.
+        assertEquals(0 to 1, quickTaps(2, lookSprint = true, tapToFire = false))
+        // Both on: the two taps are two shots, as with the double tap off, and nothing sprints.
+        assertEquals(2 to 0, quickTaps(2, lookSprint = true, tapToFire = true))
+        assertEquals(2 to 0, quickTaps(2, lookSprint = false, tapToFire = true))
+        // Firing by quick taps: every tap is a shot, where every second one would have been a sprint.
+        assertEquals(6 to 0, quickTaps(6, lookSprint = true, tapToFire = true))
+        assertEquals(0 to 3, quickTaps(6, lookSprint = true, tapToFire = false))
+    }
+
+    @Test
+    fun theScreensSayThatItIsNotUsed() {
+        // Settings greys the switch and the menu over the game shows a row that cannot be changed, each with the reason.
+        val settings = java.io.File("src/main/java/com/mw2/recomp/SettingsActivity.kt").readText()
+        assertTrue(settings.contains("{ if (prefs.tapToFire) getString(R.string.look_sprint_unavailable) else null },"))
+        assertTrue(settings.contains("view.isEnabled = why == null"))
+        val game = java.io.File("src/main/java/com/mw2/recomp/GameActivity.kt").readText()
+        assertTrue(game.contains("GameMenu.Info(getString(R.string.look_sprint), detail = getString(R.string.look_sprint_unavailable), dimmed = true)"))
+        // The reason is there in every language the app has.
+        val languages = java.io.File("src/main/res").listFiles { dir -> dir.name.startsWith("values") && java.io.File(dir, "strings.xml").isFile }.orEmpty()
+        assertEquals(14, languages.size)
+        for (language in languages) {
+            val strings = java.io.File(language, "strings.xml").readText()
+            val tapToFire = Regex("""<string name="tap_to_fire">(.*)</string>""").find(strings)!!.groupValues[1]
+            for (name in listOf("look_sprint_hint", "look_sprint_unavailable")) {
+                val text = Regex("""<string name="$name">(.*)</string>""").find(strings)?.groupValues?.get(1)
+                assertTrue("${language.name}: $name does not name the other setting", text != null && text.contains(tapToFire))
+            }
+        }
     }
 
     @Test

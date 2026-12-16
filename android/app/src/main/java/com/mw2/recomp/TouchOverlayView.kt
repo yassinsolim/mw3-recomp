@@ -441,8 +441,9 @@ class TouchOverlayView @JvmOverloads constructor(
         if (element.kind == ControlKind.LOOK) {
             val look = Look(x, y, millis, turning = true)
             looks[pointerId] = look
-            // The second tap of a double tap presses sprint; the finger turns the view like any other.
-            look.sprinted = prefs.lookSprint && lookSprint.down(x, y, millis, LookSprint.DOUBLE_TAP_REACH_DP * density)
+            // The second tap of a double tap presses sprint; the finger turns the view like any other. Not while
+            // a tap here fires (Prefs.lookSprintActs).
+            look.sprinted = prefs.lookSprintActs && lookSprint.down(x, y, millis, LookSprint.DOUBLE_TAP_REACH_DP * density)
             if (look.sprinted && !lookSprintLogged) {
                 lookSprintLogged = true
                 NativeBridge.nativeLog(false, "touch: a double tap on the look area pressed sprint (said once a run)")
@@ -519,10 +520,10 @@ class TouchOverlayView @JvmOverloads constructor(
             }
             changed = true
         } else if (look != null && !look.sprinted) {
-            // A finger of the look area and of nothing else. Its tap fires (Prefs.tapToFire), and is the first
-            // of the two that sprint.
+            // A finger of the look area and of nothing else. Its tap fires (Prefs.tapToFire), or is the first of
+            // the two that sprint: never both (LookSprint.acts).
             val tap = TouchLook.isTap(look.downMillis, millis, look.travelled, TAP_SLOP_DP * density)
-            if (prefs.lookSprint) lookSprint.up(x, y, millis, tap)
+            if (prefs.lookSprintActs) lookSprint.up(x, y, millis, tap)
             if (tap && prefs.tapToFire) {
                 tapFiring = true
                 removeCallbacks(endTapFire)

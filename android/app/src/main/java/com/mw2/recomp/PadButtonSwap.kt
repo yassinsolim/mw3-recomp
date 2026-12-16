@@ -64,6 +64,54 @@ object PadButtonSwap {
     }
 }
 
+/**
+ * A controller's "back" in one window of the app while the swap is on
+ * (PadScreens.onKey): the window goes back as the button comes up, and only
+ * when that press went down in the same window. A button held while a
+ * dialog opens, or let go over a screen that has just appeared, comes up in
+ * a window that never saw it go down and is no "back" there, which is the
+ * rule Android's own back keeps.
+ */
+class PadBack {
+    private var downTime = NONE
+
+    /** The button went down in this window; the repeat of a press that began elsewhere begins nothing. */
+    fun down(downTime: Long, repeat: Int) {
+        if (repeat == 0) this.downTime = downTime
+    }
+
+    /** The button came up: true when this window saw the same press go down and Android did not call it off. */
+    fun up(downTime: Long, canceled: Boolean): Boolean {
+        val mine = this.downTime != NONE && this.downTime == downTime
+        this.downTime = NONE
+        return mine && !canceled
+    }
+
+    private companion object {
+        const val NONE = Long.MIN_VALUE
+    }
+}
+
+/**
+ * The swap the game's keys were last given with. The setting can change
+ * under a game that is running: in the menu over it, and in Settings while
+ * the game waits behind it (the game is a process of its own and reads the
+ * setting as each key comes). A change counts from the next key, and
+ * [changedTo] tells the game's screen of it once: every button is let go
+ * before that key is given, because a button that went down as A and came
+ * up as B would leave the game's A held for good.
+ */
+class SwapInUse {
+    private var on: Boolean? = null
+
+    /** True when [now] is not what the key before was given with; never for the first that is asked about. */
+    fun changedTo(now: Boolean): Boolean {
+        val changed = on != null && on != now
+        on = now
+        return changed
+    }
+}
+
 /** The game's button for each key a controller sends (the Xbox 360 pad's bits, NativeBridge); 0 for a key that is none. */
 object PadButtons {
     fun bitFor(keyCode: Int): Int = when (keyCode) {

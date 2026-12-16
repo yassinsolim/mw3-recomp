@@ -298,7 +298,8 @@
     <string name="auto_sprint">자동 달리기</string>
     <string name="auto_sprint_hint">이동 스틱을 가장자리에 잠깐 두면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 되돌리면 놓아져요.</string>
     <string name="look_sprint">시점 영역을 두 번 탭하여 달리기</string>
-    <string name="look_sprint_hint">시점 영역을 빠르게 두 번 탭하면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 두 번째 터치는 평소처럼 시점을 돌리고, 달리기 버튼도 그대로 쓸 수 있어요.</string>
+    <string name="look_sprint_hint">시점 영역을 빠르게 두 번 탭하면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 두 번째 터치는 평소처럼 시점을 돌리고, 달리기 버튼도 그대로 쓸 수 있어요. ‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 작동하지 않아요. 그곳을 탭하면 발사돼요.</string>
+    <string name="look_sprint_unavailable">‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 쓰이지 않아요</string>
     <string name="gyro_aiming">자이로 조준</string>
     <string name="gyro_label">자이로 조준: %1$s</string>
     <string-array name="gyro_choices">

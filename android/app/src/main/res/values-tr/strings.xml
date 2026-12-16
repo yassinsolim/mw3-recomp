@@ -298,7 +298,8 @@
     <string name="auto_sprint">Otomatik koşu</string>
     <string name="auto_sprint_hint">Hareket çubuğunu bir an kenarda tutarsan koşu (sol çubuğa basma) senin yerine basılır; geri çekersen bırakılır.</string>
     <string name="look_sprint">Koşmak için bakış alanına çift dokun</string>
-    <string name="look_sprint_hint">Bakış alanına hızlıca iki kez dokunursan koşu (sol çubuğa basma) senin yerine basılır. İkinci dokunuş bakışı her zamanki gibi çevirmeye devam eder ve koşu düğmesi çalışmayı sürdürür.</string>
+    <string name="look_sprint_hint">Bakış alanına hızlıca iki kez dokunursan koşu (sol çubuğa basma) senin yerine basılır. İkinci dokunuş bakışı her zamanki gibi çevirmeye devam eder ve koşu düğmesi çalışmayı sürdürür. “Ateş etmek için bakış alanına dokun” açıkken bir şey yapmaz: oraya dokunmak ateş eder.</string>
+    <string name="look_sprint_unavailable">“Ateş etmek için bakış alanına dokun” açıkken kullanılmaz</string>
     <string name="gyro_aiming">Jiroskopla nişan alma</string>
     <string name="gyro_label">Jiroskopla nişan alma: %1$s</string>
     <string-array name="gyro_choices">

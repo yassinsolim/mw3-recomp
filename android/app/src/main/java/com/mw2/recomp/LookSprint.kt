@@ -12,10 +12,12 @@ import kotlin.math.hypot
  *
  * Only the button is added. The second touch is a finger on the look area
  * like any other and turns the view by exactly what it moves, so a player
- * can tap, touch again and keep the thumb down to steer the run; the first
- * tap is a tap like any other too, and fires if "Tap the look area to fire"
- * is on. A press that is held, or one that moves, is not a tap and arms
- * nothing: resting the thumb on the look area never sprints.
+ * can tap, touch again and keep the thumb down to steer the run. A press
+ * that is held, or one that moves, is not a tap and arms nothing: resting
+ * the thumb on the look area never sprints.
+ *
+ * It does nothing while "Tap the look area to fire" is on ([acts]): the
+ * view does not tell it of the touches then.
  *
  * The view gives it every touch of the look area and the time of each, asks
  * [pressed] when it sends the pad's state, and [nextChangeAt] when to send
@@ -78,6 +80,14 @@ class LookSprint {
 
         /** How long the click lasts: three frames of a title drawing 30 a second. */
         const val PRESS_MILLIS = 100L
+
+        /**
+         * Whether the double tap is used: its setting is on and "Tap the look area to fire" is off. The two
+         * cannot share the taps: the first tap of a double tap would fire a shot before the run, and of taps
+         * made quickly to fire every second one would sprint. Tap to fire is the older setting and has them; the
+         * player's choice for the double tap is kept as it is and counts again when tap to fire is turned off.
+         */
+        fun acts(lookSprint: Boolean, tapToFire: Boolean): Boolean = lookSprint && !tapToFire
 
         const val NOT_YET = Long.MAX_VALUE
     }

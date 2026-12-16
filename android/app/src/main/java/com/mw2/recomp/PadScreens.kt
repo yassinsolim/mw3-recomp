@@ -4,6 +4,8 @@ import android.app.Dialog
 import android.content.Context
 import android.content.DialogInterface
 import android.view.KeyEvent
+import android.view.Window
+import android.view.inputmethod.InputMethodManager
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
 import com.mw2.recomp.GameMenu.Companion.isFromPad
@@ -37,17 +39,36 @@ object PadScreens {
     /**
      * Takes a controller's A or B for a window with the swap on: true when
      * it was one of them and has been dealt with. [select] is given the
-     * D-pad's centre to hand to the window's views; [back] is called once,
-     * as the button comes up.
+     * D-pad's centre to hand to the window ([send]); [goBack] is called
+     * once, as the button comes up, when [back] saw that press go down in
+     * the same window (PadBack).
      */
-    fun onKey(event: KeyEvent, swap: Boolean, select: (KeyEvent) -> Unit, back: () -> Unit): Boolean {
+    fun onKey(event: KeyEvent, swap: Boolean, back: PadBack, select: (KeyEvent) -> Unit, goBack: () -> Unit): Boolean {
         if (!swap || !event.isFromPad()) return false
         when (PadButtonSwap.onScreen(event.keyCode, true)) {
             PadButtonSwap.CONFIRM -> select(withKeyCode(event, KeyEvent.KEYCODE_DPAD_CENTER))
-            PadButtonSwap.BACK -> if (event.action == KeyEvent.ACTION_UP && !event.isCanceled) back()
+            PadButtonSwap.BACK -> when (event.action) {
+                KeyEvent.ACTION_DOWN -> back.down(event.downTime, event.repeatCount)
+                KeyEvent.ACTION_UP -> if (back.up(event.downTime, event.isCanceled)) goBack()
+            }
             else -> return false
         }
         return true
+    }
+
+    /**
+     * Hands [window] a key the way the system hands it one: in at the start
+     * of the window's own path, not straight to its views. The difference
+     * is the first press after the screen was touched. Nothing has the
+     * focus then, and it is at the start of that path that Android gives
+     * the focus back for a D-pad key; handed to the views alone, "select"
+     * did nothing until a D-pad press had been made (seen on an AYN Thor).
+     * The key comes back to the window's dispatchKeyEvent as the D-pad's
+     * centre, which [onKey] leaves alone.
+     */
+    fun send(window: Window, event: KeyEvent) {
+        val keys = window.context.getSystemService(InputMethodManager::class.java)
+        if (keys != null) keys.dispatchKeyEventFromInputMethod(window.decorView, event) else window.superDispatchKeyEvent(event)
     }
 
     /**
@@ -57,10 +78,11 @@ object PadScreens {
      */
     fun dialog(context: Context): AlertDialog.Builder {
         val prefs = Prefs(context)
+        val back = PadBack()
         return AlertDialog.Builder(context).setOnKeyListener { dialog: DialogInterface, _, event: KeyEvent ->
             val shown = dialog as? Dialog
             val window = shown?.window
-            window != null && onKey(event, prefs.swapFaceButtons, { window.superDispatchKeyEvent(it) }) {
+            window != null && onKey(event, prefs.swapFaceButtons, back, { send(window, it) }) {
                 @Suppress("DEPRECATION")
                 shown.onBackPressed()
             }
@@ -71,9 +93,10 @@ object PadScreens {
 /** A screen of the app: an activity whose A and B follow the swap. */
 open class PadActivity : AppCompatActivity() {
     private val padPrefs by lazy { Prefs(this) }
+    private val padBack = PadBack()
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean =
-        PadScreens.onKey(event, padPrefs.swapFaceButtons, { super.dispatchKeyEvent(it) }) {
+        PadScreens.onKey(event, padPrefs.swapFaceButtons, padBack, { PadScreens.send(window, it) }) {
             onBackPressedDispatcher.onBackPressed()
         } || super.dispatchKeyEvent(event)
 }

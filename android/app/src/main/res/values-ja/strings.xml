@@ -298,7 +298,8 @@
     <string name="auto_sprint">オートダッシュ</string>
     <string name="auto_sprint_hint">移動スティックを端に少し保つと、ダッシュ（左スティック押し込み）が自動で押されます。戻すと離されます。</string>
     <string name="look_sprint">視点エリアをダブルタップでダッシュ</string>
-    <string name="look_sprint_hint">視点エリアをすばやく2回タップすると、ダッシュ（左スティック押し込み）が自動で押されます。2回目のタッチはいつもどおり視点を動かし、ダッシュボタンもそのまま使えます。</string>
+    <string name="look_sprint_hint">視点エリアをすばやく2回タップすると、ダッシュ（左スティック押し込み）が自動で押されます。2回目のタッチはいつもどおり視点を動かし、ダッシュボタンもそのまま使えます。「視点エリアをタップで射撃」がオンの間は働きません。そこでのタップは射撃になります。</string>
+    <string name="look_sprint_unavailable">「視点エリアをタップで射撃」がオンの間は使われません</string>
     <string name="gyro_aiming">ジャイロエイム</string>
     <string name="gyro_label">ジャイロエイム: %1$s</string>
     <string-array name="gyro_choices">

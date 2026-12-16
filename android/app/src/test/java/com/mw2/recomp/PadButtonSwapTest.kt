@@ -132,7 +132,8 @@ class PadButtonSwapTest {
         // The help, the menu, the menu's chord and the pad's state all take the swapped key; the key as it came
         // goes on only to PadActivity, which swaps for the screens itself.
         val game = File(sources[0].parentFile, "GameActivity.kt").readText()
-        assertTrue(game.contains("val key = PadScreens.swapped(event, prefs.swapFaceButtons)"))
+        assertTrue(game.contains("val swap = prefs.swapFaceButtons"))
+        assertTrue(game.contains("val key = PadScreens.swapped(event, swap)"))
         for (taker in listOf("help.onKey(", "menu.onKey(", "opensMenu(", "pads.onKey(")) {
             assertTrue("${taker}key) is missing", game.contains(taker + "key)"))
             assertFalse("${taker}event) takes the key as it came", game.contains(taker + "event)"))
@@ -142,8 +143,111 @@ class PadButtonSwapTest {
     @Test
     fun theScreensAndDialogsAskTheSetting() {
         val screens = File(sources[0].parentFile, "PadScreens.kt").readText()
-        assertTrue(screens.contains("PadScreens.onKey(event, padPrefs.swapFaceButtons, "))
-        assertTrue(screens.contains("onKey(event, prefs.swapFaceButtons, { window.superDispatchKeyEvent(it) })"))
+        assertTrue(screens.contains("PadScreens.onKey(event, padPrefs.swapFaceButtons, padBack, { PadScreens.send(window, it) })"))
+        assertTrue(screens.contains("onKey(event, prefs.swapFaceButtons, back, { send(window, it) })"))
+        // "Select" goes in at the start of the window's path, where Android gives the focus back after a touch
+        // of the screen; handed to the views alone it did nothing until a D-pad press (seen on an AYN Thor).
+        assertTrue(screens.contains("keys.dispatchKeyEventFromInputMethod(window.decorView, event)"))
+        // "Back" is the press and the release of one press in one window.
+        assertTrue(screens.contains("KeyEvent.ACTION_DOWN -> back.down(event.downTime, event.repeatCount)"))
+        assertTrue(screens.contains("KeyEvent.ACTION_UP -> if (back.up(event.downTime, event.isCanceled)) goBack()"))
+        assertTrue(screens.contains("val back = PadBack()"))
+        assertTrue(screens.contains("private val padBack = PadBack()"))
+    }
+
+    @Test
+    fun backIsThePressAndTheReleaseOfOnePressInOneWindow() {
+        // Down and up of one press: back, once. Its repeats while held change nothing.
+        val back = PadBack()
+        back.down(100, repeat = 0)
+        back.down(100, repeat = 1)
+        assertTrue(back.up(100, canceled = false))
+        assertFalse(back.up(100, canceled = false))
+        // The button comes up in a window that never saw it go down (held while a dialog opened): no back.
+        assertFalse(PadBack().up(100, canceled = false))
+        // Only the repeats of a press that began elsewhere arrive, then its release: no back.
+        val late = PadBack()
+        late.down(100, repeat = 3)
+        assertFalse(late.up(100, canceled = false))
+        // The release of another press than the one seen going down.
+        val other = PadBack()
+        other.down(100, repeat = 0)
+        assertFalse(other.up(250, canceled = false))
+        assertFalse(other.up(100, canceled = false))
+        // A press Android called off (the window lost the focus under it).
+        val off = PadBack()
+        off.down(100, repeat = 0)
+        assertFalse(off.up(100, canceled = true))
+        // Each window has its own: the press the screen saw is not the dialog's.
+        val screen = PadBack()
+        val dialog = PadBack()
+        screen.down(100, repeat = 0)
+        assertFalse(dialog.up(100, canceled = false))
+        assertTrue(screen.up(100, canceled = false))
+    }
+
+    /** The pad's buttons as GamepadInput keeps them: a bit set as its key goes down, cleared as it comes up, none after release(). */
+    private class Held {
+        var bits = 0
+        fun key(keyCode: Int, down: Boolean) {
+            val bit = PadButtons.bitFor(keyCode)
+            bits = if (down) bits or bit else bits and bit.inv()
+        }
+    }
+
+    /** GameActivity.dispatchKeyEvent for one key: the swap is read as the key comes, and with [inUse] every button is let go when it changed. */
+    private fun give(held: Held, inUse: SwapInUse?, sent: Int, down: Boolean, swap: Boolean) {
+        if (inUse != null && inUse.changedTo(swap)) held.bits = 0
+        held.key(PadButtonSwap.keyCode(sent, swap), down)
+    }
+
+    @Test
+    fun aSwapChangedUnderAHeldButtonLeavesNothingHeld() {
+        for (from in listOf(false, true)) for (sent in letters) {
+            val was = PadButtons.bitFor(PadButtonSwap.keyCode(sent, from))
+            val now = PadButtons.bitFor(PadButtonSwap.keyCode(sent, !from))
+            // Without the rule the button goes down under one name and comes up under the other: the first stays held.
+            val stuck = Held()
+            give(stuck, null, sent, down = true, swap = from)
+            give(stuck, null, sent, down = false, swap = !from)
+            assertEquals(was, stuck.bits)
+            // With it every button is let go before the first key that is given with the new setting.
+            val held = Held()
+            val inUse = SwapInUse()
+            give(held, inUse, sent, down = true, swap = from)
+            assertEquals(was, held.bits)
+            give(held, inUse, sent, down = false, swap = !from)
+            assertEquals(0, held.bits)
+            // The next press is held and let go under its new name.
+            give(held, inUse, sent, down = true, swap = !from)
+            assertEquals(now, held.bits)
+            give(held, inUse, sent, down = false, swap = !from)
+            assertEquals(0, held.bits)
+        }
+    }
+
+    @Test
+    fun theSwapInUseTellsOfAChangeOnce() {
+        val inUse = SwapInUse()
+        // The first key of a run: nothing was given before it.
+        assertFalse(inUse.changedTo(true))
+        assertFalse(inUse.changedTo(true))
+        assertTrue(inUse.changedTo(false))
+        assertFalse(inUse.changedTo(false))
+        assertTrue(inUse.changedTo(true))
+    }
+
+    @Test
+    fun theGameLetsGoWhenTheSwapChanged() {
+        val game = File(sources[0].parentFile, "GameActivity.kt").readText()
+        // As each key comes, and when the menu over the game changes it; the run's first log line sets what is in use.
+        assertTrue(game.contains("if (swapInUse.changedTo(swap)) faceButtonsChangedOver()"))
+        assertTrue(game.contains("if (swapInUse.changedTo(on)) faceButtonsChangedOver()"))
+        assertTrue(game.contains("swapInUse.changedTo(prefs.swapFaceButtons)\n        logFaceButtonSwap()"))
+        val letGo = game.substringAfter("private fun faceButtonsChangedOver() {").substringBefore("}")
+        assertTrue(letGo.contains("pads.release()"))
+        assertTrue(letGo.contains("faceButtonsLogged = 0"))
+        assertTrue(letGo.contains("logFaceButtonSwap()"))
     }
 
     @Test

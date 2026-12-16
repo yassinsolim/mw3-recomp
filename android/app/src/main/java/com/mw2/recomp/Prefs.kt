@@ -698,6 +698,10 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_LOOK_SPRINT, false)
         set(value) = store.edit().putBoolean(KEY_LOOK_SPRINT, value).apply()
 
+    /** The double tap is used: it is on and "Tap the look area to fire" does not have the taps (LookSprint.acts). */
+    val lookSprintActs: Boolean
+        get() = LookSprint.acts(lookSprint, tapToFire)
+
     /** The gyroscope turning the view: [GYRO_OFF], [GYRO_ALWAYS] or [GYRO_AIMING]. */
     var gyroMode: Int
         get() = store.getInt(KEY_GYRO_MODE, GYRO_OFF).coerceIn(GYRO_OFF, GYRO_AIMING)

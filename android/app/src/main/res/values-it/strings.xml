@@ -298,7 +298,8 @@
     <string name="auto_sprint">Scatto automatico</string>
     <string name="auto_sprint_hint">Tieni lo stick di movimento al bordo per un attimo e lo scatto (il clic dello stick sinistro) viene premuto per te; riportalo indietro e viene rilasciato.</string>
     <string name="look_sprint">Doppio tocco sull\'area della visuale per scattare</string>
-    <string name="look_sprint_hint">Tocca due volte rapidamente l\'area della visuale e lo scatto (il clic dello stick sinistro) viene premuto per te. Il secondo tocco continua a ruotare la visuale come sempre, e il pulsante dello scatto continua a funzionare.</string>
+    <string name="look_sprint_hint">Tocca due volte rapidamente l\'area della visuale e lo scatto (il clic dello stick sinistro) viene premuto per te. Il secondo tocco continua a ruotare la visuale come sempre, e il pulsante dello scatto continua a funzionare. Non fa nulla finché «Tocca l\'area della visuale per sparare» è attivo: un tocco lì spara.</string>
+    <string name="look_sprint_unavailable">Non usato finché «Tocca l\'area della visuale per sparare» è attivo</string>
     <string name="gyro_aiming">Mira con giroscopio</string>
     <string name="gyro_label">Mira con giroscopio: %1$s</string>
     <string-array name="gyro_choices">

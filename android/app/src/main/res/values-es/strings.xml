@@ -298,7 +298,8 @@
     <string name="auto_sprint">Correr automáticamente</string>
     <string name="auto_sprint_hint">Mantén el joystick de movimiento en el borde un momento y se pulsa por ti el esprint (el clic del joystick izquierdo); al volver hacia el centro se suelta.</string>
     <string name="look_sprint">Doble toque en la zona de vista para correr</string>
-    <string name="look_sprint_hint">Toca dos veces seguidas la zona de vista y se pulsa por ti el esprint (el clic del joystick izquierdo). El segundo toque sigue girando la vista como siempre, y el botón de esprint sigue funcionando.</string>
+    <string name="look_sprint_hint">Toca dos veces seguidas la zona de vista y se pulsa por ti el esprint (el clic del joystick izquierdo). El segundo toque sigue girando la vista como siempre, y el botón de esprint sigue funcionando. No hace nada mientras «Toca la zona de vista para disparar» esté activado: un toque ahí dispara.</string>
+    <string name="look_sprint_unavailable">Sin efecto mientras «Toca la zona de vista para disparar» esté activado</string>
     <string name="gyro_aiming">Apuntado con giroscopio</string>
     <string name="gyro_label">Apuntado con giroscopio: %1$s</string>
     <string-array name="gyro_choices">
