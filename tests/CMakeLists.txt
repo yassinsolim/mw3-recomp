@@ -912,6 +912,51 @@ add_executable(bot-slot-test
 target_include_directories(bot-slot-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-slot COMMAND bot-slot-test)
 
+# ---- which default class a bot asks for -------------------------------------
+# MW2_BOT_CLASS=<1-5|random> and the console's `bots class` (runtime/bot_class.h,
+# bots.cpp, C0436): a player's answer is read, one that is not an answer keeps
+# the setting, a pinned class is every bot's and an unpinned bot takes the draw.
+add_executable(bot-class-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bot_class_test.cpp")
+target_include_directories(bot-class-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME bot-class COMMAND bot-class-test)
+
+# runtime/bots.cpp itself compiles for each title it serves (C0436: the pin was
+# first written without any build of the file). The recompiled code does not
+# exist here, so stubs/bots stands in for ppc_recomp_shared.h and the game
+# library's split (MW2_SPLIT_GAME) is the one that needs no recompiled symbols;
+# the object is built, not linked, and a title.h that no longer fits bots.cpp
+# fails this test as it fails a game build. Each ctest builds its own object.
+# bots.cpp is one `#ifdef T_SV_BotUserMoves` for a title that has the hook, so a
+# title that is not named right (MW2's disc version needs MW2_VERSION_TU0, as the
+# root CMakeLists has it) compiles to an empty object and passes; the guard
+# source (bots_compile_guard.cpp) is built with it and fails if the hook is not
+# there. The tests are registered below, one add_test line each (the workflow
+# counts the lines), and share a lock: they build in one directory.
+function(mw2_bots_compile_object name)
+    add_library(bots-compile-${name} OBJECT EXCLUDE_FROM_ALL
+        "${MW2_RUNTIME}/bots.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/bots_compile_guard.cpp")
+    target_include_directories(bots-compile-${name} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/bots" "${MW2_RUNTIME}")
+    target_compile_definitions(bots-compile-${name} PRIVATE MW2_SPLIT_GAME=1 ${ARGN})
+endfunction()
+
+mw2_bots_compile_object(mw2mp MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
+mw2_bots_compile_object(mw3mp MW3_TITLE=1 MW3_TITLE_MP=1)
+mw2_bots_compile_object(cod4mp MW3_TITLE=1 COD4_TITLE=1 COD4_TITLE_MP=1)
+add_test(NAME bots-compile-mw2mp
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-mw2mp)
+add_test(NAME bots-compile-mw3mp
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-mw3mp)
+add_test(NAME bots-compile-cod4mp
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-cod4mp)
+set_tests_properties(bots-compile-mw2mp bots-compile-mw3mp bots-compile-cod4mp
+    PROPERTIES RESOURCE_LOCK bots_compile)
+mw2_bots_compile_object(wawmp MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1)
+add_test(NAME bots-compile-wawmp
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-wawmp)
+set_tests_properties(bots-compile-wawmp PROPERTIES RESOURCE_LOCK bots_compile)
+
 # ---- a game left in the background ------------------------------------------
 # The gate the frame loop and the mixer stop at while the app is not in front
 # (runtime/pause_gate.h): Modern Warfare 3's multiplayer went on at 240% of
@@ -1070,7 +1115,7 @@ add_executable(field-of-view-mw2mp-test
     "${MW2_RUNTIME}/field_of_view.cpp")
 target_include_directories(field-of-view-mw2mp-test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
-target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
+target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1)
 if(WIN32)
     target_link_options(field-of-view-mw2mp-test PRIVATE -static)
 endif()

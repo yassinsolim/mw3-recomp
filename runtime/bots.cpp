@@ -58,6 +58,7 @@
 #include "title.h"
 #include "bots.h"
 #include "bot_slot.h"
+#include "bot_class.h"
 #include "diagnostics.h"
 #include "env.h"
 #include "log.h"
@@ -144,6 +145,7 @@ namespace
     {
         std::atomic<int> count;
         std::atomic<int> skill;
+        std::atomic<int> defaultClass;  // the one default class every bot asks for, or bots::kAnyClass
         bool against;           // every bot on the side the players are not on
 
         Settings()
@@ -152,9 +154,12 @@ namespace
             skill = int(std::min<uint64_t>(env::Number("MW2_BOT_SKILL", 1), 3));
             const char* teams = env::Text("MW2_BOT_TEAMS");
             against = teams && (!strcasecmp(teams, "against") || !strcmp(teams, "1"));
+            defaultClass = bots::ParseClass(env::Text("MW2_BOT_CLASS"), bots::kAnyClass);
             if (count > 0)
                 LOGI("bots: MW2_BOTS: %d in the matches this copy hosts, %s, %s", count.load(),
                      kSkills[skill].name, against ? "against the players" : "filling both teams");
+            if (count > 0 && defaultClass >= 0)
+                LOGI("bots: MW2_BOT_CLASS: every bot asks for default class %d of 5", defaultClass.load() + 1);
         }
     };
     Settings& Wanted()
@@ -619,9 +624,11 @@ namespace
             std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_teamMenu, team);
         } else {
 #if defined(COD4_TITLE) || defined(WAW_TITLE)
-            std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_classMenu, kClasses[Random(0, 4)]);
+            std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_classMenu,
+                          kClasses[bots::ChooseClass(Wanted().defaultClass, Random(0, 4))]);
 #else
-            std::snprintf(line, sizeof line, "mr %u %d class%d", serverId, g_classMenu, Random(0, 4));
+            std::snprintf(line, sizeof line, "mr %u %d class%d", serverId, g_classMenu,
+                          bots::ChooseClass(Wanted().defaultClass, Random(0, 4)));
 #endif
         }
         if (Traced()) LOGI("bots: %s answers \"%s\" (team %u, session %u)", Name(slot), line,
@@ -1036,6 +1043,10 @@ bool bots::ConsoleLine(const char* text)
     Settings& settings = Wanted();
     if (!strncasecmp(rest, "skill", 5)) {
         settings.skill = std::clamp(int(std::strtol(rest + 5, nullptr, 10)), 0, 3);
+    } else if (bots::IsClassLine(rest)) {
+        // `bots class <1-5|random>`: the default class every bot asks for from
+        // its next class menu on; an answer that is none leaves it as it was.
+        settings.defaultClass = bots::ParseClass(rest + 5, settings.defaultClass.load());
     } else if (*rest == '+') {
         settings.count = std::min(settings.count.load() + 1, kMostBots);
     } else if (*rest == '-') {
@@ -1043,7 +1054,12 @@ bool bots::ConsoleLine(const char* text)
     } else if (*rest >= '0' && *rest <= '9') {
         settings.count = std::clamp(int(std::strtol(rest, nullptr, 10)), 0, kMostBots);
     }
-    LOGI("bots: %d wanted, %s", settings.count.load(), kSkills[settings.skill.load()].name);
+    const int pinned = settings.defaultClass.load();
+    if (pinned >= 0)
+        LOGI("bots: %d wanted, %s, all in default class %d of 5", settings.count.load(), kSkills[settings.skill.load()].name,
+             pinned + 1);
+    else
+        LOGI("bots: %d wanted, %s", settings.count.load(), kSkills[settings.skill.load()].name);
     return true;
 }
 
