@@ -178,6 +178,39 @@ class ThermalZonesTest {
     }
 
     @Test
+    fun zonesWhoseFilesAreRefusedAreNotOpenedAgainOnceTheyHaveFailedThreeTimes() {
+        // Listable folder, every temp file refused (SELinux): each open is a denial in the phone's log.
+        val phone = phone()
+        for (zone in phone.temps.keys.toList()) phone.temps[zone] = null
+        val zones = ThermalZones(phone)
+        repeat(3) {
+            val now = zones.read()
+            assertNull(now.chip)
+            assertNull(now.gpu)
+        }
+        phone.reads.clear()
+        repeat(10) { zones.read() }
+        assertTrue(phone.reads.toString(), phone.reads.isEmpty())
+    }
+
+    @Test
+    fun aZoneThatFailsAFewTimesAndThenReadsIsNotGivenUp() {
+        val phone = FakeSource(mutableMapOf("thermal_zone0" to "cpu"), mutableMapOf("thermal_zone0" to "50000"))
+        val zones = ThermalZones(phone)
+        assertEquals(50f, zones.read().chip!!, 0f)
+        // One missed read is two failed opens (the kept zone, then the search): not yet given up.
+        phone.temps["thermal_zone0"] = null
+        assertNull(zones.read().chip)
+        phone.temps["thermal_zone0"] = "51000"
+        assertEquals(51f, zones.read().chip!!, 0f)
+        // The success counted the failures from zero again, so two more do not give it up either.
+        phone.temps["thermal_zone0"] = null
+        assertNull(zones.read().chip)
+        phone.temps["thermal_zone0"] = "52000"
+        assertEquals(52f, zones.read().chip!!, 0f)
+    }
+
+    @Test
     fun theNamesThatMeanTheProcessor() {
         for (name in listOf("cpu-0-0-usr", "soc_thermal", "ap-therm", "tsens_tz_sensor3", "mtktscpu")) {
             assertTrue(name, ThermalZones.isChipZone(name))

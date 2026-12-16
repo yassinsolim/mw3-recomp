@@ -31,12 +31,13 @@ class ThermalZones(private val source: Source) {
 
     private var zones: List<Zone>? = null
     private var chipZone: Zone? = null
+    private val failures = HashMap<String, Int>()  // zone name to its failed `temp` reads in a row
 
     fun read(): Reading {
         val all = zones ?: scan().also { zones = it }
         val gpu = GpuHeat.hottestGpu(
             all.filter { GpuHeat.isGpuZone(it.type) }
-                .map { GpuHeat.Zone(it.type, source.read(it.name, "temp") ?: "") },
+                .map { GpuHeat.Zone(it.type, readTemp(it) ?: "") },
         )
         return Reading(chip(all), gpu)
     }
@@ -75,13 +76,27 @@ class ThermalZones(private val source: Source) {
     }
 
     private fun chipCelsius(zone: Zone): Float? {
-        val raw = source.read(zone.name, "temp")?.trim()?.toLongOrNull() ?: return null
+        val raw = readTemp(zone)?.trim()?.toLongOrNull() ?: return null
         val c = if (raw > 1000) raw / 1000f else raw.toFloat()
         return if (c in 20.0f..105.0f) c else null
     }
 
+    /**
+     * A zone's `temp` text, null where it cannot be read. A zone whose read failed [GIVE_UP_AFTER] times in a
+     * row is not opened again: where the phone's SELinux policy refuses the file, every open is a denial in
+     * the log, and the card would write up to twenty of them every half second.
+     */
+    private fun readTemp(zone: Zone): String? {
+        val failed = failures[zone.name] ?: 0
+        if (failed >= GIVE_UP_AFTER) return null
+        val text = source.read(zone.name, "temp")
+        if (text == null) failures[zone.name] = failed + 1 else if (failed != 0) failures.remove(zone.name)
+        return text
+    }
+
     companion object {
         private const val ZONE_PREFIX = "thermal_zone"
+        private const val GIVE_UP_AFTER = 3
 
         /** Kernel zone names for the processor: cpu, soc, ap, Qualcomm tsens, MediaTek mtktscpu. [type] is lower case. */
         fun isChipZone(type: String): Boolean =
