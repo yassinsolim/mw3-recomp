@@ -1111,8 +1111,10 @@ the renderer, `HostSamples` and the Windows launcher's `settings::Msaa`): the ap
 writes `MW2_NO_MSAA=1` at Off and FXAA, and the count a player wrote in the
 `.env` beside the game folder was never read there (measured on a K56, Modern
 Warfare 2 at Off with `MW2_MSAA=4`: "multisampling off (MW2_NO_MSAA)", drawn
-at 1x). World at War has no multisampling to draw, and the app sets `MW2_MSAA`
-empty there at every stop, so no count reaches it.
+at 1x). World at War is whole with multisampling only on a Qualcomm Adreno (since PR #46):
+on an ARM Mali and on any other chip, or one that does not name itself, the app
+sets `MW2_MSAA` empty at every stop, so no count reaches it; on an Adreno it
+leaves `MW2_MSAA` unset except at the 4x stop, as for any other title.
 
 A multisampled image cannot be blitted, copied or sampled, so every read of
 one is a resolve. Colour goes through `vkCmdResolveImage`, which averages as

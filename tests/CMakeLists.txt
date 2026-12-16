@@ -912,6 +912,15 @@ add_executable(bot-slot-test
 target_include_directories(bot-slot-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-slot COMMAND bot-slot-test)
 
+# ---- which default class a bot asks for -------------------------------------
+# MW2_BOT_CLASS=<1-5|random> and the console's `bots class` (runtime/bot_class.h,
+# bots.cpp, C0436): a player's answer is read, one that is not an answer keeps
+# the setting, a pinned class is every bot's and an unpinned bot takes the draw.
+add_executable(bot-class-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bot_class_test.cpp")
+target_include_directories(bot-class-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME bot-class COMMAND bot-class-test)
+
 # ---- a game left in the background ------------------------------------------
 # The gate the frame loop and the mixer stop at while the app is not in front
 # (runtime/pause_gate.h): Modern Warfare 3's multiplayer went on at 240% of

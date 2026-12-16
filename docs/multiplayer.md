@@ -880,6 +880,14 @@ app:
 
 The launcher's and the Settings' take effect the next time the game starts.
 On the PC they are `MW2_BOTS`, `MW2_BOT_SKILL` and `MW2_BOT_TEAMS` in `.env`.
+`MW2_BOT_CLASS=<1-5|random>` (and the host's console line `bots class <1-5|random>`,
+through `MW2_CONSOLE` too) makes every bot ask for the same one of the five default
+classes, in the order the class menu lists them (1 the first, `class0` or
+`assault_mp`; 5 the last, `class4` or `sniper_mp`); unset or `random`, each bot draws
+one, as before. The app has no entry for it: Android reads the same line from the
+`.env` beside the game. Which class each number is in Modern Warfare 2 and 3's menu
+is not checked in a match yet (the numbers are the menu's order, not weapons); the
+log's `MW2_TRACE_BOTS` lines show each answer sent.
 
 Black Ops and Black Ops II are the exception: their bots are Combat
 Training's, which their menus reach through Xbox LIVE only, so the runtime
@@ -916,7 +924,8 @@ what differs is the title's block in `runtime/title.h` and three places in
   commands, which Modern Warfare 3's bots are given by hand every frame.
 - **Team and class.** The menus are `team_marinesopfor` and `changeclass`
   whatever the factions; the answers are `autoassign` (or the side the
-  players are not on) and `class0` to `class4`, the five default classes.
+  players are not on) and `class0` to `class4`, the five default classes, a random
+  one each unless `MW2_BOT_CLASS` pins them.
 - **The usercmd** is 0x28 bytes where Modern Warfare 3's is 0x2C: the weapon
   is a half word and the movement two bytes earlier. The buttons are the
   same.
