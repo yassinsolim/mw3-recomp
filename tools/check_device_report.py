@@ -39,6 +39,12 @@ IMAGE_COUNT = 65536
 SAMPLER_COUNT = 4096
 RECORD_LOCATION = 16
 PIXEL_CONSTANT_BYTES = 256 * 16
+# pipeline.cpp, CreateDevice: what a stage reaches of set 2, which counts
+# against maxPerStageUpdateAfterBindResources with set 1's images and the
+# pixel stage's one colour target.
+ARENA_VIEWS = 2
+UNIFORM_BLOCKS = 2
+STAGE_RESOURCES = IMAGE_COUNT + ARENA_VIEWS + UNIFORM_BLOCKS + 1
 # renderer_state.h, guest_memory.h
 ARENA_WANTED = 512 << 20
 ARENA_LEAST = 32 << 20
@@ -232,9 +238,9 @@ def walk(report):
                         ("maxDescriptorSetUpdateAfterBindSampledImages", IMAGE_COUNT),
                         ("maxPerStageDescriptorUpdateAfterBindSamplers", SAMPLER_COUNT),
                         ("maxDescriptorSetUpdateAfterBindSamplers", SAMPLER_COUNT),
-                        ("maxPerStageDescriptorUpdateAfterBindStorageBuffers", 2),
-                        ("maxDescriptorSetUpdateAfterBindStorageBuffers", 2),
-                        ("maxPerStageUpdateAfterBindResources", IMAGE_COUNT + 2 + 1),
+                        ("maxPerStageDescriptorUpdateAfterBindStorageBuffers", ARENA_VIEWS),
+                        ("maxDescriptorSetUpdateAfterBindStorageBuffers", ARENA_VIEWS),
+                        ("maxPerStageUpdateAfterBindResources", STAGE_RESOURCES),
                         ("maxUpdateAfterBindDescriptorsInAllPools", IMAGE_COUNT + SAMPLER_COUNT)]:
         w.at_least("room for every texture in one set", name, floor)
     for name in ("maxVertexOutputComponents", "maxFragmentInputComponents"):
