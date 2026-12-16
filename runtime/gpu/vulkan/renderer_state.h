@@ -343,9 +343,12 @@ namespace vk::renderer::detail
         VkFormat depthFormat = VK_FORMAT_UNDEFINED;
         // Whether the console's multisampled surfaces are drawn multisampled
         // (MW2_NO_MSAA=1 turns it off), and the counts the device offers for
-        // colour, depth and stencil alike.
+        // colour, depth and stencil alike. drawableCounts is what a run with
+        // multisampling on could draw at (SampleCounts): sampleCounts, or
+        // one sample where the device has no depth resolve; 0 until known.
         bool msaa = false;
         VkSampleCountFlags sampleCounts = VK_SAMPLE_COUNT_1_BIT;
+        std::atomic<uint32_t> drawableCounts{0};
         // Whether a depth resolve may leave the stencil beside it unresolved
         // (independentResolveNone): it stays attached, kept, and costs nothing.
         bool stencilUnresolved = false;

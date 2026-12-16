@@ -17,6 +17,11 @@ package com.mw2.recomp
  *   draws 4x: a Mali-G57 offers 4x and 8x only.
  * - [FOUR]: every surface the title multisamples at 4x (`MW2_MSAA=4`).
  *
+ * What is shown is what the phone's chip draws ([offered], [label]): the
+ * game's renderer reports the counts it has (Prefs.sampleCounts), a
+ * multisampled stop is named by the count it is drawn at, and two stops that
+ * would draw the same are one. The Mali-G57 is offered Off, FXAA and 4x.
+ *
  * Multisampling is heavy on a tiled chip, which stores every sample of the
  * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 drew
  * 9.5 frames a second at one sample and 6.0 at four, the scene at its whole
@@ -59,6 +64,60 @@ object AntiAliasing {
         "MW2_MSAA" to if (mode == FOUR) "4" else "",
         "MW2_FXAA" to if (mode == FXAA) "1" else "",
     )
+
+    /**
+     * The sample count the scene is drawn at for the stop on a chip whose
+     * counts are [counts] (Vulkan's sample count bits, bit n set: n samples;
+     * NativeBridge.nativeSampleCounts), by the runtime's own rule
+     * (HostSamples, renderer_targets.cpp): the title's 2x at the lowest
+     * count the chip has from two up, and [FOUR] at the highest it has up to
+     * four, or as [TWO] where it has neither. 1 where the stop does not
+     * multisample or the chip cannot.
+     */
+    fun drawn(mode: Int, counts: Int): Int {
+        if (!multisampled(mode)) return 1
+        if (mode == FOUR) for (count in intArrayOf(4, 2)) if (counts and count != 0) return count
+        var count = 2
+        while (count <= 64) {
+            if (counts and count != 0) return count
+            count *= 2
+        }
+        return 1
+    }
+
+    /**
+     * The stops to offer on a chip whose counts are [counts], in the order
+     * shown. A multisampled stop is offered only where the chip draws it with
+     * more than one sample, and [FOUR] only where that is another count than
+     * [TWO]'s: a chip with 4x and 8x draws both at 4x and is offered one of
+     * them. 0 is a chip not asked yet (no game has run on this install),
+     * which is offered all four.
+     */
+    fun offered(counts: Int): List<Int> = if (counts == 0) STOPS else STOPS.filter { stop ->
+        !multisampled(stop) ||
+            (drawn(stop, counts) > 1 && (stop == TWO || drawn(stop, counts) != drawn(TWO, counts)))
+    }
+
+    /**
+     * The place in [offered] of the stop the stored [mode] draws as: its own
+     * where it is offered, else that of the offered stop drawn at the same
+     * count, else off's, the chip having no multisampling.
+     */
+    fun place(mode: Int, counts: Int): Int {
+        val stops = offered(counts)
+        val own = stops.indexOf(mode)
+        if (own >= 0) return own
+        return stops.indexOfFirst { multisampled(it) && drawn(it, counts) == drawn(mode, counts) }.coerceAtLeast(0)
+    }
+
+    /**
+     * What the stop is called on a chip whose counts are [counts]: one of
+     * [names], the language's four ("Off", "FXAA", "2x", "4x"), except that a
+     * multisampled stop is named by the count the chip draws it at once that
+     * is known.
+     */
+    fun label(stop: Int, counts: Int, names: List<String>): String =
+        if (counts != 0 && multisampled(stop)) "${drawn(stop, counts)}x" else names[stop]
 
     /** The stop as the log's graphics line names it. */
     fun logName(mode: Int): String = when (mode) {

@@ -316,6 +316,12 @@ object NativeBridge {
     /** Returns formatted "Device|RendererMode|TextureCompression" */
     external fun nativeRendererInfo(): String
 
+    /**
+     * The sample counts this process's renderer can draw multisampled surfaces at, as Vulkan's sample count bits
+     * (bit n set: n samples); 1 where the chip cannot multisample them, 0 where the process has no renderer yet.
+     */
+    external fun nativeSampleCounts(): Int
+
     /** Feeds a console command into IW4 Cbuf_AddText queue (god, give all, map, etc.) */
     external fun nativeRunConsoleCommand(command: String)
 

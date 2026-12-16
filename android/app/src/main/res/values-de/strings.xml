@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Setzt alles auf dieser Seite auf den Stand einer frisch installierten App zurück und die Voreinstellung auf Automatisch.</string>
     <string name="reset_graphics_done">Diese Einstellungen sind wieder automatisch.</string>
     <string name="anti_aliasing">Kantenglättung: %1$s</string>
-    <string name="anti_aliasing_hint">Glättet gezackte Kanten. FXAA filtert das fertige Bild: günstig, kleine Schrift wird etwas weicher. 2x und 4x sind Multisampling, das Verfahren des Spiels selbst (die Konsole zeichnete mit 2x): sauberer, aber schwer für den Grafikchip eines Handys. Ein Chip ohne 2x, wie viele Mali, zeichnet dafür 4x, was den Großteil der Bildrate kosten kann. Erfordert einen Neustart des Spiels.</string>
+    <string name="anti_aliasing_hint">Glättet gezackte Kanten. FXAA filtert das fertige Bild: günstig, kleine Schrift wird etwas weicher. 2x und 4x sind Multisampling, das Verfahren des Spiels selbst (die Konsole zeichnete mit 2x): sauberer, aber schwer für den Grafikchip eines Handys. Nach dem ersten Start eines Spiels wird nur angeboten, was der Chip dieses Handys zeichnen kann: Viele Mali haben kein 2x, und ihr 4x kann den Großteil der Bildrate kosten. Erfordert einen Neustart des Spiels.</string>
     <string-array name="anti_aliasing_choices">
         <item>Aus</item>
         <item>FXAA</item>

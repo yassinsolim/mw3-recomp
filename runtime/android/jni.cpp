@@ -982,6 +982,14 @@ MW2_NATIVE(void, nativeStats)(JNIEnv* env, jobject, jfloatArray out)
     env->SetFloatArrayRegion(out, 0, len, values.data());
 }
 
+// The sample counts this process's renderer can draw the title's
+// multisampled surfaces at (vk::renderer::SampleCounts), 0 where it has no
+// renderer: the game's process tells the settings what this phone's chip has.
+MW2_NATIVE(jint, nativeSampleCounts)(JNIEnv*, jobject)
+{
+    return vk::pipeline::Ready() ? jint(vk::renderer::SampleCounts()) : 0;
+}
+
 // "device|backend|texture path" of the renderer this process runs, or "" when
 // it has none: the launcher's process has no Vulkan device (the game runs in
 // :game), where the pipeline's defaults ("none", BC off) would read as a

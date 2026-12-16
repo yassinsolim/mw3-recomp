@@ -227,6 +227,7 @@ class GameActivity : PadActivity(), NativeListener {
     }
 
     private var cachedRendererInfo = ""
+    private var sampleCountsKept = false
 
     private var cpuUsagePercent = -1f
     private var lastCpuTotal = 0L
@@ -382,6 +383,7 @@ class GameActivity : PadActivity(), NativeListener {
                 watchPicture()
                 showBootCompile()
                 followHeldRate()
+                keepSampleCounts()
                 measureBestLooking()
                 perfSession?.tick()
             }
@@ -851,6 +853,19 @@ class GameActivity : PadActivity(), NativeListener {
         // In the run's log too, so that a log shared later carries it.
         text.lineSequence().filter { it.isNotBlank() }.forEach { NativeBridge.nativeLog(false, it) }
         LogShare.share(this, text)
+    }
+
+    /**
+     * What the graphics chip can multisample at, asked of the renderer once it is up and kept for the settings,
+     * whose own process has none: the Anti-aliasing setting offers the stops this chip draws
+     * (AntiAliasing.offered).
+     */
+    private fun keepSampleCounts() {
+        if (sampleCountsKept) return
+        val counts = NativeBridge.nativeSampleCounts()
+        if (counts == 0) return
+        sampleCountsKept = true
+        if (prefs.sampleCounts != counts) prefs.sampleCounts = counts
     }
 
     /**
@@ -1858,10 +1873,14 @@ class GameActivity : PadActivity(), NativeListener {
             prefs.scene, afterRestart = true,
         ) { advanced { prefs.scene = it } })
         driverRow()?.let { rows.add(it) }
+        val sampleCounts = prefs.sampleCounts
+        val antiAliasingStops = AntiAliasing.offered(sampleCounts)
+        val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
         rows.add(GameMenu.Choice(
-            getString(R.string.menu_anti_aliasing), resources.getStringArray(R.array.anti_aliasing_choices).toList(),
-            prefs.antiAliasing, afterRestart = true,
-        ) { prefs.antiAliasing = it })
+            getString(R.string.menu_anti_aliasing),
+            antiAliasingStops.map { AntiAliasing.label(it, sampleCounts, antiAliasingNames) },
+            AntiAliasing.place(prefs.antiAliasing, sampleCounts), afterRestart = true,
+        ) { prefs.antiAliasing = antiAliasingStops[it] })
 
         val line = if (preset == GraphicsPresets.LOWEST) getString(R.string.preset_lowest_line)
         else resources.getStringArray(R.array.preset_lines)[preset]

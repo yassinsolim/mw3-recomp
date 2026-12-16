@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Bu sayfadaki her şeyi uygulama yeni kurulmuş gibi sıfırlar ve hazır ayarı Otomatik yapar.</string>
     <string name="reset_graphics_done">Bu ayarlar yeniden otomatik.</string>
     <string name="anti_aliasing">Kenar yumuşatma: %1$s</string>
-    <string name="anti_aliasing_hint">Tırtıklı kenarları yumuşatır. FXAA bitmiş görüntüyü filtreler: ucuzdur ve küçük yazıları biraz yumuşatır. 2x ve 4x çoklu örneklemedir, oyunun kendi yöntemidir (konsol 2x ile çiziyordu): daha temizdir ama bir telefonun grafik yongası için ağırdır. Birçok Mali gibi 2x\'i olmayan bir yonga bunun yerine 4x çizer; bu da kare hızının büyük kısmına mal olabilir. Oyunun yeniden başlatılması gerekir.</string>
+    <string name="anti_aliasing_hint">Tırtıklı kenarları yumuşatır. FXAA bitmiş görüntüyü filtreler: ucuzdur ve küçük yazıları biraz yumuşatır. 2x ve 4x çoklu örneklemedir, oyunun kendi yöntemidir (konsol 2x ile çiziyordu): daha temizdir ama bir telefonun grafik yongası için ağırdır. Bir oyun bir kez çalıştırıldıktan sonra yalnızca bu telefonun yongasının çizebildikleri sunulur: birçok Mali\'de 2x yoktur ve 4x kare hızının büyük kısmına mal olabilir. Oyunun yeniden başlatılması gerekir.</string>
     <string-array name="anti_aliasing_choices">
         <item>Kapalı</item>
         <item>FXAA</item>

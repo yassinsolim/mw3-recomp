@@ -158,6 +158,15 @@ class Prefs(context: Context) {
             .putBoolean(KEY_MSAA, AntiAliasing.multisampled(value)).apply()
 
     /**
+     * The sample counts the graphics chip can multisample at, as the game's renderer last reported them (Vulkan's
+     * sample count bits; NativeBridge.nativeSampleCounts), 0 until a game has run on this install: the settings'
+     * own process has no renderer to ask, and offers the stops the chip draws (AntiAliasing.offered).
+     */
+    var sampleCounts: Int
+        get() = store.getInt(KEY_SAMPLE_COUNTS, 0)
+        set(value) = store.edit().putInt(KEY_SAMPLE_COUNTS, value).apply()
+
+    /**
      * The scheduler's utilization clamp on the game thread (uClamp,
      * MW2_UCLAMP). Off by default, and shown only on an Adreno 6xx gen1, the
      * class it was written for (FrameRates.adreno6xxGen1): a clamp is meant
@@ -1364,6 +1373,7 @@ class Prefs(context: Context) {
         val DETAIL_BIASES = intArrayOf(1, 2, 4)
         private const val KEY_TEXTURE_MB = "textureBudgetMB"
         private const val KEY_SHOW_STATS = "showStats"
+        private const val KEY_SAMPLE_COUNTS = "sampleCounts"
         private const val KEY_ACHIEVEMENT_POPUPS = "achievementPopups"
         private const val KEY_ACHIEVEMENT_SOUND = "achievementSound"
         private const val KEY_FILL_SCREEN = "fillScreen"

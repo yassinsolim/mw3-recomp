@@ -10,6 +10,7 @@ void vk::renderer::CheckCompiledShaders(const std::string&) {}
 bool vk::renderer::CompiledShaders(std::string&, std::string&) { return true; }
 void vk::renderer::Shutdown() {}
 bool vk::renderer::Ready() { return false; }
+uint32_t vk::renderer::SampleCounts() { return 0; }
 void vk::renderer::Draw(const gpu::RegisterFile&, const DrawCall&) {}
 void vk::renderer::Foresee(const gpu::RegisterFile&, const DrawCall&) {}
 void vk::renderer::Resolve(const gpu::RegisterFile&) {}
@@ -268,6 +269,8 @@ bool vk::renderer::Initialise()
             (modern || vk::pipeline::DeviceHasExtension(g.physical, VK_KHR_DEPTH_STENCIL_RESOLVE_EXTENSION_NAME)) &&
             (resolve.supportedDepthResolveModes & VK_RESOLVE_MODE_SAMPLE_ZERO_BIT);
         g.msaa = !off && depthResolve && (g.sampleCounts & ~VkSampleCountFlags(VK_SAMPLE_COUNT_1_BIT));
+        g.drawableCounts.store(depthResolve ? uint32_t(g.sampleCounts) : uint32_t(VK_SAMPLE_COUNT_1_BIT),
+                               std::memory_order_relaxed);
         g.stencilUnresolved = depthResolve && (resolve.independentResolveNone || resolve.independentResolve);
         {
             constexpr uint32_t kArm = 0x13B5;
@@ -972,6 +975,8 @@ void vk::renderer::Shutdown()
 }
 
 bool vk::renderer::Ready() { return g.ready; }
+
+uint32_t vk::renderer::SampleCounts() { return g.drawableCounts.load(std::memory_order_relaxed); }
 
 void vk::renderer::Idle() { vk::record::Flush(); }
 

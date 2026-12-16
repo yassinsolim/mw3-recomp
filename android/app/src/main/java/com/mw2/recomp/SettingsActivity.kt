@@ -158,16 +158,21 @@ class SettingsActivity : PadActivity() {
         bindGraphics()
         showGraphics()
 
-        val antiAliasingChoices = resources.getStringArray(R.array.anti_aliasing_choices)
+        val sampleCounts = prefs.sampleCounts
+        val antiAliasingStops = AntiAliasing.offered(sampleCounts)
+        val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
+        fun antiAliasingText(place: Int) = getString(
+            R.string.anti_aliasing, AntiAliasing.label(antiAliasingStops[place], sampleCounts, antiAliasingNames),
+        )
         val antiAliasingLabel: TextView = findViewById(R.id.anti_aliasing_label)
         val antiAliasing: SeekBar = findViewById(R.id.anti_aliasing)
-        antiAliasing.max = AntiAliasing.STOPS.size - 1
-        antiAliasing.progress = prefs.antiAliasing
-        antiAliasingLabel.text = getString(R.string.anti_aliasing, antiAliasingChoices[antiAliasing.progress])
+        antiAliasing.max = antiAliasingStops.size - 1
+        antiAliasing.progress = AntiAliasing.place(prefs.antiAliasing, sampleCounts)
+        antiAliasingLabel.text = antiAliasingText(antiAliasing.progress)
         antiAliasing.setOnSeekBarChangeListener(object : Simple() {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                antiAliasingLabel.text = getString(R.string.anti_aliasing, antiAliasingChoices[value])
-                if (fromUser) prefs.antiAliasing = value
+                antiAliasingLabel.text = antiAliasingText(value)
+                if (fromUser) prefs.antiAliasing = antiAliasingStops[value]
             }
         })
         // uClamp: the scheduler's utilization clamp on the game thread.
