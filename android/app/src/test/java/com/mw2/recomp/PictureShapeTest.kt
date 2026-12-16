@@ -2,6 +2,7 @@ package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.File
@@ -31,8 +32,8 @@ class PictureShapeTest {
         return lines.single()
     }
 
-    /** A run that is not an Ultrawide one: the frame and the scene are the runtime's own. */
-    private fun run(picture: String) = listOf("MW2_PICTURE_43" to picture, "MW2_RENDER" to "", "MW2_SCENE" to "")
+    /** A run that is not an Ultrawide one: the frame and the scene are the runtime's own, or the player's. */
+    private fun run(picture: String) = listOf("MW2_PICTURE_43" to picture, "MW2_RENDER" to null, "MW2_SCENE" to null)
 
     @Test
     fun fourThreeIsOneAndWideIsLeftUnset() {
@@ -87,7 +88,7 @@ class PictureShapeTest {
     fun anUltrawideRunIsGivenItsFrameAndEveryOtherRunNone() {
         val screen = 2400 to 1080
         assertEquals(
-            listOf("MW2_PICTURE_43" to "", "MW2_RENDER" to "1280x576", "MW2_SCENE" to ""),
+            listOf("MW2_PICTURE_43" to "", "MW2_RENDER" to "1280x576", "MW2_SCENE" to null),
             PictureShape.forRun(PictureShape.ULTRAWIDE, offered = true, screen = screen),
         )
         assertEquals(
@@ -98,7 +99,7 @@ class PictureShapeTest {
             listOf("MW2_PICTURE_43" to "", "MW2_RENDER" to "960x432", "MW2_SCENE" to "768x346"),
             PictureShape.forRun(PictureShape.ULTRAWIDE, offered = true, screen = screen, small = true, adreno6xx = true),
         )
-        // Both are always given, empty, so the frame of an Ultrawide run does not outlive it.
+        // Both are always named, to be taken out of the environment, so the frame of an Ultrawide run does not outlive it.
         assertEquals(run(""), PictureShape.forRun(PictureShape.WIDE, offered = true, screen = screen, small = true))
         assertEquals(run("1"), PictureShape.forRun(PictureShape.FOUR_THREE, offered = true, screen = screen, adreno6xx = true))
         // A saved Ultrawide where it is not offered: a 16:9 screen, or a title without it.
@@ -166,6 +167,9 @@ class PictureShapeTest {
     fun fillScreenStretchesThePicturesOwnShape() {
         assertEquals(16f / 9f, PictureShape.surfaceAspect(PictureShape.WIDE, offered = true), 0f)
         assertEquals(4f / 3f, PictureShape.surfaceAspect(PictureShape.FOUR_THREE, offered = true), 0f)
+        // An Ultrawide run's picture is the screen's shape already: Fill screen does not stretch it.
+        val width = only(File(sources, "GameActivity.kt"), "val width = if (prefs.fillScreen")
+        assertTrue(width, width.contains("if (prefs.fillScreen && pictureShapeOfRun != PictureShape.ULTRAWIDE) "))
     }
 
     @Test
@@ -181,11 +185,36 @@ class PictureShapeTest {
         val activity = File(sources, "GameActivity.kt")
         val line = only(activity, "PictureShape.forRun(")
         assertEquals("under no condition on the title", 8, line.length - line.trimStart().length)
-        assertTrue(line, line.contains("prefs.pictureShape, Title.hasPictureShape"))
+        // The screen that offers Ultrawide and the size of the chip are the run's own, not a constant.
+        assertTrue(line, line.contains("(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, prefs.smallChip, adreno6xx)"))
         // Nothing else writes the switch its own way.
         val others = sources.listFiles().orEmpty().filter { it.name != "PictureShape.kt" }
             .flatMap { it.readLines() }.filter { it.contains("\"MW2_PICTURE_43\"") }
         assertTrue(others.toString(), others.isEmpty())
+    }
+
+    @Test
+    fun aRunWithoutAFrameLeavesThePlayersOwnInTheEnvFile() {
+        // settings::Load skips a line of the .env whose name the process has, even empty: a frame or a
+        // scene set empty would hide the player's own MW2_RENDER and MW2_SCENE, which counted before
+        // Ultrawide. They are null, and the app takes a null name out of the environment.
+        for (choice in listOf(PictureShape.WIDE, PictureShape.FOUR_THREE, PictureShape.ULTRAWIDE)) {
+            for (screen in listOf(null, 2400 to 1080)) {
+                val offered = screen == null || choice != PictureShape.ULTRAWIDE
+                val given = PictureShape.forRun(choice, offered, screen, small = true, adreno6xx = true)
+                assertEquals(listOf("MW2_PICTURE_43", "MW2_RENDER", "MW2_SCENE"), given.map { it.first })
+                assertNull("$choice on $screen", given[1].second)
+                assertNull("$choice on $screen", given[2].second)
+            }
+        }
+        val loader = File("../../runtime/settings.cpp").readText()
+        assertTrue("the rule this rests on", loader.contains("if (std::getenv(name.c_str())) continue;"))
+        val activity = File(sources, "GameActivity.kt").readLines()
+        val given = activity.indexOfFirst { it.contains("PictureShape.forRun(") }
+        assertEquals(
+            "if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)",
+            activity[given + 2].trim(),
+        )
     }
 
     @Test

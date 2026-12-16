@@ -1438,10 +1438,14 @@ class GameActivity : AppCompatActivity(), NativeListener {
         val adreno6xx = FrameRates.adreno6xxChip
         // The picture's shape (runtime/render_size.cpp), read at the title's
         // start: the 4:3 mode, or the frame of a wide screen's shape and the
-        // scene under it, which the scene setting below may ask whole. Unset
-        // for 16:9, so no run inherits another's frame.
+        // scene under it, which the scene setting below may ask whole. Taken
+        // out of the environment for 16:9, so no run inherits another's
+        // frame; not set empty, which would hide the player's own in the
+        // .env beside the game folder (runtime/settings.cpp).
         PictureShape.forRun(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, prefs.smallChip, adreno6xx)
-            .forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
+            .forEach { (name, value) ->
+                if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
+            }
         // The 3D scene: left to the runtime it follows the load; whole, it
         // is the console's on every chip; smaller, one fixed share of it. On
         // a Mali the Resolution scale is its size (ResolutionScale).

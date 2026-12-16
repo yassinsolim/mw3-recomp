@@ -466,7 +466,8 @@ on those chips the app asks for the scene of the same width in the frame's
 shape (`MW2_SCENE`: 832x374 on an Adreno 6xx at 20:9, 768x346 on a small
 chip): an Ultrawide picture never has more pixels than the 16:9 one of the
 same chip. It is asked for, never chosen for the player: 16:9 fitted stays
-the default, and every other stop gives the run both switches empty, so the
+the default, and every other stop takes both switches out of the run's
+environment (a player's own in the `.env` still counts), so the
 run after an Ultrawide one draws the console's frame again. Only Modern
 Warfare 2 offers it (`Title.hasUltrawide`): it is the one title whose video
 configuration takes a frame of any shape (`T_R_SetVidConfig`). Call of Duty

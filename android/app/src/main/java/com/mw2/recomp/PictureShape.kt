@@ -158,19 +158,21 @@ object PictureShape {
      * screen's shape for Ultrawide, where [screen] is the screen that offers
      * it ([ultrawideScreen]; null where it is not offered), and MW2_SCENE the
      * scene under it on a chip that has a smaller one ([scene]). Every other
-     * choice gives them empty, which the runtime takes as unset
-     * (runtime/env.h), so a run after an Ultrawide one draws the console's
-     * frame again.
+     * choice gives them null, a name the app takes out of the run's
+     * environment: a run after an Ultrawide one draws the console's frame
+     * again, and the player's own MW2_RENDER or MW2_SCENE in the .env beside
+     * the game folder still counts, which a name set empty would hide
+     * (runtime/settings.cpp skips a line whose name the process has).
      */
     fun forRun(
         choice: Int, offered: Boolean, screen: Pair<Int, Int>? = null, small: Boolean = false, adreno6xx: Boolean = false,
-    ): List<Pair<String, String>> {
+    ): List<Pair<String, String?>> {
         val frame = screen?.takeIf { offered && choice == ULTRAWIDE }?.let { frame(it.first, it.second, small) }
         val scene = frame?.let { scene(it, small, adreno6xx) }
         return listOf(
             NAME to if (offered && choice == FOUR_THREE) "1" else "",
-            FRAME to (frame?.let { "${it.first}x${it.second}" } ?: ""),
-            SCENE to (scene?.let { "${it.first}x${it.second}" } ?: ""),
+            FRAME to frame?.let { "${it.first}x${it.second}" },
+            SCENE to scene?.let { "${it.first}x${it.second}" },
         )
     }
 
