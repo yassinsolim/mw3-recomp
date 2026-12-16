@@ -1104,7 +1104,13 @@ The title's 2x and 4x surfaces are drawn with that many samples. The count is in
 the target, pipeline and output-library keys, rounded up to one the device
 supports for colour, depth and stencil. Multisampling needs Vulkan 1.2 and a
 `SAMPLE_ZERO` depth resolve. Without them, or under `MW2_NO_MSAA=1`, everything
-is 1x. `MW2_MSAA=<n>` forces n.
+is 1x. `MW2_MSAA=<n>` forces n, and a count of two or more stands over
+`MW2_NO_MSAA=1` (`msaa::Off`, `runtime/gpu/vulkan/msaa_choice.h`): the app
+writes `MW2_NO_MSAA=1` at Off and FXAA, and the count a player wrote in the
+`.env` beside the game folder was never read there (measured on a K56, Modern
+Warfare 2 at Off with `MW2_MSAA=4`: "multisampling off (MW2_NO_MSAA)", drawn
+at 1x). World at War has no multisampling to draw, and the app sets `MW2_MSAA`
+empty there at every stop, so no count reaches it.
 
 A multisampled image cannot be blitted, copied or sampled, so every read of
 one is a resolve. Colour goes through `vkCmdResolveImage`, which averages as

@@ -37,6 +37,7 @@ void vk::renderer::StoodForPipelines(uint64_t& microseconds, uint64_t& times) { 
 #include "shader_build.h"
 #include "bind_state.h"
 #include "miss_budget.h"
+#include "msaa_choice.h"
 #include "shader_marker.h"
 #include "display_table.h"
 #include "gpu_time.h"
@@ -248,13 +249,13 @@ bool vk::renderer::Initialise()
     if (g.depthFormat != VK_FORMAT_D24_UNORM_S8_UINT) vk::pipeline::NoteFallback("depth is D32S8 (no D24S8)");
 
     // The console's 2x and 4x surfaces are drawn with that many samples unless
-    // MW2_NO_MSAA=1. A count is usable when colour, depth and stencil can all
+    // MW2_NO_MSAA=1 and no MW2_MSAA=<n> of two or more (msaa_choice.h). A count is usable when colour, depth and stencil can all
     // be drawn at it; and a multisampled depth target can only be read back
     // through a render pass resolve, which Vulkan 1.2 has core (or
     // VK_KHR_depth_stencil_resolve before that) and has to take the first
     // sample -- the only mode every such device is required to offer.
     {
-        const bool off = env::Flag("MW2_NO_MSAA");
+        const bool off = msaa::Off(env::Flag("MW2_NO_MSAA"), env::Number("MW2_MSAA"));
         g.sampleCounts = properties.limits.framebufferColorSampleCounts &
                          properties.limits.framebufferDepthSampleCounts &
                          properties.limits.framebufferStencilSampleCounts;

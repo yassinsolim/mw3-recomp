@@ -81,13 +81,20 @@ object AntiAliasing {
      * unset, and is still written, since the runtime's own default for a
      * phone is `MW2_NO_MSAA=1` wherever nothing was. A null value is the
      * switch taken out of the environment: `MW2_MSAA` at every stop but
-     * [FOUR], as the app before this setting left it, so that a count the
-     * player wrote in the `.env` beside the game folder still stands; set
-     * empty it would hide his (runtime/settings.cpp).
+     * [FOUR], in a title that has multisampling ([multisampling],
+     * Title.hasMultisampling), as the app before this setting left it, so
+     * that a count the player wrote in the `.env` beside the game folder
+     * still stands (settings.cpp skips a name that is set). It stands at
+     * Off and FXAA too: the runtime reads a count of two or more over
+     * `MW2_NO_MSAA=1` (msaa_choice.h), which is how a player gets
+     * multisampling from a setting that has no stop for his count. In a
+     * title with none, `MW2_MSAA` is written empty, which hides the
+     * `.env`'s line, so that no count there draws a picture the title does
+     * not have whole.
      */
-    fun switches(mode: Int): List<Pair<String, String?>> = listOf(
+    fun switches(mode: Int, multisampling: Boolean): List<Pair<String, String?>> = listOf(
         "MW2_NO_MSAA" to if (multisampled(mode)) "" else "1",
-        "MW2_MSAA" to if (mode == FOUR) "4" else null,
+        "MW2_MSAA" to if (mode == FOUR) "4" else if (multisampling) null else "",
         "MW2_FXAA" to if (mode == FXAA) "1" else "",
     )
 

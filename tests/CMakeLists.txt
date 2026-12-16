@@ -1003,6 +1003,14 @@ add_executable(blank-locked-rate-test
 target_include_directories(blank-locked-rate-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME blank-locked-rate COMMAND blank-locked-rate-test)
 
+# ---- one sample or the player's count ------------------------------------------
+# runtime/gpu/vulkan/msaa_choice.h: MW2_NO_MSAA=1 (the phone's default, the app's Off and
+# FXAA) draws 1x unless MW2_MSAA=<n> of two or more is set, which stands over it.
+add_executable(msaa-choice-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/msaa_choice_test.cpp")
+target_include_directories(msaa-choice-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME msaa-choice COMMAND msaa-choice-test)
+
 # ---- the graphics driver's variables from a game folder's .env ---------------
 # settings::LoadDriverVariables (runtime/settings.cpp): the Android app's only
 # way to give Turnip an FD_DEV_FEATURES or a TU_DEBUG. FD_, TU_, IR3_ and MESA_
