@@ -990,14 +990,6 @@ MW2_NATIVE(jint, nativeSampleCounts)(JNIEnv*, jobject)
     return vk::pipeline::Ready() ? jint(vk::renderer::SampleCounts()) : 0;
 }
 
-// The graphics chip's Vulkan vendorID (0x5143 Qualcomm, 0x13B5 ARM), 0 where
-// the process has no renderer: kept with the sample counts, since World at
-// War has multisampling on an Adreno and not on a Mali (AntiAliasing.kt).
-MW2_NATIVE(jint, nativeGpuVendor)(JNIEnv*, jobject)
-{
-    return vk::pipeline::Ready() ? jint(vk::pipeline::VendorId()) : 0;
-}
-
 // "device|backend|texture path" of the renderer this process runs, or "" when
 // it has none: the launcher's process has no Vulkan device (the game runs in
 // :game), where the pipeline's defaults ("none", BC off) would read as a

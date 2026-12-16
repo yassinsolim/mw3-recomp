@@ -22,7 +22,6 @@ bool vk::pipeline::ParallelBuild() { return false; }
 bool vk::pipeline::Turnip() { return false; }
 bool vk::pipeline::Ready() { return false; }
 const char* vk::pipeline::DeviceName() { return "none"; }
-uint32_t vk::pipeline::VendorId() { return 0; }
 std::string vk::pipeline::DriverName() { return {}; }
 std::string vk::pipeline::DriverVersion() { return {}; }
 void*    vk::pipeline::Instance() { return nullptr; }
@@ -2009,7 +2008,6 @@ void vk::pipeline::Shutdown()
 
 bool vk::pipeline::Ready() { return g.device != VK_NULL_HANDLE; }
 const char* vk::pipeline::DeviceName() { return g.name.c_str(); }
-uint32_t vk::pipeline::VendorId() { return g.deviceProperties.vendorID; }
 std::string vk::pipeline::DriverName() { return g.driverName; }
 std::string vk::pipeline::DriverVersion() { return g.driverInfo; }
 void*    vk::pipeline::Instance() { return g.instance; }
