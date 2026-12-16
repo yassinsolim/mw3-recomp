@@ -79,11 +79,15 @@ object AntiAliasing {
      * The runtime's switches for the stop (docs/switches.md), as name to
      * value pairs, every one of them each time: an empty value is the switch
      * unset, and is still written, since the runtime's own default for a
-     * phone is `MW2_NO_MSAA=1` wherever nothing was.
+     * phone is `MW2_NO_MSAA=1` wherever nothing was. A null value is the
+     * switch taken out of the environment: `MW2_MSAA` at every stop but
+     * [FOUR], as the app before this setting left it, so that a count the
+     * player wrote in the `.env` beside the game folder still stands; set
+     * empty it would hide his (runtime/settings.cpp).
      */
-    fun switches(mode: Int): List<Pair<String, String>> = listOf(
+    fun switches(mode: Int): List<Pair<String, String?>> = listOf(
         "MW2_NO_MSAA" to if (multisampled(mode)) "" else "1",
-        "MW2_MSAA" to if (mode == FOUR) "4" else "",
+        "MW2_MSAA" to if (mode == FOUR) "4" else null,
         "MW2_FXAA" to if (mode == FXAA) "1" else "",
     )
 

@@ -1439,7 +1439,9 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_NET_LINK", "1")
         }
         NativeBridge.nativeSetOption("MW2_NO_AUDIO", if (prefs.audioEnabled) "" else "1")
-        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing)) NativeBridge.nativeSetOption(name, value)
+        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing)) {
+            if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
+        }
         // Best looking draws at twice the size in a title measured to hold
         // it, which is settled now; what the run starts with is kept for
         // the measuring (measureBestLooking).

@@ -48,7 +48,7 @@ class AntiAliasingTest {
     @Test
     fun offIsTheRuntimesOneSampleAndNothingElse() {
         assertEquals(
-            listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to "", "MW2_FXAA" to ""),
+            listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to null, "MW2_FXAA" to ""),
             AntiAliasing.switches(AntiAliasing.OFF),
         )
     }
@@ -56,16 +56,17 @@ class AntiAliasingTest {
     @Test
     fun fxaaFiltersTheFrameAndStaysAtOneSample() {
         assertEquals(
-            listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to "", "MW2_FXAA" to "1"),
+            listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to null, "MW2_FXAA" to "1"),
             AntiAliasing.switches(AntiAliasing.FXAA),
         )
     }
 
     @Test
     fun twoIsTheTitlesOwnCountAsTheOldSwitchGaveIt() {
-        // What GameActivity sent for the switch on: MW2_NO_MSAA empty, and no count forced.
+        // What GameActivity sent for the switch on: MW2_NO_MSAA empty, and MW2_MSAA not set at all, so the count a
+        // player wrote in the .env beside the game folder still stands (settings.cpp skips a name that is set).
         assertEquals(
-            listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to "", "MW2_FXAA" to ""),
+            listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to null, "MW2_FXAA" to ""),
             AntiAliasing.switches(AntiAliasing.TWO),
         )
     }
@@ -82,6 +83,25 @@ class AntiAliasingTest {
     fun everyStopWritesEverySwitchSoAnEarlierChoiceLeavesNothingBehind() {
         val names = AntiAliasing.switches(AntiAliasing.OFF).map { it.first }
         for (stop in AntiAliasing.STOPS) assertEquals(names, AntiAliasing.switches(stop).map { it.first })
+    }
+
+    @Test
+    fun onlyFourHidesThePlayersOwnCount() {
+        // A null value is taken out of the environment, an empty one would hide the .env's line.
+        for (stop in AntiAliasing.STOPS) {
+            val count = AntiAliasing.switches(stop).single { it.first == "MW2_MSAA" }.second
+            assertEquals(if (stop == AntiAliasing.FOUR) "4" else null, count)
+        }
+        val game = File("src/main/java/com/mw2/recomp/GameActivity.kt").readText()
+        assertTrue(
+            Regex(
+                "for \\(\\(name, value\\) in AntiAliasing\\.switches\\(prefs\\.antiAliasing\\)\\) \\{\\s*" +
+                    "if \\(value != null\\) NativeBridge\\.nativeSetOption\\(name, value\\) " +
+                    "else android\\.system\\.Os\\.unsetenv\\(name\\)\\s*\\}",
+            ).containsMatchIn(game),
+        )
+        val settings = File("../../runtime/settings.cpp").readText()
+        assertTrue(settings.contains("if (std::getenv(name.c_str())) continue;"))
     }
 
     @Test
@@ -219,7 +239,27 @@ class AntiAliasingTest {
         assertTrue(targets.contains("for (uint32_t bit = 1u << (guestSamples & 3); bit <= 64; bit <<= 1)"))
         val renderer = File("../../runtime/gpu/vulkan/renderer.cpp").readText()
         assertTrue(renderer.contains("g.drawableCounts.store(depthResolve ? uint32_t(g.sampleCounts)"))
-        assertTrue(File("../../runtime/android/jni.cpp").readText().contains("MW2_NATIVE(jint, nativeSampleCounts)"))
+        assertTrue(renderer.contains("uint32_t vk::renderer::SampleCounts() { return g.drawableCounts.load(std::memory_order_relaxed); }"))
+        val jni = File("../../runtime/android/jni.cpp").readText()
+        assertTrue(jni.contains("MW2_NATIVE(jint, nativeSampleCounts)"))
+        assertTrue(jni.contains("return vk::pipeline::Ready() ? jint(vk::renderer::SampleCounts()) : 0;"))
+    }
+
+    @Test
+    fun theFilterIsOnByItsSwitchAloneAndWorksInTheFramesOwnTexels() {
+        // Nothing here runs the shader: these hold the lines a slip would change without a test seeing it.
+        val sharpen = File("../../runtime/gpu/vulkan/sharpen.cpp").readText()
+        assertTrue(sharpen.contains("env::Flag(\"MW2_FXAA\") ? 1u : 0u"))
+        assertTrue(sharpen.contains("{ float(percent) / 100.0f, smooth ? 1.0f : 0.0f,"))
+        assertTrue(sharpen.contains("1.0f / float(draw.frameExtent.width ? draw.frameExtent.width : place.extent.width),"))
+        assertTrue(sharpen.contains("1.0f / float(draw.frameExtent.height ? draw.frameExtent.height : place.extent.height) },"))
+        val presenter = File("../../runtime/gpu/vulkan/presenter.cpp").readText()
+        assertTrue(presenter.contains("sharpened.frameExtent = { shown.width, shown.height };"))
+        val shader = File("../../runtime/gpu/vulkan/shaders/sharpen.frag").readText()
+        assertTrue(shader.contains("const vec3 kBrightness = vec3(0.299, 0.587, 0.114);"))
+        assertTrue(shader.contains("if (most - least < max(0.0625, most * 0.125)) return m;"))
+        assertTrue(shader.contains("along = clamp(along * scale, vec2(-8.0), vec2(8.0)) * texel;"))
+        assertTrue(shader.contains("push.params.y > 0.5"))
     }
 
     @Test
@@ -229,6 +269,8 @@ class AntiAliasingTest {
         assertTrue(prefs.contains("private const val KEY_MSAA = \"multisampling\""))
         assertTrue(prefs.contains("AntiAliasing.mode("))
         assertTrue(prefs.contains(".putBoolean(KEY_MSAA, AntiAliasing.multisampled(value))"))
+        // The old switch is read where this setting never wrote, and only there.
+        assertTrue(prefs.contains("if (store.contains(KEY_MSAA)) store.getBoolean(KEY_MSAA, false) else null,"))
     }
 
     @Test
@@ -247,6 +289,8 @@ class AntiAliasingTest {
         }
         assertTrue(game.contains("prefs.sampleCounts = counts"))
         assertTrue(game.contains("NativeBridge.nativeSampleCounts()"))
+        // A renderer not ready yet answers 0, which is asked again and never kept.
+        assertTrue(Regex("if \\(counts == 0\\) return\\s+sampleCountsKept = true").containsMatchIn(game))
         val layout = File("src/main/res/layout/activity_settings.xml").readText()
         assertTrue(layout.contains("@+id/anti_aliasing\""))
         assertTrue(layout.contains("@string/anti_aliasing_hint"))
