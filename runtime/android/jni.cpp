@@ -384,6 +384,7 @@ MW2_NATIVE(jboolean, nativeApplyOption)(JNIEnv* env, jobject, jstring key, jstri
         android::perf::SetTextureBudgetMB(uint32_t(std::strtoul(text.c_str(), nullptr, 10)));
     else if (name == "MW2_SHARPEN")
         vk::sharpen::Set(uint32_t(std::strtoul(text.c_str(), nullptr, 10)));
+    else if (name == "MW2_FXAA") vk::sharpen::SetSmoothing(!text.empty() && text != "0");
     else applied = false;
     LOGI("android: %s=%s %s", name.c_str(), text.c_str(),
          applied ? "from now on" : "is read at the start of a run");
@@ -979,6 +980,14 @@ MW2_NATIVE(void, nativeStats)(JNIEnv* env, jobject, jfloatArray out)
         }
     }
     env->SetFloatArrayRegion(out, 0, len, values.data());
+}
+
+// The sample counts this process's renderer can draw the title's
+// multisampled surfaces at (vk::renderer::SampleCounts), 0 where it has no
+// renderer: the game's process tells the settings what this phone's chip has.
+MW2_NATIVE(jint, nativeSampleCounts)(JNIEnv*, jobject)
+{
+    return vk::pipeline::Ready() ? jint(vk::renderer::SampleCounts()) : 0;
 }
 
 // "device|backend|texture path" of the renderer this process runs, or "" when

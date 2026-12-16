@@ -207,7 +207,14 @@
     <string name="reset_graphics">Rétablir en automatique</string>
     <string name="reset_graphics_hint">Remet tous les réglages de cette page comme sur une app fraîchement installée, et le préréglage sur Automatique.</string>
     <string name="reset_graphics_done">Ces réglages sont de nouveau automatiques.</string>
-    <string name="msaa">Bords lissés (multi-échantillonnage)</string>
+    <string name="anti_aliasing">Anticrénelage : %1$s</string>
+    <string name="anti_aliasing_hint">Lisse les bords en escalier. FXAA filtre l\'image terminée : peu coûteux, et le petit texte devient un peu plus doux. 2x et 4x sont du multi-échantillonnage, la méthode du jeu lui-même (la console dessinait en 2x) : plus net, mais lourd pour la puce graphique d\'un téléphone. Ils ne sont proposés qu\'après un premier lancement d\'un jeu, et seulement ce que la puce de ce téléphone peut dessiner : beaucoup de Mali n\'ont pas de 2x, et leur 4x peut coûter la plus grande partie des images par seconde. Nécessite de redémarrer le jeu.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>Désactivé</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">Limite de fréquence de l\'ordonnanceur (uClamp)</string>
     <string name="uclamp_hint">Maintient haute la fréquence du CPU du thread du jeu au lieu de laisser l\'ordonnanceur l\'abaisser quand il s\'attend à de l\'inactivité. Aide à tenir 30 ou 60 fps de façon stable. Désactivé par défaut ; sur les appareils dont le noyau ne le prend pas en charge, le runtime l\'ignore et le jeu fonctionne normalement.</string>
     <string name="detail">Détails à distance : %1$s</string>
@@ -481,6 +488,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Compteur de performances</string>
     <string name="menu_render_scale">Multiplicateur de rendu</string>
+    <string name="menu_anti_aliasing">Anticrénelage</string>
     <string name="menu_preset">Préréglage</string>
     <string name="menu_scene">Résolution dynamique</string>
     <string-array name="menu_scene_choices">

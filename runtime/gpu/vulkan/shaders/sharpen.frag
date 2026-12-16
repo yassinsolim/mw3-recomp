@@ -30,13 +30,48 @@ precision highp int;
 layout(push_constant) uniform Push
 {
     highp vec4 place;    // the frame's left and top in the window, and one over its width and height there
-    highp vec4 params;   // the sharpening, 0 to 1; the rest unused
+    highp vec4 params;   // the sharpening, 0 to 1; 1 where the edges are smoothed; one over the frame's width and height in texels
 } push;
 layout(set = 0, binding = 0) uniform mediump sampler2D frame;
 layout(location = 0) out vec4 colour;
 
 // This is set at the limit of providing unnatural results for sharpening.
 const float kLimit = 0.25 - (1.0 / 16.0);
+
+// The edges smoothed (MW2_FXAA): fast approximate anti-aliasing as Timothy
+// Lottes published it for NVIDIA (FXAA, the short form of his white paper,
+// "FXAA", 2009, which he placed in the public domain), written out here.
+// Where the texels around one differ in brightness by more than a little, an
+// edge runs through it: its direction is the brightness's gradient turned a
+// quarter, and the texel becomes the mean of two or four taps along it, the
+// wider mean wherever it stays inside the brightnesses found around. Four
+// taps where nothing differs, eight on an edge; `m` is the texel itself.
+const vec3 kBrightness = vec3(0.299, 0.587, 0.114);
+
+vec3 Smoothed(highp vec2 at, highp vec2 texel, vec3 m)
+{
+    float nw = dot(textureLod(frame, at + vec2(-texel.x, -texel.y), 0.0).rgb, kBrightness);
+    float ne = dot(textureLod(frame, at + vec2(texel.x, -texel.y), 0.0).rgb, kBrightness);
+    float sw = dot(textureLod(frame, at + vec2(-texel.x, texel.y), 0.0).rgb, kBrightness);
+    float se = dot(textureLod(frame, at + vec2(texel.x, texel.y), 0.0).rgb, kBrightness);
+    float mid = dot(m, kBrightness);
+    float least = min(mid, min(min(nw, ne), min(sw, se)));
+    float most = max(mid, max(max(nw, ne), max(sw, se)));
+    // Nothing to smooth: a contrast under a sixteenth, or an eighth of the brightest.
+    if (most - least < max(0.0625, most * 0.125)) return m;
+
+    highp vec2 along = vec2((sw + se) - (nw + ne), (nw + sw) - (ne + se));
+    highp float reduce = max((nw + ne + sw + se) * (0.25 / 8.0), 1.0 / 128.0);
+    highp float scale = 1.0 / (min(abs(along.x), abs(along.y)) + reduce);
+    along = clamp(along * scale, vec2(-8.0), vec2(8.0)) * texel;
+
+    vec3 near = 0.5 * (textureLod(frame, at + along * (1.0 / 3.0 - 0.5), 0.0).rgb +
+                       textureLod(frame, at + along * (2.0 / 3.0 - 0.5), 0.0).rgb);
+    vec3 wide = 0.5 * near + 0.25 * (textureLod(frame, at - along * 0.5, 0.0).rgb +
+                                     textureLod(frame, at + along * 0.5, 0.0).rgb);
+    float found = dot(wide, kBrightness);
+    return (found < least || found > most) ? near : wide;
+}
 
 void main()
 {
@@ -45,9 +80,19 @@ void main()
     //    h
     highp vec2 pixel = push.place.zw;
     highp vec2 at = (gl_FragCoord.xy - push.place.xy) * pixel;
+    vec3 e = textureLod(frame, at, 0.0).rgb;
+    if (push.params.y > 0.5)
+    {
+        // Smoothed first, and sharpened around that where both are asked for.
+        e = Smoothed(at, push.params.zw, e);
+        if (push.params.x <= 0.0)
+        {
+            colour = vec4(e, 1.0);
+            return;
+        }
+    }
     vec3 b = textureLod(frame, at + vec2(0.0, -pixel.y), 0.0).rgb;
     vec3 d = textureLod(frame, at + vec2(-pixel.x, 0.0), 0.0).rgb;
-    vec3 e = textureLod(frame, at, 0.0).rgb;
     vec3 f = textureLod(frame, at + vec2(pixel.x, 0.0), 0.0).rgb;
     vec3 h = textureLod(frame, at + vec2(0.0, pixel.y), 0.0).rgb;
 

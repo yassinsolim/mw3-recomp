@@ -30,6 +30,8 @@ namespace
     // environment's.
     constexpr uint32_t kUnread = UINT32_MAX;
     std::atomic<uint32_t> g_percent{ kUnread };
+    // Whether the edges are smoothed (FXAA), read the same way.
+    std::atomic<uint32_t> g_smooth{ kUnread };
 
     struct View
     {
@@ -50,7 +52,7 @@ namespace
         PFN_vkCmdBeginRenderingKHR beginRendering = nullptr;
         PFN_vkCmdEndRenderingKHR endRendering = nullptr;
         std::vector<View> frames, targets;
-        uint32_t said = 0;   // the percent the log last named
+        uint32_t said = 0;   // what the log last named: the percent, and kSmoothed with the smoothing
     };
     State g;
     // Record on the window's thread against ForgetFrames on the renderer's.
@@ -73,6 +75,16 @@ namespace
         // One set meanwhile (Set) stands.
         g_percent.compare_exchange_strong(percent, environment, std::memory_order_relaxed);
         return g_percent.load(std::memory_order_relaxed);
+    }
+
+    constexpr uint32_t kSmoothed = 0x100;
+
+    bool Smoothing()
+    {
+        uint32_t smooth = g_smooth.load(std::memory_order_relaxed);
+        if (smooth != kUnread) return smooth != 0;
+        g_smooth.compare_exchange_strong(smooth, env::Flag("MW2_FXAA") ? 1u : 0u, std::memory_order_relaxed);
+        return g_smooth.load(std::memory_order_relaxed) != 0;
     }
 
     template <size_t N>
@@ -219,7 +231,7 @@ namespace
             vk::pipeline::DeviceCommand(device, vk::device_commands::kEndRendering));
         if (!g.beginRendering || !g.endRendering || !MakePipeline() || !MakeDescriptors())
         {
-            LOGW("vulkan: the frame is copied to the window unsharpened (MW2_SHARPEN needs dynamic rendering)");
+            LOGW("vulkan: the frame is copied to the window as it is (MW2_SHARPEN and MW2_FXAA need dynamic rendering)");
             DestroyAll();
             g_failed = format;
             return false;
@@ -248,17 +260,27 @@ void vk::sharpen::Set(uint32_t percent)
     g_percent.store(std::min(percent, 100u), std::memory_order_relaxed);
 }
 
+void vk::sharpen::SetSmoothing(bool on)
+{
+    g_smooth.store(on ? 1u : 0u, std::memory_order_relaxed);
+}
+
 bool vk::sharpen::Record(const Draw& draw)
 {
     const uint32_t percent = Percent();
+    const bool smooth = Smoothing();
+    const uint32_t asked = percent | (smooth ? kSmoothed : 0u);
     std::lock_guard lock(g_lock);
-    if (g.said != percent && (percent || g.device))
+    if (g.said != asked && (asked || g.device))
     {
-        g.said = percent;
-        if (percent) LOGI("sharpen: the frame goes to the window sharpened, %u%%", percent);
+        g.said = asked;
+        if (smooth && percent)
+            LOGI("sharpen: the frame goes to the window with its edges smoothed (FXAA) and sharpened, %u%%", percent);
+        else if (smooth) LOGI("sharpen: the frame goes to the window with its edges smoothed (FXAA)");
+        else if (percent) LOGI("sharpen: the frame goes to the window sharpened, %u%%", percent);
         else LOGI("sharpen: the frame is copied to the window as it is");
     }
-    if (!percent || draw.slot >= kSlots || draw.to.x <= draw.from.x || draw.to.y <= draw.from.y) return false;
+    if (!asked || draw.slot >= kSlots || draw.to.x <= draw.from.x || draw.to.y <= draw.from.y) return false;
     if (!Create(draw.device, draw.targetFormat)) return false;
     const VkImageView frame = ViewOf(g.frames, draw.frame, kFrameFormat);
     const VkImageView target = ViewOf(g.targets, draw.target, draw.targetFormat);
@@ -306,7 +328,9 @@ bool vk::sharpen::Record(const Draw& draw)
     const Push push{
         { float(place.offset.x), float(place.offset.y), 1.0f / float(place.extent.width),
           1.0f / float(place.extent.height) },
-        { float(percent) / 100.0f, 0, 0, 0 },
+        { float(percent) / 100.0f, smooth ? 1.0f : 0.0f,
+          1.0f / float(draw.frameExtent.width ? draw.frameExtent.width : place.extent.width),
+          1.0f / float(draw.frameExtent.height ? draw.frameExtent.height : place.extent.height) },
     };
     vkCmdPushConstants(commands, g.layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push, &push);
     vkCmdDraw(commands, 3, 1, 0, 0);

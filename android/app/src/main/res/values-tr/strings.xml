@@ -207,7 +207,14 @@
     <string name="reset_graphics">Otomatiğe sıfırla</string>
     <string name="reset_graphics_hint">Bu sayfadaki her şeyi uygulama yeni kurulmuş gibi sıfırlar ve hazır ayarı Otomatik yapar.</string>
     <string name="reset_graphics_done">Bu ayarlar yeniden otomatik.</string>
-    <string name="msaa">Yumuşak kenarlar (çoklu örnekleme)</string>
+    <string name="anti_aliasing">Kenar yumuşatma: %1$s</string>
+    <string name="anti_aliasing_hint">Tırtıklı kenarları yumuşatır. FXAA bitmiş görüntüyü filtreler: ucuzdur ve küçük yazıları biraz yumuşatır. 2x ve 4x çoklu örneklemedir, oyunun kendi yöntemidir (konsol 2x ile çiziyordu): daha temizdir ama bir telefonun grafik yongası için ağırdır. Bunlar ancak bir oyun bir kez çalıştırıldıktan sonra sunulur, ve yalnızca bu telefonun yongasının çizebildikleri: birçok Mali\'de 2x yoktur ve 4x kare hızının büyük kısmına mal olabilir. Oyunun yeniden başlatılması gerekir.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>Kapalı</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">Zamanlayıcı frekans sınırı (uClamp)</string>
     <string name="uclamp_hint">Zamanlayıcının boşta kalmayı beklediğinde düşürmesine izin vermek yerine oyun iş parçacığının CPU frekansını yüksek tutar. 30 veya 60 fps\'i sabit tutmaya yardımcı olur. Varsayılan olarak kapalıdır; çekirdeği bunu desteklemeyen cihazlarda çalışma zamanı bunu yok sayar ve oyun normal çalışır.</string>
     <string name="detail">Uzaktaki ayrıntı: %1$s</string>
@@ -480,6 +487,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Performans sayacı</string>
     <string name="menu_render_scale">Çizim çarpanı</string>
+    <string name="menu_anti_aliasing">Kenar yumuşatma</string>
     <string name="menu_preset">Hazır ayar</string>
     <string name="menu_scene">Dinamik çözünürlük</string>
     <string-array name="menu_scene_choices">

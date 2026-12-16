@@ -207,7 +207,14 @@
     <string name="reset_graphics">자동으로 초기화</string>
     <string name="reset_graphics_hint">이 페이지의 모든 항목을 앱을 새로 설치했을 때 상태로 되돌리고, 프리셋을 자동으로 바꿔요.</string>
     <string name="reset_graphics_done">이 설정이 다시 자동으로 바뀌었어요.</string>
-    <string name="msaa">부드러운 가장자리(멀티샘플링)</string>
+    <string name="anti_aliasing">안티앨리어싱: %1$s</string>
+    <string name="anti_aliasing_hint">계단 모양의 가장자리를 부드럽게 해요. FXAA는 완성된 화면에 필터를 적용하는 방식으로, 부담이 적고 작은 글자가 조금 흐려져요. 2x와 4x는 멀티샘플링으로, 게임 본래의 방식이에요(콘솔은 2x로 그렸어요). 더 깔끔하지만 휴대폰 그래픽 칩에는 무거워요. 이 둘은 게임을 한 번 실행한 뒤에 표시되며, 이 휴대폰의 칩이 그릴 수 있는 것만 나와요. 많은 Mali에는 2x가 없고, 4x는 프레임 속도가 크게 떨어질 수 있어요. 게임을 다시 시작해야 해요.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>꺼짐</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">스케줄러 주파수 클램프(uClamp)</string>
     <string name="uclamp_hint">스케줄러가 유휴 상태를 예상해 주파수를 낮추지 못하도록 게임 스레드의 CPU 주파수를 높게 유지해요. 30 또는 60fps를 안정적으로 유지하는 데 도움이 돼요. 기본값은 꺼짐이고, 커널이 이 기능을 지원하지 않는 기기에서는 런타임이 이 설정을 무시하고 게임이 정상적으로 실행돼요.</string>
     <string name="detail">원거리 디테일: %1$s</string>
@@ -479,6 +486,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">성능 표시</string>
     <string name="menu_render_scale">렌더링 배율</string>
+    <string name="menu_anti_aliasing">안티앨리어싱</string>
     <string name="menu_preset">프리셋</string>
     <string name="menu_scene">동적 해상도</string>
     <string-array name="menu_scene_choices">

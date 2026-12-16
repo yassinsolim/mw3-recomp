@@ -227,6 +227,7 @@ class GameActivity : PadActivity(), NativeListener {
     }
 
     private var cachedRendererInfo = ""
+    private var sampleCountsKept = false
 
     private var cpuUsagePercent = -1f
     private var lastCpuTotal = 0L
@@ -382,6 +383,7 @@ class GameActivity : PadActivity(), NativeListener {
                 watchPicture()
                 showBootCompile()
                 followHeldRate()
+                keepSampleCounts()
                 measureBestLooking()
                 perfSession?.tick()
             }
@@ -851,6 +853,19 @@ class GameActivity : PadActivity(), NativeListener {
         // In the run's log too, so that a log shared later carries it.
         text.lineSequence().filter { it.isNotBlank() }.forEach { NativeBridge.nativeLog(false, it) }
         LogShare.share(this, text)
+    }
+
+    /**
+     * What the graphics chip can multisample at, asked of the renderer once it is up and kept for the settings,
+     * whose own process has none: the Anti-aliasing setting offers the stops this chip draws
+     * (AntiAliasing.offered).
+     */
+    private fun keepSampleCounts() {
+        if (sampleCountsKept) return
+        val counts = NativeBridge.nativeSampleCounts()
+        if (counts == 0) return
+        sampleCountsKept = true
+        if (prefs.sampleCounts != counts) prefs.sampleCounts = counts
     }
 
     /**
@@ -1424,7 +1439,9 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_NET_LINK", "1")
         }
         NativeBridge.nativeSetOption("MW2_NO_AUDIO", if (prefs.audioEnabled) "" else "1")
-        NativeBridge.nativeSetOption("MW2_NO_MSAA", if (prefs.multisampling) "" else "1")
+        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing)) {
+            if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
+        }
         // Best looking draws at twice the size in a title measured to hold
         // it, which is settled now; what the run starts with is kept for
         // the measuring (measureBestLooking).
@@ -1858,9 +1875,14 @@ class GameActivity : PadActivity(), NativeListener {
             prefs.scene, afterRestart = true,
         ) { advanced { prefs.scene = it } })
         driverRow()?.let { rows.add(it) }
+        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, Title.hasMultisampling)
+        val antiAliasingStops = AntiAliasing.offered(sampleCounts, prefs.antiAliasing)
+        val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
         rows.add(GameMenu.Choice(
-            getString(R.string.msaa), onOff(), if (prefs.multisampling) 1 else 0, afterRestart = true,
-        ) { prefs.multisampling = it == 1 })
+            getString(R.string.menu_anti_aliasing),
+            antiAliasingStops.map { AntiAliasing.label(it, sampleCounts, antiAliasingNames) },
+            AntiAliasing.place(prefs.antiAliasing, sampleCounts), afterRestart = true,
+        ) { prefs.antiAliasing = antiAliasingStops[it] })
 
         val line = if (preset == GraphicsPresets.LOWEST) getString(R.string.preset_lowest_line)
         else resources.getStringArray(R.array.preset_lines)[preset]

@@ -72,6 +72,14 @@ namespace vk::renderer
     // thread; nothing to do before Initialise or after Shutdown.
     void SaveCaches();
 
+    // The sample counts a multisampled surface can be drawn at on this
+    // device, as Vulkan's sample count bits (bit n set: n samples), whether
+    // or not this run multisamples: what the app's Anti-aliasing setting may
+    // offer. 1 where the device cannot multisample the title's surfaces (no
+    // count above one for colour, depth and stencil alike, or no depth
+    // resolve), 0 before Initialise. Any thread.
+    uint32_t SampleCounts();
+
     // The pipelines draws and the warm-up have asked the workers for so far,
     // the ones the driver has built, and how long the oldest build under way
     // has taken (0: none is): for the log's line about a window that has had

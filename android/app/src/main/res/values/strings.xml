@@ -236,7 +236,14 @@
     <string name="reset_graphics">Reset to automatic</string>
     <string name="reset_graphics_hint">Puts everything on this page back as a newly installed app has it, and the preset to Automatic.</string>
     <string name="reset_graphics_done">These settings are automatic again.</string>
-    <string name="msaa">Smooth edges (multisampling)</string>
+    <string name="anti_aliasing">Anti-aliasing: %1$s</string>
+    <string name="anti_aliasing_hint">Smooths jagged edges. FXAA filters the finished picture: cheap, and slightly soft on small text. 2x and 4x are multisampling, the game\'s own way (the console drew at 2x): cleaner, but heavy on a phone\'s graphics chip. They are offered once a game has run on this phone, and only those its chip can draw: many Mali have no 2x, and their 4x can cost most of the frame rate. Needs the game restarted.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>Off</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">Scheduler frequency clamp (uClamp)</string>
     <string name="uclamp_hint">Keeps the game thread\'s CPU frequency up instead of letting the scheduler drop it when it expects idle. Helps hold a steady 30 or 60 fps. Off by default; on devices with a kernel that lacks it, the runtime ignores this and the game runs normally.</string>
     <string name="detail">Detail at distance: %1$s</string>
@@ -524,6 +531,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Performance counter</string>
     <string name="menu_render_scale">Render multiplier</string>
+    <string name="menu_anti_aliasing">Anti-aliasing</string>
     <string name="menu_preset">Preset</string>
     <string name="menu_scene">Dynamic resolution</string>
     <string-array name="menu_scene_choices">

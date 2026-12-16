@@ -207,7 +207,14 @@
     <string name="reset_graphics">Kembalikan ke otomatis</string>
     <string name="reset_graphics_hint">Mengembalikan semua yang ada di halaman ini seperti saat aplikasi baru dipasang, dan preset ke Otomatis.</string>
     <string name="reset_graphics_done">Pengaturan ini kembali otomatis.</string>
-    <string name="msaa">Tepi halus (multisampling)</string>
+    <string name="anti_aliasing">Anti-aliasing: %1$s</string>
+    <string name="anti_aliasing_hint">Menghaluskan tepi yang bergerigi. FXAA menyaring gambar yang sudah jadi: ringan, dan teks kecil jadi sedikit lebih lembut. 2x dan 4x adalah multisampling, cara bawaan game (konsol menggambar pada 2x): lebih bersih, tetapi berat bagi chip grafis ponsel. Keduanya baru ditawarkan setelah game dijalankan sekali, dan hanya yang bisa digambar chip ponsel ini: banyak Mali tidak punya 2x, dan 4x-nya bisa memakan sebagian besar frame rate. Game perlu dimulai ulang.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>Nonaktif</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">Batas frekuensi scheduler (uClamp)</string>
     <string name="uclamp_hint">Menjaga frekuensi CPU thread game tetap tinggi, bukan membiarkan scheduler menurunkannya saat mengharapkan kondisi idle. Membantu menjaga 30 atau 60 fps tetap stabil. Nonaktif bawaan; pada perangkat dengan kernel yang tidak memilikinya, runtime mengabaikan ini dan game berjalan normal.</string>
     <string name="detail">Detail jarak jauh: %1$s</string>
@@ -479,6 +486,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Penghitung performa</string>
     <string name="menu_render_scale">Pengali render</string>
+    <string name="menu_anti_aliasing">Anti-aliasing</string>
     <string name="menu_preset">Preset</string>
     <string name="menu_scene">Resolusi dinamis</string>
     <string-array name="menu_scene_choices">

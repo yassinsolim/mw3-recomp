@@ -24,6 +24,10 @@ namespace vk::sharpen
     // of MW2_SHARPEN's, from any thread, and the next frame shown has it.
     void Set(uint32_t percent);
 
+    // Whether the frame's edges are smoothed on the way (FXAA, MW2_FXAA):
+    // in place of the environment's, from any thread, like Set.
+    void SetSmoothing(bool on);
+
     struct Draw
     {
         VkDevice device;
@@ -33,6 +37,7 @@ namespace vk::sharpen
         VkFormat targetFormat;
         VkExtent2D extent;
         VkImage frame;                // TRANSFER_SRC, and left so
+        VkExtent2D frameExtent;       // its texels, which the smoothing's taps are apart
         VkOffset2D from, to;          // the frame's place on the target
     };
     // The whole target: the frame sharpened into its place and black around
