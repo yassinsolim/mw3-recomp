@@ -292,6 +292,14 @@
     <string name="sharpening_hint">Sharpens the picture as it is enlarged to the screen, which gives back some of the detail the enlarging blurs; 80 to 100% is nearest a picture drawn at the screen\'s own size. The game is then shown at the screen\'s full resolution whatever the resolution scale says. It costs a third to half a millisecond of the graphics chip\'s time a frame: a few frames a second where the chip is already at its limit.</string>
     <string name="show_stats">Show the performance counter</string>
     <string name="show_stats_hint">A small line in the top corner of the game: frames a second, the time a frame takes, and whether the frame-rate limit, the graphics chip or the processor is what holds the frame rate where it is. Tap it for more. It can also be turned on and off in the game\'s menu.</string>
+    <string name="stats_place">Counter position</string>
+    <string name="stats_place_top_left">Top left</string>
+    <string name="stats_place_top_center">Top center</string>
+    <string name="stats_place_top_right">Top right</string>
+    <string name="stats_place_bottom_left">Bottom left</string>
+    <string name="stats_place_bottom_center">Bottom center</string>
+    <string name="stats_place_bottom_right">Bottom right</string>
+    <string name="stats_place_hint">Where the performance counter sits on the screen. It keeps clear of a camera cut-out and, at the top right, of the Menu button. The other places can lie over on-screen buttons: move those with Edit controls.</string>
     <!-- the counter over the game (GameActivity.limitText): what holds the frame rate where it is -->
     <string name="counter_at_limit">held by the limit</string>
     <string name="counter_chip">held by the graphics chip</string>
@@ -915,6 +923,14 @@
     <string name="hud_held">Held to: %1$d FPS</string>
     <string name="hud_held_auto">" (auto)"</string>
     <string name="hud_gpu">GPU: %1$s ms</string>
+    <string name="hud_gpu_temp">GPU temperature: %1$s</string>
+    <string name="hud_gpu_temp_unread">not readable on this phone</string>
+    <string name="hud_heat">Heat state: %1$s (the whole phone, not the GPU)</string>
+    <string name="heat_none">normal</string>
+    <string name="heat_light">light</string>
+    <string name="heat_moderate">moderate</string>
+    <string name="heat_severe">severe</string>
+    <string name="heat_critical">critical or worse</string>
     <string name="hud_scene">Scene: %1$d%%</string>
     <string name="hud_limit">Limit: %1$s</string>
     <string name="hud_section_network">NETWORK</string>

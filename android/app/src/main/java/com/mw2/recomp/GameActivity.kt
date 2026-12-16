@@ -47,6 +47,7 @@ import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -312,6 +313,71 @@ class GameActivity : PadActivity(), NativeListener {
         cpuUsagePercent = -1f
     }
 
+    /** The cut-out of the screen, in pixels, as the window last told (the counter keeps clear of it). */
+    private var cutout = StatsPlace.Insets.NONE
+
+    /** What the counter's container was last laid out as, so that a layout that changes nothing does nothing. */
+    private var statsFrame: StatsPlace.Frame? = null
+
+    /**
+     * Puts the counter where the player chose (Settings, or the game's menu), clear of the cut-out and,
+     * at the top corner on the Menu button's side, of that button; the open card as wide as the screen
+     * has room for (StatsPlace.frame).
+     */
+    private fun applyStatsPlace() {
+        val parent = hudContainer.parent as? View ?: return
+        val width = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val menuReserve = if (menuButton.visibility == View.VISIBLE) pad(6) + (menuButton.width.takeIf { it > 0 } ?: pad(64)) else 0
+        val frame = StatsPlace.frame(
+            prefs.statsPlace.place, resources.displayMetrics.density, width, cutout, menuReserve,
+            parent.layoutDirection != View.LAYOUT_DIRECTION_RTL,
+        )
+        if (frame == statsFrame) return
+        statsFrame = frame
+        val across = when (frame.horizontal) {
+            StatsPlace.Horizontal.LEFT -> Gravity.LEFT
+            StatsPlace.Horizontal.CENTER -> Gravity.CENTER_HORIZONTAL
+            StatsPlace.Horizontal.RIGHT -> Gravity.RIGHT
+        }
+        val down = if (frame.vertical == StatsPlace.Vertical.TOP) Gravity.TOP else Gravity.BOTTOM
+        hudContainer.layoutParams = FrameLayout.LayoutParams(
+            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, across or down,
+        ).apply { leftMargin = frame.leftPx; topMargin = frame.topPx; rightMargin = frame.rightPx; bottomMargin = frame.bottomPx }
+        hudExpandedCard.layoutParams = (hudExpandedCard.layoutParams as FrameLayout.LayoutParams).apply { this.width = frame.cardWidthPx }
+    }
+
+    /** The graphics chip's thermal zones the phone lets this app read, found once: [GpuHeat.isGpuZone] by their names. */
+    private class GpuZone(val type: String, val temp: File)
+
+    private val gpuZones: List<GpuZone> by lazy {
+        // A folder an app may not list is null: no zones, and the card says so, not a number.
+        (File("/sys/class/thermal").listFiles() ?: emptyArray())
+            .filter { it.name.startsWith("thermal_zone") }
+            .mapNotNull { zone ->
+                val type = try { File(zone, "type").readText().trim() } catch (_: Exception) { return@mapNotNull null }
+                if (GpuHeat.isGpuZone(type)) GpuZone(type, File(zone, "temp")) else null
+            }
+    }
+
+    /** The hottest GPU zone read now, in degrees; null where the phone gives an app none: never a made-up figure. */
+    private fun gpuTemperature(): Float? = GpuHeat.hottestGpu(
+        gpuZones.map { zone -> GpuHeat.Zone(zone.type, try { zone.temp.readText() } catch (_: Exception) { "" }) },
+    )
+
+    /** The whole phone's heat state in words (Android 10 and later, open to every app), or null where there is none. */
+    private fun heatState(): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        val status = getSystemService(PowerManager::class.java)?.currentThermalStatus ?: return null
+        val word = when (GpuHeat.statusLevel(status) ?: return null) {
+            0 -> R.string.heat_none
+            1 -> R.string.heat_light
+            2 -> R.string.heat_moderate
+            3 -> R.string.heat_severe
+            else -> R.string.heat_critical
+        }
+        return getString(R.string.hud_heat, getString(word))
+    }
+
     private fun getDeviceTemp(): Float {
         var fallbackTemp = 0f
         for (i in 0..19) {
@@ -467,10 +533,12 @@ class GameActivity : PadActivity(), NativeListener {
                         append(getString(R.string.hud_section_cpu)).append('\n')
                         line(getString(R.string.hud_cpu, cpuStr, Runtime.getRuntime().availableProcessors()))
                         line(getString(R.string.hud_thermal, cpuTempStr, battStr))
+                        heatState()?.let { line(it) }
                         append('\n')
 
                         append(getString(R.string.hud_section_gpu)).append('\n')
                         line(getString(R.string.hud_device, devName))
+                        line(getString(R.string.hud_gpu_temp, gpuTemperature()?.let { String.format(Locale.US, "%.0f°C", it) } ?: getString(R.string.hud_gpu_temp_unread)))
                         line(getString(R.string.hud_backend, renderMode))
                         line(getString(R.string.hud_textures, texMb, tcMode))
                         if (shaders != null) {
@@ -1250,6 +1318,16 @@ class GameActivity : PadActivity(), NativeListener {
         )
 
         setContentView(root)
+        // The counter keeps clear of a camera cut-out: its width is not in the layout otherwise, with the bars hidden.
+        ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
+            val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
+            cutout = StatsPlace.Insets(cut.left, cut.top, cut.right, cut.bottom)
+            applyStatsPlace()
+            insets
+        }
+        root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyStatsPlace() }
+        menuButton.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyStatsPlace() }
+        applyStatsPlace()
     }
 
     /**
@@ -1456,8 +1534,8 @@ class GameActivity : PadActivity(), NativeListener {
         // start: the 4:3 mode, or the frame of a wide screen's shape and the
         // scene under it, which the scene setting below may ask whole. Taken
         // out of the environment for 16:9, so no run inherits another's
-        // frame; not set empty, which would hide the player's own in the
-        // .env beside the game folder (runtime/settings.cpp).
+        // frame; not set empty, which would hide the player's own in the title's
+        // .env (`files/.env` campaign, `files/mp/.env` multiplayer; runtime/settings.cpp).
         // The small chip is the setting's, else the .env's MW2_SMALL_GPU (the runtime's own source for it), else the chip's.
         val smallChip = EnvFile.smallChip(
             prefs.smallGpu, EnvFile.value(File(title.home(File(prefs.gameDirectory)), ".env"), "MW2_SMALL_GPU"),
@@ -1858,6 +1936,17 @@ class GameActivity : PadActivity(), NativeListener {
         })
 
         rows.add(GameMenu.Choice(getString(R.string.menu_stats), onOff(), if (prefs.showStats) 1 else 0) { setStats(it == 1) })
+        rows.add(
+            GameMenu.Choice(
+                getString(R.string.stats_place),
+                listOf(
+                    getString(R.string.stats_place_top_left), getString(R.string.stats_place_top_center),
+                    getString(R.string.stats_place_top_right), getString(R.string.stats_place_bottom_left),
+                    getString(R.string.stats_place_bottom_center), getString(R.string.stats_place_bottom_right),
+                ),
+                prefs.statsPlace.place,
+            ) { setStatsPlace(it) },
+        )
         val screenChoices = listOf(getString(R.string.screen_wide_fit), getString(R.string.screen_wide_fill)) +
             (if (Title.hasPictureShape) listOf(getString(R.string.screen_4_3_fit), getString(R.string.screen_4_3_fill))
             else emptyList()) +
@@ -2235,6 +2324,7 @@ class GameActivity : PadActivity(), NativeListener {
         val shown = prefs.menuButton.shown
         menuButton.visibility = if (shown && !overlay.editing) View.VISIBLE else View.GONE
         overlay.menuChordEnabled = !shown
+        applyStatsPlace()
     }
 
     /** The first time it is hidden the player is told, once, how to open the menu (MenuButtonSetting.hide). */
@@ -2305,6 +2395,11 @@ class GameActivity : PadActivity(), NativeListener {
     private fun setStats(on: Boolean) {
         prefs.showStats = on
         hudContainer.visibility = if (on) View.VISIBLE else View.GONE
+    }
+
+    private fun setStatsPlace(place: Int) {
+        prefs.statsPlace.place = place
+        applyStatsPlace()
     }
 
     private fun confirmQuit() {
