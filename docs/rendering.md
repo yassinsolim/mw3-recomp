@@ -1102,6 +1102,54 @@ image, and when the image is not yet an attachment but already holds an
 earlier resolve of the frame. The target dumps use the twin too. Sample
 positions are Vulkan's standard ones.
 
+A device need not have the title's count, and then draws the next one it has.
+A Skyth K56's Mali-G57 MC1 (driver r41p0) has 4x and 8x and no 2x, so the
+title's 2x scene is drawn at 4x there, with `MW2_NO_MSAA=0` and with
+`MW2_MSAA=2` alike; the log says which (`renderer: multisampling on: the
+device draws at 4x 8x, the title's 2x and 4x surfaces are drawn at 4x and
+4x`).
+
+**What it costs on a tile renderer**, measured 2026-12-15 on that K56 with its
+graphics clock held at 384 MHz: Modern Warfare 2, The Enemy of My Enemy
+(`af_caves`), one still view, the frames of the seconds named, runs
+alternated:
+
+| | one sample (`MW2_NO_MSAA=1`) | four (`MW2_MSAA=4`) |
+|---|---|---|
+| whole scene (`MW2_SCENE_SHARE=100`), 120 to 147 s, three runs each | 9.5 fps, 105.0 ms a frame | 6.0 fps, 167.4 ms |
+| the same, 152 to 177 s, two runs each | 10.2 fps, 98.5 ms | 6.4 fps, 157.0 ms |
+| scene at half its width (`MW2_SCENE_SHARE=50`), 152 to 177 s, three runs and one | 23.1 fps, 43.4 ms | 6.5 fps, 154.9 ms |
+| the app's defaults (the scene follows the load, down to 446x250), 152 to 177 s, two runs and one of `MW2_NO_MSAA=0` | 20.2 fps, 49.5 ms | 6.4 fps, 155.5 ms |
+
+One run each of `MW2_NO_MSAA=0` alone and of `MW2_MSAA=2` in the first row's
+seconds gave 6.0 fps (166.1 and 167.7 ms): both are 4x on that chip. The
+process's memory and the chip's were each 20 to 70 MB larger with four
+samples, in a spread of about 25 MB from run to run. The multisampled frame
+took as long with the scene at half its width as whole, so its cost there is
+not the shading of the scene's pixels. Every multisampled colour and depth
+surface is loaded and stored by each pass that draws into it, and its resolve
+is a command of its own between passes (`renderer_targets.cpp`), where a tile
+renderer wants the resolve inside the pass and the samples never written to
+memory; that is the first place to look, and it was not measured apart. An
+Adreno 740 under Turnip, which has 2x, gave up 1.7 frames a second in 78 for
+it ([android.md](android.md)).
+
+World at War's Makin drew a black picture under its overlays on the same
+phone with multisampling on, in four runs of four (`MW2_NO_MSAA=0` alone, and
+with `MW2_MSAA=4` and the whole scene), where one sample showed the beach:
+8.4 fps against 3.9 in the same seconds, which is therefore not the cost of
+one view. Not looked into. The other titles showed their pictures with
+`MW2_NO_MSAA=0` there, one run each with the clock free: Call of Duty 4's The
+Bog 7.8 fps for 23.4 at one sample, Modern Warfare 3's Back on the Grid 11.5
+for 26.4, and, in opening scenes that were not at the same moment in the two
+runs, Advanced Warfare 11.0 for 18.1 and Black Ops 3.7 for 18.1.
+
+The Android app's Anti-aliasing setting (Graphics, and the menu over the
+game) has these as its 2x stop (the title's counts) and its 4x stop
+(`MW2_MSAA=4`), after Off, its default, and FXAA
+([below](#edges-smoothed-on-the-way-to-the-window)); `AntiAliasing.kt` has
+the rules.
+
 ## Anisotropic filtering
 
 A fetch constant carries the anisotropy the title asks for, and the sampler
@@ -1548,6 +1596,44 @@ phone, is not. On the devices every filter also makes the scene's stair-stepped
 edges and the grain of smoke crisper, Snapdragon GSR most (its picture looks
 painted at 720 to 1080), RCAS least at the same strength. Text and the HUD,
 which are drawn at the frame's size, gain most.
+
+### Edges smoothed on the way to the window
+
+`MW2_FXAA=1` (`sharpen.cpp`) smooths the frame's edges in the same pass: fast
+approximate anti-aliasing as Timothy Lottes published it (2009, public
+domain), written out in `shaders/sharpen.frag`. Where the texels around one
+differ in brightness by more than a sixteenth, or an eighth of the brightest,
+an edge runs through it, and the texel becomes the mean of two or four taps
+along the edge: four taps where nothing differs, eight on an edge. With
+`MW2_SHARPEN` as well the frame is smoothed first and sharpened around that.
+It works on the finished frame, so text and the HUD are smoothed with the
+scene, and it needs no multisampled surface. The log says `sharpen: the frame
+goes to the window with its edges smoothed (FXAA)`. The Android app's
+Anti-aliasing setting has it as its FXAA stop, off by default.
+
+**What it costs**, measured 2026-12-15 on a Skyth K56 (Mali-G57 MC1, a 960x540
+image for the window) with its graphics clock held at 384 MHz: Modern Warfare
+2, The Enemy of My Enemy, one still view, 152 to 177 s of alternated runs,
+with the scene at half its width (`MW2_SCENE_SHARE=50`) and with the app's
+defaults (the scene follows the load):
+
+| | frames a second | ms a frame | the chip's ms a frame | 99th percentile of the frames, ms |
+|---|---|---|---|---|
+| half scene, copy | 23.20, 23.19, 22.82 | 43.10, 43.12, 43.83 | 42.8, 42.9, 43.2 | 51.7, 51.8, 51.9 |
+| half scene, `MW2_FXAA=1` | 21.97, 22.11, 22.03 | 45.51, 45.24, 45.39 | 45.2, 45.5, 45.5 | 67.4, 67.0, 67.2 |
+| defaults, copy | 20.22, 20.18 | 49.45, 49.55 | 49.7, 49.6 | 67.1, 65.6 |
+| defaults, `MW2_FXAA=1` | 19.67, 19.69 | 50.83, 50.79 | 51.4, 51.9 | 68.4, 68.3 |
+
+1.3 to 2.0 ms a frame, a fortieth to a twentieth of the rate, where four
+samples cost 106 to 112 ms in the same view ([Multisampling](#multisampling)).
+In the half scene the 99th percentile moves by about one refresh of the 60 Hz
+screen; why was not looked into. Memory was the same within the spread from
+run to run.
+
+**What it gains**, in the pictures of those runs: the steps along the rifle
+scope's slanted edge are blended into a slope where the copy shows each step,
+and the whole picture is slightly softer. Four samples keep the fine detail
+and leave finer steps.
 
 ### Not built, and built and not kept (November 2026)
 

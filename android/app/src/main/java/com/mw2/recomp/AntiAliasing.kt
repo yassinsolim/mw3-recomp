@@ -18,9 +18,10 @@ package com.mw2.recomp
  * - [FOUR]: every surface the title multisamples at 4x (`MW2_MSAA=4`).
  *
  * Multisampling is heavy on a tiled chip, which stores every sample of the
- * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 fell
- * from 24 frames a second to 6 with it on (2026-12-16, a Lenovo K56 with its
- * clock held). Hence the default, and the filter as the cheap way.
+ * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 drew
+ * 9.5 frames a second at one sample and 6.0 at four, the scene at its whole
+ * size (2026-12-15, a Skyth K56 with its clock held at 384 MHz). Hence the
+ * default, and the filter as the cheap way.
  *
  * Nothing Android in the rules, so they are checked without a phone
  * (AntiAliasingTest).
