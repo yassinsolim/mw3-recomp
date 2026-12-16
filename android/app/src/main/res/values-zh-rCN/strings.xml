@@ -242,6 +242,8 @@
     <string name="screen_4_3_fit">4:3，适应屏幕</string>
     <string name="screen_4_3_fill">4:3，填满屏幕</string>
     <string name="screen_hint">游戏画面在屏幕上的显示方式。“适应屏幕”保持画面比例，在比例不同的位置加上黑边；“填满屏幕”则拉伸到边缘。16:9 是主机的画面。4:3 是游戏自带的 4:3 模式：菜单、HUD 和视野按 4:3 屏幕排布。比例在下次启动游戏时生效；填满会立即调整大小。</string>
+    <string name="screen_ultrawide">超宽，与屏幕形状一致</string>
+    <string name="screen_ultrawide_hint">超宽模式按此屏幕的形状绘制画面：视野更宽，画面不会被拉伸。</string>
     <string name="menu_screen">屏幕</string>
     <string name="depth_of_field">景深：%1$s</string>
     <string name="depth_of_field_hint">游戏对焦外画面的模糊效果，比如用瞄具瞄准时近处物体变模糊。“关”会去掉它：在用到景深的场景中，每帧可省下一到两毫秒的图形芯片时间，画面也更清晰。</string>

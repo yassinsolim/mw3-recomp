@@ -242,6 +242,8 @@
     <string name="screen_4_3_fit">4:3、画面に合わせる</string>
     <string name="screen_4_3_fill">4:3、画面いっぱいに表示</string>
     <string name="screen_hint">ゲームの画面を、お使いの画面にどう表示するかです。「画面に合わせる」は比率を保ち、比率が異なる部分に黒い帯を付けます。「画面いっぱいに表示」は端まで引き伸ばします。16:9 はコンソールの画面です。4:3 はゲーム自身の 4:3 モードで、メニュー、HUD、視野が 4:3 の画面向けに配置されます。比率は次回のゲーム起動時から有効で、画面いっぱいの表示はすぐに切り替わります。</string>
+    <string name="screen_ultrawide">ウルトラワイド、画面の形のまま</string>
+    <string name="screen_ultrawide_hint">ウルトラワイドは、この画面と同じ形で映像を描画します。視界が左右に広がり、引き伸ばしはありません。</string>
     <string name="menu_screen">画面</string>
     <string name="depth_of_field">被写界深度: %1$s</string>
     <string name="depth_of_field_hint">ピントの合っていない部分をぼかすゲームの効果です。スコープをのぞいて狙うとき、手前にあるものがぼけるのもこれです。「オフ」にするとぼかしがなくなり、使われている場面では1フレームあたり1〜2ミリ秒のグラフィックチップ時間が浮き、映像がくっきりします。</string>

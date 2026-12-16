@@ -1238,10 +1238,16 @@ class GameActivity : PadActivity(), NativeListener {
     }
 
     /**
+     * The screen where the Screen setting's Ultrawide stop is offered (PictureShape.ultrawideScreen): null in
+     * a title that takes no frame of another shape and on a screen no wider than 16:9.
+     */
+    private val ultrawideScreen: Pair<Int, Int>? by lazy { PictureShape.ultrawideScreen(this) }
+
+    /**
      * The picture shape the runtime was started with: the switch is read when the game starts, so a
      * change made in Settings meanwhile waits for the next start.
      */
-    private val pictureShapeOfRun: Int by lazy { prefs.pictureShape }
+    private val pictureShapeOfRun: Int by lazy { PictureShape.shapeOfRun(prefs.pictureShape, ultrawideScreen != null) }
 
     /**
      * Whether the phone's graphics chip is a Mali, where the Resolution scale sizes the 3D scene and not the
@@ -1249,11 +1255,14 @@ class GameActivity : PadActivity(), NativeListener {
      */
     private val onMali: Boolean by lazy { ResolutionScale.isMali(DeviceInfo.gpu(this)) }
 
-    /** The pixels the renderer is given: the view's, times the resolution setting (Prefs.surfaceScale). */
+    /**
+     * The pixels the renderer is given: the view's, times the resolution setting (Prefs.surfaceScale). An
+     * Ultrawide run's picture has the screen's shape already: it is not stretched, whatever is chosen meanwhile.
+     */
     private fun surfaceSize(): Pair<Int, Int> {
         val scale = prefs.surfaceScale
         val height = max(240, (surfaceView.height * scale).roundToInt())
-        val width = if (prefs.fillScreen) {
+        val width = if (prefs.fillScreen && pictureShapeOfRun != PictureShape.ULTRAWIDE) {
             max(320, (height * PictureShape.surfaceAspect(pictureShapeOfRun, Title.hasPictureShape)).roundToInt())
         } else max(320, (surfaceView.width * scale).roundToInt())
         return width to height
@@ -1425,6 +1434,17 @@ class GameActivity : PadActivity(), NativeListener {
         runStartedAt = prefs.fpsLimit
         prefs.graphicsSummary().take(3).forEach { NativeBridge.nativeLog(false, "graphics: $it") }
         NativeBridge.nativeSetOption("MW2_SCALE", prefs.renderScale.toString())
+        val adreno6xx = FrameRates.adreno6xxChip
+        // The picture's shape (runtime/render_size.cpp), read at the title's
+        // start: the 4:3 mode, or the frame of a wide screen's shape and the
+        // scene under it, which the scene setting below may ask whole. Taken
+        // out of the environment for 16:9, so no run inherits another's
+        // frame; not set empty, which would hide the player's own in the
+        // .env beside the game folder (runtime/settings.cpp).
+        PictureShape.forRun(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, prefs.smallChip, adreno6xx)
+            .forEach { (name, value) ->
+                if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
+            }
         // The 3D scene: left to the runtime it follows the load; whole, it
         // is the console's on every chip; smaller, one fixed share of it. On
         // a Mali the Resolution scale is its size (ResolutionScale).
@@ -1452,10 +1472,6 @@ class GameActivity : PadActivity(), NativeListener {
         // Unset leaves it to the runtime: a Mali of one or two shader cores.
         if (prefs.smallGpu != 0) {
             NativeBridge.nativeSetOption("MW2_SMALL_GPU", if (prefs.smallGpu == 1) "1" else "0")
-        }
-        // The 4:3 picture (runtime/render_size.cpp), read at the title's start.
-        PictureShape.forRun(prefs.pictureShape, Title.hasPictureShape).forEach { (name, value) ->
-            NativeBridge.nativeSetOption(name, value)
         }
         // The scheduler's utilization clamp on the game thread: on where the
         // player asked, and only on the Adreno 6xx gen1 class that shows the
@@ -1821,13 +1837,13 @@ class GameActivity : PadActivity(), NativeListener {
         })
 
         rows.add(GameMenu.Choice(getString(R.string.menu_stats), onOff(), if (prefs.showStats) 1 else 0) { setStats(it == 1) })
-        val screenChoices = if (Title.hasPictureShape) listOf(
-            getString(R.string.screen_wide_fit), getString(R.string.screen_wide_fill),
-            getString(R.string.screen_4_3_fit), getString(R.string.screen_4_3_fill),
-        ) else listOf(getString(R.string.screen_wide_fit), getString(R.string.screen_wide_fill))
+        val screenChoices = listOf(getString(R.string.screen_wide_fit), getString(R.string.screen_wide_fill)) +
+            (if (Title.hasPictureShape) listOf(getString(R.string.screen_4_3_fit), getString(R.string.screen_4_3_fill))
+            else emptyList()) +
+            (if (ultrawideScreen != null) listOf(getString(R.string.screen_ultrawide)) else emptyList())
         rows.add(GameMenu.Choice(
             getString(R.string.menu_screen), screenChoices,
-            prefs.screenMode.coerceAtMost(screenChoices.lastIndex), afterRestart = true,
+            PictureShape.shownMode(prefs.screenMode, screenChoices.size), afterRestart = true,
         ) {
             prefs.screenMode = it
             resizeSurface()

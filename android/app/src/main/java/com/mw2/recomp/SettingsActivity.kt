@@ -783,15 +783,22 @@ class SettingsActivity : PadActivity() {
         findViewById<Button>(R.id.driver_other).setOnClickListener {
             startActivity(Intent(this, DriverActivity::class.java))
         }
-        // Screen: the picture's shape (16:9/4:3) and whether it is fitted to the
-        // screen or stretched to fill it, as one control (PictureShape's screen
-        // stops over Prefs.pictureShape and Prefs.fillScreen). The shape is read
-        // when the game starts; the fill resizes the surface in game. Titles that
-        // do not offer the 4:3 mode (Title.hasPictureShape) only get the 16:9 stops.
+        // Screen: the picture's shape (16:9/4:3, or the screen's own where it is
+        // wider) and whether it is fitted to the screen or stretched to fill it,
+        // as one control (PictureShape's screen stops over Prefs.pictureShape and
+        // Prefs.fillScreen). The shape is read when the game starts; the fill
+        // resizes the surface in game. Titles that do not offer the 4:3 mode
+        // (Title.hasPictureShape) only get the 16:9 stops, and Ultrawide is a
+        // stop only where the title and the screen offer it.
         val screenLabel: TextView = findViewById(R.id.screen_label)
         val screen: SeekBar = findViewById(R.id.screen)
-        screen.max = if (Title.hasPictureShape) PictureShape.SCREEN_COUNT - 1 else PictureShape.SCREEN_WIDE_FILL
-        screen.progress = prefs.screenMode
+        val stops = screenStops()
+        val ultrawide = stops > PictureShape.SCREEN_ULTRAWIDE
+        screen.max = stops - 1
+        screen.progress = PictureShape.shownMode(prefs.screenMode, stops)
+        findViewById<TextView>(R.id.screen_hint).text = if (ultrawide) {
+            getString(R.string.screen_hint) + " " + getString(R.string.screen_ultrawide_hint)
+        } else getString(R.string.screen_hint)
         screen.setOnSeekBarChangeListener(object : Simple() {
             override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
                 screenLabel.text = screenText(value)
@@ -805,6 +812,10 @@ class SettingsActivity : PadActivity() {
         }
     }
 
+    /** How many stops the Screen control has for this title on this screen. */
+    private fun screenStops(): Int =
+        PictureShape.screenStops(Title.hasPictureShape, PictureShape.ultrawideScreen(this) != null)
+
     private fun screenText(mode: Int): String = getString(
         R.string.screen,
         getString(
@@ -812,6 +823,7 @@ class SettingsActivity : PadActivity() {
                 PictureShape.SCREEN_WIDE_FILL -> R.string.screen_wide_fill
                 PictureShape.SCREEN_4_3_FIT -> R.string.screen_4_3_fit
                 PictureShape.SCREEN_4_3_FILL -> R.string.screen_4_3_fill
+                PictureShape.SCREEN_ULTRAWIDE -> R.string.screen_ultrawide
                 else -> R.string.screen_wide_fit
             },
         ),
@@ -868,8 +880,8 @@ class SettingsActivity : PadActivity() {
         findViewById<TextView>(R.id.depth_of_field_label).text = depthOfFieldText(prefs.depthOfField)
 
         val screen: SeekBar = findViewById(R.id.screen)
-        screen.progress = prefs.screenMode
-        findViewById<TextView>(R.id.screen_label).text = screenText(prefs.screenMode)
+        screen.progress = PictureShape.shownMode(prefs.screenMode, screenStops())
+        findViewById<TextView>(R.id.screen_label).text = screenText(screen.progress)
 
         val renderScale: SeekBar = findViewById(R.id.render_scale)
         renderScale.progress = (prefs.renderScale - 1).coerceIn(0, 2)

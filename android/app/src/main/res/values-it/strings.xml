@@ -242,6 +242,8 @@
     <string name="screen_4_3_fit">4:3, adattato allo schermo</string>
     <string name="screen_4_3_fill">4:3, riempi lo schermo</string>
     <string name="screen_hint">Come l\'immagine del gioco è mostrata sul tuo schermo. Adatta mantiene la sua forma e aggiunge barre nere dove le forme differiscono; riempi la estende fino ai bordi. 16:9 è l\'immagine della console. 4:3 è la modalità 4:3 propria del gioco: menu, HUD e campo visivo sono disposti per uno schermo 4:3. La forma ha effetto al prossimo avvio del gioco; il riempimento cambia le dimensioni subito.</string>
+    <string name="screen_ultrawide">Ultrawide, la forma dello schermo</string>
+    <string name="screen_ultrawide_hint">Ultrawide disegna l\'immagine nella forma di questo schermo: una visuale più ampia, senza estendere nulla.</string>
     <string name="menu_screen">Schermo</string>
     <string name="depth_of_field">Profondità di campo: %1$s</string>
     <string name="depth_of_field_hint">La sfocatura del gioco per ciò che è fuori fuoco, come quello che hai vicino quando miri dal mirino. Disattivato la toglie: uno o due millisecondi del chip grafico per fotogramma dove una scena la usa, e un\'immagine più nitida.</string>

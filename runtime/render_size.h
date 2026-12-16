@@ -139,6 +139,43 @@ namespace render
     // on a console set to a 4:3 TV.
     constexpr bool Widescreen(Size frame) { return frame.width * 3 > frame.height * 4; }
 
+    // A film (the logos, a mission's loading film, a cutscene) is made for the
+    // console's 16:9 screen. The title draws one as three pictures, in this
+    // order: a black bar, the other black bar, the film. It works their places
+    // out for a frame no wider than 16:9 alone -- the bars above and below --
+    // so over a wider frame (Ultrawide) its bars have no height and the film
+    // is pulled out to the frame's sides. FilmStretched is whether a frame is
+    // such a one, and FilmPicture the place of each of the three pictures on
+    // it: the film as tall as the frame, in its own shape, in the middle, and
+    // a bar at each side. The bars are whole pixels wide, so nothing shows
+    // between a bar and the film. pixelAspect is how wide a pixel of the
+    // frame is for its height.
+    constexpr float kConsoleAspect = 16.0f / 9.0f;
+
+    struct Place
+    {
+        float x = 0.0f;
+        float y = 0.0f;
+        float width = 0.0f;
+        float height = 0.0f;
+    };
+
+    constexpr bool FilmStretched(float width, float height, float pixelAspect)
+    {
+        return pixelAspect > 0.0f && height >= 1.0f && width * pixelAspect - height * kConsoleAspect >= 2.0f * pixelAspect;
+    }
+
+    constexpr Place FilmPicture(uint32_t picture, float width, float height, float pixelAspect)
+    {
+        const float bar = float(uint32_t((width - height * kConsoleAspect / pixelAspect) * 0.5f));
+        switch (picture)
+        {
+        case 0: return { 0.0f, 0.0f, bar, height };
+        case 1: return { width - bar, 0.0f, bar, height };
+        default: return { bar, 0.0f, width - 2.0f * bar, height };
+        }
+    }
+
     // Whether the player chose the 4:3 picture (MW2_PICTURE_43=1, the app's
     // Picture shape): the video mode then tells the title the TV is not
     // widescreen, as on a console set to a 4:3 TV, and the title lays its
