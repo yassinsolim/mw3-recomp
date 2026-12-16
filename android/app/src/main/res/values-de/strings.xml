@@ -242,6 +242,8 @@
     <string name="screen_4_3_fit">4:3, an den Bildschirm angepasst</string>
     <string name="screen_4_3_fill">4:3, Bildschirm füllen</string>
     <string name="screen_hint">Wie das Bild des Spiels auf deinem Bildschirm erscheint. Anpassen behält seine Form und fügt schwarze Balken hinzu, wo die Formen nicht übereinstimmen; Füllen streckt es bis zu den Rändern. 16:9 ist das Bild der Konsole. 4:3 ist der eigene 4:3-Modus des Spiels: Menüs, HUD und Sichtfeld sind für einen 4:3-Bildschirm ausgelegt. Die Form gilt ab dem nächsten Start des Spiels; das Füllen ändert die Größe sofort.</string>
+    <string name="screen_ultrawide">Ultrabreit, in der Form des Bildschirms</string>
+    <string name="screen_ultrawide_hint">Ultrabreit zeichnet das Bild in der Form dieses Bildschirms: eine breitere Sicht, nichts wird gestreckt.</string>
     <string name="menu_screen">Bildschirm</string>
     <string name="depth_of_field">Schärfentiefe: %1$s</string>
     <string name="depth_of_field_hint">Die Unschärfe des Spiels für alles außerhalb des Fokus, etwa für das, was beim Zielen durchs Visier nahe vor dir liegt. Aus entfernt sie: ein bis zwei Millisekunden Grafikchip-Zeit pro Frame, wo eine Szene sie nutzt, und ein schärferes Bild.</string>

@@ -148,4 +148,14 @@ object FrameRates {
         val text = runCatching { File("/sys/class/kgsl/kgsl-3d0/gpu_model").readText() }.getOrNull()
         adreno6xxGen1(text)
     }
+
+    /**
+     * Any Adreno 6xx, by the same node: the class the runtime draws a smaller
+     * 3D scene for under the console's frame (runtime/render_size.cpp,
+     * kAdreno6Scene), which PictureShape keeps under an ultrawide frame.
+     */
+    val adreno6xxChip: Boolean by lazy {
+        val text = runCatching { File("/sys/class/kgsl/kgsl-3d0/gpu_model").readText() }.getOrNull()
+        adreno6xxNumber(text) in 600..699
+    }
 }

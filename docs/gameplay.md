@@ -453,6 +453,27 @@ stretches the 4:3 picture to the edges (the surface is made 4:3, not 16:9,
 placed by fractions of the window and are not tied to the picture: they sit
 where they did, partly over the bars.
 
+**Ultrawide** (Modern Warfare 2: the last stop of the app's Graphics >
+**Screen**, shown on a screen wider than 16:9; `PictureShape.kt`) draws the
+picture in the screen's own shape, so the view is wider and nothing is
+stretched. The app gives the run `MW2_RENDER`, a frame as wide as the chip's
+16:9 one and as tall as the screen's shape makes it (1280x576 on a 20:9
+screen and 1280x548 on 21:9; 960x432 and 960x412 on a small graphics chip),
+and the title lays its HUD and menus out for that frame and widens its view
+([rendering.md](rendering.md#the-titles-frame-and-the-pictures-shape)). The
+runtime draws a smaller scene by the chip's name only under its own frames, so
+on those chips the app asks for the scene of the same width in the frame's
+shape (`MW2_SCENE`: 832x374 on an Adreno 6xx at 20:9, 768x346 on a small
+chip): an Ultrawide picture never has more pixels than the 16:9 one of the
+same chip. It is asked for, never chosen for the player: 16:9 fitted stays
+the default, and every other stop gives the run both switches empty, so the
+run after an Ultrawide one draws the console's frame again. Only Modern
+Warfare 2 offers it (`Title.hasUltrawide`): it is the one title whose video
+configuration takes a frame of any shape (`T_R_SetVidConfig`). Call of Duty
+4, Modern Warfare 3, Advanced Warfare and Ghosts are given the console's
+16:9 sizes alone, and the other titles have no frame to be given. A saved
+Ultrawide on a 16:9 screen runs, and reads in the settings, as 16:9.
+
 Checked on Windows, each title's menu and a level, 16:9 and 4:3
 (`MW2_PICTURE_43` on and off; window shots in the run's notes):
 
