@@ -44,6 +44,9 @@ object StatsPlace {
     /** The card's width (dp), as it always was; narrower where the screen has not that much room. */
     const val CARD_DP = 320
 
+    /** The least height (dp) the open card is given, however short the screen: room for its title and a few lines. */
+    const val MIN_CARD_HEIGHT_DP = 96
+
     /** A saved number that is not a place (an older or a damaged file) is the default. */
     fun valid(saved: Int): Int = if (saved in 0 until COUNT) saved else DEFAULT
 
@@ -70,7 +73,7 @@ object StatsPlace {
 
     /**
      * Where the container goes: which edge it is held to, the margins in pixels (the one on the
-     * side it is not held to is 0), and the width the open card takes.
+     * side it is not held to is 0), the width the open card takes and the most height it may take.
      */
     data class Frame(
         val horizontal: Horizontal,
@@ -80,6 +83,7 @@ object StatsPlace {
         val rightPx: Int,
         val bottomPx: Int,
         val cardWidthPx: Int,
+        val cardMaxHeightPx: Int,
     )
 
     fun horizontalOf(place: Int): Horizontal = when (valid(place)) {
@@ -99,11 +103,13 @@ object StatsPlace {
      * (its margin and its width), 0 where it is hidden, and [menuOnRight] says which edge that is
      * (the right, unless the layout runs right to left): a counter in the top corner of that edge
      * sits beside the button, not under it. With no cut-out the top left is the old 8 dp and 6 dp.
+     * [screenHeightPx] bounds the open card's height ([Frame.cardMaxHeightPx]).
      */
     fun frame(
         place: Int,
         density: Float,
         screenWidthPx: Int,
+        screenHeightPx: Int,
         safe: Insets,
         menuReservePx: Int,
         menuOnRight: Boolean = true,
@@ -126,9 +132,13 @@ object StatsPlace {
         // Held to the one edge it hangs from, so the other margin is not the container's to keep.
         if (horizontal == Horizontal.LEFT) right = 0
         if (horizontal == Horizontal.RIGHT) left = 0
+        // Tall as the screen is, less the same gap at both edges: the open card is about 27 lines, which on a
+        // phone 445 dp tall is more than the glass has; what does not fit scrolls inside the card.
+        val roomHeight = screenHeightPx - top - bottom
+        val cardHeight = roomHeight.coerceAtLeast(dp(MIN_CARD_HEIGHT_DP))
         return Frame(
             horizontal, vertical, left, if (vertical == Vertical.TOP) top else 0, right,
-            if (vertical == Vertical.BOTTOM) bottom else 0, card,
+            if (vertical == Vertical.BOTTOM) bottom else 0, card, cardHeight,
         )
     }
 }

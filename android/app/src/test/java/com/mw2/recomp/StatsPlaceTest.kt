@@ -24,10 +24,11 @@ class StatsPlaceTest {
     private fun frame(
         place: Int,
         width: Int = 1920,
+        height: Int = 1080,
         safe: StatsPlace.Insets = StatsPlace.Insets.NONE,
         menu: Int = 0,
         menuOnRight: Boolean = true,
-    ) = StatsPlace.frame(place, 1f, width, safe, menu, menuOnRight)
+    ) = StatsPlace.frame(place, 1f, width, height, safe, menu, menuOnRight)
 
     @Test
     fun theDefaultIsTheTopLeftAndTheKeyIsStable() {
@@ -104,10 +105,55 @@ class StatsPlaceTest {
 
     @Test
     fun marginsFollowTheDensity() {
-        val f = StatsPlace.frame(StatsPlace.DEFAULT, 2.5f, 1920, StatsPlace.Insets.NONE, 0)
+        val f = StatsPlace.frame(StatsPlace.DEFAULT, 2.5f, 1920, 1080, StatsPlace.Insets.NONE, 0)
         assertEquals(20, f.leftPx)
         assertEquals(15, f.topPx)
         assertEquals(800, f.cardWidthPx)
+    }
+
+    @Test
+    fun theOpenCardEndsOnTheGlassInEveryPlaceAtEveryDensity() {
+        // The K56 that showed the card cut off: 1920 by 1080 px at 388 dpi, 445 dp tall. The card is
+        // about 27 lines and does not fit, so it is bounded to the glass and scrolls inside.
+        for ((density, widthPx, heightPx) in listOf(
+            Triple(2.425f, 1920, 1080), Triple(1f, 640, 360), Triple(2.625f, 2160, 1080), Triple(3.5f, 2400, 1080),
+        )) {
+            for (place in 0 until StatsPlace.COUNT) {
+                val f = StatsPlace.frame(place, density, widthPx, heightPx, StatsPlace.Insets.NONE, 0)
+                val used = f.topPx + f.bottomPx
+                assertTrue("$place at $density: card ${f.cardMaxHeightPx} with margin $used", f.cardMaxHeightPx + used <= heightPx)
+                assertTrue(f.cardMaxHeightPx > 0)
+                // The card sits the same gap from the far edge as from its own: nothing touches the glass's edge.
+                val gap = Math.round(StatsPlace.TOP_DP * density)
+                assertEquals("$place", heightPx - 2 * gap, f.cardMaxHeightPx)
+            }
+        }
+    }
+
+    @Test
+    fun aCutOutAtTheTopOrBottomShortensTheCard() {
+        val plain = StatsPlace.frame(StatsPlace.TOP_LEFT, 1f, 800, 360, StatsPlace.Insets.NONE, 0)
+        assertEquals(360 - 6 - 6, plain.cardMaxHeightPx)
+        // A cut-out on the short edge at the top and a gesture bar at the bottom: the card stays clear of both.
+        val cut = StatsPlace.frame(StatsPlace.BOTTOM_RIGHT, 1f, 800, 360, StatsPlace.Insets(0, 30, 0, 20), 0)
+        assertEquals(360 - (6 + 30) - (6 + 20), cut.cardMaxHeightPx)
+    }
+
+    @Test
+    fun aScreenTooShortForACardStillGivesItAFloor() {
+        val f = StatsPlace.frame(StatsPlace.DEFAULT, 1f, 800, 50, StatsPlace.Insets.NONE, 0)
+        assertEquals(StatsPlace.MIN_CARD_HEIGHT_DP, f.cardMaxHeightPx)
+        val taller = StatsPlace.frame(StatsPlace.DEFAULT, 2f, 800, 50, StatsPlace.Insets.NONE, 0)
+        assertEquals(2 * StatsPlace.MIN_CARD_HEIGHT_DP, taller.cardMaxHeightPx)
+    }
+
+    @Test
+    fun theCardsHeightDoesNotDependOnTheLayoutDirectionOrTheMenuButton() {
+        for (place in 0 until StatsPlace.COUNT) {
+            val plain = frame(place).cardMaxHeightPx
+            assertEquals("$place", plain, frame(place, menu = 70).cardMaxHeightPx)
+            assertEquals("$place", plain, frame(place, menu = 70, menuOnRight = false).cardMaxHeightPx)
+        }
     }
 
     @Test
