@@ -245,7 +245,9 @@ class PadButtonSwapTest {
         assertTrue(game.contains("if (swapInUse.changedTo(on)) faceButtonsChangedOver()"))
         assertTrue(game.contains("swapInUse.changedTo(prefs.swapFaceButtons)\n        logFaceButtonSwap()"))
         val letGo = game.substringAfter("private fun faceButtonsChangedOver() {").substringBefore("}")
-        assertTrue(letGo.contains("pads.release()"))
+        // The buttons only: a stick held through the change must keep its value (PadHeldTest).
+        assertTrue(letGo.contains("pads.releaseButtons()"))
+        assertFalse(letGo.contains("pads.release()"))
         assertTrue(letGo.contains("faceButtonsLogged = 0"))
         assertTrue(letGo.contains("logFaceButtonSwap()"))
     }

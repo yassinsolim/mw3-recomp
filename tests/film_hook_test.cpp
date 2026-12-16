@@ -9,7 +9,8 @@
 //   arrive as a bar at the left, a bar at the right and the film between
 //   them at 16:9, in whole pixels that fill the frame, each with the
 //   material, the colour and the texture coordinates the title asked for;
-//   the bars alone (a film fading out) go to the sides too;
+//   the bars alone (the letterbox fading out after a film) are the
+//   title's own, bars of no height: nothing is put at the sides;
 //   a picture drawn after a film is the title's own, and a loading screen
 //   still covers the frame;
 //   on the console's frame, on one of its shape and on a 4:3 frame the
@@ -255,17 +256,16 @@ namespace
         else
             assert(g_drawn == g_asked);
 
-        // The bars alone: a flag whose low byte is clear draws no film.
+        // The bars alone: a flag whose low byte is clear draws no film, and
+        // the title's own two bars are not moved, on any frame: on an
+        // Ultrawide one they have no height, and no black shows at the
+        // sides while the letterbox fades out over the scene.
         Film(ctx, 0x100, 0.25f);
         assert(g_asked.size() == 2 && g_drawn.size() == 2);
+        assert(g_drawn == g_asked);
         if (frame.bar)
-        {
-            const float bar = float(frame.bar);
-            assert((g_drawn[0] == Picture { 0.0f, 0.0f, bar, height, 0.0f, 0.0f, 1.0f, 1.0f, kBars, 0.25f }));
-            assert((g_drawn[1] == Picture { width - bar, 0.0f, bar, height, 0.0f, 0.0f, 1.0f, 1.0f, kBars, 0.25f }));
-        }
-        else
-            assert(g_drawn == g_asked);
+            for (const Picture& drawn : g_drawn)
+                assert(drawn.height == 0.0f && drawn.alpha == 0.25f);
 
         // What the title draws after a film, whether three pictures were
         // drawn in it or two, is its own: a picture of the HUD, one over the
