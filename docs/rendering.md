@@ -1168,8 +1168,13 @@ renderer reports the chip's sample counts when a game runs
 at, and two stops that would draw the same are one, so a Mali-G57, with four
 and eight samples and no two, is offered Off, FXAA and 4x. Until a game has
 run once on the install the counts are not known, and Off and FXAA alone are
-offered. World at War is offered Off and FXAA on every phone, for the black
-picture above, and a 2x or 4x stored for it draws as Off.
+offered. The counts are asked again each time a game starts, and the stored
+ones replaced where they differ: after a change of graphics driver (another
+one chosen, or the phone's own updated) Settings offers the stops of the
+driver before until a game has been started once, and what is drawn is right
+meanwhile, since the renderer rounds a count to one the chip has. World at
+War is offered Off and FXAA on every phone, for the black picture above, and
+a 2x or 4x stored for it draws as Off.
 
 ## Anisotropic filtering
 
@@ -1645,8 +1650,11 @@ defaults (the scene follows the load):
 | defaults, copy | 20.22, 20.18 | 49.45, 49.55 | 49.7, 49.6 | 67.1, 65.6 |
 | defaults, `MW2_FXAA=1` | 19.67, 19.69 | 50.83, 50.79 | 51.4, 51.9 | 68.4, 68.3 |
 
-1.3 to 2.0 ms a frame, a fortieth to a twentieth of the rate, where four
-samples cost 106 to 112 ms in the same view ([Multisampling](#multisampling)).
+1.3 to 2.0 ms a frame in these runs. Three later sets of the same view cost a
+little more: 1.6 and 2.2 ms with the defaults, and 2.0 to 2.5, 1.7 to 2.2
+and 2.1 to 2.8 ms in the half scene. So 1.3 to 2.8 ms a frame, a fortieth to
+a sixteenth of the rate, where four samples cost 106 to 112 ms in the same
+view ([Multisampling](#multisampling)).
 In the half scene the 99th percentile of the frame times rose from about 52
 ms to about 67 ms, about one refresh of the 60 Hz screen, for 2 ms in the
 mean; why was not looked into. Memory was the same within the spread from
@@ -1656,6 +1664,12 @@ run to run.
 scope's slanted edge are blended into a slope where the copy shows each step,
 and the whole picture is slightly softer. Four samples keep the fine detail
 and leave finer steps.
+
+The game's own small text pays for it on that phone. In the pause menu and
+the HUD's lines of the same view, letters a texel or two wide lose parts of
+their strokes (`Resume Game`, `Checkpoint Reached.`), and the steps of
+brightness across those blocks of text fall by 19 to 28%. Every word stays
+readable, and sharpening on top does not bring the strokes back.
 
 ### Not built, and built and not kept (November 2026)
 
