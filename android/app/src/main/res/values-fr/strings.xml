@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Remet tous les réglages de cette page comme sur une app fraîchement installée, et le préréglage sur Automatique.</string>
     <string name="reset_graphics_done">Ces réglages sont de nouveau automatiques.</string>
     <string name="anti_aliasing">Anticrénelage : %1$s</string>
-    <string name="anti_aliasing_hint">Lisse les bords en escalier. FXAA filtre l\'image terminée : peu coûteux, mais les traits fins du petit texte du jeu perdent des morceaux. 2x et 4x sont du multi-échantillonnage, la méthode du jeu lui-même (la console dessinait en 2x) : plus net, mais lourd pour la puce graphique d\'un téléphone. Ils ne sont proposés qu\'après un premier lancement d\'un jeu, et seulement ce que la puce de ce téléphone peut dessiner : beaucoup de Mali n\'ont pas de 2x, et leur 4x peut coûter la plus grande partie des images par seconde. Nécessite de redémarrer le jeu.</string>
+    <string name="anti_aliasing_hint">Lisse les bords en escalier. FXAA filtre l\'image terminée : peu coûteux, mais les traits fins du petit texte du jeu perdent des morceaux. 2x et 4x sont du multi-échantillonnage, la méthode du jeu lui-même (la console dessinait en 2x) : plus net, mais lourd pour la puce graphique d\'un téléphone. Ils ne sont proposés qu\'après un premier lancement d\'un jeu, et seulement ce que la puce de ce téléphone peut dessiner : beaucoup de Mali n\'ont pas de 2x, et leur 4x peut coûter la plus grande partie des images par seconde. World at War ne les a que sur un Qualcomm Adreno : sur un Mali, l\'image restait noire avec eux. Nécessite de redémarrer le jeu.</string>
     <string-array name="anti_aliasing_choices">
         <item>Désactivé</item>
         <item>FXAA</item>

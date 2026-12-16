@@ -1439,7 +1439,7 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_NET_LINK", "1")
         }
         NativeBridge.nativeSetOption("MW2_NO_AUDIO", if (prefs.audioEnabled) "" else "1")
-        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing, Title.hasMultisampling)) {
+        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing, prefs.multisampling)) {
             if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
         }
         // Best looking draws at twice the size in a title measured to hold
@@ -1879,7 +1879,7 @@ class GameActivity : PadActivity(), NativeListener {
             prefs.scene, afterRestart = true,
         ) { advanced { prefs.scene = it } })
         driverRow()?.let { rows.add(it) }
-        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, Title.hasMultisampling)
+        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, prefs.multisampling)
         val antiAliasingStops = AntiAliasing.offered(sampleCounts, prefs.antiAliasing)
         val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
         rows.add(GameMenu.Choice(

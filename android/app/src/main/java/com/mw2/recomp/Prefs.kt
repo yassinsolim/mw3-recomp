@@ -148,7 +148,8 @@ class Prefs(context: Context) {
      * Anti-aliasing, one of AntiAliasing's stops. Off by default: multisampling is pure cost on a tiled GPU, and
      * the filter softens small text. An app before the choice kept an on/off switch for the title's multisampling:
      * it is read where this was never stored, and written with it, for an app put back to an older build. A
-     * multisampled stop reads as Off in a title that has none (Title.hasMultisampling), whatever is stored.
+     * multisampled stop reads as Off where the title has none on this chip ([multisampling]), whatever is stored:
+     * the stored stop itself is kept, so World at War's 4x chosen on an Adreno is read again as 4x there.
      */
     var antiAliasing: Int
         get() = AntiAliasing.inTitle(
@@ -156,10 +157,19 @@ class Prefs(context: Context) {
                 if (store.contains(KEY_ANTI_ALIASING)) store.getInt(KEY_ANTI_ALIASING, AntiAliasing.OFF) else null,
                 if (store.contains(KEY_MSAA)) store.getBoolean(KEY_MSAA, false) else null,
             ),
-            Title.hasMultisampling,
+            multisampling,
         )
         set(value) = store.edit().putInt(KEY_ANTI_ALIASING, AntiAliasing.mode(value, null))
             .putBoolean(KEY_MSAA, AntiAliasing.multisampled(value)).apply()
+
+    /**
+     * Whether this title has the multisampled stops on this phone's chip (AntiAliasing.multisampling): every
+     * title but World at War everywhere, World at War on a Qualcomm Adreno, named by the OpenGL ES driver.
+     */
+    val multisampling: Boolean
+        get() = AntiAliasing.multisampling(Title.multisamplingAdrenoOnly) { gpuText }
+
+    private val gpuText: String by lazy { DeviceInfo.gpu(app) }
 
     /**
      * The sample counts the graphics chip can multisample at, as the game's renderer last reported them (Vulkan's

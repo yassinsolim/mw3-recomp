@@ -23,9 +23,11 @@ package com.mw2.recomp
  * would draw the same are one. The Mali-G57 is offered Off, FXAA and 4x.
  * Until a game has run on the install the counts are not known, and only Off
  * and FXAA are offered, with the multisampled stop in force if there is one.
- * A title whose picture is not whole with multisampling has neither
- * multisampled stop (Title.hasMultisampling, [counts], [inTitle]): World at
- * War is offered Off and FXAA, and a 2x or 4x stored for it draws as Off.
+ * A title whose picture is not whole with multisampling on every chip has the
+ * multisampled stops only where it was seen whole (Title.multisamplingAdrenoOnly,
+ * [multisampling], [counts], [inTitle]): World at War has them on a Qualcomm
+ * Adreno, named by the OpenGL ES driver, and is offered Off and FXAA on an ARM
+ * Mali and on any other chip, where a 2x or 4x stored for it draws as Off.
  *
  * Multisampling is heavy on a tiled chip, which stores every sample of the
  * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 drew
@@ -56,10 +58,22 @@ object AntiAliasing {
         stored?.let { if (it in STOPS) it else OFF } ?: if (oldSwitch == true) TWO else OFF
 
     /**
-     * [mode] as a title draws it: a multisampled stop is off in a title with
-     * no multisampling ([multisampling] false, Title.hasMultisampling),
-     * whatever left it there: the old switch, settings restored from another
-     * build of the app, a build before the title lost its stops.
+     * Whether a title has the multisampled stops on this phone's chip. [adrenoOnly] is
+     * Title.multisamplingAdrenoOnly: the title came out black with multisampling on a Mali-G57 and was seen
+     * whole on an Adreno 650, so it has the stops on a Qualcomm Adreno and on no other chip, nor on one that
+     * does not name itself. Every other title has them on every chip. [gpuText] is what DeviceInfo.gpu says
+     * (the OpenGL ES driver's strings), asked only for a title that needs the chip, so it is known on the
+     * first start, before any game has run.
+     */
+    fun multisampling(adrenoOnly: Boolean, gpuText: () -> String): Boolean =
+        !adrenoOnly || Gpu.parse(gpuText()).vendor == Gpu.ADRENO
+
+    /**
+     * [mode] as a title draws it: a multisampled stop is off where the title
+     * has no multisampling ([multisampling] false, [multisampling] of the
+     * title and the chip), whatever left it there: the old switch, settings
+     * restored from another build of the app, a stop chosen on a chip that
+     * had it.
      */
     fun inTitle(mode: Int, multisampling: Boolean): Int =
         if (multisampling || !multisampled(mode)) mode else OFF
@@ -81,8 +95,8 @@ object AntiAliasing {
      * unset, and is still written, since the runtime's own default for a
      * phone is `MW2_NO_MSAA=1` wherever nothing was. A null value is the
      * switch taken out of the environment: `MW2_MSAA` at every stop but
-     * [FOUR], in a title that has multisampling ([multisampling],
-     * Title.hasMultisampling), as the app before this setting left it, so
+     * [FOUR], in a title that has multisampling on this chip ([multisampling],
+     * which Prefs.multisampling applies), as the app before this setting left it, so
      * that a count the player wrote in the `.env` beside the game folder
      * still stands (settings.cpp skips a name that is set). It stands at
      * Off and FXAA too: the runtime reads a count of two or more over
