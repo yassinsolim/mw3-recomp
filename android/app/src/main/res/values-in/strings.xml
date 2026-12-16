@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">Nonaktif untuk bermain dengan controller, dan tetap nonaktif sampai diaktifkan lagi: di sini, atau di menu game, yang dibuka dengan Select dan Start bersamaan di controller atau tombol Menu di kanan atas dengan sentuhan.</string>
     <string name="use_gamepad">Gunakan controller fisik</string>
     <string name="gamepad_hint">Nonaktifkan ini untuk mengabaikan controller sepenuhnya. Beberapa ponsel melaporkan aksesori, atau sensornya sendiri, sebagai gamepad dengan stik yang tidak di tengah, sehingga karakter berjalan sendiri.</string>
+    <string name="swap_face_buttons">Tukar A/B dan X/Y pada controller</string>
+    <string name="swap_face_buttons_hint">Untuk controller dengan tata letak tombol Nintendo. Tombol yang dikirim controller Anda sebagai A berfungsi sebagai B dan B sebagai A, X sebagai Y dan Y sebagai X, di dalam game dan di menu aplikasi ini. Petunjuk tombol milik game tidak digambar ulang: petunjuk yang menampilkan A kini ditekan dengan tombol yang tadinya B.</string>
     <string name="vibration">Getaran</string>
     <string name="invert_horizontal">Balik arah lihat kiri dan kanan</string>
     <string name="invert_vertical">Balik arah lihat atas dan bawah</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">Stik gerak muncul di tempat ibu jari kiri Anda pertama kali menyentuh sisi kiri layar dan mengikutinya, bukan diam di satu tempat.</string>
     <string name="auto_sprint">Lari otomatis</string>
     <string name="auto_sprint_hint">Tahan stik gerak di tepinya sejenak dan lari (klik stik kiri) ditekan untuk Anda; tarik kembali dan dilepas.</string>
+    <string name="look_sprint">Ketuk dua kali area lihat untuk lari</string>
+    <string name="look_sprint_hint">Ketuk area lihat dua kali dengan cepat dan lari (klik stik kiri) ditekan untuk Anda. Sentuhan kedua tetap memutar pandangan seperti biasa, dan tombol lari tetap berfungsi. Tidak berfungsi selama “Ketuk area lihat untuk menembak” aktif: ketukan di sana menembak.</string>
+    <string name="look_sprint_unavailable">Tidak dipakai selama “Ketuk area lihat untuk menembak” aktif</string>
     <string name="gyro_aiming">Bidik dengan giroskop</string>
     <string name="gyro_label">Bidik dengan giroskop: %1$s</string>
     <string-array name="gyro_choices">

@@ -447,7 +447,7 @@ object PerfReports {
      */
     fun ask(activity: Activity) {
         val context = activity.applicationContext
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.perf_ask_title)
             .setView(text(activity, activity.getString(R.string.perf_ask_body, privacyPage)))
             .setPositiveButton(R.string.perf_yes) { _, _ -> choose(context, true) }
@@ -459,7 +459,7 @@ object PerfReports {
 
     /** What a report looks like, then [back] to where it was asked for. */
     fun showExample(activity: Activity, back: () -> Unit = {}) {
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.perf_example_title)
             .setView(text(activity, PerfReport.readable(PerfReport.EXAMPLE) + "\n\n" + activity.getString(R.string.perf_example_sent_as) + "\n" + PerfReport.EXAMPLE))
             .setPositiveButton(R.string.perf_back) { _, _ -> back() }
@@ -476,7 +476,7 @@ object PerfReports {
             if (reports.isEmpty()) append(activity.getString(R.string.perf_sent_none))
             reports.forEach { (day, report) -> append(day).append('\n').append(PerfReport.readable(report)).append("\n\n") }
         }
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.perf_sent)
             .setView(text(activity, body.trim()))
             .setPositiveButton(R.string.close, null)

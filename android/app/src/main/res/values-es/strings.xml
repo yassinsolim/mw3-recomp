@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">Desactivado sirve para jugar con mando, y sigue así hasta que lo vuelvas a activar: aquí o en el menú del juego, que se abre con Select y Start a la vez en un mando, o con el botón Menú de arriba a la derecha en táctil.</string>
     <string name="use_gamepad">Usar un mando físico</string>
     <string name="gamepad_hint">Desactívalo para ignorar los mandos por completo. Algunos teléfonos detectan un accesorio, o sus propios sensores, como un mando con un stick descentrado, y el personaje camina solo.</string>
+    <string name="swap_face_buttons">Intercambiar A/B y X/Y en los mandos</string>
+    <string name="swap_face_buttons_hint">Para mandos con la disposición de botones de Nintendo. El botón que tu mando envía como A funciona como B y B como A, X como Y e Y como X, en el juego y en los menús de esta app. Los indicadores de botones del juego no se redibujan: un indicador que muestra A se pulsa ahora con el botón que antes era B.</string>
     <string name="vibration">Vibración</string>
     <string name="invert_horizontal">Invertir la vista a izquierda y derecha</string>
     <string name="invert_vertical">Invertir la vista arriba y abajo</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">El joystick de movimiento aparece donde tu pulgar izquierdo toca por primera vez el lado izquierdo de la pantalla y lo sigue, en vez de estar siempre en el mismo sitio.</string>
     <string name="auto_sprint">Correr automáticamente</string>
     <string name="auto_sprint_hint">Mantén el joystick de movimiento en el borde un momento y se pulsa por ti el esprint (el clic del joystick izquierdo); al volver hacia el centro se suelta.</string>
+    <string name="look_sprint">Doble toque en la zona de vista para correr</string>
+    <string name="look_sprint_hint">Toca dos veces seguidas la zona de vista y se pulsa por ti el esprint (el clic del joystick izquierdo). El segundo toque sigue girando la vista como siempre, y el botón de esprint sigue funcionando. No hace nada mientras «Toca la zona de vista para disparar» esté activado: un toque ahí dispara.</string>
+    <string name="look_sprint_unavailable">Sin efecto mientras «Toca la zona de vista para disparar» esté activado</string>
     <string name="gyro_aiming">Apuntado con giroscopio</string>
     <string name="gyro_label">Apuntado con giroscopio: %1$s</string>
     <string-array name="gyro_choices">

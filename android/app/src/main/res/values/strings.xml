@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">Off is for playing with a controller, and stays off until it is turned on again: here, or in the game\'s menu, which Select and Start together open on a controller and the Menu button at the top right opens by touch.</string>
     <string name="use_gamepad">Use a physical controller</string>
     <string name="gamepad_hint">Turn this off to ignore controllers entirely. Some phones report an accessory, or their own sensors, as a gamepad with a stick that is not centred, which makes the character walk on its own.</string>
+    <string name="swap_face_buttons">Swap A/B and X/Y on controllers</string>
+    <string name="swap_face_buttons_hint">For controllers lettered the Nintendo way. The button your controller sends as A works as B and B as A, X as Y and Y as X, in the game and in this app\'s menus. The game\'s own button prompts are not redrawn: a prompt that shows A is now pressed with the button that was B.</string>
     <string name="vibration">Vibration</string>
     <string name="invert_horizontal">Invert looking left and right</string>
     <string name="invert_vertical">Invert looking up and down</string>
@@ -328,6 +330,9 @@
     <string name="floating_stick_hint">The movement stick appears where your left thumb first touches the left side of the screen, and follows it, instead of sitting in one place.</string>
     <string name="auto_sprint">Auto-sprint</string>
     <string name="auto_sprint_hint">Hold the movement stick at its edge for a moment and sprint (the left stick click) is pressed for you; pull back and it is let go.</string>
+    <string name="look_sprint">Double-tap the look area to sprint</string>
+    <string name="look_sprint_hint">Tap the look area twice quickly and sprint (the left stick click) is pressed for you. The second touch still turns the view as usual, and the sprint button keeps working. It does nothing while “Tap the look area to fire” is on: a tap there fires instead.</string>
+    <string name="look_sprint_unavailable">Not used while “Tap the look area to fire” is on</string>
     <string name="gyro_aiming">Gyroscope aiming</string>
     <string name="gyro_label">Gyroscope aiming: %1$s</string>
     <string-array name="gyro_choices">

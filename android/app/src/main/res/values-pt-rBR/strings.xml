@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">Desligado é para jogar com controle, e continua desligado até ser ativado de novo: aqui ou no menu do jogo, que abre com Select e Start juntos no controle ou com o botão Menu no canto superior direito pelo toque.</string>
     <string name="use_gamepad">Usar um controle físico</string>
     <string name="gamepad_hint">Desative para ignorar controles totalmente. Alguns celulares informam um acessório, ou os próprios sensores, como um gamepad com analógico fora do centro, o que faz o personagem andar sozinho.</string>
+    <string name="swap_face_buttons">Trocar A/B e X/Y nos controles</string>
+    <string name="swap_face_buttons_hint">Para controles com a disposição de botões da Nintendo. O botão que o seu controle envia como A funciona como B e B como A, X como Y e Y como X, no jogo e nos menus deste app. As indicações de botões mostradas pelo jogo não são redesenhadas: uma indicação que mostra A agora é pressionada com o botão que antes era B.</string>
     <string name="vibration">Vibração</string>
     <string name="invert_horizontal">Inverter olhar para esquerda e para direita</string>
     <string name="invert_vertical">Inverter olhar para cima e para baixo</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">O analógico de movimento aparece onde seu polegar esquerdo toca primeiro o lado esquerdo da tela e o acompanha, em vez de ficar sempre no mesmo lugar.</string>
     <string name="auto_sprint">Corrida automática</string>
     <string name="auto_sprint_hint">Segure o analógico de movimento na borda por um instante e a corrida (o clique do analógico esquerdo) é pressionada por você; volte e ela é solta.</string>
+    <string name="look_sprint">Toque duplo na área de visão para correr</string>
+    <string name="look_sprint_hint">Toque duas vezes rápido na área de visão e a corrida (o clique do analógico esquerdo) é pressionada por você. O segundo toque continua girando a visão como sempre, e o botão de corrida continua funcionando. Não faz nada enquanto “Toque na área de visão para atirar” estiver ativado: um toque ali atira.</string>
+    <string name="look_sprint_unavailable">Sem efeito enquanto “Toque na área de visão para atirar” estiver ativado</string>
     <string name="gyro_aiming">Mira com giroscópio</string>
     <string name="gyro_label">Mira com giroscópio: %1$s</string>
     <string-array name="gyro_choices">

@@ -59,7 +59,7 @@ object LogShare {
 
     /** Shares [text] as a file, or copies it for an app that only takes text: the player chooses. */
     fun share(activity: Activity, text: String) {
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.share)
             .setItems(arrayOf(activity.getString(R.string.share_log_file), activity.getString(R.string.share_log_copy))) { _, which ->
                 if (which == 0) send(activity, text) else copy(activity, text)
@@ -107,7 +107,7 @@ object LogShare {
             .appendQueryParameter("version", version(activity))
             .appendQueryParameter("device", "${Build.MANUFACTURER} ${Build.MODEL}, Android ${Build.VERSION.RELEASE}")
             .build()
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.report_problem_title)
             .setMessage(R.string.report_problem_explained)
             .setPositiveButton(R.string.report_problem_open) { _, _ ->

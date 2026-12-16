@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">Kapalı, kontrolcüyle oynamak içindir ve tekrar açılana kadar kapalı kalır: burada ya da oyunun menüsünde. Menü, kontrolcüde Select ile Start\'a birlikte basınca, dokunmatikte sağ üstteki Menü düğmesiyle açılır.</string>
     <string name="use_gamepad">Fiziksel kumanda kullan</string>
     <string name="gamepad_hint">Kontrolcüleri tamamen yok saymak için bunu kapat. Bazı telefonlar bir aksesuarı ya da kendi sensörlerini, çubuğu ortalanmamış bir oyun kumandası olarak bildirir; bu da karakterin kendi kendine yürümesine yol açar.</string>
+    <string name="swap_face_buttons">Kontrolcülerde A/B ve X/Y yer değiştirsin</string>
+    <string name="swap_face_buttons_hint">Nintendo düğme düzenli kontrolcüler için. Kontrolcünün A olarak gönderdiği düğme B, B ise A; X Y, Y ise X olarak çalışır: oyunda ve bu uygulamanın menülerinde. Oyunun ekranda gösterdiği düğme ipuçları yeniden çizilmez: A gösteren bir ipucu artık eskiden B olan düğmeyle basılır.</string>
     <string name="vibration">Titreşim</string>
     <string name="invert_horizontal">Sola ve sağa bakmayı ters çevir</string>
     <string name="invert_vertical">Yukarı ve aşağı bakmayı ters çevir</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">Hareket çubuğu, sol başparmağın ekranın sol tarafına ilk dokunduğu yerde belirir ve onu izler; tek bir yerde durmaz.</string>
     <string name="auto_sprint">Otomatik koşu</string>
     <string name="auto_sprint_hint">Hareket çubuğunu bir an kenarda tutarsan koşu (sol çubuğa basma) senin yerine basılır; geri çekersen bırakılır.</string>
+    <string name="look_sprint">Koşmak için bakış alanına çift dokun</string>
+    <string name="look_sprint_hint">Bakış alanına hızlıca iki kez dokunursan koşu (sol çubuğa basma) senin yerine basılır. İkinci dokunuş bakışı her zamanki gibi çevirmeye devam eder ve koşu düğmesi çalışmayı sürdürür. “Ateş etmek için bakış alanına dokun” açıkken bir şey yapmaz: oraya dokunmak ateş eder.</string>
+    <string name="look_sprint_unavailable">“Ateş etmek için bakış alanına dokun” açıkken kullanılmaz</string>
     <string name="gyro_aiming">Jiroskopla nişan alma</string>
     <string name="gyro_label">Jiroskopla nişan alma: %1$s</string>
     <string-array name="gyro_choices">

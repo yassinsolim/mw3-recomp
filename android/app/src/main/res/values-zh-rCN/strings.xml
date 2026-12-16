@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">“关”适合用手柄游玩，关闭后会一直保持，直到再次开启：可在此处，或在游戏菜单中开启。手柄上同时按 Select 和 Start 打开菜单，触屏则点右上角的“菜单”按钮。</string>
     <string name="use_gamepad">使用实体手柄</string>
     <string name="gamepad_hint">关闭后将完全忽略手柄。有些手机会把配件或自身传感器识别为摇杆未居中的手柄，导致角色自己走动。</string>
+    <string name="swap_face_buttons">交换手柄的 A/B 和 X/Y</string>
+    <string name="swap_face_buttons_hint">适用于任天堂按键布局的手柄。手柄发送为 A 的按键将作为 B 使用，B 作为 A，X 作为 Y，Y 作为 X，在游戏内和本应用的菜单中均生效。游戏内的按键提示不会重绘：显示 A 的提示现在要用原来是 B 的按键来按。</string>
     <string name="vibration">振动</string>
     <string name="invert_horizontal">反转左右视角</string>
     <string name="invert_vertical">反转上下视角</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">移动摇杆出现在左拇指第一次触碰屏幕左侧的位置，并跟随拇指，而不是固定在一处。</string>
     <string name="auto_sprint">自动冲刺</string>
     <string name="auto_sprint_hint">把移动摇杆推到边缘停留片刻，就会替你按下冲刺（左摇杆按下）；拉回来就会松开。</string>
+    <string name="look_sprint">双击视角区域冲刺</string>
+    <string name="look_sprint_hint">快速轻点视角区域两次，就会替你按下冲刺（左摇杆按下）。第二次触摸照常转动视角，冲刺按钮也照常可用。“轻触视角区域开火”开启时不起作用：在那里轻点会开火。</string>
+    <string name="look_sprint_unavailable">“轻触视角区域开火”开启时不使用</string>
     <string name="gyro_aiming">陀螺仪瞄准</string>
     <string name="gyro_label">陀螺仪瞄准：%1$s</string>
     <string-array name="gyro_choices">

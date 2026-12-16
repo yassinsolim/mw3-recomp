@@ -276,6 +276,8 @@
     <string name="touch_controls_hint">「オフ」はコントローラーで遊ぶ場合用で、再びオンにするまでオフのままです。オンにするにはここか、ゲームのメニューで行います。メニューはコントローラーではSelectとStartの同時押し、タッチでは右上の「メニュー」ボタンで開きます。</string>
     <string name="use_gamepad">コントローラーを使う</string>
     <string name="gamepad_hint">オフにするとコントローラーを完全に無視します。端末によっては、アクセサリや内蔵センサーをスティックが中央にないゲームパッドとして認識し、キャラクターが勝手に歩いてしまうことがあります。</string>
+    <string name="swap_face_buttons">コントローラーのA/BとX/Yを入れ替える</string>
+    <string name="swap_face_buttons_hint">任天堂配列のコントローラー向けです。コントローラーがAとして送るボタンがB、BがA、XがY、YがXとして働きます（ゲーム内とこのアプリのメニュー）。ゲーム内のボタン表示は描き直されません。Aと表示される操作は、これまでBだったボタンで行います。</string>
     <string name="vibration">振動</string>
     <string name="invert_horizontal">視点の左右を反転</string>
     <string name="invert_vertical">視点の上下を反転</string>
@@ -297,6 +299,9 @@
     <string name="floating_stick_hint">移動スティックは、左側を最初に触れた位置に現れ、親指に合わせて動きます。固定位置にはありません。</string>
     <string name="auto_sprint">オートダッシュ</string>
     <string name="auto_sprint_hint">移動スティックを端に少し保つと、ダッシュ（左スティック押し込み）が自動で押されます。戻すと離されます。</string>
+    <string name="look_sprint">視点エリアをダブルタップでダッシュ</string>
+    <string name="look_sprint_hint">視点エリアをすばやく2回タップすると、ダッシュ（左スティック押し込み）が自動で押されます。2回目のタッチはいつもどおり視点を動かし、ダッシュボタンもそのまま使えます。「視点エリアをタップで射撃」がオンの間は働きません。そこでのタップは射撃になります。</string>
+    <string name="look_sprint_unavailable">「視点エリアをタップで射撃」がオンの間は使われません</string>
     <string name="gyro_aiming">ジャイロエイム</string>
     <string name="gyro_label">ジャイロエイム: %1$s</string>
     <string-array name="gyro_choices">

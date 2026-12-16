@@ -28,7 +28,7 @@ import kotlin.concurrent.thread
  * here the build starts by itself, on this device and in the background
  * (GameBuild.kt, GameBuildService.kt), and this screen says how far it is.
  */
-class DlcActivity : AppCompatActivity() {
+class DlcActivity : PadActivity() {
 
     private lateinit var status: TextView
     private lateinit var list: ListView
@@ -98,7 +98,7 @@ class DlcActivity : AppCompatActivity() {
         }
         list.setOnItemLongClickListener { _, _, position, _ ->
             val item = packages[position]
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(item.header.name)
                 .setMessage(getString(R.string.dlc_remove_ask, item.file.length() / 1e9))
                 .setPositiveButton(R.string.dlc_remove) { _, _ ->
@@ -268,7 +268,7 @@ class DlcActivity : AppCompatActivity() {
                 addFolder.isEnabled = true
                 addFiles.isEnabled = true
                 refresh()
-                AlertDialog.Builder(this).setTitle(R.string.dlc_title).setMessage(message).setPositiveButton(R.string.close, null).show()
+                PadScreens.dialog(this).setTitle(R.string.dlc_title).setMessage(message).setPositiveButton(R.string.close, null).show()
             }
         }
     }

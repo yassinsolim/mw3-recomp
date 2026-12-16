@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * directory listing over the file system the app can see, and a button that
  * asks for the permission needed to see more of it.
  */
-class FileBrowserActivity : AppCompatActivity() {
+class FileBrowserActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var here: TextView
@@ -112,7 +112,7 @@ class FileBrowserActivity : AppCompatActivity() {
 
     private fun askForStorage() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setMessage(getString(R.string.storage_explained, packageName))
                 .setNegativeButton(R.string.cancel, null)
                 .setPositiveButton(R.string.allow_storage) { _, _ ->
