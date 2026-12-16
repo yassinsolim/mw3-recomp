@@ -49,7 +49,7 @@ class AntiAliasingTest {
     fun offIsTheRuntimesOneSampleAndNothingElse() {
         assertEquals(
             listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to null, "MW2_FXAA" to ""),
-            AntiAliasing.switches(AntiAliasing.OFF),
+            AntiAliasing.switches(AntiAliasing.OFF, multisampling = true),
         )
     }
 
@@ -57,7 +57,7 @@ class AntiAliasingTest {
     fun fxaaFiltersTheFrameAndStaysAtOneSample() {
         assertEquals(
             listOf("MW2_NO_MSAA" to "1", "MW2_MSAA" to null, "MW2_FXAA" to "1"),
-            AntiAliasing.switches(AntiAliasing.FXAA),
+            AntiAliasing.switches(AntiAliasing.FXAA, multisampling = true),
         )
     }
 
@@ -67,7 +67,7 @@ class AntiAliasingTest {
         // player wrote in the .env beside the game folder still stands (settings.cpp skips a name that is set).
         assertEquals(
             listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to null, "MW2_FXAA" to ""),
-            AntiAliasing.switches(AntiAliasing.TWO),
+            AntiAliasing.switches(AntiAliasing.TWO, multisampling = true),
         )
     }
 
@@ -75,33 +75,67 @@ class AntiAliasingTest {
     fun fourForcesTheCount() {
         assertEquals(
             listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to "4", "MW2_FXAA" to ""),
-            AntiAliasing.switches(AntiAliasing.FOUR),
+            AntiAliasing.switches(AntiAliasing.FOUR, multisampling = true),
         )
     }
 
     @Test
     fun everyStopWritesEverySwitchSoAnEarlierChoiceLeavesNothingBehind() {
-        val names = AntiAliasing.switches(AntiAliasing.OFF).map { it.first }
-        for (stop in AntiAliasing.STOPS) assertEquals(names, AntiAliasing.switches(stop).map { it.first })
+        val names = AntiAliasing.switches(AntiAliasing.OFF, multisampling = true).map { it.first }
+        for (stop in AntiAliasing.STOPS) {
+            for (multisampling in listOf(true, false)) {
+                assertEquals(names, AntiAliasing.switches(stop, multisampling).map { it.first })
+            }
+        }
     }
 
     @Test
-    fun onlyFourHidesThePlayersOwnCount() {
+    fun onlyFourHidesThePlayersOwnCountInATitleThatHasMultisampling() {
         // A null value is taken out of the environment, an empty one would hide the .env's line.
         for (stop in AntiAliasing.STOPS) {
-            val count = AntiAliasing.switches(stop).single { it.first == "MW2_MSAA" }.second
+            val count = AntiAliasing.switches(stop, multisampling = true).single { it.first == "MW2_MSAA" }.second
             assertEquals(if (stop == AntiAliasing.FOUR) "4" else null, count)
         }
         val game = File("src/main/java/com/mw2/recomp/GameActivity.kt").readText()
         assertTrue(
             Regex(
-                "for \\(\\(name, value\\) in AntiAliasing\\.switches\\(prefs\\.antiAliasing\\)\\) \\{\\s*" +
+                "for \\(\\(name, value\\) in AntiAliasing\\.switches\\(prefs\\.antiAliasing, prefs\\.multisampling\\)\\) \\{\\s*" +
                     "if \\(value != null\\) NativeBridge\\.nativeSetOption\\(name, value\\) " +
                     "else android\\.system\\.Os\\.unsetenv\\(name\\)\\s*\\}",
             ).containsMatchIn(game),
         )
         val settings = File("../../runtime/settings.cpp").readText()
         assertTrue(settings.contains("if (std::getenv(name.c_str())) continue;"))
+    }
+
+    @Test
+    fun aCountInTheEnvFileWinsAtOffAndFxaaWhereTheTitleHasMultisampling() {
+        // The app leaves MW2_MSAA out of the environment at Off and FXAA, so the .env's line is read (settings.cpp),
+        // and the runtime lets a count of two or more stand over the MW2_NO_MSAA=1 those stops write (msaa_choice.h).
+        for (stop in listOf(AntiAliasing.OFF, AntiAliasing.FXAA)) {
+            val switches = AntiAliasing.switches(stop, multisampling = true)
+            assertEquals("1", switches.single { it.first == "MW2_NO_MSAA" }.second)
+            assertEquals(null, switches.single { it.first == "MW2_MSAA" }.second)
+        }
+        val renderer = File("../../runtime/gpu/vulkan/renderer.cpp").readText()
+        assertTrue(renderer.contains("const bool off = msaa::Off(env::Flag(\"MW2_NO_MSAA\"), env::Number(\"MW2_MSAA\"));"))
+        val rule = File("../../runtime/gpu/vulkan/msaa_choice.h").readText()
+        assertTrue(rule.contains("constexpr bool Off(bool noMsaa, uint64_t count) { return noMsaa && count <= 1; }"))
+    }
+
+    @Test
+    fun aTitleWithNoMultisamplingHidesTheEnvFilesCountAtEveryStop() {
+        // Written empty, MW2_MSAA is set and so the .env's line is skipped, and it reads as no count: World at War
+        // stays at one sample whatever the player wrote.
+        for (stop in listOf(AntiAliasing.OFF, AntiAliasing.FXAA, AntiAliasing.TWO)) {
+            val switches = AntiAliasing.switches(stop, multisampling = false)
+            assertEquals("", switches.single { it.first == "MW2_MSAA" }.second)
+        }
+        for (stored in AntiAliasing.STOPS) {
+            val mode = AntiAliasing.inTitle(stored, multisampling = false)
+            assertEquals("", AntiAliasing.switches(mode, multisampling = false).single { it.first == "MW2_MSAA" }.second)
+            assertEquals("1", AntiAliasing.switches(mode, multisampling = false).single { it.first == "MW2_NO_MSAA" }.second)
+        }
     }
 
     @Test
@@ -197,11 +231,11 @@ class AntiAliasingTest {
 
     @Test
     fun aMultisampledStopStoredForATitleWithNoneDrawsAsOff() {
-        val off = AntiAliasing.switches(AntiAliasing.OFF)
+        val off = AntiAliasing.switches(AntiAliasing.OFF, multisampling = false)
         for (stored in listOf(AntiAliasing.TWO, AntiAliasing.FOUR)) {
             val mode = AntiAliasing.inTitle(stored, multisampling = false)
             assertEquals(AntiAliasing.OFF, mode)
-            assertEquals(off, AntiAliasing.switches(mode))
+            assertEquals(off, AntiAliasing.switches(mode, multisampling = false))
             assertEquals("off", AntiAliasing.logName(mode))
             // It is shown at Off's place, on a chip that draws four samples too.
             assertEquals(0, AntiAliasing.place(mode, AntiAliasing.counts(maliG57, multisampling = false)))
@@ -241,14 +275,14 @@ class AntiAliasingTest {
     fun worldAtWarOnAMaliIsOfferedOffAndTheFilterAndAStoredMultisampledStopDrawsAsOff() {
         val multisampling = ms(true, maliGl)
         val counts = AntiAliasing.counts(maliG57, multisampling)
-        val off = AntiAliasing.switches(AntiAliasing.OFF)
+        val off = AntiAliasing.switches(AntiAliasing.OFF, multisampling)
         for (stored in AntiAliasing.STOPS) {
             val mode = AntiAliasing.inTitle(stored, multisampling)
             assertEquals(if (stored == AntiAliasing.FXAA) AntiAliasing.FXAA else AntiAliasing.OFF, mode)
             assertEquals(listOf(AntiAliasing.OFF, AntiAliasing.FXAA), AntiAliasing.offered(counts, mode))
             assertEquals(listOf("Off", "FXAA"), AntiAliasing.offered(counts, mode).map { AntiAliasing.label(it, counts, names) })
             if (AntiAliasing.multisampled(stored)) {
-                assertEquals(off, AntiAliasing.switches(mode))
+                assertEquals(off, AntiAliasing.switches(mode, multisampling))
                 assertEquals("off", AntiAliasing.logName(mode))
                 assertEquals(0, AntiAliasing.place(mode, counts))
             }
@@ -283,8 +317,8 @@ class AntiAliasingTest {
             assertEquals(stored, AntiAliasing.place(mode, counts))
         }
         // What the run is given: the title's count at 2x, four forced at 4x.
-        assertEquals(listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to null, "MW2_FXAA" to ""), AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.TWO, multisampling)))
-        assertEquals(listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to "4", "MW2_FXAA" to ""), AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.FOUR, multisampling)))
+        assertEquals(listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to null, "MW2_FXAA" to ""), AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.TWO, multisampling), multisampling))
+        assertEquals(listOf("MW2_NO_MSAA" to "", "MW2_MSAA" to "4", "MW2_FXAA" to ""), AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.FOUR, multisampling), multisampling))
         assertEquals("4x multisampling", AntiAliasing.logName(AntiAliasing.inTitle(AntiAliasing.FOUR, multisampling)))
         // The old switch left on is the title's own count there.
         assertEquals(AntiAliasing.TWO, AntiAliasing.inTitle(AntiAliasing.mode(null, true), multisampling))
@@ -298,6 +332,43 @@ class AntiAliasingTest {
         assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, ms(true, maliGl)))
         assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, ms(true, unnamedGl)))
         assertEquals(AntiAliasing.FOUR, AntiAliasing.inTitle(stored, ms(false, maliGl)))
+    }
+
+    // The runtime's two rules on the run's switches and a `.env` line: settings.cpp skips a name that is already set
+    // (an empty one included, so a null value leaves the file's line standing), and msaa_choice.h lets
+    // MW2_NO_MSAA=1 stand only against a count of one or none. ctest runs the C++ side; this models the pair.
+    private fun drawsMultisampled(switches: List<Pair<String, String?>>, envFile: Map<String, String>): Boolean {
+        val set = switches.filter { it.second != null }.associate { it.first to it.second!! }
+        fun value(name: String): String? = set[name] ?: envFile[name]
+        val noMsaa = !value("MW2_NO_MSAA").isNullOrEmpty()
+        val count = value("MW2_MSAA")?.toLongOrNull() ?: 0L
+        return !(noMsaa && count <= 1)
+    }
+
+    @Test
+    fun anEnvCountDoesNotMultisampleWorldAtWarOnAMaliOrAChipNotNamedButWinsOnAnAdreno() {
+        val env = mapOf("MW2_MSAA" to "4")
+        // Mali, another maker, an unnamed chip: every stored stop runs at one sample and the .env's count is hidden.
+        for (gl in listOf(maliGl, powervrGl, unnamedGl, "")) {
+            val multisampling = ms(true, gl)
+            for (stored in AntiAliasing.STOPS) {
+                val switches = AntiAliasing.switches(AntiAliasing.inTitle(stored, multisampling), multisampling)
+                assertEquals(gl, "1", switches.single { it.first == "MW2_NO_MSAA" }.second)
+                assertEquals(gl, "", switches.single { it.first == "MW2_MSAA" }.second)
+                assertFalse(gl, drawsMultisampled(switches, env))
+            }
+        }
+        // Adreno at Off: the app leaves the count out, so the .env's 4 wins; without a line it is one sample.
+        val adreno = ms(true, adrenoGl)
+        val off = AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.OFF, adreno), adreno)
+        assertEquals(null, off.single { it.first == "MW2_MSAA" }.second)
+        assertTrue(drawsMultisampled(off, env))
+        assertFalse(drawsMultisampled(off, emptyMap()))
+        // Adreno at 4x: the stop's own count, whatever the file says.
+        val four = AntiAliasing.switches(AntiAliasing.inTitle(AntiAliasing.FOUR, adreno), adreno)
+        assertTrue(drawsMultisampled(four, mapOf("MW2_MSAA" to "2")))
+        // A title that is not World at War is as before: the .env's count wins at Off on a Mali.
+        assertTrue(drawsMultisampled(AntiAliasing.switches(AntiAliasing.OFF, ms(false, maliGl)), env))
     }
 
     @Test
@@ -322,8 +393,9 @@ class AntiAliasingTest {
         assertFalse(game.contains("nativeGpuVendor"))
         assertFalse(prefs.contains("gpuVendor"))
         assertFalse(File("src/main/java/com/mw2/recomp/NativeBridge.kt").readText().contains("nativeGpuVendor"))
-        // The run's switches come from the value as read, so a stored 4x starts World at War on a Mali at one sample.
-        assertTrue(game.contains("AntiAliasing.switches(prefs.antiAliasing)"))
+        // The run's switches come from the value and the rule as read (the chip's, not the title's alone), so a
+        // stored 4x starts World at War on a Mali at one sample with the .env's count hidden.
+        assertTrue(game.contains("AntiAliasing.switches(prefs.antiAliasing, prefs.multisampling)"))
     }
 
     @Test
@@ -371,7 +443,7 @@ class AntiAliasingTest {
     @Test
     fun theRunIsGivenTheStopsSwitchesAndBothScreensOfferIt() {
         val game = File("src/main/java/com/mw2/recomp/GameActivity.kt").readText()
-        assertTrue(game.contains("AntiAliasing.switches(prefs.antiAliasing)"))
+        assertTrue(game.contains("AntiAliasing.switches(prefs.antiAliasing, prefs.multisampling)"))
         assertTrue(game.contains("R.string.menu_anti_aliasing"))
         assertTrue(game.contains("R.array.anti_aliasing_choices"))
         val settings = File("src/main/java/com/mw2/recomp/SettingsActivity.kt").readText()

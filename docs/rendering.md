@@ -936,7 +936,12 @@ each side of the 1280x576 frame, `tests/film_place_test.cpp`). Every film goes
 through that one function: the logos, a mission's loading film, a cutscene, a
 film a level plays over the whole screen. Modern Warfare 2's campaign and the
 disc's multiplayer have the hook; the updated multiplayer executable was not
-at hand to find the function in, and stretches a film still. A 2D picture over
+at hand to find the function in, and stretches a film still. The same function
+is called with no film (the low byte of its first argument clear) to fade the
+letterbox's two bars out over the scene after one; that call is left as the
+title draws it, bars of no height on such a frame, so no black fades over the
+picture's sides (placed at the sides they did: Review of PR #38, finding 3,
+`tests/film_hook_test.cpp`). A 2D picture over
 the whole frame (a loading screen, a
 menu's background, a full-screen overlay) would be stretched; it covers the
 frame instead: the hook on `R_DrawStretchPic` makes it as large as the frame
@@ -1099,7 +1104,13 @@ The title's 2x and 4x surfaces are drawn with that many samples. The count is in
 the target, pipeline and output-library keys, rounded up to one the device
 supports for colour, depth and stencil. Multisampling needs Vulkan 1.2 and a
 `SAMPLE_ZERO` depth resolve. Without them, or under `MW2_NO_MSAA=1`, everything
-is 1x. `MW2_MSAA=<n>` forces n.
+is 1x. `MW2_MSAA=<n>` forces n, and a count of two or more stands over
+`MW2_NO_MSAA=1` (`msaa::Off`, `runtime/gpu/vulkan/msaa_choice.h`): the app
+writes `MW2_NO_MSAA=1` at Off and FXAA, and the count a player wrote in the
+`.env` beside the game folder was never read there (measured on a K56, Modern
+Warfare 2 at Off with `MW2_MSAA=4`: "multisampling off (MW2_NO_MSAA)", drawn
+at 1x). World at War has no multisampling to draw, and the app sets `MW2_MSAA`
+empty there at every stop, so no count reaches it.
 
 A multisampled image cannot be blitted, copied or sampled, so every read of
 one is a resolve. Colour goes through `vkCmdResolveImage`, which averages as

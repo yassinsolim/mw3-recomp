@@ -93,9 +93,19 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
 
     // The whole screen while the menu is up: a touch beside the panel closes
     // it, and none reaches the on-screen pad underneath.
+    //
+    // It also holds the focus, in touch mode too. With no focused view,
+    // Android takes the first D-pad key after a touch of the screen to leave
+    // touch mode and swallows it (ViewRootImpl, checkForLeavingTouchModeAndConsume);
+    // with a focused view that is not looking to its children for focus, the
+    // key goes on, and the first press moves a row. The rows are not
+    // focusable: the menu keeps its own selected row.
     private val scrim = FrameLayout(context).apply {
         setOnClickListener { close() }
         isSoundEffectsEnabled = false
+        isFocusableInTouchMode = true
+        descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        defaultFocusHighlightEnabled = false
     }
     private val heading = TextView(context).apply {
         setTextColor(accent)
@@ -155,6 +165,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
                     .apply { marginStart = dp(18); topMargin = dp(40); bottomMargin = dp(10) },
             )
             host.addView(scrim, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT))
+            scrim.requestFocus()
             // A key let go while the menu was shut never came here.
             rowKeysHeld = 0
         }
