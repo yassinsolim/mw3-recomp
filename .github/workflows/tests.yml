@@ -80,3 +80,6 @@ jobs:
 
       - name: Test the tool that writes the lists of known pipelines, on logs it makes itself
         run: python3 -B tests/known_pipelines_tool_test.py
+
+      - name: Test that the device report checker's floors are the runtime's
+        run: python3 -B tests/check_device_report_test.py
