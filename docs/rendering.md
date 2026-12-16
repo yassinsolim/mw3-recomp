@@ -1135,8 +1135,9 @@ Adreno 740 under Turnip, which has 2x, gave up 1.7 frames a second in 78 for
 it ([android.md](android.md)).
 
 World at War's Makin drew a black picture under its overlays on the same
-phone with multisampling on, in four runs of four (`MW2_NO_MSAA=0` alone, and
-with `MW2_MSAA=4` and the whole scene), where one sample showed the beach:
+phone with multisampling on, in the three runs whose pictures were looked at
+(one of `MW2_NO_MSAA=0` alone, two with `MW2_MSAA=4` and the whole scene),
+where one sample showed the beach:
 8.4 fps against 3.9 in the same seconds, which is therefore not the cost of
 one view. Not looked into. The other titles showed their pictures with
 `MW2_NO_MSAA=0` there, one run each with the clock free: Call of Duty 4's The
