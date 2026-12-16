@@ -218,26 +218,29 @@ class Prefs(context: Context) {
         set(value) = store.edit().putBoolean(KEY_FILL_SCREEN, value).apply()
 
     /**
-     * Picture shape (Settings, Graphics, Advanced): [PictureShape.WIDE], the
-     * console's 16:9 and the default, or [PictureShape.FOUR_THREE], the game's
-     * own 4:3 mode shown between black bars (MW2_PICTURE_43). It applies at
-     * the next game start. A title that does not offer it is always wide.
+     * Picture shape (Settings, Graphics, Screen): [PictureShape.WIDE], the
+     * console's 16:9 and the default, [PictureShape.FOUR_THREE], the game's
+     * own 4:3 mode shown between black bars (MW2_PICTURE_43), or
+     * [PictureShape.ULTRAWIDE], the screen's own shape where the title and
+     * the screen offer it (MW2_RENDER; a run takes it as 16:9 where they do
+     * not, PictureShape.shapeOfRun). It applies at the next game start. A
+     * title that does not offer the shapes is always wide.
      */
     var pictureShape: Int
         get() = if (!Title.hasPictureShape) PictureShape.WIDE
-        else store.getInt(KEY_PICTURE_SHAPE, PictureShape.WIDE).coerceIn(PictureShape.WIDE, PictureShape.FOUR_THREE)
+        else store.getInt(KEY_PICTURE_SHAPE, PictureShape.WIDE).coerceIn(PictureShape.WIDE, PictureShape.ULTRAWIDE)
         set(value) = store.edit()
-            .putInt(KEY_PICTURE_SHAPE, value.coerceIn(PictureShape.WIDE, PictureShape.FOUR_THREE)).apply()
+            .putInt(KEY_PICTURE_SHAPE, value.coerceIn(PictureShape.WIDE, PictureShape.ULTRAWIDE)).apply()
 
     /**
      * The Screen setting (Settings, Graphics; the in-game menu): one control
      * combining the picture's shape ([PictureShape.screenShape]) with whether
      * the picture is fitted to the screen or stretched to fill it
      * ([PictureShape.screenFill]). It is only a view over [pictureShape] and
-     * [fillScreen] above -- the same two things the runtime (MW2_PICTURE_43)
-     * and the surface sizing read -- so nothing new is stored and an old save,
-     * or a downgrade that reads the old keys, still works. A title that does
-     * not offer 4:3 keeps its shape wide whatever the stop.
+     * [fillScreen] above -- the same two things the runtime (MW2_PICTURE_43,
+     * MW2_RENDER) and the surface sizing read -- so nothing new is stored and
+     * an old save, or a downgrade that reads the old keys, still works. A
+     * title that does not offer 4:3 keeps its shape wide whatever the stop.
      */
     var screenMode: Int
         get() = PictureShape.screenMode(pictureShape, fillScreen)

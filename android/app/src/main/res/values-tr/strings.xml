@@ -249,6 +249,8 @@
     <string name="screen_4_3_fit">4:3, ekrana sığdır</string>
     <string name="screen_4_3_fill">4:3, ekranı doldur</string>
     <string name="screen_hint">Oyunun görüntüsünün ekranda nasıl gösterileceği. Sığdır, görüntünün şeklini korur ve şekillerin farklı olduğu yerlere siyah bantlar ekler; doldur, görüntüyü kenarlara kadar gerer. 16:9 konsolun görüntüsüdür. 4:3 oyunun kendi 4:3 modudur: menüleri, HUD\'u ve görüş alanı 4:3 bir ekrana göre yerleşir. Şekil oyunun bir sonraki başlatılışında geçerli olur; doldurma boyutu hemen değiştirir.</string>
+    <string name="screen_ultrawide">Ultra geniş, ekranın şekli</string>
+    <string name="screen_ultrawide_hint">Ultra geniş, görüntüyü bu ekranın kendi şeklinde çizer: daha geniş bir görüş, hiçbir şey gerilmez.</string>
     <string name="menu_screen">Ekran</string>
     <string name="depth_of_field">Alan derinliği: %1$s</string>
     <string name="depth_of_field_hint">Oyunun odak dışında kalanları bulanıklaştırması; nişan alırken yakınınızdaki şeylerin bulanması gibi. Kapalı bunu kaldırır: bir sahne onu kullandığında kare başına grafik çipinden bir iki milisaniye kazanılır ve görüntü netleşir.</string>

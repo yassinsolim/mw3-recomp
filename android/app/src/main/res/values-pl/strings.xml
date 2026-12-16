@@ -249,6 +249,8 @@
     <string name="screen_4_3_fit">4:3, dopasuj do ekranu</string>
     <string name="screen_4_3_fill">4:3, wypełnij ekran</string>
     <string name="screen_hint">Jak obraz gry jest pokazywany na ekranie. Dopasowanie zachowuje jego proporcje i dodaje czarne pasy tam, gdzie proporcje się różnią; wypełnienie rozciąga obraz do krawędzi. 16:9 to obraz konsoli. 4:3 to własny tryb 4:3 gry: menu, HUD i pole widzenia są ułożone dla ekranu 4:3. Proporcje działają od następnego uruchomienia gry; wypełnienie zmienia rozmiar od razu.</string>
+    <string name="screen_ultrawide">Ultrapanoramiczny, kształt ekranu</string>
+    <string name="screen_ultrawide_hint">Tryb ultrapanoramiczny rysuje obraz w kształcie tego ekranu: szerszy widok, nic nie jest rozciągane.</string>
     <string name="menu_screen">Ekran</string>
     <string name="depth_of_field">Głębia ostrości: %1$s</string>
     <string name="depth_of_field_hint">Rozmycie tego, co jest poza ostrością, na przykład tego, co jest tuż przy tobie, gdy celujesz przez przyrząd. Wył. je usuwa: milisekunda lub dwie czasu układu graficznego na klatkę tam, gdzie scena go używa, i ostrzejszy obraz.</string>

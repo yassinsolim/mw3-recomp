@@ -249,6 +249,8 @@
     <string name="screen_4_3_fit">4:3, ajustado a la pantalla</string>
     <string name="screen_4_3_fill">4:3, llenar la pantalla</string>
     <string name="screen_hint">Cómo se muestra la imagen del juego en tu pantalla. Ajustar mantiene su forma y añade barras negras donde las formas difieren; llenar la estira hasta los bordes. 16:9 es la imagen de la consola. 4:3 es el modo 4:3 propio del juego: sus menús, su HUD y su campo de visión se organizan para una pantalla 4:3. La forma se aplica la próxima vez que se inicie el juego; llenar cambia el tamaño al instante.</string>
+    <string name="screen_ultrawide">Ultrapanorámico, la forma de la pantalla</string>
+    <string name="screen_ultrawide_hint">Ultrapanorámico dibuja la imagen con la forma de esta pantalla: una vista más ancha, sin estirar nada.</string>
     <string name="menu_screen">Pantalla</string>
     <string name="depth_of_field">Profundidad de campo: %1$s</string>
     <string name="depth_of_field_hint">El desenfoque del juego para lo que está fuera de foco, como lo que tienes cerca al apuntar por una mira. Desactivado lo quita: uno o dos milisegundos del chip gráfico por fotograma donde una escena lo usa, y una imagen más nítida.</string>

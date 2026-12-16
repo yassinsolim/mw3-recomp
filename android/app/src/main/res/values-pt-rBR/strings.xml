@@ -249,6 +249,8 @@
     <string name="screen_4_3_fit">4:3, ajustar à tela</string>
     <string name="screen_4_3_fill">4:3, preencher a tela</string>
     <string name="screen_hint">Como a imagem do jogo aparece na tela. Ajustar mantém o formato e adiciona barras pretas onde os formatos diferem; preencher estica a imagem até as bordas. 16:9 é a imagem do console. 4:3 é o modo 4:3 próprio do jogo: os menus, o HUD e o campo de visão são organizados para uma tela 4:3. O formato vale a partir da próxima vez que o jogo iniciar; o preenchimento muda o tamanho na hora.</string>
+    <string name="screen_ultrawide">Ultrawide, o formato da tela</string>
+    <string name="screen_ultrawide_hint">Ultrawide desenha a imagem no formato desta tela: uma visão mais ampla, sem esticar nada.</string>
     <string name="menu_screen">Tela</string>
     <string name="depth_of_field">Profundidade de campo: %1$s</string>
     <string name="depth_of_field_hint">O desfoque do jogo para o que está fora de foco, como o que fica perto de você ao mirar por uma mira. Desligado o remove: um ou dois milissegundos do chip gráfico por quadro onde uma cena o usa, e uma imagem mais nítida.</string>

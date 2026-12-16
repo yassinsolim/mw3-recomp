@@ -3520,6 +3520,10 @@
 #define T_R_VideoSizes         823C3DD0
 #define T_R_SetVidConfig       823C35C8
 #define T_R_DrawStretchPic     823C6DB0
+// The film's draw (T_R_Cinematic_DrawLetterboxed, in the campaign's table
+// below) is not named here: this executable was not at hand to read it in. Its
+// neighbours are 0x10E0 above the disc's, which would put it at 823DB2F8, and
+// that is not checked: a film is still stretched over an Ultrawide frame here.
 #define T_UI_EvaluateStatement 822D72F0   // a menu expression's value (localClientNum, statement)
 #define T_DATA_VidConfig          0x83B3A928u
 // gfxRenderTargets: 20 bytes a render target { image, colour surface, depth
@@ -3844,6 +3848,10 @@
 #define T_R_VideoSizes         8238E5D0
 #define T_R_SetVidConfig       8238DDC8
 #define T_R_DrawStretchPic     823915B0
+// R_Cinematic_DrawStretchPic_Letterboxed(film, alpha): a film over the frame,
+// as three R_DrawStretchPic calls -- a black bar above, one below, and with
+// `film` the film between them (render_size.cpp).
+#define T_R_Cinematic_DrawLetterboxed 8238D848
 #define T_UI_EvaluateStatement 822BF4B8
 #define T_DATA_VidConfig          0x83C911A8u
 #define T_DATA_RenderTargets      0x83E49800u
@@ -3945,6 +3953,7 @@
 #define T_R_VideoSizes         823C2CF0
 #define T_R_SetVidConfig       823C24E8
 #define T_R_DrawStretchPic     823C5CD0
+#define T_R_Cinematic_DrawLetterboxed 823DA218   // the campaign's, instruction for instruction
 #define T_UI_EvaluateStatement 822D69F0
 #define T_DATA_VidConfig          0x83AE0C28u
 #define T_DATA_RenderTargets      0x83D33D80u
@@ -4153,6 +4162,7 @@
 #define T_R_VideoSizes         8238E5D0
 #define T_R_SetVidConfig       8238DDC8
 #define T_R_DrawStretchPic     823915B0
+#define T_R_Cinematic_DrawLetterboxed 8238D848   // the update's, instruction for instruction
 #define T_UI_EvaluateStatement 822BF4B0
 #define T_DATA_VidConfig          0x83C911A8u
 #define T_DATA_RenderTargets      0x83E49800u

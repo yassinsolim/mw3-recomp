@@ -249,6 +249,8 @@
     <string name="screen_4_3_fit">4:3, pas dengan layar</string>
     <string name="screen_4_3_fill">4:3, penuhi layar</string>
     <string name="screen_hint">Cara gambar game ditampilkan di layar. Pas mempertahankan bentuknya dan menambahkan bilah hitam di tempat bentuknya berbeda; penuhi meregangkannya sampai tepi. 16:9 adalah gambar konsol. 4:3 adalah mode 4:3 bawaan game: menu, HUD, dan bidang pandangnya ditata untuk layar 4:3. Bentuk berlaku saat game dimulai berikutnya; mengisi layar langsung mengubah ukurannya.</string>
+    <string name="screen_ultrawide">Ultralebar, sesuai bentuk layar</string>
+    <string name="screen_ultrawide_hint">Ultralebar menggambar gambar sesuai bentuk layar ini: pandangan lebih lebar, tanpa ada yang diregangkan.</string>
     <string name="menu_screen">Layar</string>
     <string name="depth_of_field">Kedalaman bidang: %1$s</string>
     <string name="depth_of_field_hint">Efek buram game untuk apa yang di luar fokus, misalnya yang dekat denganmu saat membidik lewat teropong. Nonaktif menghilangkannya: satu sampai dua milidetik waktu chip grafis per frame saat adegan memakainya, dan gambar yang lebih tajam.</string>
