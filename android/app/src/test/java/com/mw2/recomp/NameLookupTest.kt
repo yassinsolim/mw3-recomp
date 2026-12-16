@@ -63,24 +63,34 @@ class NameLookupTest {
     fun theLookupThatWasGivenUpOnIsLeftToEndAsADaemon() {
         // The system's lookup cannot be interrupted: this one does not mind it either.
         val release = java.util.concurrent.atomic.AtomicBoolean(false)
-        val before = Thread.getAllStackTraces().keys.count { it.name == "name-lookup" }
+        // The thread of this lookup and of no other. The lookups of the tests before this one may still be ending:
+        // counted by their name before and after, one of them gone in between made this test fail by its timing.
+        val lookup = java.util.concurrent.atomic.AtomicReference<Thread>()
+        val begun = CountDownLatch(1)
         try {
-            NameLookup.resolve("relay.test", 100) {
-                while (!release.get()) {
-                    try {
-                        Thread.sleep(10)
-                    } catch (_: InterruptedException) {
+            try {
+                NameLookup.resolve("relay.test", 100) {
+                    lookup.set(Thread.currentThread())
+                    begun.countDown()
+                    while (!release.get()) {
+                        try {
+                            Thread.sleep(10)
+                        } catch (_: InterruptedException) {
+                        }
                     }
+                    loopback
                 }
-                loopback
+                fail("not an address")
+            } catch (_: NameLookup.Down) {
             }
-            fail("not an address")
-        } catch (_: NameLookup.Down) {
+            assertTrue("the lookup began", begun.await(10, TimeUnit.SECONDS))
+            val thread = lookup.get()
+            assertEquals("name-lookup", thread.name)
+            assertTrue("given up on, it is still out", thread.isAlive)
+            assertTrue("it is a daemon: it does not keep the process", thread.isDaemon)
+        } finally {
+            release.set(true)
         }
-        val lookups = Thread.getAllStackTraces().keys.filter { it.name == "name-lookup" }
-        release.set(true)
-        assertEquals("one lookup thread, still out", before + 1, lookups.size)
-        assertTrue("it is a daemon: it does not keep the process", lookups.all { it.isDaemon })
     }
 
     @Test
