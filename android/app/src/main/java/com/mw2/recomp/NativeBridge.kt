@@ -322,6 +322,12 @@ object NativeBridge {
      */
     external fun nativeSampleCounts(): Int
 
+    /**
+     * The Vulkan vendorID of the graphics chip this process's renderer runs on (0x5143 Qualcomm, 0x13B5 ARM), 0
+     * where the process has no renderer yet; asked with [nativeSampleCounts].
+     */
+    external fun nativeGpuVendor(): Int
+
     /** Feeds a console command into IW4 Cbuf_AddText queue (god, give all, map, etc.) */
     external fun nativeRunConsoleCommand(command: String)
 

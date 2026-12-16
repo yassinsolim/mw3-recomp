@@ -1150,9 +1150,11 @@ phone with multisampling on, in every run whose pictures were looked at
 (`MW2_NO_MSAA=0` alone and `MW2_MSAA=4`; the whole scene, half of it and a
 third of it), where one sample showed the beach:
 8.4 fps against 3.9 in the same seconds, which is therefore not the cost of
-one view. The cause is open, and the view was not tried on another chip, so
-the title has no multisampled stop in the app on any phone
-(`Title.hasMultisampling`, below). The other titles showed their pictures with
+one view. The cause is open. A Retroid Pocket Flip 2 (Adreno 650, Turnip
+27.0.0-R2) drew Makin right at one sample, at 2x and at 4x, also with the K56's
+frame geometry and tight passes forced, so the title has no multisampled stop
+on an ARM Mali and on a chip not known yet, and has them on a Qualcomm Adreno
+(`Title.multisamplingAdrenoOnly`, below). The other titles showed their pictures with
 `MW2_NO_MSAA=0` there, one run each with the clock free: Call of Duty 4's The
 Bog 7.8 fps for 23.4 at one sample, Modern Warfare 3's Back on the Grid 11.5
 for 26.4, and, in opening scenes that were not at the same moment in the two
@@ -1173,8 +1175,13 @@ ones replaced where they differ: after a change of graphics driver (another
 one chosen, or the phone's own updated) Settings offers the stops of the
 driver before until a game has been started once, and what is drawn is right
 meanwhile, since the renderer rounds a count to one the chip has. World at
-War is offered Off and FXAA on every phone, for the black picture above, and
-a 2x or 4x stored for it draws as Off.
+War is offered Off and FXAA on an ARM Mali, on any other chip, and before the
+chip is known, for the black picture above, and a 2x or 4x stored for it
+draws as Off there. On a Qualcomm Adreno it is offered the stops the chip
+draws, like the other titles, and a stop stored for it is kept. The chip is
+the Vulkan `vendorID` the renderer reports with the counts
+(`nativeGpuVendor`, kept in `Prefs.gpuVendor`; 0x5143 is Qualcomm), so it is
+known after a first game start on the install, as the counts are.
 
 ## Anisotropic filtering
 

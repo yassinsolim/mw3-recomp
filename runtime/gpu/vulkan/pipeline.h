@@ -86,6 +86,8 @@ namespace vk::pipeline
     void LogShaderStats(void* pipeline, uint64_t vertexHash, uint64_t pixelHash);
 
     const char* DeviceName();
+    // The device's Vulkan vendorID (0x5143 Qualcomm, 0x13B5 ARM); 0 before the device.
+    uint32_t VendorId();
     // The driver's name ("turnip Mesa driver") and what it says of its
     // version ("Mesa 25.3.0"; the version's number where it says nothing),
     // for a performance report (docs/perf-reports.md); empty before the device.

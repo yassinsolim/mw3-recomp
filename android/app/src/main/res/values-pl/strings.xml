@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Przywraca wszystko na tej stronie do stanu świeżo zainstalowanej aplikacji, a ustawienie wstępne na Automatyczny.</string>
     <string name="reset_graphics_done">Te ustawienia znów są automatyczne.</string>
     <string name="anti_aliasing">Wygładzanie krawędzi: %1$s</string>
-    <string name="anti_aliasing_hint">Wygładza postrzępione krawędzie. FXAA filtruje gotowy obraz: jest tanie i nieco zmiękcza drobny tekst. 2x i 4x to multisampling, własna metoda gry (konsola rysowała w 2x): czystszy obraz, ale duże obciążenie dla układu graficznego telefonu. Pojawiają się dopiero po pierwszym uruchomieniu gry, i tylko te, które układ tego telefonu potrafi narysować: wiele Mali nie ma 2x, a ich 4x może kosztować większość klatek na sekundę. Wymaga ponownego uruchomienia gry.</string>
+    <string name="anti_aliasing_hint">Wygładza postrzępione krawędzie. FXAA filtruje gotowy obraz: jest tanie i nieco zmiękcza drobny tekst. 2x i 4x to multisampling, własna metoda gry (konsola rysowała w 2x): czystszy obraz, ale duże obciążenie dla układu graficznego telefonu. Pojawiają się dopiero po pierwszym uruchomieniu gry, i tylko te, które układ tego telefonu potrafi narysować: wiele Mali nie ma 2x, a ich 4x może kosztować większość klatek na sekundę. World at War ma je tylko na Qualcomm Adreno: na Mali obraz z nimi był czarny. Wymaga ponownego uruchomienia gry.</string>
     <string-array name="anti_aliasing_choices">
         <item>Wył.</item>
         <item>FXAA</item>

@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Mengembalikan semua yang ada di halaman ini seperti saat aplikasi baru dipasang, dan preset ke Otomatis.</string>
     <string name="reset_graphics_done">Pengaturan ini kembali otomatis.</string>
     <string name="anti_aliasing">Anti-aliasing: %1$s</string>
-    <string name="anti_aliasing_hint">Menghaluskan tepi yang bergerigi. FXAA menyaring gambar yang sudah jadi: ringan, dan teks kecil jadi sedikit lebih lembut. 2x dan 4x adalah multisampling, cara bawaan game (konsol menggambar pada 2x): lebih bersih, tetapi berat bagi chip grafis ponsel. Keduanya baru ditawarkan setelah game dijalankan sekali, dan hanya yang bisa digambar chip ponsel ini: banyak Mali tidak punya 2x, dan 4x-nya bisa memakan sebagian besar frame rate. Game perlu dimulai ulang.</string>
+    <string name="anti_aliasing_hint">Menghaluskan tepi yang bergerigi. FXAA menyaring gambar yang sudah jadi: ringan, dan teks kecil jadi sedikit lebih lembut. 2x dan 4x adalah multisampling, cara bawaan game (konsol menggambar pada 2x): lebih bersih, tetapi berat bagi chip grafis ponsel. Keduanya baru ditawarkan setelah game dijalankan sekali, dan hanya yang bisa digambar chip ponsel ini: banyak Mali tidak punya 2x, dan 4x-nya bisa memakan sebagian besar frame rate. World at War hanya punya keduanya di Qualcomm Adreno: di Mali gambarnya hitam. Game perlu dimulai ulang.</string>
     <string-array name="anti_aliasing_choices">
         <item>Nonaktif</item>
         <item>FXAA</item>

@@ -23,9 +23,12 @@ package com.mw2.recomp
  * would draw the same are one. The Mali-G57 is offered Off, FXAA and 4x.
  * Until a game has run on the install the counts are not known, and only Off
  * and FXAA are offered, with the multisampled stop in force if there is one.
- * A title whose picture is not whole with multisampling has neither
- * multisampled stop (Title.hasMultisampling, [counts], [inTitle]): World at
- * War is offered Off and FXAA, and a 2x or 4x stored for it draws as Off.
+ * A title whose picture is not whole with multisampling on every chip has the
+ * multisampled stops only where it was seen whole (Title.multisamplingAdrenoOnly,
+ * [multisampling], [counts], [inTitle]): World at War has them on a Qualcomm
+ * Adreno and is offered Off and FXAA on an ARM Mali and on a chip not known
+ * yet (no game has run on the install), where a 2x or 4x stored for it draws
+ * as Off.
  *
  * Multisampling is heavy on a tiled chip, which stores every sample of the
  * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 drew
@@ -42,6 +45,10 @@ object AntiAliasing {
     const val TWO = 2
     const val FOUR = 3
 
+    /** Vulkan's vendorID of Qualcomm's chips (the Adreno), and of ARM's (the Mali). */
+    const val VENDOR_QUALCOMM = 0x5143
+    const val VENDOR_ARM = 0x13B5
+
     /** The setting's stops in the order they are shown: the index is the value stored. */
     val STOPS = listOf(OFF, FXAA, TWO, FOUR)
 
@@ -56,10 +63,22 @@ object AntiAliasing {
         stored?.let { if (it in STOPS) it else OFF } ?: if (oldSwitch == true) TWO else OFF
 
     /**
-     * [mode] as a title draws it: a multisampled stop is off in a title with
-     * no multisampling ([multisampling] false, Title.hasMultisampling),
-     * whatever left it there: the old switch, settings restored from another
-     * build of the app, a build before the title lost its stops.
+     * Whether a title has the multisampled stops on the chip of vendor [vendor]
+     * (Vulkan's vendorID as the game's renderer reported it, Prefs.gpuVendor;
+     * 0 until a game has run on the install). [adrenoOnly] is
+     * Title.multisamplingAdrenoOnly: the title came out black with
+     * multisampling on a Mali-G57 and was seen whole on an Adreno 650, so it
+     * has the stops on a Qualcomm chip and on no other, and not before the
+     * chip is known. Every other title has them on every chip.
+     */
+    fun multisampling(adrenoOnly: Boolean, vendor: Int): Boolean = !adrenoOnly || vendor == VENDOR_QUALCOMM
+
+    /**
+     * [mode] as a title draws it: a multisampled stop is off where the title
+     * has no multisampling ([multisampling] false, [multisampling] of the
+     * title and the chip), whatever left it there: the old switch, settings
+     * restored from another build of the app, a stop chosen on a chip that
+     * had it.
      */
     fun inTitle(mode: Int, multisampling: Boolean): Int =
         if (multisampling || !multisampled(mode)) mode else OFF
