@@ -28,9 +28,7 @@ class GamepadInput {
 
     /** Which player each controller is (PadSlots.kt). */
     private val slots = PadSlots()
-    private val buttons = IntArray(4)
-    private val axes = Array(4) { FloatArray(4) }       // lx, ly, rx, ry
-    private val triggers = Array(4) { PadTriggers() }
+    private val held = Array(4) { PadHeld() }
 
     /** Which axes are the right stick and the triggers of each pad: asked of the device once, then what its reports show (PadAxes); dropped with the pad. */
     private val padAxes = HashMap<Int, PadAxes>()
@@ -91,9 +89,20 @@ class GamepadInput {
      */
     fun release() {
         for (slot in 0 until 4) {
-            buttons[slot] = 0
-            axes[slot].fill(0f)
-            triggers[slot].release()
+            held[slot].releaseAll()
+            push(slot)
+        }
+    }
+
+    /**
+     * The buttons let go, the sticks and the triggers kept: the swap of A
+     * with B and X with Y changed, and a button held under its old name
+     * would stay held; a stick held through it is where it was, and Android
+     * says nothing more of it until it moves.
+     */
+    fun releaseButtons() {
+        for (slot in 0 until 4) {
+            held[slot].releaseButtons()
             push(slot)
         }
     }
@@ -121,9 +130,7 @@ class GamepadInput {
         log("pad: \"${gone.device.name}\" id ${gone.device.id} gone from slot ${gone.slot}")
         if (!gone.slotEmpty) return
         val slot = gone.slot
-        buttons[slot] = 0
-        axes[slot].fill(0f)
-        triggers[slot].release()
+        held[slot].releaseAll()
         push(slot)
         NativeBridge.nativePadConnected(slot, false)
     }
@@ -170,8 +177,8 @@ class GamepadInput {
         PadTriggers.sideOf(event.keyCode)?.let { side ->
             val slot = slotFor(event.deviceId) ?: return false
             when (event.action) {
-                KeyEvent.ACTION_DOWN -> triggers[slot].key(side, true)
-                KeyEvent.ACTION_UP -> triggers[slot].key(side, false)
+                KeyEvent.ACTION_DOWN -> held[slot].triggers.key(side, true)
+                KeyEvent.ACTION_UP -> held[slot].triggers.key(side, false)
                 else -> return false
             }
             push(slot)
@@ -181,8 +188,8 @@ class GamepadInput {
         if (bit == 0) return false
         val slot = slotFor(event.deviceId) ?: return false
         when (event.action) {
-            KeyEvent.ACTION_DOWN -> buttons[slot] = buttons[slot] or bit
-            KeyEvent.ACTION_UP -> buttons[slot] = buttons[slot] and bit.inv()
+            KeyEvent.ACTION_DOWN -> held[slot].buttons = held[slot].buttons or bit
+            KeyEvent.ACTION_UP -> held[slot].buttons = held[slot].buttons and bit.inv()
             else -> return false
         }
         push(slot)
@@ -211,14 +218,15 @@ class GamepadInput {
 
         // The sticks are the newest report's.
         val newest = readings.last()
-        axes[slot][0] = newest.lx
+        val sticks = held[slot].axes
+        sticks[0] = newest.lx
         // The guest's sticks point up; Android's point down.
-        axes[slot][1] = -newest.ly
-        axes[slot][2] = LookInvert.stickX(newest.rx, invertRightX)
-        axes[slot][3] = -newest.ry
+        sticks[1] = -newest.ly
+        sticks[2] = LookInvert.stickX(newest.rx, invertRightX)
+        sticks[3] = -newest.ry
 
-        for (state in PadReplay.pushes(readings, triggers[slot], buttons[slot])) {
-            buttons[slot] = state.buttons
+        for (state in PadReplay.pushes(readings, held[slot].triggers, held[slot].buttons)) {
+            held[slot].buttons = state.buttons
             push(slot, state)
         }
         return true
@@ -244,11 +252,14 @@ class GamepadInput {
 
     private fun push(
         slot: Int,
-        state: PadPush = PadPush(buttons[slot], triggers[slot].value(PadTriggers.LEFT), triggers[slot].value(PadTriggers.RIGHT)),
+        state: PadPush = PadPush(
+            held[slot].buttons, held[slot].triggers.value(PadTriggers.LEFT), held[slot].triggers.value(PadTriggers.RIGHT),
+        ),
     ) {
+        val sticks = held[slot].axes
         NativeBridge.nativePadState(
             slot, state.buttons, state.leftTrigger, state.rightTrigger,
-            axes[slot][0], axes[slot][1], axes[slot][2], axes[slot][3],
+            sticks[0], sticks[1], sticks[2], sticks[3],
         )
     }
 }

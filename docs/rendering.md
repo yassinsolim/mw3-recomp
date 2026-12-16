@@ -936,7 +936,12 @@ each side of the 1280x576 frame, `tests/film_place_test.cpp`). Every film goes
 through that one function: the logos, a mission's loading film, a cutscene, a
 film a level plays over the whole screen. Modern Warfare 2's campaign and the
 disc's multiplayer have the hook; the updated multiplayer executable was not
-at hand to find the function in, and stretches a film still. A 2D picture over
+at hand to find the function in, and stretches a film still. The same function
+is called with no film (the low byte of its first argument clear) to fade the
+letterbox's two bars out over the scene after one; that call is left as the
+title draws it, bars of no height on such a frame, so no black fades over the
+picture's sides (placed at the sides they did: Review of PR #38, finding 3,
+`tests/film_hook_test.cpp`). A 2D picture over
 the whole frame (a loading screen, a
 menu's background, a full-screen overlay) would be stretched; it covers the
 frame instead: the hook on `R_DrawStretchPic` makes it as large as the frame

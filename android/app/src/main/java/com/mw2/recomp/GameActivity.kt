@@ -1458,7 +1458,11 @@ class GameActivity : PadActivity(), NativeListener {
         // out of the environment for 16:9, so no run inherits another's
         // frame; not set empty, which would hide the player's own in the
         // .env beside the game folder (runtime/settings.cpp).
-        PictureShape.forRun(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, prefs.smallChip, adreno6xx)
+        // The small chip is the setting's, else the .env's MW2_SMALL_GPU (the runtime's own source for it), else the chip's.
+        val smallChip = EnvFile.smallChip(
+            prefs.smallGpu, EnvFile.value(File(title.home(File(prefs.gameDirectory)), ".env"), "MW2_SMALL_GPU"),
+        ) { prefs.smallChip }
+        PictureShape.forRun(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, smallChip, adreno6xx)
             .forEach { (name, value) ->
                 if (value != null) NativeBridge.nativeSetOption(name, value) else android.system.Os.unsetenv(name)
             }
@@ -2256,9 +2260,12 @@ class GameActivity : PadActivity(), NativeListener {
         if (swapInUse.changedTo(on)) faceButtonsChangedOver()
     }
 
-    /** The swap is not what the last key was given with: nothing stays held under its old name, and the log names each button again. */
+    /**
+     * The swap is not what the last key was given with: no button stays held under its old name (a stick or a
+     * trigger held through it is the same under both and stays), and the log names each button again.
+     */
     private fun faceButtonsChangedOver() {
-        pads.release()
+        pads.releaseButtons()
         faceButtonsLogged = 0
         logFaceButtonSwap()
     }
