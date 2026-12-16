@@ -856,9 +856,9 @@ class GameActivity : PadActivity(), NativeListener {
     }
 
     /**
-     * What the graphics chip can multisample at and who made it, asked of the renderer once it is up and kept for
-     * the settings, whose own process has none: the Anti-aliasing setting offers the stops this chip draws
-     * (AntiAliasing.offered), and World at War has them on a Qualcomm Adreno only (AntiAliasing.multisampling).
+     * What the graphics chip can multisample at, asked of the renderer once it is up and kept for the settings,
+     * whose own process has none: the Anti-aliasing setting offers the stops this chip draws
+     * (AntiAliasing.offered).
      */
     private fun keepSampleCounts() {
         if (sampleCountsKept) return
@@ -866,8 +866,6 @@ class GameActivity : PadActivity(), NativeListener {
         if (counts == 0) return
         sampleCountsKept = true
         if (prefs.sampleCounts != counts) prefs.sampleCounts = counts
-        val vendor = NativeBridge.nativeGpuVendor()
-        if (prefs.gpuVendor != vendor) prefs.gpuVendor = vendor
     }
 
     /**

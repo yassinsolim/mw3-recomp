@@ -214,35 +214,32 @@ class AntiAliasingTest {
         for (stop in AntiAliasing.STOPS) assertEquals(stop, AntiAliasing.inTitle(stop, multisampling = true))
     }
 
-    // Vulkan's vendorIDs as the renderer reports them; 0 before a game has run on the install.
-    private val unknown = 0
-    private val qualcomm = 0x5143
-    private val arm = 0x13B5
-    private val imagination = 0x1010
+    // What DeviceInfo.gpu says (the OpenGL ES driver's strings), the way the chip is named.
+    private val adrenoGl = "Adreno (TM) 650 (Qualcomm), OpenGL ES 3.2 V@0676.42; Vulkan 1.1.128 declared"
+    private val maliGl = "Mali-G57 (ARM), OpenGL ES 3.2 v1.r38p1; Vulkan 1.1.0 declared"
+    private val powervrGl = "PowerVR Rogue GE8320 (Imagination Technologies), OpenGL ES 3.2; Vulkan 1.1.0 declared"
+    private val unnamedGl = "OpenGL ES would not say; no Vulkan declared"
 
-    @Test
-    fun theVendorIdsAreVulkansOwn() {
-        assertEquals(qualcomm, AntiAliasing.VENDOR_QUALCOMM)
-        assertEquals(arm, AntiAliasing.VENDOR_ARM)
-    }
+    private fun ms(adrenoOnly: Boolean, gpuText: String) = AntiAliasing.multisampling(adrenoOnly) { gpuText }
 
     @Test
     fun aTitleWhoseMultisamplingIsWholeOnEveryChipHasItOnEveryChip() {
-        for (vendor in listOf(unknown, qualcomm, arm, imagination)) assertTrue(AntiAliasing.multisampling(adrenoOnly = false, vendor = vendor))
+        for (gl in listOf(unnamedGl, adrenoGl, maliGl, powervrGl)) assertTrue(ms(false, gl))
     }
 
     @Test
     fun worldAtWarHasTheMultisampledStopsOnAQualcommAdrenoAlone() {
-        assertTrue(AntiAliasing.multisampling(adrenoOnly = true, vendor = qualcomm))
-        // An ARM Mali (the K56's G57 drew it black), a chip not known yet, and a chip nobody looked at.
-        assertFalse(AntiAliasing.multisampling(adrenoOnly = true, vendor = arm))
-        assertFalse(AntiAliasing.multisampling(adrenoOnly = true, vendor = unknown))
-        assertFalse(AntiAliasing.multisampling(adrenoOnly = true, vendor = imagination))
+        assertTrue(ms(true, adrenoGl))
+        // An ARM Mali (the K56's G57 drew it black), a chip that does not name itself, and another maker's.
+        assertFalse(ms(true, maliGl))
+        assertFalse(ms(true, unnamedGl))
+        assertFalse(ms(true, powervrGl))
+        assertFalse(ms(true, ""))
     }
 
     @Test
     fun worldAtWarOnAMaliIsOfferedOffAndTheFilterAndAStoredMultisampledStopDrawsAsOff() {
-        val multisampling = AntiAliasing.multisampling(adrenoOnly = true, vendor = arm)
+        val multisampling = ms(true, maliGl)
         val counts = AntiAliasing.counts(maliG57, multisampling)
         val off = AntiAliasing.switches(AntiAliasing.OFF)
         for (stored in AntiAliasing.STOPS) {
@@ -262,8 +259,8 @@ class AntiAliasingTest {
 
     @Test
     fun worldAtWarOnAChipNotKnownYetIsOfferedOffAndTheFilterAsOnAMali() {
-        // No game has run on the install: the vendor is 0, and so are the counts.
-        val multisampling = AntiAliasing.multisampling(adrenoOnly = true, vendor = unknown)
+        // The OpenGL ES driver does not name the chip (or no game has run, so the counts are 0).
+        val multisampling = ms(true, unnamedGl)
         for (chip in listOf(0, adreno)) {
             val counts = AntiAliasing.counts(chip, multisampling)
             for (stored in AntiAliasing.STOPS) {
@@ -276,7 +273,7 @@ class AntiAliasingTest {
 
     @Test
     fun worldAtWarOnAnAdrenoIsOfferedTheStopsTheChipDrawsAndKeepsAStoredOne() {
-        val multisampling = AntiAliasing.multisampling(adrenoOnly = true, vendor = qualcomm)
+        val multisampling = ms(true, adrenoGl)
         val counts = AntiAliasing.counts(adreno, multisampling)
         assertEquals(adreno, counts)
         assertEquals(listOf("Off", "FXAA", "2x", "4x"), AntiAliasing.offered(counts, AntiAliasing.OFF).map { AntiAliasing.label(it, counts, names) })
@@ -297,10 +294,10 @@ class AntiAliasingTest {
     fun aStopChosenOnAnAdrenoIsReadAgainAfterTheChipWasNotKnownAndOffOnAMali() {
         // Prefs keeps the stop and reads it through the chip: the same stored 4x, three phones.
         val stored = AntiAliasing.mode(AntiAliasing.FOUR, null)
-        assertEquals(AntiAliasing.FOUR, AntiAliasing.inTitle(stored, AntiAliasing.multisampling(true, qualcomm)))
-        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, AntiAliasing.multisampling(true, arm)))
-        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, AntiAliasing.multisampling(true, unknown)))
-        assertEquals(AntiAliasing.FOUR, AntiAliasing.inTitle(stored, AntiAliasing.multisampling(false, arm)))
+        assertEquals(AntiAliasing.FOUR, AntiAliasing.inTitle(stored, ms(true, adrenoGl)))
+        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, ms(true, maliGl)))
+        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(stored, ms(true, unnamedGl)))
+        assertEquals(AntiAliasing.FOUR, AntiAliasing.inTitle(stored, ms(false, maliGl)))
     }
 
     @Test
@@ -312,21 +309,19 @@ class AntiAliasingTest {
         // The stored value is read through the title's and the chip's rule, and both screens offer by it.
         val prefs = File("src/main/java/com/mw2/recomp/Prefs.kt").readText()
         assertTrue(Regex("get\\(\\) = AntiAliasing\\.inTitle\\(\\s*AntiAliasing\\.mode\\([^;]*?\\),\\s*multisampling,\\s*\\)").containsMatchIn(prefs))
-        assertTrue(prefs.contains("get() = AntiAliasing.multisampling(Title.multisamplingAdrenoOnly, gpuVendor)"))
-        assertTrue(prefs.contains("private const val KEY_GPU_VENDOR = \"gpuVendor\""))
+        assertTrue(prefs.contains("get() = AntiAliasing.multisampling(Title.multisamplingAdrenoOnly) { gpuText }"))
+        assertTrue(prefs.contains("private val gpuText: String by lazy { DeviceInfo.gpu(app) }"))
         for (screen in listOf("GameActivity.kt", "SettingsActivity.kt")) {
             val text = File("src/main/java/com/mw2/recomp/$screen").readText()
             assertTrue(screen, text.contains("val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, prefs.multisampling)"))
             assertFalse(screen, text.contains("hasMultisampling"))
         }
-        // The chip is reported by the game's process with the counts, and never kept before the renderer is up.
         val game = File("src/main/java/com/mw2/recomp/GameActivity.kt").readText()
-        assertTrue(Regex("if \\(counts == 0\\) return[\\s\\S]*?prefs\\.gpuVendor = vendor").containsMatchIn(game))
-        assertTrue(game.contains("val vendor = NativeBridge.nativeGpuVendor()"))
-        val jni = File("../../runtime/android/jni.cpp").readText()
-        assertTrue(jni.contains("MW2_NATIVE(jint, nativeGpuVendor)"))
-        assertTrue(jni.contains("return vk::pipeline::Ready() ? jint(vk::pipeline::VendorId()) : 0;"))
-        assertTrue(File("../../runtime/gpu/vulkan/pipeline.cpp").readText().contains("uint32_t vk::pipeline::VendorId() { return g.deviceProperties.vendorID; }"))
+        // The chip is named by the OpenGL ES driver (DeviceInfo.gpu), known on the first start: no native call and
+        // no stored vendor.
+        assertFalse(game.contains("nativeGpuVendor"))
+        assertFalse(prefs.contains("gpuVendor"))
+        assertFalse(File("src/main/java/com/mw2/recomp/NativeBridge.kt").readText().contains("nativeGpuVendor"))
         // The run's switches come from the value as read, so a stored 4x starts World at War on a Mali at one sample.
         assertTrue(game.contains("AntiAliasing.switches(prefs.antiAliasing)"))
     }

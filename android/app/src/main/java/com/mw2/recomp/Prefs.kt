@@ -164,10 +164,12 @@ class Prefs(context: Context) {
 
     /**
      * Whether this title has the multisampled stops on this phone's chip (AntiAliasing.multisampling): every
-     * title but World at War everywhere, World at War on a Qualcomm Adreno once a game has told which chip it is.
+     * title but World at War everywhere, World at War on a Qualcomm Adreno, named by the OpenGL ES driver.
      */
     val multisampling: Boolean
-        get() = AntiAliasing.multisampling(Title.multisamplingAdrenoOnly, gpuVendor)
+        get() = AntiAliasing.multisampling(Title.multisamplingAdrenoOnly) { gpuText }
+
+    private val gpuText: String by lazy { DeviceInfo.gpu(app) }
 
     /**
      * The sample counts the graphics chip can multisample at, as the game's renderer last reported them (Vulkan's
@@ -177,14 +179,6 @@ class Prefs(context: Context) {
     var sampleCounts: Int
         get() = store.getInt(KEY_SAMPLE_COUNTS, 0)
         set(value) = store.edit().putInt(KEY_SAMPLE_COUNTS, value).apply()
-
-    /**
-     * The graphics chip's Vulkan vendorID as the game's renderer last reported it (NativeBridge.nativeGpuVendor;
-     * AntiAliasing.VENDOR_QUALCOMM, VENDOR_ARM), kept with [sampleCounts] and 0 until a game has run on this install.
-     */
-    var gpuVendor: Int
-        get() = store.getInt(KEY_GPU_VENDOR, 0)
-        set(value) = store.edit().putInt(KEY_GPU_VENDOR, value).apply()
 
     /**
      * The scheduler's utilization clamp on the game thread (uClamp,
@@ -1394,7 +1388,6 @@ class Prefs(context: Context) {
         private const val KEY_TEXTURE_MB = "textureBudgetMB"
         private const val KEY_SHOW_STATS = "showStats"
         private const val KEY_SAMPLE_COUNTS = "sampleCounts"
-        private const val KEY_GPU_VENDOR = "gpuVendor"
         private const val KEY_ACHIEVEMENT_POPUPS = "achievementPopups"
         private const val KEY_ACHIEVEMENT_SOUND = "achievementSound"
         private const val KEY_FILL_SCREEN = "fillScreen"
