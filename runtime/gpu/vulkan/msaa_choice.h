@@ -7,7 +7,7 @@
 // at. A count of two or more is the player's own word for multisampling, given
 // to a setting that has no stop for it; it stands over the default. The app
 // keeps it out of a title that has no multisampling by setting MW2_MSAA empty
-// there (Title.hasMultisampling, AntiAliasing.switches), and at its 4x stop the
+// there (Prefs.multisampling, AntiAliasing.switches), and at its 4x stop the
 // count is its own.
 //
 // "MW2_MSAA=1" and "MW2_MSAA=0" are not a count: they leave MW2_NO_MSAA in force.

@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">이 페이지의 모든 항목을 앱을 새로 설치했을 때 상태로 되돌리고, 프리셋을 자동으로 바꿔요.</string>
     <string name="reset_graphics_done">이 설정이 다시 자동으로 바뀌었어요.</string>
     <string name="anti_aliasing">안티앨리어싱: %1$s</string>
-    <string name="anti_aliasing_hint">계단 모양의 가장자리를 부드럽게 해요. FXAA는 완성된 화면에 필터를 적용하는 방식으로, 부담이 적고 작은 글자가 조금 흐려져요. 2x와 4x는 멀티샘플링으로, 게임 본래의 방식이에요(콘솔은 2x로 그렸어요). 더 깔끔하지만 휴대폰 그래픽 칩에는 무거워요. 이 둘은 게임을 한 번 실행한 뒤에 표시되며, 이 휴대폰의 칩이 그릴 수 있는 것만 나와요. 많은 Mali에는 2x가 없고, 4x는 프레임 속도가 크게 떨어질 수 있어요. 게임을 다시 시작해야 해요.</string>
+    <string name="anti_aliasing_hint">계단 모양의 가장자리를 부드럽게 해요. FXAA는 완성된 화면에 필터를 적용하는 방식으로, 부담이 적고 작은 글자가 조금 흐려져요. 2x와 4x는 멀티샘플링으로, 게임 본래의 방식이에요(콘솔은 2x로 그렸어요). 더 깔끔하지만 휴대폰 그래픽 칩에는 무거워요. 이 둘은 게임을 한 번 실행한 뒤에 표시되며, 이 휴대폰의 칩이 그릴 수 있는 것만 나와요. 많은 Mali에는 2x가 없고, 4x는 프레임 속도가 크게 떨어질 수 있어요. World at War는 Mali에서 이 둘을 켜면 화면이 검게 나와서 Qualcomm Adreno에서만 쓸 수 있어요. 게임을 다시 시작해야 해요.</string>
     <string-array name="anti_aliasing_choices">
         <item>꺼짐</item>
         <item>FXAA</item>

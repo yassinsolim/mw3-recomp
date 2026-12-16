@@ -158,7 +158,7 @@ class SettingsActivity : PadActivity() {
         bindGraphics()
         showGraphics()
 
-        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, Title.hasMultisampling)
+        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, prefs.multisampling)
         val antiAliasingStops = AntiAliasing.offered(sampleCounts, prefs.antiAliasing)
         val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
         fun antiAliasingText(place: Int) = getString(
