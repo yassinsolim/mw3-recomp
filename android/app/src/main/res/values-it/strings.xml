@@ -207,7 +207,14 @@
     <string name="reset_graphics">Ripristina automatico</string>
     <string name="reset_graphics_hint">Riporta tutto in questa pagina come in un\'app appena installata e imposta la preimpostazione su Automatico.</string>
     <string name="reset_graphics_done">Queste impostazioni sono di nuovo automatiche.</string>
-    <string name="msaa">Bordi smussati (multisampling)</string>
+    <string name="anti_aliasing">Anti-aliasing: %1$s</string>
+    <string name="anti_aliasing_hint">Ammorbidisce i bordi seghettati. FXAA filtra l\'immagine finita: leggero, e rende un po\' più morbido il testo piccolo. 2x e 4x sono multisampling, il metodo del gioco stesso (la console disegnava a 2x): più pulito, ma pesante per il chip grafico di un telefono. Un chip senza 2x, come molti Mali, disegna a 4x al suo posto, e può costare gran parte dei fotogrammi al secondo. Richiede il riavvio del gioco.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>Disattivato</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">Limite di frequenza dello scheduler (uClamp)</string>
     <string name="uclamp_hint">Mantiene alta la frequenza della CPU del thread del gioco invece di lasciare che lo scheduler la abbassi quando prevede inattività. Aiuta a mantenere 30 o 60 fps stabili. Disattivato per impostazione predefinita; sui dispositivi con un kernel che non lo supporta, il runtime lo ignora e il gioco funziona normalmente.</string>
     <string name="detail">Dettaglio a distanza: %1$s</string>
@@ -479,6 +486,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">Contatore prestazioni</string>
     <string name="menu_render_scale">Moltiplicatore di rendering</string>
+    <string name="menu_anti_aliasing">Anti-aliasing</string>
     <string name="menu_preset">Preimpostazione</string>
     <string name="menu_scene">Risoluzione dinamica</string>
     <string-array name="menu_scene_choices">

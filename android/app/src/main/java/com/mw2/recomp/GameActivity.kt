@@ -1415,7 +1415,7 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_NET_LINK", "1")
         }
         NativeBridge.nativeSetOption("MW2_NO_AUDIO", if (prefs.audioEnabled) "" else "1")
-        NativeBridge.nativeSetOption("MW2_NO_MSAA", if (prefs.multisampling) "" else "1")
+        for ((name, value) in AntiAliasing.switches(prefs.antiAliasing)) NativeBridge.nativeSetOption(name, value)
         // Best looking draws at twice the size in a title measured to hold
         // it, which is settled now; what the run starts with is kept for
         // the measuring (measureBestLooking).
@@ -1843,8 +1843,9 @@ class GameActivity : PadActivity(), NativeListener {
         ) { advanced { prefs.scene = it } })
         driverRow()?.let { rows.add(it) }
         rows.add(GameMenu.Choice(
-            getString(R.string.msaa), onOff(), if (prefs.multisampling) 1 else 0, afterRestart = true,
-        ) { prefs.multisampling = it == 1 })
+            getString(R.string.menu_anti_aliasing), resources.getStringArray(R.array.anti_aliasing_choices).toList(),
+            prefs.antiAliasing, afterRestart = true,
+        ) { prefs.antiAliasing = it })
 
         val line = if (preset == GraphicsPresets.LOWEST) getString(R.string.preset_lowest_line)
         else resources.getStringArray(R.array.preset_lines)[preset]

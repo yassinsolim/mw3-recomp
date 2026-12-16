@@ -207,7 +207,14 @@
     <string name="reset_graphics">恢复为自动</string>
     <string name="reset_graphics_hint">将本页所有选项恢复为刚安装应用时的状态，并将预设设为“自动”。</string>
     <string name="reset_graphics_done">这些设置已恢复为自动。</string>
-    <string name="msaa">边缘平滑（多重采样）</string>
+    <string name="anti_aliasing">抗锯齿：%1$s</string>
+    <string name="anti_aliasing_hint">平滑锯齿状的边缘。FXAA 对完成的画面进行滤波：开销小，小字会略微变柔。2x 和 4x 是多重采样，是游戏本身的方式（主机以 2x 绘制）：更干净，但对手机的图形芯片负担很重。没有 2x 的芯片（如许多 Mali）会改用 4x 绘制，可能损失大部分帧率。需要重启游戏。</string>
+    <string-array name="anti_aliasing_choices">
+        <item>关</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">调度器频率钳制（uClamp）</string>
     <string name="uclamp_hint">让游戏线程的 CPU 频率保持在较高水平，而不是在调度器预计空闲时将其降低。有助于稳定保持 30 或 60 fps。默认关闭；在内核不支持此功能的设备上，运行时会忽略该选项，游戏照常运行。</string>
     <string name="detail">远景细节：%1$s</string>
@@ -477,6 +484,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">性能计数器</string>
     <string name="menu_render_scale">渲染倍数</string>
+    <string name="menu_anti_aliasing">抗锯齿</string>
     <string name="menu_preset">预设</string>
     <string name="menu_scene">动态分辨率</string>
     <string-array name="menu_scene_choices">

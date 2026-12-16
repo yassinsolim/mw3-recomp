@@ -144,10 +144,18 @@ class Prefs(context: Context) {
     val surfaceScale: Float
         get() = if (sharpening > 0) 1f else resolutionScale
 
-    /** Multisampling. Off by default: it is pure cost on a tiled GPU. */
-    var multisampling: Boolean
-        get() = store.getBoolean(KEY_MSAA, false)
-        set(value) = store.edit().putBoolean(KEY_MSAA, value).apply()
+    /**
+     * Anti-aliasing, one of AntiAliasing's stops. Off by default: multisampling is pure cost on a tiled GPU, and
+     * the filter softens small text. An app before the choice kept an on/off switch for the title's multisampling:
+     * it is read where this was never stored, and written with it, for an app put back to an older build.
+     */
+    var antiAliasing: Int
+        get() = AntiAliasing.mode(
+            if (store.contains(KEY_ANTI_ALIASING)) store.getInt(KEY_ANTI_ALIASING, AntiAliasing.OFF) else null,
+            if (store.contains(KEY_MSAA)) store.getBoolean(KEY_MSAA, false) else null,
+        )
+        set(value) = store.edit().putInt(KEY_ANTI_ALIASING, AntiAliasing.mode(value, null))
+            .putBoolean(KEY_MSAA, AntiAliasing.multisampled(value)).apply()
 
     /**
      * The scheduler's utilization clamp on the game thread (uClamp,
@@ -508,7 +516,7 @@ class Prefs(context: Context) {
         "resolution ${(resolutionScale * 100).toInt()}%, internal multiplier ${renderScale}x, 3D scene " +
             arrayOf("follows the load", "whole (chosen)", "at ${GraphicsPresets.SMALLER_PERCENT}% (chosen)")[scene] +
             ", sharpening $sharpening%" +
-            ", multisampling ${if (multisampling) "on" else "off"}, fill ${if (fillScreen) "on" else "off"}",
+            ", anti-aliasing ${AntiAliasing.logName(antiAliasing)}, fill ${if (fillScreen) "on" else "off"}",
         "FPS limit " + (if (fpsFollowsDevice) "auto (starts at $fpsLimit, may go to one of ${fpsSteps.joinToString("/")})"
         else "$fpsLimit (chosen)") +
             ", sun shadows " + arrayOf("auto (measured)", "on (chosen)", "off (chosen)")[sunShadows] +
@@ -1346,6 +1354,7 @@ class Prefs(context: Context) {
         private const val KEY_TWICE_FAILED = "bestLookingTwiceFailed."
         private const val KEY_SHARPENING = "sharpening"
         private const val KEY_MSAA = "multisampling"
+        private const val KEY_ANTI_ALIASING = "antiAliasing"
         private const val KEY_UCLAMP = "uclamp"
         private const val KEY_DETAIL_BIAS = "detailBias"
         /** As on the console, reduced, low: what the slider stops at. */

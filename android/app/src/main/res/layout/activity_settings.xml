@@ -213,12 +213,23 @@
                     android:layout_height="wrap_content"
                     android:text="@string/section_picture" />
 
-                <androidx.appcompat.widget.SwitchCompat
-                    android:id="@+id/msaa"
-                    style="@style/SettingSwitch"
+                <TextView
+                    android:id="@+id/anti_aliasing_label"
+                    style="@style/SettingLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <SeekBar
+                    android:id="@+id/anti_aliasing"
+                    style="@style/SettingSeek"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <TextView
+                    style="@style/SettingHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:text="@string/msaa" />
+                    android:text="@string/anti_aliasing_hint" />
 
                 <!-- uClamp: the scheduler's utilization clamp on the game thread,
                      shown only on an Adreno 6xx gen1 (SettingsActivity). -->

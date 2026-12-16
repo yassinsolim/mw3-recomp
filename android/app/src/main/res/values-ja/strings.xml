@@ -207,7 +207,14 @@
     <string name="reset_graphics">自動に戻す</string>
     <string name="reset_graphics_hint">このページの設定をすべてインストール直後の状態に戻し、プリセットを「自動」にします。</string>
     <string name="reset_graphics_done">これらの設定を自動に戻しました。</string>
-    <string name="msaa">エッジを滑らかに (マルチサンプリング)</string>
+    <string name="anti_aliasing">アンチエイリアス: %1$s</string>
+    <string name="anti_aliasing_hint">ギザギザのエッジを滑らかにします。FXAAは完成した画像にフィルターをかける方式で、負荷は軽く、小さな文字が少しぼやけます。2xと4xはマルチサンプリングで、ゲーム本来の方式です(本体は2xで描画していました)。よりきれいですが、スマートフォンのグラフィックチップには重い処理です。多くのMaliのように2xのないチップは代わりに4xで描画するため、フレームレートが大きく下がることがあります。ゲームの再起動が必要です。</string>
+    <string-array name="anti_aliasing_choices">
+        <item>オフ</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">スケジューラの周波数クランプ (uClamp)</string>
     <string name="uclamp_hint">スケジューラがアイドルを見込んでゲームスレッドのCPU周波数を下げてしまわないよう、高く保ちます。30または60fpsを安定して維持するのに役立ちます。初期設定ではオフです。カーネルが対応していない端末では、ランタイムがこの設定を無視し、ゲームは通常どおり動作します。</string>
     <string name="detail">遠景のディテール: %1$s</string>
@@ -477,6 +484,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">パフォーマンスカウンター</string>
     <string name="menu_render_scale">描画倍率</string>
+    <string name="menu_anti_aliasing">アンチエイリアス</string>
     <string name="menu_preset">プリセット</string>
     <string name="menu_scene">動的解像度</string>
     <string-array name="menu_scene_choices">

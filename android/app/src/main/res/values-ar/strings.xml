@@ -207,7 +207,14 @@
     <string name="reset_graphics">إعادة الضبط إلى تلقائي</string>
     <string name="reset_graphics_hint">يعيد كل ما في هذه الصفحة إلى ما يكون عليه في تطبيق مثبّت حديثًا، ويضبط الإعداد المسبق على تلقائي.</string>
     <string name="reset_graphics_done">عادت هذه الإعدادات تلقائية من جديد.</string>
-    <string name="msaa">تنعيم الحواف (أخذ العينات المتعدد)</string>
+    <string name="anti_aliasing">تنعيم الحواف: %1$s</string>
+    <string name="anti_aliasing_hint">ينعّم الحواف المسنّنة. FXAA يرشّح الصورة النهائية: خفيف، ويجعل النص الصغير أنعم قليلاً. 2x و4x هما أخذ العينات المتعدد، وهو أسلوب اللعبة نفسها (كان الجهاز يرسم بـ 2x): أنظف، لكنه ثقيل على شريحة الرسوميات في الهاتف. الشريحة التي لا تدعم 2x، مثل كثير من شرائح Mali، ترسم بـ 4x بدلاً منه، وقد يكلّف ذلك معظم معدل الإطارات. يتطلب إعادة تشغيل اللعبة.</string>
+    <string-array name="anti_aliasing_choices">
+        <item>إيقاف</item>
+        <item>FXAA</item>
+        <item>2x</item>
+        <item>4x</item>
+    </string-array>
     <string name="uclamp">حدّ تردد المجدول (uClamp)</string>
     <string name="uclamp_hint">يُبقي تردد المعالج لخيط اللعبة مرتفعًا بدلًا من ترك المجدول يخفضه عندما يتوقع خمولًا. يساعد على الحفاظ على 30 أو 60 إطارًا في الثانية بثبات. معطّل افتراضيًا؛ وعلى الأجهزة التي لا تدعمه نواتها يتجاهل وقت التشغيل هذا الخيار وتعمل اللعبة بشكل طبيعي.</string>
     <string name="detail">التفاصيل البعيدة: %1$s</string>
@@ -482,6 +489,7 @@
     <string name="menu_megabytes">%1$d MB</string>
     <string name="menu_stats">عدّاد الأداء</string>
     <string name="menu_render_scale">مضاعِف العرض</string>
+    <string name="menu_anti_aliasing">تنعيم الحواف</string>
     <string name="menu_preset">إعداد مسبق</string>
     <string name="menu_scene">دقة ديناميكية</string>
     <string-array name="menu_scene_choices">

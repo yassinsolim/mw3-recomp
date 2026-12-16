@@ -384,6 +384,7 @@ MW2_NATIVE(jboolean, nativeApplyOption)(JNIEnv* env, jobject, jstring key, jstri
         android::perf::SetTextureBudgetMB(uint32_t(std::strtoul(text.c_str(), nullptr, 10)));
     else if (name == "MW2_SHARPEN")
         vk::sharpen::Set(uint32_t(std::strtoul(text.c_str(), nullptr, 10)));
+    else if (name == "MW2_FXAA") vk::sharpen::SetSmoothing(!text.empty() && text != "0");
     else applied = false;
     LOGI("android: %s=%s %s", name.c_str(), text.c_str(),
          applied ? "from now on" : "is read at the start of a run");

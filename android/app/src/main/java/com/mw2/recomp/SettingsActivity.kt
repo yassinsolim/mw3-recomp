@@ -119,7 +119,8 @@ class SettingsActivity : PadActivity() {
         setContentView(R.layout.activity_settings)
         prefs = Prefs(this)
         colorValues(
-            R.id.resolution_label, R.id.render_scale_label, R.id.detail_label, R.id.fps_limit_label,
+            R.id.resolution_label, R.id.render_scale_label, R.id.detail_label, R.id.anti_aliasing_label,
+            R.id.fps_limit_label,
             R.id.sun_shadows_label, R.id.small_gpu_label, R.id.screen_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
             R.id.touch_look_label, R.id.touch_look_vertical_label, R.id.touch_look_aiming_label, R.id.gyro_label,
             R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label,
@@ -157,7 +158,18 @@ class SettingsActivity : PadActivity() {
         bindGraphics()
         showGraphics()
 
-        switch(R.id.msaa, prefs.multisampling) { prefs.multisampling = it }
+        val antiAliasingChoices = resources.getStringArray(R.array.anti_aliasing_choices)
+        val antiAliasingLabel: TextView = findViewById(R.id.anti_aliasing_label)
+        val antiAliasing: SeekBar = findViewById(R.id.anti_aliasing)
+        antiAliasing.max = AntiAliasing.STOPS.size - 1
+        antiAliasing.progress = prefs.antiAliasing
+        antiAliasingLabel.text = getString(R.string.anti_aliasing, antiAliasingChoices[antiAliasing.progress])
+        antiAliasing.setOnSeekBarChangeListener(object : Simple() {
+            override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                antiAliasingLabel.text = getString(R.string.anti_aliasing, antiAliasingChoices[value])
+                if (fromUser) prefs.antiAliasing = value
+            }
+        })
         // uClamp: the scheduler's utilization clamp on the game thread.
         // Shown only on an Adreno 6xx gen1, the class it is meant for and
         // whose kernel the player's custom build has it in; elsewhere the

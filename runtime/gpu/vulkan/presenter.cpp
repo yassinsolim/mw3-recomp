@@ -1511,6 +1511,7 @@ namespace
             sharpened.targetFormat = g.swapchainFormat;
             sharpened.extent = g.extent;
             sharpened.frame = shown.image;
+            sharpened.frameExtent = { shown.width, shown.height };
             sharpened.from = { frameFrom.x, frameFrom.y };
             sharpened.to = { frameTo.x, frameTo.y };
             if (!vk::sharpen::Record(sharpened))
