@@ -39,7 +39,7 @@ import kotlin.concurrent.thread
  * A build the app started by itself after an update (GameUpdate.kt) is
  * shown here as any other.
  */
-class BuildActivity : AppCompatActivity() {
+class BuildActivity : PadActivity() {
 
     private lateinit var state: GameBuildService.State
     private lateinit var status: TextView
@@ -169,7 +169,7 @@ class BuildActivity : AppCompatActivity() {
                 // Remembered for Install & Play.
                 if (found != null) Prefs(this).chosenImage = found.path
                 if (found == null && !isFinishing) {
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setMessage(getString(R.string.build_folder_nothing, folder.path))
                         .setPositiveButton(R.string.close, null)
                         .show()
@@ -204,7 +204,7 @@ class BuildActivity : AppCompatActivity() {
                     // An image refused for its executable is compared with the supported disc, which says whether the disc is the cause (WrongDisc).
                     val checked = image != null && refusal?.let { WrongDisc.concerns(it) } == true
                     if (checked) DiscHash.start(this, rejected = image)
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setMessage(if (checked) WrongDisc.explain(this, listOf(image.orEmpty()), problem) else problem)
                         .setPositiveButton(R.string.close, null)
                         .show()
@@ -326,7 +326,7 @@ class BuildActivity : AppCompatActivity() {
             }
         } else if (!now.running && error.isNotEmpty()) {
             state.error = ""
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.build_failed)
                 .setMessage(
                     WrongDisc.explain(this, WrongDisc.setUpImages(Prefs(this)), error) + "\n\n" +
@@ -335,7 +335,7 @@ class BuildActivity : AppCompatActivity() {
                 .setPositiveButton(R.string.close, null)
                 .show()
         } else if (ended && !state.wanted && wanted.isEmpty()) {
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.build_title)
                 .setMessage(R.string.build_done_explained)
                 .setPositiveButton(R.string.close) { _, _ -> finish() }

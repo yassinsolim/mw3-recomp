@@ -565,6 +565,15 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_GAMEPAD, true)
         set(value) = store.edit().putBoolean(KEY_GAMEPAD, value).apply()
 
+    /**
+     * "Swap A/B and X/Y on controllers" (PadButtonSwap): the button a
+     * controller sends as A acts as B and B as A, X as Y and Y as X, in the
+     * game and on the app's screens. Off unless the player turns it on.
+     */
+    var swapFaceButtons: Boolean
+        get() = store.getBoolean(KEY_SWAP_FACE_BUTTONS, false)
+        set(value) = store.edit().putBoolean(KEY_SWAP_FACE_BUTTONS, value).apply()
+
     var vibration: Boolean
         get() = store.getBoolean(KEY_VIBRATION, true)
         set(value) = store.edit().putBoolean(KEY_VIBRATION, value).apply()
@@ -679,6 +688,15 @@ class Prefs(context: Context) {
     var autoSprint: Boolean
         get() = store.getBoolean(KEY_AUTO_SPRINT, false)
         set(value) = store.edit().putBoolean(KEY_AUTO_SPRINT, value).apply()
+
+    /**
+     * "Double-tap the look area to sprint" (LookSprint): the second of two
+     * quick taps on the look area presses sprint. Off unless the player
+     * turns it on.
+     */
+    var lookSprint: Boolean
+        get() = store.getBoolean(KEY_LOOK_SPRINT, false)
+        set(value) = store.edit().putBoolean(KEY_LOOK_SPRINT, value).apply()
 
     /** The gyroscope turning the view: [GYRO_OFF], [GYRO_ALWAYS] or [GYRO_AIMING]. */
     var gyroMode: Int
@@ -1341,6 +1359,7 @@ class Prefs(context: Context) {
         private const val KEY_VOICE_LANGUAGE = "voiceLanguage"
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"
+        private const val KEY_SWAP_FACE_BUTTONS = "swapFaceButtons"
         private const val KEY_VIBRATION = "vibration"
         private const val KEY_TOUCH_LOOK = "touchLookDegreesPerCm"
         private const val KEY_TOUCH_LOOK_VERTICAL = "touchLookVertical"
@@ -1350,6 +1369,7 @@ class Prefs(context: Context) {
         private const val KEY_AIM_WHEN_FIRING_DELAY = "aimWhenFiringDelay"
         private const val KEY_FLOATING_STICK = "floatingStick"
         private const val KEY_AUTO_SPRINT = "autoSprint"
+        private const val KEY_LOOK_SPRINT = "lookSprint"
         private const val KEY_GYRO_MODE = "gyroMode"
         private const val KEY_GYRO_SENSITIVITY = "gyroSensitivity"
         /** The gyroscope's settings, in the order the runtime numbers them (android/input.cpp). */

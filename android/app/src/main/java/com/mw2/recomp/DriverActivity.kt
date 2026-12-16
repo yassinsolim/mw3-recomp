@@ -37,7 +37,7 @@ import kotlin.math.roundToInt
  * the catalog does not know is native code nobody vouches for, and the
  * player is told so and shown its SHA-256 before it is unpacked.
  */
-class DriverActivity : AppCompatActivity() {
+class DriverActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var store: DriverStore
@@ -155,7 +155,7 @@ class DriverActivity : AppCompatActivity() {
             setPadding(margin, margin / 2, margin, 0)
             addView(field, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.import_driver_link)
             .setMessage(R.string.driver_link_about)
             .setView(holder)
@@ -190,7 +190,7 @@ class DriverActivity : AppCompatActivity() {
                 unpackTestChoose(file, known.name, known.id)
                 return@work
             }
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.driver_unknown_title)
                 .setMessage(getString(R.string.driver_unknown_body, name, megabytes(size), sha))
                 .setCancelable(false)
@@ -227,7 +227,7 @@ class DriverActivity : AppCompatActivity() {
             append(entry.licence)
             if (entry.note.isNotEmpty()) append("\n\n").append(entry.note)
         }
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(entry.name)
             .setMessage(message)
             .setNegativeButton(R.string.cancel, null)
@@ -259,7 +259,7 @@ class DriverActivity : AppCompatActivity() {
                     choose(driver)
                     Toast.makeText(this, getString(R.string.driver_test_passed, driver.name), Toast.LENGTH_LONG).show()
                 }
-                else -> AlertDialog.Builder(this)
+                else -> PadScreens.dialog(this)
                     .setTitle(driver.name)
                     // A test that was interrupted says nothing of the driver, and the player is told that and not "failed".
                     .setMessage(getString(if (result.verdict) R.string.driver_test_failed else R.string.driver_test_no_verdict, result.reason))
@@ -273,7 +273,7 @@ class DriverActivity : AppCompatActivity() {
     /** [task] off the main thread under a message that cannot be dismissed; [then] hears its result, or null and why. */
     private fun <T> work(message: String, task: () -> T, then: (T?, String) -> Unit) {
         busy?.dismiss()
-        val dialog = AlertDialog.Builder(this).setMessage(message).setCancelable(false).show()
+        val dialog = PadScreens.dialog(this).setMessage(message).setCancelable(false).show()
         busy = dialog
         thread(name = "driver-work") {
             var result: T? = null
@@ -293,7 +293,7 @@ class DriverActivity : AppCompatActivity() {
     }
 
     private fun say(text: String) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.graphics_driver)
             .setMessage(text)
             .setPositiveButton(R.string.close, null)
@@ -341,7 +341,7 @@ class DriverActivity : AppCompatActivity() {
     }
 
     private fun confirmRemove(driver: DriverStore.Driver) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(driver.name)
             .setMessage(driver.description)
             .setNegativeButton(R.string.cancel, null)

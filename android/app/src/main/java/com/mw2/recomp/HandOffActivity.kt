@@ -25,7 +25,7 @@ import java.io.File
  * here first, as the launcher's entry does (BotsMap); Cancel goes back to the
  * launcher with nothing started.
  */
-class HandOffActivity : AppCompatActivity() {
+class HandOffActivity : PadActivity() {
 
     private val handler = Handler(Looper.getMainLooper())
 

@@ -731,6 +731,19 @@
                     android:text="@string/gamepad_hint" />
 
                 <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/swap_face_buttons"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/swap_face_buttons" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/swap_face_buttons_hint" />
+
+                <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/vibration"
                     style="@style/SettingSwitch"
                     android:layout_width="match_parent"
@@ -881,6 +894,19 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/auto_sprint_hint" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/look_sprint"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/look_sprint" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/look_sprint_hint" />
 
                 <TextView
                     android:id="@+id/gyro_label"

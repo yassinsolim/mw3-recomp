@@ -56,7 +56,7 @@ object BotsMap {
 
     /** The list over [activity]: [start] with the map picked, [cancel] on Cancel or Back. */
     fun pick(activity: Activity, start: (String) -> Unit, cancel: () -> Unit = {}) {
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.bots_title)
             .setItems(maps.map { it.first }.toTypedArray()) { _, which -> start(maps[which].second) }
             .setNegativeButton(R.string.cancel) { _, _ -> cancel() }

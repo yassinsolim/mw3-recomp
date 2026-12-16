@@ -48,7 +48,7 @@ import kotlin.concurrent.thread
  * folder of extracted files, pausing a build, is on the screens the
  * launcher's "Repair / rebuild" leads to (InstallActivity, BuildActivity).
  */
-class SetupActivity : AppCompatActivity() {
+class SetupActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var state: GameBuildService.State
@@ -276,7 +276,7 @@ class SetupActivity : AppCompatActivity() {
      */
     private fun askDoubt(result: DiscCheck.Result, accepted: Set<String>) {
         if (isFinishing || isDestroyed) return
-        androidx.appcompat.app.AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.disc_check_title)
             .setMessage(DiscCheck.warning(this, result))
             .setPositiveButton(R.string.setup_disc_pick_other) { _, _ -> pickFile() }

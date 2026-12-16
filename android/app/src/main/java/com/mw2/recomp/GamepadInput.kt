@@ -177,7 +177,7 @@ class GamepadInput {
             push(slot)
             return true
         }
-        val bit = bitFor(event.keyCode)
+        val bit = PadButtons.bitFor(event.keyCode)
         if (bit == 0) return false
         val slot = slotFor(event.deviceId) ?: return false
         when (event.action) {
@@ -250,23 +250,5 @@ class GamepadInput {
             slot, state.buttons, state.leftTrigger, state.rightTrigger,
             axes[slot][0], axes[slot][1], axes[slot][2], axes[slot][3],
         )
-    }
-
-    private fun bitFor(keyCode: Int): Int = when (keyCode) {
-        KeyEvent.KEYCODE_BUTTON_A -> NativeBridge.A
-        KeyEvent.KEYCODE_BUTTON_B -> NativeBridge.B
-        KeyEvent.KEYCODE_BUTTON_X -> NativeBridge.X
-        KeyEvent.KEYCODE_BUTTON_Y -> NativeBridge.Y
-        KeyEvent.KEYCODE_BUTTON_L1 -> NativeBridge.LB
-        KeyEvent.KEYCODE_BUTTON_R1 -> NativeBridge.RB
-        KeyEvent.KEYCODE_BUTTON_THUMBL -> NativeBridge.L3
-        KeyEvent.KEYCODE_BUTTON_THUMBR -> NativeBridge.R3
-        KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> NativeBridge.START
-        KeyEvent.KEYCODE_BUTTON_SELECT -> NativeBridge.BACK
-        KeyEvent.KEYCODE_DPAD_UP -> NativeBridge.UP
-        KeyEvent.KEYCODE_DPAD_DOWN -> NativeBridge.DOWN
-        KeyEvent.KEYCODE_DPAD_LEFT -> NativeBridge.LEFT
-        KeyEvent.KEYCODE_DPAD_RIGHT -> NativeBridge.RIGHT
-        else -> 0
     }
 }

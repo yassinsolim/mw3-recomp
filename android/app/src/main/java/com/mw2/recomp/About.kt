@@ -16,7 +16,7 @@ object About {
 
     fun show(activity: Activity) {
         val page = Uri.parse(repoUrl(BuildConfig.UPDATE_REPO))
-        AlertDialog.Builder(activity)
+        PadScreens.dialog(activity)
             .setTitle(R.string.about_title)
             .setMessage(activity.getString(R.string.disclaimer) + "\n\n" + activity.getString(R.string.star_ask))
             .setPositiveButton(R.string.about_open_github) { _, _ ->

@@ -43,7 +43,7 @@ import kotlin.math.roundToInt
  * pictures), converted here (CamoImport), or fetched from the project's
  * release when its art is its author's own to pass on.
  */
-class CamoPacksActivity : AppCompatActivity() {
+class CamoPacksActivity : PadActivity() {
 
     private lateinit var gameDirectory: String
     private lateinit var list: ListView
@@ -142,7 +142,7 @@ class CamoPacksActivity : AppCompatActivity() {
                 setText(R.string.camo_pack_default_name)
                 selectAll()
             }
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.camo_pack_name)
                 .setView(input)
                 .setNegativeButton(R.string.cancel, null)
@@ -156,7 +156,7 @@ class CamoPacksActivity : AppCompatActivity() {
     }
 
     private fun convert(uris: List<Uri>, names: List<String>, archives: List<Int>, loose: List<Int>, looseName: String) {
-        val progress = AlertDialog.Builder(this)
+        val progress = PadScreens.dialog(this)
             .setTitle(R.string.camo_pack_add)
             .setMessage(R.string.camo_pack_converting)
             .setCancelable(false)
@@ -263,7 +263,7 @@ class CamoPacksActivity : AppCompatActivity() {
     }
 
     private fun fetch() {
-        val progress = AlertDialog.Builder(this)
+        val progress = PadScreens.dialog(this)
             .setTitle(R.string.camo_pack_fetch)
             .setMessage(R.string.camo_pack_fetching)
             .setCancelable(false)
@@ -319,7 +319,7 @@ class CamoPacksActivity : AppCompatActivity() {
     }
 
     private fun say(title: String, text: String) {
-        AlertDialog.Builder(this).setTitle(title).setMessage(text).setPositiveButton(R.string.close, null).show()
+        PadScreens.dialog(this).setTitle(title).setMessage(text).setPositiveButton(R.string.close, null).show()
     }
 
     private fun confirmRemove(pack: CamoPacks.Pack) {
@@ -328,7 +328,7 @@ class CamoPacksActivity : AppCompatActivity() {
             say(pack.name, getString(R.string.camo_pack_bundled))
             return
         }
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(pack.name)
             .setMessage(R.string.camo_pack_remove_hint)
             .setNegativeButton(R.string.cancel, null)

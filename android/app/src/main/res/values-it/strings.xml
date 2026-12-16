@@ -274,6 +274,8 @@
     <string name="touch_controls_hint">Disattivato serve per giocare con un controller e resta disattivato finché non lo riattivi: qui o nel menu del gioco, che si apre premendo insieme Select e Start sul controller o toccando il pulsante Menu in alto a destra.</string>
     <string name="use_gamepad">Usa un controller fisico</string>
     <string name="gamepad_hint">Disattiva questa opzione per ignorare del tutto i controller. Alcuni telefoni segnalano un accessorio, o i propri sensori, come un gamepad con una levetta non centrata, che fa camminare il personaggio da solo.</string>
+    <string name="swap_face_buttons">Scambia A/B e X/Y sui controller</string>
+    <string name="swap_face_buttons_hint">Per i controller con la disposizione dei pulsanti Nintendo. Il pulsante che il controller invia come A funziona come B e B come A, X come Y e Y come X, nel gioco e nei menu di questa app. Le indicazioni dei pulsanti mostrate dal gioco non vengono ridisegnate: un\'indicazione che mostra A ora si preme con il pulsante che prima era B.</string>
     <string name="vibration">Vibrazione</string>
     <string name="invert_horizontal">Inverti la visuale a sinistra e destra</string>
     <string name="invert_vertical">Inverti la visuale su e giù</string>
@@ -295,6 +297,8 @@
     <string name="floating_stick_hint">Lo stick di movimento compare dove il pollice sinistro tocca per la prima volta la metà sinistra dello schermo e lo segue, invece di stare sempre nello stesso punto.</string>
     <string name="auto_sprint">Scatto automatico</string>
     <string name="auto_sprint_hint">Tieni lo stick di movimento al bordo per un attimo e lo scatto (il clic dello stick sinistro) viene premuto per te; riportalo indietro e viene rilasciato.</string>
+    <string name="look_sprint">Doppio tocco sull\'area della visuale per scattare</string>
+    <string name="look_sprint_hint">Tocca due volte rapidamente l\'area della visuale e lo scatto (il clic dello stick sinistro) viene premuto per te. Il secondo tocco continua a ruotare la visuale come sempre, e il pulsante dello scatto continua a funzionare.</string>
     <string name="gyro_aiming">Mira con giroscopio</string>
     <string name="gyro_label">Mira con giroscopio: %1$s</string>
     <string-array name="gyro_choices">

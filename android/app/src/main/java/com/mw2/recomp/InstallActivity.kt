@@ -60,7 +60,7 @@ import kotlin.concurrent.thread
  *              to name a folder of already-extracted files -- but reading
  *              outside the app's own folder needs the all-files permission.
  */
-class InstallActivity : AppCompatActivity() {
+class InstallActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var sourceText: TextView
@@ -196,7 +196,7 @@ class InstallActivity : AppCompatActivity() {
                     finish()
                     return
                 }
-                AlertDialog.Builder(this@InstallActivity)
+                PadScreens.dialog(this@InstallActivity)
                     .setMessage(R.string.install_running_warning)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.close) { _, _ ->
@@ -262,7 +262,7 @@ class InstallActivity : AppCompatActivity() {
                 else -> {
                     val found = DiscImage.inFolder(this, folder)
                     if (found.games.isEmpty() && found.installs.isEmpty()) {
-                        AlertDialog.Builder(this)
+                        PadScreens.dialog(this)
                             .setMessage(getString(R.string.folder_nothing, image))
                             .setPositiveButton(R.string.close, null)
                             .show()
@@ -369,13 +369,13 @@ class InstallActivity : AppCompatActivity() {
             getString(R.string.import_explained_unknown)
         }
 
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.import_file)
             .setMessage(message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.import_file) { _, _ ->
                 if (needed > 0 && free < needed) {
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setMessage(
                             getString(
                                 R.string.no_space,
@@ -504,7 +504,7 @@ class InstallActivity : AppCompatActivity() {
                     startChecked()
                     return@post
                 }
-                AlertDialog.Builder(this)
+                PadScreens.dialog(this)
                     .setTitle(R.string.disc_check_title)
                     .setMessage(doubts.joinToString("\n\n") { DiscCheck.warning(this, it) })
                     .setPositiveButton(R.string.setup_disc_pick_other) { _, _ -> pick.performClick() }
@@ -525,7 +525,7 @@ class InstallActivity : AppCompatActivity() {
 
         val free = StatFs(target.absolutePath).availableBytes
         if (!link && free < 7L * 1024 * 1024 * 1024) {
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.install_game)
                 .setMessage(
                     getString(
@@ -639,7 +639,7 @@ class InstallActivity : AppCompatActivity() {
                 WrongDisc.explain(this, listOf(failedImage), getString(R.string.install_failed, error))
             }
             progressText.text = said
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.install_game)
                 .setMessage(said)
                 .setPositiveButton(R.string.close, null)
@@ -677,7 +677,7 @@ class InstallActivity : AppCompatActivity() {
      * are also what a return to the copied game would use.
      */
     private fun offerToRemoveCopies(target: File) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.install_game)
             .setMessage(
                 getString(R.string.copies_found, android.text.format.Formatter.formatFileSize(this, copies)),
@@ -721,7 +721,7 @@ class InstallActivity : AppCompatActivity() {
             GameActivity.start(this, titleToStart()) { finish() }
             return
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = PadScreens.dialog(this)
             .setTitle(R.string.install_game)
             .setNegativeButton(R.string.close) { _, _ -> finish() }
         if (playable) {
@@ -818,7 +818,7 @@ class InstallActivity : AppCompatActivity() {
                 if (error == null) installedDone(target)
                 else {
                     progressText.text = getString(R.string.install_failed, error)
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setTitle(R.string.install_game)
                         .setMessage(getString(R.string.install_failed, error))
                         .setPositiveButton(R.string.close, null)

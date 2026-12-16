@@ -24,7 +24,7 @@ import kotlin.math.roundToInt
  * the moment it is touched: there is no "apply", because there is nothing
  * to apply to -- the values are read when a run starts.
  */
-class SettingsActivity : AppCompatActivity() {
+class SettingsActivity : PadActivity() {
 
     companion object {
         const val EXTRA_TAB = "mw2.tab"
@@ -308,13 +308,14 @@ class SettingsActivity : AppCompatActivity() {
         switch(R.id.menu_button, prefs.menuButton.shown) { shown ->
             if (shown) prefs.menuButton.show()
             else if (prefs.menuButton.hide()) {
-                AlertDialog.Builder(this)
+                PadScreens.dialog(this)
                     .setMessage(R.string.menu_hidden_notice)
                     .setPositiveButton(R.string.close, null)
                     .show()
             }
         }
         switch(R.id.gamepad, prefs.gamepadEnabled) { prefs.gamepadEnabled = it }
+        switch(R.id.swap_face_buttons, prefs.swapFaceButtons) { prefs.swapFaceButtons = it }
         switch(R.id.lan_accept, prefs.lanAccept) { prefs.lanAccept = it }
         val lanIface: EditText = findViewById(R.id.lan_iface)
         lanIface.setText(prefs.lanIface)
@@ -428,6 +429,7 @@ class SettingsActivity : AppCompatActivity() {
         )
         switch(R.id.floating_stick, prefs.floatingStick) { prefs.floatingStick = it }
         switch(R.id.auto_sprint, prefs.autoSprint) { prefs.autoSprint = it }
+        switch(R.id.look_sprint, prefs.lookSprint) { prefs.lookSprint = it }
 
         // The gyroscope, where the phone has one.
         if (GyroInput(this).available) {
@@ -469,7 +471,7 @@ class SettingsActivity : AppCompatActivity() {
         }
 
         findViewById<Button>(R.id.forget).setOnClickListener {
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.forget_install)
                 .setMessage(R.string.forget_explained)
                 .setNegativeButton(R.string.cancel, null)
@@ -490,7 +492,7 @@ class SettingsActivity : AppCompatActivity() {
                 if (BuildOnline.inGameFolder(installed)) {
                     prepareBuildOnline { BuildOnline.fromGameFolder(this, installed) }
                 } else {
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setTitle(R.string.build_online)
                         .setMessage(R.string.build_online_pick)
                         .setNegativeButton(R.string.cancel, null)
@@ -555,7 +557,7 @@ class SettingsActivity : AppCompatActivity() {
 
     /** Writes the executables into Download with [write], off the main thread, and says what to do with them. */
     private fun prepareBuildOnline(write: () -> Unit) {
-        val working = AlertDialog.Builder(this)
+        val working = PadScreens.dialog(this)
             .setTitle(R.string.build_online)
             .setMessage(R.string.build_online_working)
             .setCancelable(false)
@@ -569,7 +571,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             runOnUiThread {
                 working.dismiss()
-                val dialog = AlertDialog.Builder(this).setTitle(R.string.build_online)
+                val dialog = PadScreens.dialog(this).setTitle(R.string.build_online)
                 if (failure != null) {
                     dialog.setMessage(getString(R.string.build_online_failed, failure))
                         .setPositiveButton(R.string.close, null)
@@ -913,7 +915,7 @@ class SettingsActivity : AppCompatActivity() {
                     copyVoiceFolders(found.path)
                     return@runOnUiThread
                 }
-                AlertDialog.Builder(this)
+                PadScreens.dialog(this)
                     .setTitle(R.string.voice_language)
                     .setMessage(R.string.voice_language_needs_disc)
                     .setCancelable(false)
@@ -934,7 +936,7 @@ class SettingsActivity : AppCompatActivity() {
             voiceNotCopied(getString(R.string.unknown_reason))
             return
         }
-        val copying = AlertDialog.Builder(this)
+        val copying = PadScreens.dialog(this)
             .setTitle(R.string.voice_language)
             .setMessage(getString(R.string.voice_language_copying, DiscImage.label(this, image)))
             .setCancelable(false)
@@ -960,7 +962,7 @@ class SettingsActivity : AppCompatActivity() {
                 else if (GameLanguage.missingFolder(gameDirectory, prefs.installDiscImage, prefs.voiceLanguage)) {
                     voiceNotCopied(getString(R.string.voice_language_not_on_disc))
                 } else {
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setTitle(R.string.voice_language)
                         .setMessage(R.string.voice_language_copied)
                         .setPositiveButton(R.string.close, null)
@@ -974,7 +976,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun voiceNotCopied(why: String?) {
         voiceGroup?.check(voiceDefault)
         if (why == null) return
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.voice_language)
             .setMessage(getString(R.string.voice_language_copy_failed, why))
             .setPositiveButton(R.string.close, null)
@@ -1036,7 +1038,7 @@ class SettingsActivity : AppCompatActivity() {
                 getString(R.string.install_failed, e.message ?: "")
             }
             runOnUiThread {
-                AlertDialog.Builder(this)
+                PadScreens.dialog(this)
                     .setTitle(R.string.install_mods)
                     .setMessage(text)
                     .setPositiveButton(R.string.close, null)
