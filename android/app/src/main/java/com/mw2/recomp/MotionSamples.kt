@@ -266,7 +266,8 @@ internal data class PadPush(val buttons: Int, val leftTrigger: Int, val rightTri
  * No Android here, so the rule is tested on its own (PadReplayTest).
  */
 internal object PadReplay {
-    private const val DPAD = NativeBridge.UP or NativeBridge.DOWN or NativeBridge.LEFT or NativeBridge.RIGHT
+    /** The buttons that are the D-pad: a pad sends them as a hat, which is an axis, or as keys. */
+    const val DPAD = NativeBridge.UP or NativeBridge.DOWN or NativeBridge.LEFT or NativeBridge.RIGHT
 
     /**
      * The calls to make for [readings] (oldest first), given the pad's [buttons]

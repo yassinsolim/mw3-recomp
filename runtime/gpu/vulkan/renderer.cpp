@@ -255,7 +255,7 @@ bool vk::renderer::Initialise()
     // VK_KHR_depth_stencil_resolve before that) and has to take the first
     // sample -- the only mode every such device is required to offer.
     {
-        const bool off = msaa::Off(env::Flag("MW2_NO_MSAA"), env::Number("MW2_MSAA"));
+        const bool off = msaa::OffFromEnv();
         g.sampleCounts = properties.limits.framebufferColorSampleCounts &
                          properties.limits.framebufferDepthSampleCounts &
                          properties.limits.framebufferStencilSampleCounts;

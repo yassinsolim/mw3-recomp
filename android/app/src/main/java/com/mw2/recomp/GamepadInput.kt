@@ -85,7 +85,11 @@ class GamepadInput {
     /**
      * Everything let go, or whatever was held stays held forever: the pads
      * are being ignored from now on, or their events go to the app's menu
-     * and the game does not see the buttons come up.
+     * and the game does not see the buttons come up. A stick held as the
+     * menu opens is let go with the rest and not given back as it closes:
+     * the game goes on under the menu and would walk on, and the menu takes
+     * the pad's motion, so nothing says where the stick is at close, or
+     * that the thumb is still on it; its next report sets it.
      */
     fun release() {
         for (slot in 0 until 4) {
@@ -95,10 +99,10 @@ class GamepadInput {
     }
 
     /**
-     * The buttons let go, the sticks and the triggers kept: the swap of A
-     * with B and X with Y changed, and a button held under its old name
-     * would stay held; a stick held through it is where it was, and Android
-     * says nothing more of it until it moves.
+     * The buttons let go, the D-pad, the sticks and the triggers kept: the
+     * swap of A with B and X with Y changed, and a button held under its old
+     * name would stay held; a stick or a hat held through it is where it was,
+     * and Android says nothing more of it until it moves.
      */
     fun releaseButtons() {
         for (slot in 0 until 4) {

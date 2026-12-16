@@ -1005,10 +1005,12 @@ add_test(NAME blank-locked-rate COMMAND blank-locked-rate-test)
 
 # ---- one sample or the player's count ------------------------------------------
 # runtime/gpu/vulkan/msaa_choice.h: MW2_NO_MSAA=1 (the phone's default, the app's Off and
-# FXAA) draws 1x unless MW2_MSAA=<n> of two or more is set, which stands over it.
+# FXAA) draws 1x unless MW2_MSAA=<n> of 2 to 8 is set, which stands over it; the
+# renderer's and the launcher's wiring of it (the test reads their sources).
 add_executable(msaa-choice-test
     "${CMAKE_CURRENT_SOURCE_DIR}/msaa_choice_test.cpp")
 target_include_directories(msaa-choice-test PRIVATE "${MW2_RUNTIME}")
+target_compile_definitions(msaa-choice-test PRIVATE MW2_RUNTIME_DIR="${MW2_RUNTIME}")
 add_test(NAME msaa-choice COMMAND msaa-choice-test)
 
 # ---- the graphics driver's variables from a game folder's .env ---------------

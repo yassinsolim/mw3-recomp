@@ -57,7 +57,7 @@ namespace
 {
     // The vidConfig's fields the title's function reads, and where
     // R_DrawStretchPic's caller leaves the colour and the material
-    constexpr uint32_t kFrameWidth = 8, kFrameHeight = 12, kFramePixelAspect = 36;
+    constexpr uint32_t kAspect = 28, kFrameWidth = 8, kFrameHeight = 12, kFramePixelAspect = 36;
     constexpr uint32_t kColourParameter = 84, kMaterialParameter = 92;
     // Where the test keeps the caller's frame, a colour and three materials:
     // the bars' and the film's (no image loaded from a file) and a loading
@@ -292,10 +292,15 @@ namespace
         }
 
         // On the console's frame nothing is the hooks' to move, whatever the
-        // vidConfig holds.
+        // vidConfig holds: a 1280x576 one at 20:9 would have a film placed
+        // with bars and a covering loading screen cut. (The film hook's own
+        // test of the frame is only a saving: R_DrawStretchPic tests it again
+        // before it uses what the hook left, so dropping that one alone cannot
+        // be seen; dropping this test of R_DrawStretchPic, or both, can.)
         if (!frame.bar && frame.width == 1280)
         {
             PpcStore32(g_base, T_DATA_VidConfig + kFrameHeight, 576);
+            Store(T_DATA_VidConfig + kAspect, 20.0f / 9.0f);
             Film(ctx, 1, 1.0f);
             assert(g_drawn.size() == 3 && g_drawn == g_asked);
             Ask(ctx, { 0.0f, 0.0f, 1280.0f, 576.0f, 0.0f, 0.0f, 1.0f, 1.0f, kScreen, 1.0f });

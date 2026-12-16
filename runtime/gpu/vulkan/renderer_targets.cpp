@@ -2,6 +2,7 @@
 // rendering instances they are drawn in, and clearing them.
 #include "renderer_state.h"
 #include "../../log.h"
+#include "msaa_choice.h"
 
 #include <algorithm>
 
@@ -119,12 +120,13 @@ namespace vk::renderer::detail
     // MW2_MSAA=<n> draws every surface the title multisamples at n instead --
     // 8 on most devices -- for seeing that it works: at the console's own 2x,
     // upscaled from 1024x600 to the window with a linear blit, the difference is
-    // slight. A count past what the device offers is rounded down to what it has.
+    // slight. A count past what the device offers is rounded down to what it has;
+    // a count outside 2 to 8 is none (msaa_choice.h).
     VkSampleCountFlagBits HostSamples(uint32_t guestSamples)
     {
         if (!g.msaa) return VK_SAMPLE_COUNT_1_BIT;
-        static const uint32_t forced = uint32_t(env::Number("MW2_MSAA"));
-        if (forced > 1 && guestSamples)
+        static const uint32_t forced = msaa::ForcedFromEnv();
+        if (forced && guestSamples)
         {
             for (uint32_t bit = 64; bit > 1; bit >>= 1)
                 if (bit <= forced && (g.sampleCounts & bit)) return VkSampleCountFlagBits(bit);

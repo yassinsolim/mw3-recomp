@@ -1,4 +1,5 @@
 #include "settings.h"
+#include "../runtime/gpu/vulkan/msaa_choice.h"
 #include "../runtime/render_size.h"
 
 #include <algorithm>
@@ -165,11 +166,13 @@ void settings::SetFov(int fov)
 
 int settings::Msaa()
 {
+    // What the game draws for the two lines (msaa::Off): a count of two or more in
+    // MW2_MSAA stands over MW2_NO_MSAA, which a hand-edited file can hold with it.
     const auto off = g_kept.find("MW2_NO_MSAA");
-    if (off != g_kept.end() && !off->second.empty() && off->second != "0") return 0;
+    const bool noMsaa = off != g_kept.end() && !off->second.empty() && off->second != "0";
     const auto kept = g_kept.find("MW2_MSAA");
-    const int samples = kept == g_kept.end() ? 0 : std::atoi(kept->second.c_str());
-    return samples > 1 ? samples : 2;
+    const unsigned long long count = kept == g_kept.end() ? 0 : std::strtoull(kept->second.c_str(), nullptr, 10);
+    return int(msaa::Shown(noMsaa, count));
 }
 
 void settings::SetMsaa(int samples)

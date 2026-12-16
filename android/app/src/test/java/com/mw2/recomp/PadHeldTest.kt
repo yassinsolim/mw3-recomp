@@ -19,7 +19,7 @@ class PadHeldTest {
     private val sources = File("src/main/java/com/mw2/recomp")
 
     private fun heldEverything(): PadHeld = PadHeld().apply {
-        buttons = NativeBridge.A or NativeBridge.LB or NativeBridge.UP
+        buttons = NativeBridge.A or NativeBridge.LB or NativeBridge.UP or NativeBridge.RIGHT
         axes[0] = 0.5f
         axes[1] = -0.75f
         axes[2] = 1f
@@ -32,10 +32,42 @@ class PadHeldTest {
     fun theButtonsOfASwapChangeAreLetGoAndAStickHeldThroughItKeepsItsValue() {
         val pad = heldEverything()
         pad.releaseButtons()
-        assertEquals(0, pad.buttons)
+        assertEquals(NativeBridge.UP or NativeBridge.RIGHT, pad.buttons)
         assertArrayEquals(floatArrayOf(0.5f, -0.75f, 1f, -0.25f), pad.axes, 0f)
         assertEquals((0.5f * PadTriggers.FULL).toInt(), pad.triggers.value(PadTriggers.LEFT))
         assertEquals(PadTriggers.FULL, pad.triggers.value(PadTriggers.RIGHT))
+    }
+
+    @Test
+    fun aDpadHeldThroughASwapChangeIsKeptAsAHatIsAnAxisAndAndroidSaysNothingMoreOfItUntilItChanges() {
+        val pad = heldEverything()
+        pad.releaseButtons()
+        // Every face button and shoulder is let go; the four directions are not.
+        for (bit in listOf(NativeBridge.A, NativeBridge.B, NativeBridge.X, NativeBridge.Y, NativeBridge.LB, NativeBridge.RB)) {
+            assertEquals("bit $bit", 0, pad.buttons and bit)
+        }
+        assertEquals(NativeBridge.UP or NativeBridge.RIGHT, pad.buttons and PadReplay.DPAD)
+        // The next report of the pad repeats the hat and the bits stay as they were.
+        val repeats = PadReplay.pushes(
+            listOf(PadReading(0f, 0f, 0f, 0f, 0f, 0f, 1f, -1f)), pad.triggers, pad.buttons,
+        )
+        assertEquals(NativeBridge.UP or NativeBridge.RIGHT, repeats.last().buttons)
+    }
+
+    @Test
+    fun aStickHeldThroughTheMenuIsLetGoAsItOpensBecauseTheMenuTakesItsEventsAndNothingSaysWhereItIsAtClose() {
+        // The game is not paused by the menu, so a stick left as it was would walk the player on under it; and
+        // while the menu is up the pad's motion goes to the menu and not to GamepadInput, so a value kept
+        // through it would be a guess at close, held by a thumb that may have come off meanwhile. Zero is the
+        // safe one: the next report of the stick sets it, and a stick that is moved at all is reported.
+        val game = File(sources, "GameActivity.kt").readText()
+        val motion = game.substringAfter("override fun onGenericMotionEvent(event: MotionEvent): Boolean {")
+            .substringBefore("\n    }")
+        assertTrue(motion.contains("if (menu.isOpen) return menu.onMotion(event)"))
+        assertTrue(motion.indexOf("menu.isOpen") < motion.indexOf("pads.onMotion(event)"))
+        val pad = heldEverything()
+        pad.releaseAll()
+        assertArrayEquals(floatArrayOf(0f, 0f, 0f, 0f), pad.axes, 0f)
     }
 
     @Test

@@ -380,7 +380,11 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
                 if (first) acrossKeyCounts = MenuPush.across(1, 0, rowKeysHeld) != 0
                 if (down && acrossKeyCounts) move(if (event.keyCode == KeyEvent.KEYCODE_DPAD_LEFT) -1 else 1, 0)
             }
-            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER -> if (first) take()
+            // Enter, the numeric pad's Enter and Space are what View takes as a click (View.isConfirmKey): a
+            // keyboard's must not fall through to the scrim, which would close the menu.
+            KeyEvent.KEYCODE_BUTTON_A, KeyEvent.KEYCODE_DPAD_CENTER, KeyEvent.KEYCODE_ENTER,
+            KeyEvent.KEYCODE_NUMPAD_ENTER, KeyEvent.KEYCODE_SPACE,
+            -> if (first) take()
             KeyEvent.KEYCODE_BUTTON_B, KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_ESCAPE -> if (first) back()
             KeyEvent.KEYCODE_BUTTON_START, KeyEvent.KEYCODE_MENU -> if (first) close()
             else -> return event.isFromPad()
