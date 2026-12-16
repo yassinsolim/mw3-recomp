@@ -921,6 +921,27 @@ add_executable(bot-class-test
 target_include_directories(bot-class-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-class COMMAND bot-class-test)
 
+# runtime/bots.cpp itself compiles for each title it serves (C0436: the pin was
+# first written without any build of the file). The recompiled code does not
+# exist here, so stubs/bots stands in for ppc_recomp_shared.h and the game
+# library's split (MW2_SPLIT_GAME) is the one that needs no recompiled symbols;
+# the object is built, not linked, and a title.h that no longer fits bots.cpp
+# fails this test as it fails a game build. Each ctest builds its own object.
+foreach(botsTitle IN ITEMS
+        "mw2mp;MW2_TITLE_MP=1"
+        "mw3mp;MW3_TITLE=1;MW3_TITLE_MP=1"
+        "cod4mp;MW3_TITLE=1;COD4_TITLE=1;COD4_TITLE_MP=1"
+        "wawmp;MW3_TITLE=1;WAW_TITLE=1;WAW_TITLE_MP=1")
+    list(GET botsTitle 0 botsName)
+    list(SUBLIST botsTitle 1 -1 botsDefs)
+    add_library(bots-compile-${botsName} OBJECT EXCLUDE_FROM_ALL "${MW2_RUNTIME}/bots.cpp")
+    target_include_directories(bots-compile-${botsName} PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/bots" "${MW2_RUNTIME}")
+    target_compile_definitions(bots-compile-${botsName} PRIVATE MW2_SPLIT_GAME=1 ${botsDefs})
+    add_test(NAME bots-compile-${botsName}
+        COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-${botsName})
+endforeach()
+
 # ---- a game left in the background ------------------------------------------
 # The gate the frame loop and the mixer stop at while the app is not in front
 # (runtime/pause_gate.h): Modern Warfare 3's multiplayer went on at 240% of

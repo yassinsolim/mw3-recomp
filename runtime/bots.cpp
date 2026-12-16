@@ -1043,8 +1043,7 @@ bool bots::ConsoleLine(const char* text)
     Settings& settings = Wanted();
     if (!strncasecmp(rest, "skill", 5)) {
         settings.skill = std::clamp(int(std::strtol(rest + 5, nullptr, 10)), 0, 3);
-    } else if (!strncasecmp(rest, "class", 5) && (rest[5] == '\0' || rest[5] == ' ' || rest[5] == '\t' ||
-                                                    rest[5] == '\r' || rest[5] == '\n')) {
+    } else if (bots::IsClassLine(rest)) {
         // `bots class <1-5|random>`: the default class every bot asks for from
         // its next class menu on; an answer that is none leaves it as it was.
         settings.defaultClass = bots::ParseClass(rest + 5, settings.defaultClass.load());

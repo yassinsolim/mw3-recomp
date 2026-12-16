@@ -71,4 +71,12 @@ namespace bots
         const int folded = draw % kDefaultClasses;
         return folded < 0 ? folded + kDefaultClasses : folded;
     }
+
+    // The host's console line `bots class <1-5|random>`, as bots::ConsoleLine
+    // has it once "bots " is taken off: `rest` starts with the word "class"
+    // (any case) and nothing glued to it; the answer is what follows (ParseClass).
+    constexpr bool IsClassLine(const char* rest)
+    {
+        return rest && detail::Word(rest, "class");
+    }
 }

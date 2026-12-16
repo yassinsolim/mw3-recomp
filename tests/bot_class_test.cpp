@@ -75,6 +75,26 @@ int main()
     Check(bots::ChooseClass(bots::ParseClass("5", bots::kAnyClass), 0) == 4, "MW2_BOT_CLASS=5 is the last class");
     Check(bots::ChooseClass(bots::ParseClass("1", bots::kAnyClass), 4) == 0, "MW2_BOT_CLASS=1 is the first class");
 
+    // The console line: "class" as a whole word, any case, then the answer.
+    Check(bots::IsClassLine("class 3"), "class 3 is a class line");
+    Check(bots::IsClassLine("CLASS random"), "CLASS random is a class line");
+    Check(bots::IsClassLine("class"), "class alone is a class line");
+    Check(bots::IsClassLine("class\r\n"), "class with a line end is a class line");
+    Check(!bots::IsClassLine("classic"), "classic is not a class line");
+    Check(!bots::IsClassLine("clas 3"), "clas is not a class line");
+    Check(!bots::IsClassLine("skill 3"), "skill is not a class line");
+    Check(!bots::IsClassLine("3"), "a count is not a class line");
+    Check(!bots::IsClassLine(""), "an empty rest is not a class line");
+    Check(!bots::IsClassLine(nullptr), "no rest is not a class line");
+    {
+        const char* line = "class 4";
+        Check(bots::IsClassLine(line) && bots::ParseClass(line + 5, bots::kAnyClass) == 3, "bots class 4 pins the fourth class");
+        line = "class sniper";
+        Check(bots::IsClassLine(line) && bots::ParseClass(line + 5, 2) == 2, "bots class sniper keeps the setting");
+        line = "class";
+        Check(bots::IsClassLine(line) && bots::ParseClass(line + 5, 1) == 1, "bots class alone keeps the setting");
+    }
+
     if (g_failures) {
         std::printf("%d check(s) failed\n", g_failures);
         return 1;
