@@ -652,6 +652,32 @@ add_executable(film-place-test
 target_include_directories(film-place-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME film-place COMMAND film-place-test)
 
+# The hooks that place them (runtime/render_size.cpp), in each of Modern
+# Warfare 2's executables that has the film's (its block of runtime/title.h),
+# against a stand-in for the title's function that draws a film: on an
+# Ultrawide frame the two bars and the film arrive at the sides and between
+# them, what is drawn after a film is the title's own, and on the console's
+# frame and on a 4:3 one the title's pictures arrive as it asked for them.
+function(film_hook_title name)
+    add_executable(film-hook-${name}-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/film_hook_test.cpp"
+        "${MW2_RUNTIME}/render_size.cpp")
+    target_include_directories(film-hook-${name}-test PRIVATE
+        "${CMAKE_CURRENT_SOURCE_DIR}/stubs/film" "${MW2_RUNTIME}")
+    target_compile_definitions(film-hook-${name}-test PRIVATE ${ARGN})
+    if(WIN32)
+        target_link_options(film-hook-${name}-test PRIVATE -static)
+    endif()
+endfunction()
+film_hook_title(mw2 MW2_VERSION_TU0=1)
+film_hook_title(mw2mp MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
+film_hook_title(mw2-tu6)
+# Registered here, not in the function: the workflow's count of add_test lines
+# is of lines.
+add_test(NAME film-hook-mw2 COMMAND film-hook-mw2-test)
+add_test(NAME film-hook-mw2mp COMMAND film-hook-mw2mp-test)
+add_test(NAME film-hook-mw2-tu6 COMMAND film-hook-mw2-tu6-test)
+
 # When the shaders the workers made at load and no draw has taken are given
 # back (runtime/prepared_release.h): MW2_PREPARED_RELEASE_SECONDS.
 add_executable(prepared-release-test
