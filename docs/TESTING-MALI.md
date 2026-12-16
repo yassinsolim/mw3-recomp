@@ -66,7 +66,7 @@ These lines of the log are what gets read first, so check they are there:
 
 Each of these is one line in a file named `.env` in the game folder
 (`Android/data/<the app>/files/game/.env`, made with any file manager), or a
-setting in the app. Only the driver's variables and the diagnostic and experiment switches are taken from that file
+setting in the app. Only the driver's variables and the diagnostic and experiment switches are taken from that file; any other `MW2_` switch goes in the title's home `.env` (`files/.env` for the campaign, `files/mp/.env` for the multiplayer)
 ([android.md](android.md#mesa-variables-and-diagnostic-switches-from-the-game-folders-env)), and the log's
 `settings: the game folder's .env gave the run ...` line says which were. Try one at a time and send the log of each run.
 
