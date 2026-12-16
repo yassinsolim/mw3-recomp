@@ -118,9 +118,9 @@ class AntiAliasingTest {
             assertEquals(null, switches.single { it.first == "MW2_MSAA" }.second)
         }
         val renderer = File("../../runtime/gpu/vulkan/renderer.cpp").readText()
-        assertTrue(renderer.contains("const bool off = msaa::Off(env::Flag(\"MW2_NO_MSAA\"), env::Number(\"MW2_MSAA\"));"))
+        assertTrue(renderer.contains("const bool off = msaa::OffFromEnv();"))
         val rule = File("../../runtime/gpu/vulkan/msaa_choice.h").readText()
-        assertTrue(rule.contains("constexpr bool Off(bool noMsaa, uint64_t count) { return noMsaa && count <= 1; }"))
+        assertTrue(rule.contains("constexpr bool Off(bool noMsaa, uint64_t count) { return noMsaa && Forced(count) == 0; }"))
     }
 
     @Test

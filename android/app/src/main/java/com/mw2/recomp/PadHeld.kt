@@ -12,7 +12,10 @@ package com.mw2.recomp
  * held, but a stick or a trigger is the same under both and still where the
  * player has it, and Android reports a stick only when it moves, so a
  * stick zeroed here would stay zero for as long as the thumb stayed on it:
- * [releaseButtons].
+ * [releaseButtons]. The D-pad is the same under both names too, and a pad
+ * that sends it as a hat sends it as an axis, which Android reports only
+ * when it changes: a hat bit cleared here would stay clear until the thumb
+ * let go and pressed again, so it is kept like the sticks.
  */
 class PadHeld {
     /** The bits of the buttons that are down. */
@@ -30,8 +33,11 @@ class PadHeld {
         triggers.release()
     }
 
-    /** The buttons let go; the sticks and the triggers stay as they are. */
+    /**
+     * The buttons let go but the D-pad (up, down, left, right); the sticks and the triggers stay as they are.
+     * The A, B, X and Y that are swapped are among the buttons let go; the D-pad is not renamed by the swap.
+     */
     fun releaseButtons() {
-        buttons = 0
+        buttons = buttons and PadReplay.DPAD
     }
 }
