@@ -2213,7 +2213,7 @@ class GameActivity : PadActivity(), NativeListener {
         padLog("input: controllers' A/B and X/Y ${if (prefs.swapFaceButtons) "swapped" else "as sent"}")
 
     private fun padLog(line: String) {
-        Log.i("MW2", line)
+        android.util.Log.i("MW2", line)
         NativeBridge.nativeLog(false, line)
     }
 
