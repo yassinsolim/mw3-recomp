@@ -126,4 +126,29 @@ class PadButtonSwapTest {
             assertFalse("${file.name} has a screen that is not a PadActivity", text.contains(": AppCompatActivity()"))
         }
     }
+
+    @Test
+    fun theGameIsHandedTheKeyThatWasSwapped() {
+        // The help, the menu, the menu's chord and the pad's state all take the swapped key; the key as it came
+        // goes on only to PadActivity, which swaps for the screens itself.
+        val game = File(sources[0].parentFile, "GameActivity.kt").readText()
+        assertTrue(game.contains("val key = PadScreens.swapped(event, prefs.swapFaceButtons)"))
+        for (taker in listOf("help.onKey(", "menu.onKey(", "opensMenu(", "pads.onKey(")) {
+            assertTrue("${taker}key) is missing", game.contains(taker + "key)"))
+            assertFalse("${taker}event) takes the key as it came", game.contains(taker + "event)"))
+        }
+    }
+
+    @Test
+    fun theScreensAndDialogsAskTheSetting() {
+        val screens = File(sources[0].parentFile, "PadScreens.kt").readText()
+        assertTrue(screens.contains("PadScreens.onKey(event, padPrefs.swapFaceButtons, "))
+        assertTrue(screens.contains("onKey(event, prefs.swapFaceButtons, { window.superDispatchKeyEvent(it) })"))
+    }
+
+    @Test
+    fun theSwapIsOffUntilThePlayerTurnsItOn() {
+        val prefs = File(sources[0].parentFile, "Prefs.kt").readText()
+        assertTrue(prefs.contains("store.getBoolean(KEY_SWAP_FACE_BUTTONS, false)"))
+    }
 }

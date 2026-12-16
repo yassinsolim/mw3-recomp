@@ -108,4 +108,26 @@ class LookSprintTest {
         assertTrue(view.contains("look.sprinted = prefs.lookSprint && lookSprint.down("))
         assertTrue(view.contains("if (prefs.lookSprint) lookSprint.up("))
     }
+
+    @Test
+    fun theTimeAllowedIsThreeTenthsOfASecond() {
+        // In numbers, so that a longer time, which takes more of the look's second touches, shows here.
+        assertTrue(tapped(upAt = 1000).down(900f, 500f, 1300, reach))
+        assertFalse(tapped(upAt = 1000).down(900f, 500f, 1301, reach))
+    }
+
+    @Test
+    fun itIsOffUntilThePlayerTurnsItOn() {
+        val prefs = java.io.File("src/main/java/com/mw2/recomp/Prefs.kt").readText()
+        assertTrue(prefs.contains("store.getBoolean(KEY_LOOK_SPRINT, false)"))
+    }
+
+    @Test
+    fun theViewSendsTheClickAndTheTouchThatSprintedIsNoTap() {
+        val view = java.io.File("src/main/java/com/mw2/recomp/TouchOverlayView.kt").readText()
+        // The click reaches the game as the left stick's button ...
+        assertTrue(view.contains("if (lookSprint.pressed(now)) buttons = buttons or NativeBridge.L3"))
+        // ... and the touch that pressed it is not looked at again as a tap: it neither fires nor arms the next.
+        assertTrue(view.contains("} else if (look != null && !look.sprinted) {"))
+    }
 }
