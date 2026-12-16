@@ -147,12 +147,16 @@ class Prefs(context: Context) {
     /**
      * Anti-aliasing, one of AntiAliasing's stops. Off by default: multisampling is pure cost on a tiled GPU, and
      * the filter softens small text. An app before the choice kept an on/off switch for the title's multisampling:
-     * it is read where this was never stored, and written with it, for an app put back to an older build.
+     * it is read where this was never stored, and written with it, for an app put back to an older build. A
+     * multisampled stop reads as Off in a title that has none (Title.hasMultisampling), whatever is stored.
      */
     var antiAliasing: Int
-        get() = AntiAliasing.mode(
-            if (store.contains(KEY_ANTI_ALIASING)) store.getInt(KEY_ANTI_ALIASING, AntiAliasing.OFF) else null,
-            if (store.contains(KEY_MSAA)) store.getBoolean(KEY_MSAA, false) else null,
+        get() = AntiAliasing.inTitle(
+            AntiAliasing.mode(
+                if (store.contains(KEY_ANTI_ALIASING)) store.getInt(KEY_ANTI_ALIASING, AntiAliasing.OFF) else null,
+                if (store.contains(KEY_MSAA)) store.getBoolean(KEY_MSAA, false) else null,
+            ),
+            Title.hasMultisampling,
         )
         set(value) = store.edit().putInt(KEY_ANTI_ALIASING, AntiAliasing.mode(value, null))
             .putBoolean(KEY_MSAA, AntiAliasing.multisampled(value)).apply()

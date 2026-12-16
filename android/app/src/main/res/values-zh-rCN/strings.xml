@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">将本页所有选项恢复为刚安装应用时的状态，并将预设设为“自动”。</string>
     <string name="reset_graphics_done">这些设置已恢复为自动。</string>
     <string name="anti_aliasing">抗锯齿：%1$s</string>
-    <string name="anti_aliasing_hint">平滑锯齿状的边缘。FXAA 对完成的画面进行滤波：开销小，小字会略微变柔。2x 和 4x 是多重采样，是游戏本身的方式（主机以 2x 绘制）：更干净，但对手机的图形芯片负担很重。运行过一次游戏后，只提供本机芯片能绘制的选项：许多 Mali 没有 2x，其 4x 可能损失大部分帧率。需要重启游戏。</string>
+    <string name="anti_aliasing_hint">平滑锯齿状的边缘。FXAA 对完成的画面进行滤波：开销小，小字会略微变柔。2x 和 4x 是多重采样，是游戏本身的方式（主机以 2x 绘制）：更干净，但对手机的图形芯片负担很重。运行过一次游戏后才提供这两项，且只提供本机芯片能绘制的：许多 Mali 没有 2x，其 4x 可能损失大部分帧率。需要重启游戏。</string>
     <string-array name="anti_aliasing_choices">
         <item>关</item>
         <item>FXAA</item>

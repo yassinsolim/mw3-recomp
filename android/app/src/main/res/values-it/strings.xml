@@ -208,7 +208,7 @@
     <string name="reset_graphics_hint">Riporta tutto in questa pagina come in un\'app appena installata e imposta la preimpostazione su Automatico.</string>
     <string name="reset_graphics_done">Queste impostazioni sono di nuovo automatiche.</string>
     <string name="anti_aliasing">Anti-aliasing: %1$s</string>
-    <string name="anti_aliasing_hint">Ammorbidisce i bordi seghettati. FXAA filtra l\'immagine finita: leggero, e rende un po\' più morbido il testo piccolo. 2x e 4x sono multisampling, il metodo del gioco stesso (la console disegnava a 2x): più pulito, ma pesante per il chip grafico di un telefono. Dopo il primo avvio di un gioco viene offerto solo ciò che il chip di questo telefono può disegnare: molti Mali non hanno il 2x, e il loro 4x può costare gran parte dei fotogrammi al secondo. Richiede il riavvio del gioco.</string>
+    <string name="anti_aliasing_hint">Ammorbidisce i bordi seghettati. FXAA filtra l\'immagine finita: leggero, e rende un po\' più morbido il testo piccolo. 2x e 4x sono multisampling, il metodo del gioco stesso (la console disegnava a 2x): più pulito, ma pesante per il chip grafico di un telefono. Vengono offerti solo dopo il primo avvio di un gioco, e solo ciò che il chip di questo telefono può disegnare: molti Mali non hanno il 2x, e il loro 4x può costare gran parte dei fotogrammi al secondo. Richiede il riavvio del gioco.</string>
     <string-array name="anti_aliasing_choices">
         <item>Disattivato</item>
         <item>FXAA</item>

@@ -1873,8 +1873,8 @@ class GameActivity : PadActivity(), NativeListener {
             prefs.scene, afterRestart = true,
         ) { advanced { prefs.scene = it } })
         driverRow()?.let { rows.add(it) }
-        val sampleCounts = prefs.sampleCounts
-        val antiAliasingStops = AntiAliasing.offered(sampleCounts)
+        val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, Title.hasMultisampling)
+        val antiAliasingStops = AntiAliasing.offered(sampleCounts, prefs.antiAliasing)
         val antiAliasingNames = resources.getStringArray(R.array.anti_aliasing_choices).toList()
         rows.add(GameMenu.Choice(
             getString(R.string.menu_anti_aliasing),

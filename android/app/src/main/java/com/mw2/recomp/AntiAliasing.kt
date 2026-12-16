@@ -21,6 +21,11 @@ package com.mw2.recomp
  * game's renderer reports the counts it has (Prefs.sampleCounts), a
  * multisampled stop is named by the count it is drawn at, and two stops that
  * would draw the same are one. The Mali-G57 is offered Off, FXAA and 4x.
+ * Until a game has run on the install the counts are not known, and only Off
+ * and FXAA are offered, with the multisampled stop in force if there is one.
+ * A title whose picture is not whole with multisampling has neither
+ * multisampled stop (Title.hasMultisampling, [counts], [inTitle]): World at
+ * War is offered Off and FXAA, and a 2x or 4x stored for it draws as Off.
  *
  * Multisampling is heavy on a tiled chip, which stores every sample of the
  * scene and resolves it afterwards: Modern Warfare 2 on a Mali-G57 MC1 drew
@@ -49,6 +54,23 @@ object AntiAliasing {
      */
     fun mode(stored: Int?, oldSwitch: Boolean?): Int =
         stored?.let { if (it in STOPS) it else OFF } ?: if (oldSwitch == true) TWO else OFF
+
+    /**
+     * [mode] as a title draws it: a multisampled stop is off in a title with
+     * no multisampling ([multisampling] false, Title.hasMultisampling),
+     * whatever left it there: the old switch, settings restored from another
+     * build of the app, a build before the title lost its stops.
+     */
+    fun inTitle(mode: Int, multisampling: Boolean): Int =
+        if (multisampling || !multisampled(mode)) mode else OFF
+
+    /**
+     * The counts a title's stops are offered by ([offered], [place],
+     * [label]): the chip's ([chip], 0 while not known), or one sample alone
+     * for a title with no multisampling, which is offered what a chip that
+     * cannot multisample is, Off and FXAA, before a game has run and after.
+     */
+    fun counts(chip: Int, multisampling: Boolean): Int = if (multisampling) chip else 1
 
     /** Whether the stop draws the title's multisampled surfaces with more than one sample. */
     fun multisampled(mode: Int): Boolean = mode == TWO || mode == FOUR
@@ -90,12 +112,15 @@ object AntiAliasing {
      * shown. A multisampled stop is offered only where the chip draws it with
      * more than one sample, and [FOUR] only where that is another count than
      * [TWO]'s: a chip with 4x and 8x draws both at 4x and is offered one of
-     * them. 0 is a chip not asked yet (no game has run on this install),
-     * which is offered all four.
+     * them. 0 is a chip not asked yet (no game has run on this install): what
+     * it draws is not known, so no multisampled stop is offered but the one
+     * in force, [mode], which a player who had the old switch on, or whose
+     * settings were restored, must still see and be able to leave. All four
+     * there offered a Mali-G57 a 2x it does not have.
      */
-    fun offered(counts: Int): List<Int> = if (counts == 0) STOPS else STOPS.filter { stop ->
-        !multisampled(stop) ||
-            (drawn(stop, counts) > 1 && (stop == TWO || drawn(stop, counts) != drawn(TWO, counts)))
+    fun offered(counts: Int, mode: Int): List<Int> = STOPS.filter { stop ->
+        !multisampled(stop) || if (counts == 0) stop == mode else
+            drawn(stop, counts) > 1 && (stop == TWO || drawn(stop, counts) != drawn(TWO, counts))
     }
 
     /**
@@ -104,7 +129,7 @@ object AntiAliasing {
      * count, else off's, the chip having no multisampling.
      */
     fun place(mode: Int, counts: Int): Int {
-        val stops = offered(counts)
+        val stops = offered(counts, mode)
         val own = stops.indexOf(mode)
         if (own >= 0) return own
         return stops.indexOfFirst { multisampled(it) && drawn(it, counts) == drawn(mode, counts) }.coerceAtLeast(0)

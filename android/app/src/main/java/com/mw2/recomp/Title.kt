@@ -232,6 +232,16 @@ enum class Title(val library: String, val executable: String) {
          */
         val hasUltrawide: Boolean = isMw2
 
+        /**
+         * Anti-aliasing, the multisampled stops (AntiAliasing, 2x and 4x):
+         * the titles whose picture is whole with multisampling on. Not World
+         * at War's: on a Mali-G57 it came out black with it, at the title's
+         * own count and at four (docs/rendering.md, Multisampling; the cause
+         * is open). That title is offered Off and FXAA alone, and a 2x or 4x
+         * stored for it draws as Off.
+         */
+        val hasMultisampling: Boolean = !isWaw
+
         /** The title an executable's name on the disc belongs to, if this app carries it. */
         fun forExecutable(name: String): Title? = carried.firstOrNull { it.executable == name }
     }

@@ -107,8 +107,8 @@ class AntiAliasingTest {
 
     @Test
     fun aChipWithTwoAndFourIsOfferedBothUnderTheirCounts() {
-        assertEquals(AntiAliasing.STOPS, AntiAliasing.offered(adreno))
-        assertEquals(listOf("Off", "FXAA", "2x", "4x"), AntiAliasing.offered(adreno).map { AntiAliasing.label(it, adreno, names) })
+        assertEquals(AntiAliasing.STOPS, AntiAliasing.offered(adreno, AntiAliasing.OFF))
+        assertEquals(listOf("Off", "FXAA", "2x", "4x"), AntiAliasing.offered(adreno, AntiAliasing.OFF).map { AntiAliasing.label(it, adreno, names) })
         assertEquals(listOf(1, 1, 2, 4), AntiAliasing.STOPS.map { AntiAliasing.drawn(it, adreno) })
         for (stop in AntiAliasing.STOPS) assertEquals(stop, AntiAliasing.place(stop, adreno))
     }
@@ -117,7 +117,7 @@ class AntiAliasingTest {
     fun aChipWithNoTwoIsOfferedTheFourItDrawsOnceAndNoTwo() {
         // The Mali-G57 has 4x and 8x: the title's 2x and the forced 4x are both drawn at 4x.
         assertEquals(listOf(1, 1, 4, 4), AntiAliasing.STOPS.map { AntiAliasing.drawn(it, maliG57) })
-        val stops = AntiAliasing.offered(maliG57)
+        val stops = AntiAliasing.offered(maliG57, AntiAliasing.OFF)
         assertEquals(listOf(AntiAliasing.OFF, AntiAliasing.FXAA, AntiAliasing.TWO), stops)
         assertEquals(listOf("Off", "FXAA", "4x"), stops.map { AntiAliasing.label(it, maliG57, names) })
         // A stored 4x is shown at the one stop that draws 4x.
@@ -128,15 +128,15 @@ class AntiAliasingTest {
     @Test
     fun aChipWithOnlyTwoOrOnlyEightIsOfferedThatOne() {
         val onlyTwo = 1 or 2
-        assertEquals(listOf("Off", "FXAA", "2x"), AntiAliasing.offered(onlyTwo).map { AntiAliasing.label(it, onlyTwo, names) })
+        assertEquals(listOf("Off", "FXAA", "2x"), AntiAliasing.offered(onlyTwo, AntiAliasing.OFF).map { AntiAliasing.label(it, onlyTwo, names) })
         val onlyEight = 1 or 8
-        assertEquals(listOf("Off", "FXAA", "8x"), AntiAliasing.offered(onlyEight).map { AntiAliasing.label(it, onlyEight, names) })
+        assertEquals(listOf("Off", "FXAA", "8x"), AntiAliasing.offered(onlyEight, AntiAliasing.OFF).map { AntiAliasing.label(it, onlyEight, names) })
         assertEquals(8, AntiAliasing.drawn(AntiAliasing.FOUR, onlyEight))
     }
 
     @Test
     fun aChipThatCannotMultisampleIsOfferedOffAndTheFilter() {
-        assertEquals(listOf(AntiAliasing.OFF, AntiAliasing.FXAA), AntiAliasing.offered(1))
+        assertEquals(listOf(AntiAliasing.OFF, AntiAliasing.FXAA), AntiAliasing.offered(1, AntiAliasing.OFF))
         // What was stored for another chip, or by an older app, shows as off: the runtime draws one sample.
         assertEquals(0, AntiAliasing.place(AntiAliasing.TWO, 1))
         assertEquals(0, AntiAliasing.place(AntiAliasing.FOUR, 1))
@@ -144,10 +144,71 @@ class AntiAliasingTest {
     }
 
     @Test
-    fun aChipNotAskedYetIsOfferedAllFourUnderTheTitlesCounts() {
-        assertEquals(AntiAliasing.STOPS, AntiAliasing.offered(0))
-        assertEquals(names, AntiAliasing.offered(0).map { AntiAliasing.label(it, 0, names) })
-        for (stop in AntiAliasing.STOPS) assertEquals(stop, AntiAliasing.place(stop, 0))
+    fun aChipNotAskedYetIsOfferedNoMultisamplingButTheStopInForce() {
+        // No game has run on this install: all four offered a Mali-G57 a 2x it does not have.
+        val plain = listOf(AntiAliasing.OFF, AntiAliasing.FXAA)
+        assertEquals(plain, AntiAliasing.offered(0, AntiAliasing.OFF))
+        assertEquals(plain, AntiAliasing.offered(0, AntiAliasing.FXAA))
+        // The stop a player already has (the old switch, restored settings) stays, under the title's name.
+        assertEquals(plain + AntiAliasing.TWO, AntiAliasing.offered(0, AntiAliasing.TWO))
+        assertEquals(plain + AntiAliasing.FOUR, AntiAliasing.offered(0, AntiAliasing.FOUR))
+        assertEquals(listOf("Off", "FXAA", "4x"), AntiAliasing.offered(0, AntiAliasing.FOUR).map { AntiAliasing.label(it, 0, names) })
+        assertEquals(listOf(0, 1, 2, 2), AntiAliasing.STOPS.map { AntiAliasing.place(it, 0) })
+        // Once a game has run, the stop in force changes nothing.
+        for (mode in AntiAliasing.STOPS)
+            assertEquals(AntiAliasing.offered(maliG57, AntiAliasing.OFF), AntiAliasing.offered(maliG57, mode))
+    }
+
+    @Test
+    fun aTitleWithNoMultisamplingIsOfferedOffAndTheFilterOnEveryChip() {
+        val plain = listOf(AntiAliasing.OFF, AntiAliasing.FXAA)
+        // Before a game has run (0) and after, whatever the chip draws and whatever is stored.
+        for (chip in listOf(0, 1, adreno, maliG57)) {
+            val counts = AntiAliasing.counts(chip, multisampling = false)
+            for (stored in AntiAliasing.STOPS) {
+                val mode = AntiAliasing.inTitle(stored, multisampling = false)
+                assertEquals(plain, AntiAliasing.offered(counts, mode))
+                assertEquals(listOf("Off", "FXAA"), AntiAliasing.offered(counts, mode).map { AntiAliasing.label(it, counts, names) })
+            }
+            // A title that has it is offered by the chip's own counts.
+            assertEquals(chip, AntiAliasing.counts(chip, multisampling = true))
+        }
+    }
+
+    @Test
+    fun aMultisampledStopStoredForATitleWithNoneDrawsAsOff() {
+        val off = AntiAliasing.switches(AntiAliasing.OFF)
+        for (stored in listOf(AntiAliasing.TWO, AntiAliasing.FOUR)) {
+            val mode = AntiAliasing.inTitle(stored, multisampling = false)
+            assertEquals(AntiAliasing.OFF, mode)
+            assertEquals(off, AntiAliasing.switches(mode))
+            assertEquals("off", AntiAliasing.logName(mode))
+            // It is shown at Off's place, on a chip that draws four samples too.
+            assertEquals(0, AntiAliasing.place(mode, AntiAliasing.counts(maliG57, multisampling = false)))
+        }
+        // The old switch left on is the title's multisampling, and off there as well.
+        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(AntiAliasing.mode(null, true), multisampling = false))
+        // Off and the filter are what they were, and a title that has multisampling keeps every stop.
+        assertEquals(AntiAliasing.OFF, AntiAliasing.inTitle(AntiAliasing.OFF, multisampling = false))
+        assertEquals(AntiAliasing.FXAA, AntiAliasing.inTitle(AntiAliasing.FXAA, multisampling = false))
+        for (stop in AntiAliasing.STOPS) assertEquals(stop, AntiAliasing.inTitle(stop, multisampling = true))
+    }
+
+    @Test
+    fun worldAtWarAloneHasNoMultisampledStopAndTheAppAsksTheTitle() {
+        // Its picture comes out black with multisampling on a Mali-G57 (docs/rendering.md, Multisampling).
+        val title = File("src/main/java/com/mw2/recomp/Title.kt").readLines().filter { it.contains("val hasMultisampling") }
+        assertEquals(listOf("val hasMultisampling: Boolean = !isWaw"), title.map { it.trim() })
+        assertEquals(!BuildConfig.APPLICATION_ID.startsWith("com.waw."), Title.hasMultisampling)
+        // The stored value is read through the title's rule, and both screens offer by it.
+        val prefs = File("src/main/java/com/mw2/recomp/Prefs.kt").readText()
+        assertTrue(Regex("get\\(\\) = AntiAliasing\\.inTitle\\(\\s*AntiAliasing\\.mode\\([^;]*?\\),\\s*Title\\.hasMultisampling,\\s*\\)").containsMatchIn(prefs))
+        for (screen in listOf("GameActivity.kt", "SettingsActivity.kt")) {
+            val text = File("src/main/java/com/mw2/recomp/$screen").readText()
+            assertTrue(screen, text.contains("val sampleCounts = AntiAliasing.counts(prefs.sampleCounts, Title.hasMultisampling)"))
+        }
+        // The run's switches come from the value as read, so a stored 4x starts World at War at one sample.
+        assertTrue(File("src/main/java/com/mw2/recomp/GameActivity.kt").readText().contains("AntiAliasing.switches(prefs.antiAliasing)"))
     }
 
     @Test
@@ -181,7 +242,7 @@ class AntiAliasingTest {
         assertTrue(settings.contains("prefs.antiAliasing = antiAliasingStops[value]"))
         // Both screens offer the stops the chip draws, which the game's process reports.
         for (screen in listOf(game, settings)) {
-            assertTrue(screen.contains("AntiAliasing.offered(sampleCounts)"))
+            assertTrue(screen.contains("AntiAliasing.offered(sampleCounts, prefs.antiAliasing)"))
             assertTrue(screen.contains("AntiAliasing.place(prefs.antiAliasing, sampleCounts)"))
         }
         assertTrue(game.contains("prefs.sampleCounts = counts"))

@@ -1146,11 +1146,13 @@ Adreno 740 under Turnip, which has 2x, gave up 1.7 frames a second in 78 for
 it ([android.md](android.md)).
 
 World at War's Makin drew a black picture under its overlays on the same
-phone with multisampling on, in the three runs whose pictures were looked at
-(one of `MW2_NO_MSAA=0` alone, two with `MW2_MSAA=4` and the whole scene),
-where one sample showed the beach:
+phone with multisampling on, in every run whose pictures were looked at
+(`MW2_NO_MSAA=0` alone and `MW2_MSAA=4`; the whole scene, half of it and a
+third of it), where one sample showed the beach:
 8.4 fps against 3.9 in the same seconds, which is therefore not the cost of
-one view. Not looked into. The other titles showed their pictures with
+one view. The cause is open, and the view was not tried on another chip, so
+the title has no multisampled stop in the app on any phone
+(`Title.hasMultisampling`, below). The other titles showed their pictures with
 `MW2_NO_MSAA=0` there, one run each with the clock free: Call of Duty 4's The
 Bog 7.8 fps for 23.4 at one sample, Modern Warfare 3's Back on the Grid 11.5
 for 26.4, and, in opening scenes that were not at the same moment in the two
@@ -1160,7 +1162,14 @@ The Android app's Anti-aliasing setting (Graphics, and the menu over the
 game) has these as its 2x stop (the title's counts) and its 4x stop
 (`MW2_MSAA=4`), after Off, its default, and FXAA
 ([below](#edges-smoothed-on-the-way-to-the-window)); `AntiAliasing.kt` has
-the rules.
+the rules. The stops offered are the ones the phone's chip can draw: the
+renderer reports the chip's sample counts when a game runs
+(`nativeSampleCounts`), a multisampled stop is named by the count it is drawn
+at, and two stops that would draw the same are one, so a Mali-G57, with four
+and eight samples and no two, is offered Off, FXAA and 4x. Until a game has
+run once on the install the counts are not known, and Off and FXAA alone are
+offered. World at War is offered Off and FXAA on every phone, for the black
+picture above, and a 2x or 4x stored for it draws as Off.
 
 ## Anisotropic filtering
 
@@ -1638,8 +1647,9 @@ defaults (the scene follows the load):
 
 1.3 to 2.0 ms a frame, a fortieth to a twentieth of the rate, where four
 samples cost 106 to 112 ms in the same view ([Multisampling](#multisampling)).
-In the half scene the 99th percentile moves by about one refresh of the 60 Hz
-screen; why was not looked into. Memory was the same within the spread from
+In the half scene the 99th percentile of the frame times rose from about 52
+ms to about 67 ms, about one refresh of the 60 Hz screen, for 2 ms in the
+mean; why was not looked into. Memory was the same within the spread from
 run to run.
 
 **What it gains**, in the pictures of those runs: the steps along the rifle
