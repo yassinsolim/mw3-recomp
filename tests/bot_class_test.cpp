@@ -70,6 +70,7 @@ int main()
     // A pin that is outside the five (a stale or corrupt value) pins nothing.
     Check(bots::ChooseClass(7, 3) == 3, "pin 7 is no pin");
     Check(bots::ChooseClass(-5, 2) == 2, "pin -5 is no pin");
+    Check(bots::ChooseClass(5, 3) == 3, "pin 5, one past the last class, is no pin");
 
     // The same text and draw always give the same class.
     Check(bots::ChooseClass(bots::ParseClass("5", bots::kAnyClass), 0) == 4, "MW2_BOT_CLASS=5 is the last class");

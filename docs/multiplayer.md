@@ -887,7 +887,8 @@ classes, in the order the class menu lists them (1 the first, `class0` or
 one, as before. The app has no entry for it: Android reads the same line from the
 `.env` beside the game. Which class each number is in Modern Warfare 2 and 3's menu
 is not checked in a match yet (the numbers are the menu's order, not weapons); the
-log's `MW2_TRACE_BOTS` lines show each answer sent.
+log's `MW2_TRACE_BOTS` lines show each answer sent. The Advanced Warfare, Ghosts and
+Black Ops bots ignore it, and so does their `bots class` line.
 
 Black Ops and Black Ops II are the exception: their bots are Combat
 Training's, which their menus reach through Xbox LIVE only, so the runtime
