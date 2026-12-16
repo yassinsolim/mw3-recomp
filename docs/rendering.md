@@ -1108,10 +1108,14 @@ is 1x. `MW2_MSAA=<n>` forces n, 2 to 8 and no other number (0, 1, a typo, or a
 negative that wraps are none), and such a count stands over
 `MW2_NO_MSAA=1` (`msaa::Off`, `runtime/gpu/vulkan/msaa_choice.h`, read alike by
 the renderer, `HostSamples` and the Windows launcher's `settings::Msaa`): the app
-writes `MW2_NO_MSAA=1` at Off and FXAA, and the count a player wrote in the
-`.env` beside the game folder was never read there (measured on a K56, Modern
+writes `MW2_NO_MSAA=1` at Off and FXAA, and the count a player wrote in the game
+folder's `.env` (`files/game/.env`) is not read (it is not on that file's list; measured on a K56, Modern
 Warfare 2 at Off with `MW2_MSAA=4`: "multisampling off (MW2_NO_MSAA)", drawn
-at 1x). World at War is whole with multisampling only on a Qualcomm Adreno (since PR #46):
+at 1x). The count is read from the title's home `.env`, `files/.env` for the campaign and `files/mp/.env` for the
+multiplayer of an app with both titles (measured on a Retroid Pocket Flip 2, Modern Warfare 2 at Off with `MW2_MSAA=4`
+in `files/mp/.env`: "multisampling on: the device draws at 2x 4x ... (MW2_MSAA)", and the same in `files/.env`
+for a campaign run; [android.md](android.md#mesa-variables-and-diagnostic-switches-from-the-game-folders-env)
+has the table). World at War is whole with multisampling only on a Qualcomm Adreno (since PR #46):
 on an ARM Mali and on any other chip, or one that does not name itself, the app
 sets `MW2_MSAA` empty at every stop, so no count reaches it; on an Adreno it
 leaves `MW2_MSAA` unset except at the 4x stop, as for any other title.

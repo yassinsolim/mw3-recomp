@@ -884,9 +884,14 @@ On the PC they are `MW2_BOTS`, `MW2_BOT_SKILL` and `MW2_BOT_TEAMS` in `.env`.
 through `MW2_CONSOLE` too) makes every bot ask for the same one of the five default
 classes, in the order the class menu lists them (1 the first, `class0` or
 `assault_mp`; 5 the last, `class4` or `sniper_mp`); unset or `random`, each bot draws
-one, as before. The app has no entry for it: Android reads the same line from the
-`.env` beside the game. Which class each number is in Modern Warfare 2 and 3's menu
-is not checked in a match yet (the numbers are the menu's order, not weapons); the
+one, as before. The app has no entry for it: on Android it is a line in the multiplayer's
+`.env`, `/sdcard/Android/data/<package>/files/mp/.env` in an app that carries both titles
+(not `files/game/.env`, which takes only the driver's variables and diagnostic switches, and not
+`files/.env`, which is the campaign's; [android.md](android.md#mesa-variables-and-diagnostic-switches-from-the-game-folders-env)
+has the measured table). In Modern Warfare 2 the numbers are the menu's order, checked in a match on a
+Retroid Pocket Flip 2: 1 (Grenadier: FAMAS and SPAS-12) made all six bots answer `class0`, and a bot's FAMAS is the
+weapon in the kill feed; 4 (Scout Sniper) made them answer `class3`, and the killcam of a bot that killed the
+player shows a scoped sniper rifle. Modern Warfare 3's menu is not checked in a match yet (the numbers are the menu's order, not weapons); the
 log's `MW2_TRACE_BOTS` lines show each answer sent. The Advanced Warfare, Ghosts and
 Black Ops bots ignore it, and so does their `bots class` line.
 
