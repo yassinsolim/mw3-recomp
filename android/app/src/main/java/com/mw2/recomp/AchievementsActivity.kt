@@ -82,7 +82,7 @@ object AchievementLines {
  * run: names.toml is written when the game starts, and until it has been the
  * screen says to start the game once.
  */
-class AchievementsActivity : AppCompatActivity() {
+class AchievementsActivity : PadActivity() {
     private lateinit var summary: TextView
     private lateinit var message: TextView
     private lateinit var list: LinearLayout

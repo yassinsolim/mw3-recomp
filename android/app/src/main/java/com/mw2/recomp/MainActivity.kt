@@ -34,7 +34,7 @@ import org.json.JSONArray
  * library that will not load leaves a launcher that says so, with the log
  * and the last crash still reachable, rather than an app that vanishes.
  */
-class MainActivity : AppCompatActivity() {
+class MainActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
     private lateinit var status: TextView
@@ -266,7 +266,7 @@ class MainActivity : AppCompatActivity() {
             select(packLevelsButton)
             showDetail(getString(R.string.entry_pack_levels), getString(R.string.pack_levels_detail))
             val levels = Dlc.levels(this)
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.entry_pack_levels)
                 .setItems(levels.map { it.name }.toTypedArray()) { _, which -> startGame(Title.CAMPAIGN, level = levels[which].level) }
                 .setNegativeButton(R.string.cancel, null)
@@ -288,7 +288,7 @@ class MainActivity : AppCompatActivity() {
                 add(R.string.repair_files to InstallActivity::class.java)
                 if (GameBuild.offered(this@MainActivity)) add(R.string.repair_build to BuildActivity::class.java)
             }
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setTitle(R.string.entry_repair)
                 .setItems(screens.map { getString(it.first) }.toTypedArray()) { _, which ->
                     startActivity(Intent(this, screens[which].second))
@@ -521,7 +521,7 @@ class MainActivity : AppCompatActivity() {
                 val message = listOfNotNull(notice.ifEmpty { null }, after, told?.message, outcome?.message.takeIf { !unsupported }).distinct().joinToString("\n\n")
                 if (message.isNotEmpty() && gateDialog?.isShowing != true) {
                     refresh()
-                    val dialog = AlertDialog.Builder(this)
+                    val dialog = PadScreens.dialog(this)
                         .setTitle(R.string.graphics_driver)
                         .setMessage(message)
                         .setPositiveButton(R.string.close, null)
@@ -538,7 +538,7 @@ class MainActivity : AppCompatActivity() {
                 val wanted = outcome?.wantsDownload
                 if (wanted != null && wanted.id != driverAskedFor) {
                     driverAskedFor = wanted.id
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setTitle(R.string.driver_download_title)
                         .setMessage(getString(R.string.driver_download_ask, wanted.name, String.format(Locale.US, "%.1f", wanted.size / (1024.0 * 1024.0))))
                         .setNegativeButton(R.string.driver_download_later, null)
@@ -703,7 +703,7 @@ class MainActivity : AppCompatActivity() {
         }
         if (gateDialog?.isShowing == true) return true
         DriverAuto.log(this, "the game is not started on $id: its test failed: ${ask.why}")
-        val dialog = AlertDialog.Builder(this)
+        val dialog = PadScreens.dialog(this)
             .setTitle(R.string.driver_gate_title)
             .setMessage(getString(R.string.driver_gate_message, DriverGate.plain(ask.why), DeviceInfo.gpu(this)))
             .setPositiveButton(R.string.close, null)
@@ -742,7 +742,7 @@ class MainActivity : AppCompatActivity() {
             runOnUiThread {
                 if (isFinishing || isDestroyed || dirtyDiscDialog?.isShowing == true || prefs.dirtyDiscSeen == pid) return@runOnUiThread
                 prefs.dirtyDiscSeen = pid
-                val builder = AlertDialog.Builder(this)
+                val builder = PadScreens.dialog(this)
                     .setTitle(R.string.dirty_disc_title)
                     .setMessage(message)
                     .setPositiveButton(R.string.close, null)
@@ -793,7 +793,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun askRescue(offer: DriverRescue.Offer) {
         if (rescueDialog?.isShowing == true) return
-        val builder = AlertDialog.Builder(this)
+        val builder = PadScreens.dialog(this)
             .setTitle(R.string.driver_rescue_title)
             .setCancelable(false)
             .setNeutralButton(R.string.view_log, null)
@@ -1207,7 +1207,7 @@ class MainActivity : AppCompatActivity() {
     /** Black Ops' Zombies entry: the disc's three, each a level of the campaign's executable; a console lists the last two once unlocked. */
     private fun pickZombies() {
         val levels = listOf("Kino der Toten" to "zombie_theater", "\"Five\"" to "zombie_pentagon", "Dead Ops Arcade" to "zombietron")
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.entry_zombies)
             .setItems(levels.map { it.first }.toTypedArray()) { _, which -> startGame(Title.CAMPAIGN, level = levels[which].second) }
             .setNegativeButton(R.string.cancel, null)
@@ -1222,7 +1222,7 @@ class MainActivity : AppCompatActivity() {
      */
     private fun pickMode() {
         val modes = listOf("Extinction" to 981, "Squads" to 982)
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.entry_zombies)
             .setItems(modes.map { it.first }.toTypedArray()) { _, which ->
                 val data = ByteArray(1000).also { it[3] = 10; it[905] = 4; it[modes[which].second] = 1 }
@@ -1381,7 +1381,7 @@ class MainActivity : AppCompatActivity() {
         skill.setOnSeekBarChangeListener(changed)
         against.setOnCheckedChangeListener { _, on -> prefs.botsAgainstPlayers = on }
 
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.bots_title)
             .setView(view)
             .setPositiveButton(R.string.done, null)
@@ -1437,7 +1437,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showSplitscreenWarning(title: Title, launchData: String, level: String) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.splitscreen_title)
             .setMessage(R.string.splitscreen_warning)
             .setPositiveButton(R.string.play_anyway) { _, _ -> GameActivity.start(this, title, launchData, level) }
@@ -1550,7 +1550,7 @@ class MainActivity : AppCompatActivity() {
             }
             if (manual && !offered) {
                 runOnUiThread {
-                    AlertDialog.Builder(this)
+                    PadScreens.dialog(this)
                         .setMessage(R.string.up_to_date)
                         .setPositiveButton(R.string.close, null)
                         .show()
@@ -1569,7 +1569,7 @@ class MainActivity : AppCompatActivity() {
             .append(ReleaseNotes.styled(notes, resources.displayMetrics.density))
         val scroll = ScrollView(this)
         scroll.addView(body)
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(getString(R.string.update_title, tag))
             .setView(scroll)
             .setPositiveButton(R.string.update_download) { _, _ ->
@@ -1675,7 +1675,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateFailedDialog() {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setMessage(R.string.update_failed)
             .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
             .setNegativeButton(R.string.cancel, null)
@@ -1683,7 +1683,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updateIncompleteDialog(size: Long, expected: Long) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setMessage(getString(R.string.update_incomplete, size, expected))
             .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
             .setNegativeButton(R.string.cancel, null)
@@ -1691,7 +1691,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun updatePermissionDialog() {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setMessage(R.string.update_permission_denied)
             .setPositiveButton(R.string.open_page) { _, _ -> openReleasesPage() }
             .setNegativeButton(R.string.cancel, null)
@@ -1733,7 +1733,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun showLastCrash(crash: String) {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.last_crash)
             .setMessage(crash.take(4000))
             .setPositiveButton(R.string.close) { _, _ -> Trail.forgetCrash(this) }
@@ -1766,7 +1766,7 @@ class MainActivity : AppCompatActivity() {
         body.text = text
         val scroll = ScrollView(this)
         scroll.addView(body)
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.view_log)
             .setView(scroll)
             .setPositiveButton(R.string.close, null)

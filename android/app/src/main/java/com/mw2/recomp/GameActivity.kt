@@ -45,7 +45,6 @@ import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
@@ -66,7 +65,7 @@ import kotlin.math.roundToInt
  * the process is instant, cannot fail, and cannot crash -- and the launcher,
  * in the other process, is still there afterwards.
  */
-class GameActivity : AppCompatActivity(), NativeListener {
+class GameActivity : PadActivity(), NativeListener {
 
     /**
      * The title this run is: the one whose library the process loaded
@@ -643,7 +642,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             R.string.renderer_failed_message, reason, DeviceInfo.gpu(this),
             driver.ifEmpty { getString(R.string.driver_system) }, advice,
         )
-        val builder = AlertDialog.Builder(this)
+        val builder = PadScreens.dialog(this)
             .setTitle(if (mayWait) R.string.no_picture_yet else R.string.renderer_failed)
             .setMessage(message)
             .setCancelable(false)
@@ -719,7 +718,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             R.string.renderer_failed_message, getString(if (noise) R.string.picture_noise else R.string.picture_flat),
             DeviceInfo.gpu(this), driver.ifEmpty { getString(R.string.driver_system) }, advice,
         )
-        val builder = AlertDialog.Builder(this)
+        val builder = PadScreens.dialog(this)
             .setTitle(R.string.picture_wrong_title)
             .setMessage(message)
             .setCancelable(false)
@@ -754,7 +753,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         NativeBridge.nativeLog(true, "title: the game's own code stopped while starting: for $quiet s it has asked for no controller, read nothing of a fastfile and drawn nothing new," +
             " and what its renderer presents was one colour for 60 s (${frameWatch.counts()}; ${pictureLook[6]} draws);" +
             " not held against the driver [$runDriverId]")
-        val dialog = AlertDialog.Builder(this)
+        val dialog = PadScreens.dialog(this)
             .setTitle(R.string.title_stopped_title)
             .setMessage(getString(R.string.title_stopped_message, quiet))
             .setCancelable(false)
@@ -812,7 +811,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         val notice = prefs.driverNotice
         if (notice.isEmpty()) return
         prefs.driverNotice = ""
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.graphics_driver)
             .setMessage(notice)
             .setPositiveButton(R.string.close) { _, _ -> goFullscreen() }
@@ -1327,7 +1326,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
         scroll.addView(chipRow)
         container.addView(scroll)
 
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.console_title)
             .setView(container)
             .setPositiveButton(R.string.console_run) { _, _ ->
@@ -1557,6 +1556,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
         DebugOptions.apply(this)
         applyLook()
         NativeBridge.nativePadEnabled(prefs.gamepadEnabled)
+        swapInUse.changedTo(prefs.swapFaceButtons)
+        logFaceButtonSwap()
     }
 
     private data class SeedCounts(val magic: Int, val version: Int, val shaders: Int, val pipelines: Int)
@@ -1653,6 +1654,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             GameMenu.Entry(getString(R.string.edit_controls)) { menu.close(); beginEditing() },
             GameMenu.Entry(getString(R.string.menu_look)) { menu.push(lookPage()) },
             GameMenu.Choice(getString(R.string.menu_gamepad), onOff(), if (prefs.gamepadEnabled) 1 else 0) { setGamepad(it == 1) },
+            GameMenu.Choice(getString(R.string.swap_face_buttons), onOff(), if (prefs.swapFaceButtons) 1 else 0) { setSwapFaceButtons(it == 1) },
         )
         // The Live lobby's invitations: MW2's and Call of Duty 4's, and
         // MW3's when it is signed in, which through a relay it is
@@ -2008,6 +2010,8 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // Read by the on-screen pad as each touch comes up.
         rows.add(GameMenu.Choice(getString(R.string.tap_to_fire), onOff(), if (prefs.tapToFire) 1 else 0) {
             prefs.tapToFire = it == 1
+            // The row of the double tap says whether it is used (LookSprint.acts).
+            menu.replace(lookPage())
         })
         // Read by the on-screen pad as Fire goes down (AimWhenFiring).
         rows.add(GameMenu.Choice(getString(R.string.aim_when_firing), onOff(), if (prefs.aimWhenFiring) 1 else 0) {
@@ -2027,6 +2031,16 @@ class GameActivity : AppCompatActivity(), NativeListener {
         rows.add(GameMenu.Choice(getString(R.string.auto_sprint), onOff(), if (prefs.autoSprint) 1 else 0) {
             prefs.autoSprint = it == 1
         })
+        // Read by the on-screen pad as a finger comes down on the look area (LookSprint). A tap there cannot
+        // both fire and be the first of the two that sprint: with "Tap the look area to fire" on the row says
+        // that it is not used, and the player's choice is kept for when that is off again.
+        if (prefs.tapToFire) {
+            rows.add(GameMenu.Info(getString(R.string.look_sprint), detail = getString(R.string.look_sprint_unavailable), dimmed = true))
+        } else {
+            rows.add(GameMenu.Choice(getString(R.string.look_sprint), onOff(), if (prefs.lookSprint) 1 else 0) {
+                prefs.lookSprint = it == 1
+            })
+        }
 
         if (gyro.available) {
             rows.add(GameMenu.Choice(
@@ -2112,7 +2126,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             emptyList()
         }
         if (peers.isEmpty()) {
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setMessage(nobody)
                 .setPositiveButton(R.string.close, null)
                 .setOnDismissListener { goFullscreen() }
@@ -2125,7 +2139,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
             if (peers.count { it.second == name } < 2) name
             else getString(R.string.peer_of_many, name, "%04X".format(id and 0xFFFF))
         }
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(title)
             .setItems(labels.toTypedArray()) { dialog, which ->
                 dialog.dismiss()
@@ -2155,7 +2169,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 getString(R.string.cheats_failed, e.message ?: "")
             }
             handler.post {
-                AlertDialog.Builder(this)
+                PadScreens.dialog(this)
                     .setTitle(label)
                     .setMessage(text)
                     .setPositiveButton(R.string.close, null)
@@ -2186,13 +2200,56 @@ class GameActivity : AppCompatActivity(), NativeListener {
         if (shown) prefs.menuButton.show()
         else if (prefs.menuButton.hide()) {
             // A dialog, not a toast: a toast cuts a text this long to two lines.
-            AlertDialog.Builder(this)
+            PadScreens.dialog(this)
                 .setMessage(R.string.menu_hidden_notice)
                 .setPositiveButton(R.string.close, null)
                 .setOnDismissListener { goFullscreen() }
                 .show()
         }
         applyMenuButton()
+    }
+
+    /** The swap the last key was given with (SwapInUse). */
+    private val swapInUse = SwapInUse()
+
+    /** A and B, X and Y of the controllers changed over, or as they are sent (PadButtonSwap). */
+    private fun setSwapFaceButtons(on: Boolean) {
+        prefs.swapFaceButtons = on
+        if (swapInUse.changedTo(on)) faceButtonsChangedOver()
+    }
+
+    /** The swap is not what the last key was given with: nothing stays held under its old name, and the log names each button again. */
+    private fun faceButtonsChangedOver() {
+        pads.release()
+        faceButtonsLogged = 0
+        logFaceButtonSwap()
+    }
+
+    private fun logFaceButtonSwap() =
+        padLog("input: controllers' A/B and X/Y ${if (prefs.swapFaceButtons) "swapped" else "as sent"}")
+
+    private fun padLog(line: String) {
+        android.util.Log.i("MW2", line)
+        NativeBridge.nativeLog(false, line)
+    }
+
+    /** The letters the log has named since the swap was last set: one line for each (logFaceButton). */
+    private var faceButtonsLogged = 0
+
+    /**
+     * Says in the log, the first time each of A, B, X and Y goes down, which button the controller sent and
+     * which the game was given: what a report of buttons the wrong way round is read against.
+     */
+    private fun logFaceButton(sent: KeyEvent, given: KeyEvent) {
+        if (sent.action != KeyEvent.ACTION_DOWN) return
+        val letter = PadButtonSwap.letter(sent.keyCode) ?: return
+        val bit = PadButtons.bitFor(sent.keyCode)
+        if (faceButtonsLogged and bit != 0) return
+        faceButtonsLogged = faceButtonsLogged or bit
+        padLog(
+            "pad: the button sent as $letter (scan code ${sent.scanCode}) is the game's ${PadButtonSwap.letter(given.keyCode)}" +
+                if (given.keyCode != sent.keyCode) ": A/B and X/Y are swapped" else "",
+        )
     }
 
     private fun setGamepad(on: Boolean) {
@@ -2206,7 +2263,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
     }
 
     private fun confirmQuit() {
-        AlertDialog.Builder(this)
+        PadScreens.dialog(this)
             .setTitle(R.string.quit)
             .setMessage(R.string.quit_explained)
             .setNegativeButton(R.string.cancel, null)
@@ -2245,7 +2302,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 // A library without the call: the trail has the line.
             }
         }
-        val dialog = AlertDialog.Builder(this)
+        val dialog = PadScreens.dialog(this)
             .setTitle(R.string.cannot_start)
             .setMessage(message)
             .setCancelable(false)
@@ -2357,7 +2414,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 overlay.layout.save(this@GameActivity)
             }
             view.findViewById<Button>(R.id.edit_reset_all).setOnClickListener {
-                AlertDialog.Builder(this@GameActivity)
+                PadScreens.dialog(this@GameActivity)
                     .setTitle(R.string.reset_all)
                     .setMessage(R.string.reset_all_explained)
                     .setNegativeButton(R.string.cancel, null)
@@ -2455,14 +2512,23 @@ class GameActivity : AppCompatActivity(), NativeListener {
         // The menu, the dialogs and the editor come first; a pad should not
         // fire a gun through a menu.
         if (started && !overlay.editing) {
+            // A and B, X and Y changed over if the player swapped them: once, here, for the help, the menu and
+            // the game alike (PadButtonSwap). What none of them takes goes on as it came (PadActivity).
+            val swap = prefs.swapFaceButtons
+            // Changed in Settings while the game waited behind it: it counts from this key, every button let go first.
+            if (swapInUse.changedTo(swap)) faceButtonsChangedOver()
+            val key = PadScreens.swapped(event, swap)
             // The help of a first run is closed by the pad, and passes nothing on.
-            if (help.isOpen && help.onKey(event)) return true
-            if (menu.isOpen) return menu.onKey(event) || super.dispatchKeyEvent(event)
-            if (opensMenu(event)) {
+            if (help.isOpen && help.onKey(key)) return true
+            if (menu.isOpen) return menu.onKey(key) || super.dispatchKeyEvent(event)
+            if (opensMenu(key)) {
                 showMenu()
                 return true
             }
-            if (pads.onKey(event)) return true
+            if (pads.onKey(key)) {
+                logFaceButton(event, key)
+                return true
+            }
         }
         return super.dispatchKeyEvent(event)
     }
@@ -2800,7 +2866,7 @@ class GameActivity : AppCompatActivity(), NativeListener {
                 setPadding(margin, margin / 4, margin, 0)
                 addView(name)
             }
-            AlertDialog.Builder(activity)
+            PadScreens.dialog(activity)
                 .setTitle(R.string.player_name)
                 .setMessage(R.string.player_name_ask)
                 .setView(frame)

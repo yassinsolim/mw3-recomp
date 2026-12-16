@@ -274,6 +274,8 @@
     <string name="touch_controls_hint">Wył. służy do gry na kontrolerze i pozostaje wyłączone, dopóki znów tego nie włączysz: tutaj lub w menu gry, które na kontrolerze otwierasz, wciskając razem Select i Start, a dotykiem przyciskiem Menu w prawym górnym rogu.</string>
     <string name="use_gamepad">Używaj fizycznego kontrolera</string>
     <string name="gamepad_hint">Wyłącz, aby całkowicie ignorować kontrolery. Niektóre telefony zgłaszają akcesorium lub własne czujniki jako gamepad z niewyśrodkowaną gałką, przez co postać sama chodzi.</string>
+    <string name="swap_face_buttons">Zamień A/B i X/Y na kontrolerach</string>
+    <string name="swap_face_buttons_hint">Dla kontrolerów z układem przycisków Nintendo. Przycisk, który kontroler wysyła jako A, działa jako B, a B jako A, X jako Y, a Y jako X – w grze i w menu tej aplikacji. Podpowiedzi przycisków wyświetlane przez grę nie są przerysowywane: podpowiedź pokazującą A naciska się teraz przyciskiem, który wcześniej był B.</string>
     <string name="vibration">Wibracje</string>
     <string name="invert_horizontal">Odwróć patrzenie w lewo i w prawo</string>
     <string name="invert_vertical">Odwróć patrzenie w górę i w dół</string>
@@ -295,6 +297,9 @@
     <string name="floating_stick_hint">Drążek ruchu pojawia się tam, gdzie lewy kciuk po raz pierwszy dotknie lewej strony ekranu, i podąża za nim, zamiast tkwić w jednym miejscu.</string>
     <string name="auto_sprint">Automatyczny sprint</string>
     <string name="auto_sprint_hint">Przytrzymaj drążek ruchu przy krawędzi na chwilę, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie; cofnij, a zostanie puszczony.</string>
+    <string name="look_sprint">Dotknij dwukrotnie obszaru rozglądania, by biec</string>
+    <string name="look_sprint_hint">Dotknij szybko dwa razy obszaru rozglądania, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie. Drugie dotknięcie nadal obraca widok jak zwykle, a przycisk sprintu działa dalej. Nie działa, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”: dotknięcie tam strzela.</string>
+    <string name="look_sprint_unavailable">Nieużywane, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”</string>
     <string name="gyro_aiming">Celowanie żyroskopem</string>
     <string name="gyro_label">Celowanie żyroskopem: %1$s</string>
     <string-array name="gyro_choices">

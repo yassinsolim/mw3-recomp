@@ -111,6 +111,9 @@ class TouchOverlayView @JvmOverloads constructor(
         val downX = lastX
         val downY = lastY
         var travelled = 0f
+
+        /** It was the second tap of a double tap and pressed sprint (LookSprint): its coming up is no tap. */
+        var sprinted = false
     }
     private val looks = HashMap<Int, Look>()
 
@@ -128,6 +131,11 @@ class TouchOverlayView @JvmOverloads constructor(
     // sends the state again when the next of them is due.
     private val aimFire = AimWhenFiring()
     private val autoSprint = AutoSprint()
+
+    // The second of two quick taps on the look area presses sprint for a
+    // moment (Prefs.lookSprint, LookSprint); [recheckLater] lets it go.
+    private val lookSprint = LookSprint()
+    private var lookSprintLogged = false
     private val recheckLater = Runnable {
         pushState()
         invalidate()
@@ -318,13 +326,18 @@ class TouchOverlayView @JvmOverloads constructor(
         } else {
             autoSprint.cancel()
         }
+        // And for a moment after a double tap on the look area.
+        if (lookSprint.pressed(now)) buttons = buttons or NativeBridge.L3
         NativeBridge.nativeTouchState(
             buttons, leftTrigger, rightTrigger,
             leftX.coerceIn(-1f, 1f), leftY.coerceIn(-1f, 1f),
             rightX.coerceIn(-1f, 1f), rightY.coerceIn(-1f, 1f),
         )
         removeCallbacks(recheckLater)
-        val next = minOf(aimFire.nextChangeAt(now), autoSprint.nextChangeAt(now), menuChord.nextChangeAt(now))
+        val next = minOf(
+            aimFire.nextChangeAt(now), autoSprint.nextChangeAt(now), menuChord.nextChangeAt(now),
+            lookSprint.nextChangeAt(now),
+        )
         if (next != AimWhenFiring.NOT_YET) postDelayed(recheckLater, max(0L, next - now))
     }
 
@@ -345,6 +358,7 @@ class TouchOverlayView @JvmOverloads constructor(
         aimFire.cancel()
         menuChord.cancel()
         autoSprint.cancel()
+        lookSprint.cancel()
         tapFiring = false
         if (NativeBridge.isLoaded()) {
             NativeBridge.nativeLookEnd()
@@ -425,8 +439,16 @@ class TouchOverlayView @JvmOverloads constructor(
     private fun press(pointerId: Int, x: Float, y: Float, millis: Long): Boolean {
         val element = elementAt(x, y) ?: return pressFloatingStick(pointerId, x, y, millis)
         if (element.kind == ControlKind.LOOK) {
-            looks[pointerId] = Look(x, y, millis, turning = true)
-            return false
+            val look = Look(x, y, millis, turning = true)
+            looks[pointerId] = look
+            // The second tap of a double tap presses sprint; the finger turns the view like any other. Not while
+            // a tap here fires (Prefs.lookSprintActs).
+            look.sprinted = prefs.lookSprintActs && lookSprint.down(x, y, millis, LookSprint.DOUBLE_TAP_REACH_DP * density)
+            if (look.sprinted && !lookSprintLogged) {
+                lookSprintLogged = true
+                NativeBridge.nativeLog(false, "touch: a double tap on the look area pressed sprint (said once a run)")
+            }
+            return look.sprinted
         }
         triggerHaptic()
         claims[pointerId] = element
@@ -497,13 +519,17 @@ class TouchOverlayView @JvmOverloads constructor(
                 }
             }
             changed = true
-        } else if (look != null && prefs.tapToFire &&
-            TouchLook.isTap(look.downMillis, millis, look.travelled, TAP_SLOP_DP * density)
-        ) {
-            tapFiring = true
-            removeCallbacks(endTapFire)
-            postDelayed(endTapFire, TouchLook.TAP_FIRE_MILLIS)
-            changed = true
+        } else if (look != null && !look.sprinted) {
+            // A finger of the look area and of nothing else. Its tap fires (Prefs.tapToFire), or is the first of
+            // the two that sprint: never both (LookSprint.acts).
+            val tap = TouchLook.isTap(look.downMillis, millis, look.travelled, TAP_SLOP_DP * density)
+            if (prefs.lookSprintActs) lookSprint.up(x, y, millis, tap)
+            if (tap && prefs.tapToFire) {
+                tapFiring = true
+                removeCallbacks(endTapFire)
+                postDelayed(endTapFire, TouchLook.TAP_FIRE_MILLIS)
+                changed = true
+            }
         }
         return changed
     }
@@ -695,7 +721,8 @@ class TouchOverlayView @JvmOverloads constructor(
         held.contains(element.id) || toggled.contains(element.id) || when {
             // Aim lights up while Fire is holding it for the player, Run while the stick has pressed it.
             element.kind == ControlKind.TRIGGER && element.value == 0 -> aimFire.leftTrigger(SystemClock.uptimeMillis())
-            element.kind == ControlKind.BUTTON && element.value == NativeBridge.L3 -> autoSprint.sprinting
+            element.kind == ControlKind.BUTTON && element.value == NativeBridge.L3 ->
+                autoSprint.sprinting || lookSprint.pressed(SystemClock.uptimeMillis())
             else -> false
         }
 

@@ -274,6 +274,8 @@
     <string name="touch_controls_hint">꺼짐은 컨트롤러로 플레이할 때 쓰며, 다시 켤 때까지 꺼진 상태로 유지돼요. 여기서 켜거나 게임 메뉴에서 켤 수 있어요. 게임 메뉴는 컨트롤러에서는 Select와 Start를 함께 누르고, 터치로는 오른쪽 위 메뉴 버튼을 눌러 열어요.</string>
     <string name="use_gamepad">실제 컨트롤러 사용</string>
     <string name="gamepad_hint">끄면 컨트롤러를 완전히 무시해요. 일부 휴대폰은 액세서리나 자체 센서를 스틱이 중앙에 있지 않은 게임패드로 인식해서 캐릭터가 저절로 걸어가기도 해요.</string>
+    <string name="swap_face_buttons">컨트롤러의 A/B와 X/Y 바꾸기</string>
+    <string name="swap_face_buttons_hint">닌텐도식 버튼 배치의 컨트롤러용이에요. 컨트롤러가 A로 보내는 버튼이 B로, B가 A로, X가 Y로, Y가 X로 동작해요(게임과 이 앱의 메뉴에서). 게임이 화면에 보여 주는 버튼 안내는 다시 그려지지 않아요. A로 표시된 안내는 이제 원래 B였던 버튼으로 눌러요.</string>
     <string name="vibration">진동</string>
     <string name="invert_horizontal">좌우 시점 반전</string>
     <string name="invert_vertical">상하 시점 반전</string>
@@ -295,6 +297,9 @@
     <string name="floating_stick_hint">이동 스틱이 화면 왼쪽을 처음 터치한 곳에 나타나고 엄지를 따라가요. 한 자리에 고정되어 있지 않아요.</string>
     <string name="auto_sprint">자동 달리기</string>
     <string name="auto_sprint_hint">이동 스틱을 가장자리에 잠깐 두면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 되돌리면 놓아져요.</string>
+    <string name="look_sprint">시점 영역을 두 번 탭하여 달리기</string>
+    <string name="look_sprint_hint">시점 영역을 빠르게 두 번 탭하면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 두 번째 터치는 평소처럼 시점을 돌리고, 달리기 버튼도 그대로 쓸 수 있어요. ‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 작동하지 않아요. 그곳을 탭하면 발사돼요.</string>
+    <string name="look_sprint_unavailable">‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 쓰이지 않아요</string>
     <string name="gyro_aiming">자이로 조준</string>
     <string name="gyro_label">자이로 조준: %1$s</string>
     <string-array name="gyro_choices">

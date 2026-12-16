@@ -22,7 +22,7 @@ object ScrollDialog {
     class Action(val label: Int, val bold: Boolean = false, val dismisses: Boolean = true, val run: () -> Unit = {})
 
     fun show(activity: android.app.Activity, title: Int, message: CharSequence, actions: List<Action>, onDismiss: () -> Unit = {}): AlertDialog {
-        val builder = AlertDialog.Builder(activity).setTitle(title)
+        val builder = PadScreens.dialog(activity).setTitle(title)
         val context = builder.context
         val density = activity.resources.displayMetrics.density
         fun dp(value: Int) = (value * density).toInt()

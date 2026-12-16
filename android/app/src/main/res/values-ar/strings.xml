@@ -274,6 +274,8 @@
     <string name="touch_controls_hint">الإيقاف مخصص للعب بوحدة تحكم، ويبقى مفعّلًا حتى تعيد التشغيل: هنا، أو من قائمة اللعبة التي تُفتح بالضغط على Select وStart معًا في وحدة التحكم، أو بزر القائمة أعلى اليمين باللمس.</string>
     <string name="use_gamepad">استخدام يد تحكم فعلية</string>
     <string name="gamepad_hint">أوقف هذا لتجاهل وحدات التحكم تمامًا. بعض الهواتف تُعرّف ملحقًا أو مستشعراتها الخاصة كذراع تحكم بعصا غير متمركزة، فتجعل الشخصية تمشي وحدها.</string>
+    <string name="swap_face_buttons">تبديل A/B و X/Y في وحدات التحكم</string>
+    <string name="swap_face_buttons_hint">لوحدات التحكم ذات ترتيب أزرار نينتندو. الزر الذي ترسله وحدة التحكم على أنه A يعمل كـ B و B كـ A، و X كـ Y و Y كـ X، في اللعبة وفي قوائم هذا التطبيق. تلميحات الأزرار التي تعرضها اللعبة لا يُعاد رسمها: التلميح الذي يُظهر A يُضغط الآن بالزر الذي كان B.</string>
     <string name="vibration">الاهتزاز</string>
     <string name="invert_horizontal">عكس النظر لليمين واليسار</string>
     <string name="invert_vertical">عكس النظر للأعلى والأسفل</string>
@@ -295,6 +297,9 @@
     <string name="floating_stick_hint">تظهر عصا الحركة حيث يلمس إبهامك الأيسر الجانب الأيسر من الشاشة لأول مرة وتتبعه، بدل أن تبقى في مكان ثابت.</string>
     <string name="auto_sprint">الجري التلقائي</string>
     <string name="auto_sprint_hint">أبقِ عصا الحركة عند حافتها للحظة فيُضغط الجري (نقر العصا اليسرى) عنك؛ وعند إرجاعها يُترك.</string>
+    <string name="look_sprint">انقر مرتين على منطقة النظر للجري</string>
+    <string name="look_sprint_hint">انقر مرتين بسرعة على منطقة النظر فيُضغط الجري (نقر العصا اليسرى) عنك. اللمسة الثانية تدير النظر كالمعتاد، وزر الجري يبقى يعمل. لا يعمل هذا ما دام «انقر على منطقة النظر لإطلاق النار» مفعّلاً: النقرة هناك تطلق النار.</string>
+    <string name="look_sprint_unavailable">غير مستخدم ما دام «انقر على منطقة النظر لإطلاق النار» مفعّلاً</string>
     <string name="gyro_aiming">التصويب بالجيروسكوب</string>
     <string name="gyro_label">التصويب بالجيروسكوب: %1$s</string>
     <string-array name="gyro_choices">
