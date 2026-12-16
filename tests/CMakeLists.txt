@@ -1115,7 +1115,7 @@ add_executable(field-of-view-mw2mp-test
     "${MW2_RUNTIME}/field_of_view.cpp")
 target_include_directories(field-of-view-mw2mp-test PRIVATE
     "${CMAKE_CURRENT_SOURCE_DIR}/stubs/fov" "${MW2_RUNTIME}")
-target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1)
+target_compile_definitions(field-of-view-mw2mp-test PRIVATE MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
 if(WIN32)
     target_link_options(field-of-view-mw2mp-test PRIVATE -static)
 endif()
