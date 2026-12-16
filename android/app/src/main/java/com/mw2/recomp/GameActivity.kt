@@ -351,43 +351,44 @@ class GameActivity : PadActivity(), NativeListener {
         hudExpandedCard.maxHeightPx = frame.cardMaxHeightPx
     }
 
-    /** The graphics chip's thermal zones the phone lets this app read, found once: [GpuHeat.isGpuZone] by their names. */
-    private class GpuZone(val type: String, val temp: File)
+    /**
+     * The chip's and the graphics chip's heat: one read of the thermal zones ([ThermalZones]) on a thread of its
+     * own, found once and then only the zones that matter. The stats tick shows what it last got and does no
+     * file read itself.
+     */
+    private val thermalZones = ThermalZones(ThermalZones.sysfs())  // touched on the thermal thread only
 
-    private val gpuZones: List<GpuZone> by lazy {
-        // A folder an app may not list is null: no zones, and the card says so, not a number.
-        (File("/sys/class/thermal").listFiles() ?: emptyArray())
-            .filter { it.name.startsWith("thermal_zone") }
-            .mapNotNull { zone ->
-                val type = try { File(zone, "type").readText().trim() } catch (_: Exception) { return@mapNotNull null }
-                if (GpuHeat.isGpuZone(type)) GpuZone(type, File(zone, "temp")) else null
-            }
-    }
-
-    /** The hottest GPU zone read now, in degrees; null where the phone gives an app none: never a made-up figure. Reads files: never on the UI thread. */
-    private fun gpuTemperature(): Float? = GpuHeat.hottestGpu(
-        gpuZones.map { zone -> GpuHeat.Zone(zone.type, try { zone.temp.readText() } catch (_: Exception) { "" }) },
-    )
-
-    /** The last reading, and whether one has finished: the card says "not readable" only of a read that came back empty, not of one still to come. */
+    /** The last readings, and whether one has finished: the card says "not readable" only of a read that came back empty, not of one still to come. */
     @Volatile private var gpuTempC: Float? = null
-    @Volatile private var gpuTempRead = false
-    private val gpuTempBusy = java.util.concurrent.atomic.AtomicBoolean(false)
-    private val gpuTempThread by lazy {
-        java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "gpu-temp").apply { isDaemon = true } }
+    @Volatile private var deviceTempC = 0f
+    @Volatile private var thermalRead = false
+    private val thermalBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val thermalThread by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "thermal").apply { isDaemon = true } }
     }
 
-    /** Starts one read of the sysfs zones on its own thread (none if the last is still running); the stats tick shows what it last got. */
-    private fun refreshGpuTemperature() {
-        if (!gpuTempBusy.compareAndSet(false, true)) return
-        gpuTempThread.execute {
+    /** One read of the zones, on the thermal thread. The chip's figure is the battery's where no zone gave one; 0 where there is none. */
+    private fun readThermal(): Float {
+        val now = thermalZones.read()
+        gpuTempC = now.gpu
+        val chip = now.chip ?: batteryTempC()
+        deviceTempC = chip
+        thermalRead = true
+        return chip
+    }
+
+    /** Starts one read on the thermal thread (none if the last is still running); the stats tick shows what it last got. */
+    private fun refreshThermal() {
+        if (!thermalBusy.compareAndSet(false, true)) return
+        thermalThread.execute {
             try {
-                gpuTempC = gpuTemperature()
+                readThermal()
             } catch (_: Throwable) {
                 gpuTempC = null
+                deviceTempC = 0f
+                thermalRead = true
             } finally {
-                gpuTempRead = true
-                gpuTempBusy.set(false)
+                thermalBusy.set(false)
             }
         }
     }
@@ -406,29 +407,8 @@ class GameActivity : PadActivity(), NativeListener {
         return getString(R.string.hud_heat, getString(word))
     }
 
-    private fun getDeviceTemp(): Float {
-        var fallbackTemp = 0f
-        for (i in 0..19) {
-            val typeFile = File("/sys/class/thermal/thermal_zone$i/type")
-            val tempFile = File("/sys/class/thermal/thermal_zone$i/temp")
-            if (tempFile.exists()) {
-                try {
-                    val raw = tempFile.readText().trim().toLongOrNull() ?: continue
-                    val c = if (raw > 1000) raw / 1000f else raw.toFloat()
-                    if (c in 20.0f..105.0f) {
-                        val typeName = if (typeFile.exists()) typeFile.readText().trim().lowercase() else ""
-                        if (typeName.contains("cpu") || typeName.contains("soc") ||
-                            typeName.contains("ap") || typeName.contains("tsens") ||
-                            typeName.contains("mtktscpu")) {
-                            return c
-                        }
-                        if (fallbackTemp == 0f) fallbackTemp = c
-                    }
-                } catch (_: Exception) {}
-            }
-        }
-        if (fallbackTemp > 0f) return fallbackTemp
-
+    /** The battery's own sensor, for a phone that lets the app read no chip zone: the sticky broadcast, no file; 0 where there is none. */
+    private fun batteryTempC(): Float {
         try {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
             val batteryIntent = registerReceiver(null, filter)
@@ -529,7 +509,8 @@ class GameActivity : PadActivity(), NativeListener {
                 }
 
                 if (hudIsExpanded) {
-                    val temp = getDeviceTemp()
+                    refreshThermal()
+                    val temp = deviceTempC
                     val (appMb, totalMb) = getMemoryStats()
                     val (battTemp, isCharging, battPct) = getBatteryStats()
                     val notKnown = getString(R.string.hud_not_known)
@@ -548,7 +529,7 @@ class GameActivity : PadActivity(), NativeListener {
 
                     val ramStr = if (totalMb > 0) getString(R.string.hud_ram_value, appMb, totalMb)
                                  else if (appMb > 0) "$appMb MB" else notKnown
-                    val cpuTempStr = if (temp > 0f) String.format(Locale.US, "%.0f°C", temp) else notKnown
+                    val cpuTempStr = if (!thermalRead) "…" else if (temp > 0f) String.format(Locale.US, "%.0f°C", temp) else notKnown
 
                     hudExpandedText.text = buildString {
                         fun line(text: String) = append("  ").append(text).append('\n')
@@ -566,8 +547,7 @@ class GameActivity : PadActivity(), NativeListener {
 
                         append(getString(R.string.hud_section_gpu)).append('\n')
                         line(getString(R.string.hud_device, devName))
-                        refreshGpuTemperature()
-                        line(getString(R.string.hud_gpu_temp, if (!gpuTempRead) "…" else gpuTempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: getString(R.string.hud_gpu_temp_unread)))
+                        line(getString(R.string.hud_gpu_temp, if (!thermalRead) "…" else gpuTempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: getString(R.string.hud_gpu_temp_unread)))
                         line(getString(R.string.hud_backend, renderMode))
                         line(getString(R.string.hud_textures, texMb, tcMode))
                         if (shaders != null) {
@@ -925,6 +905,14 @@ class GameActivity : PadActivity(), NativeListener {
      * on a phone nobody here has can send instead of "it lags".
      */
     private fun sharePerformance() {
+        // The chip's heat is read on the thermal thread, as the card's is: the menu click does no file reads.
+        thermalThread.execute {
+            val chip = try { readThermal() } catch (_: Throwable) { 0f }
+            runOnUiThread { if (!isFinishing && !isDestroyed) sharePerformanceReport(chip) }
+        }
+    }
+
+    private fun sharePerformanceReport(chipC: Float) {
         val (appMb, totalMb) = getMemoryStats()
         val (batteryTemp, charging, battery) = getBatteryStats()
         val shown = shownDisplay()
@@ -944,7 +932,7 @@ class GameActivity : PadActivity(), NativeListener {
             append(String.format(Locale.US, "now: %.0f FPS shown; app memory %d MB of %d MB\n", statsValues[0], appMb, totalMb))
             append(String.format(
                 Locale.US, "heat: chip %.0f C, battery %.1f C at %d%%%s\n",
-                getDeviceTemp(), batteryTemp, battery, if (charging) " (charging)" else "",
+                chipC, batteryTemp, battery, if (charging) " (charging)" else "",
             ))
         }
         // In the run's log too, so that a log shared later carries it.
@@ -1288,7 +1276,8 @@ class GameActivity : PadActivity(), NativeListener {
             setTextColor(Color.argb(240, 226, 232, 240))
             textSize = 9.5f
             typeface = Typeface.MONOSPACE
-            setPadding(0, pad(6), 0, 0)
+            // The always-visible scrollbar sits on the end side (right; left in Arabic and Hebrew): keep the lines clear of it.
+            setPaddingRelative(0, pad(6), pad(8), 0)
             // A tap on the text closes the card, as a tap on the card did before the text could scroll
             // (a ScrollView takes the touch, so the card's own listener no longer hears it).
             setOnClickListener {
