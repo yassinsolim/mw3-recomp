@@ -23,6 +23,8 @@ import android.os.Process
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
+import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.Display
 import android.view.KeyEvent
@@ -41,6 +43,7 @@ import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
+import android.widget.ScrollView
 import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
@@ -142,7 +145,7 @@ class GameActivity : PadActivity(), NativeListener {
     private lateinit var root: FrameLayout
     private lateinit var hudContainer: FrameLayout
     private lateinit var statsText: TextView
-    private lateinit var hudExpandedCard: LinearLayout
+    private lateinit var hudExpandedCard: BoundedHeightLinearLayout
     private lateinit var hudExpandedText: TextView
     private var hudIsExpanded = false
     private lateinit var menuButton: Button
@@ -327,9 +330,10 @@ class GameActivity : PadActivity(), NativeListener {
     private fun applyStatsPlace() {
         val parent = hudContainer.parent as? View ?: return
         val width = parent.width.takeIf { it > 0 } ?: resources.displayMetrics.widthPixels
+        val height = parent.height.takeIf { it > 0 } ?: resources.displayMetrics.heightPixels
         val menuReserve = if (menuButton.visibility == View.VISIBLE) pad(6) + (menuButton.width.takeIf { it > 0 } ?: pad(64)) else 0
         val frame = StatsPlace.frame(
-            prefs.statsPlace.place, resources.displayMetrics.density, width, cutout, menuReserve,
+            prefs.statsPlace.place, resources.displayMetrics.density, width, height, cutout, menuReserve,
             parent.layoutDirection != View.LAYOUT_DIRECTION_RTL,
         )
         if (frame == statsFrame) return
@@ -344,6 +348,7 @@ class GameActivity : PadActivity(), NativeListener {
             ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, across or down,
         ).apply { leftMargin = frame.leftPx; topMargin = frame.topPx; rightMargin = frame.rightPx; bottomMargin = frame.bottomPx }
         hudExpandedCard.layoutParams = (hudExpandedCard.layoutParams as FrameLayout.LayoutParams).apply { this.width = frame.cardWidthPx }
+        hudExpandedCard.maxHeightPx = frame.cardMaxHeightPx
     }
 
     /** The graphics chip's thermal zones the phone lets this app read, found once: [GpuHeat.isGpuZone] by their names. */
@@ -1222,7 +1227,7 @@ class GameActivity : PadActivity(), NativeListener {
             )
         )
 
-        hudExpandedCard = LinearLayout(this).apply {
+        hudExpandedCard = BoundedHeightLinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             val cardBg = GradientDrawable().apply {
                 setColor(Color.argb(235, 20, 20, 23))
@@ -1248,9 +1253,15 @@ class GameActivity : PadActivity(), NativeListener {
             setTextColor(Color.argb(255, 255, 122, 26))
             textSize = 11f
             typeface = Typeface.DEFAULT_BOLD
+            // One line in every language: the longest (Russian, 18 letters) shrinks to fit beside the two
+            // buttons and, at its smallest, is cut with an ellipsis; it never wraps to a second line.
+            maxLines = 1
+            ellipsize = TextUtils.TruncateAt.END
+            setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1, TypedValue.COMPLEX_UNIT_SP)
         }
         val hudCollapseBtn = TextView(this).apply {
             text = "  " + getString(R.string.hud_close)
+            setSingleLine(true)
             setTextColor(Color.argb(200, 148, 163, 184))
             textSize = 10f
             typeface = Typeface.MONOSPACE
@@ -1265,6 +1276,7 @@ class GameActivity : PadActivity(), NativeListener {
             setTextColor(Color.argb(230, 245, 158, 11))
             textSize = 10f
             typeface = Typeface.MONOSPACE
+            setSingleLine(true)
             setOnClickListener { showConsoleDialog() }
         }
         hudHeader.addView(hudTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
@@ -1277,8 +1289,22 @@ class GameActivity : PadActivity(), NativeListener {
             textSize = 9.5f
             typeface = Typeface.MONOSPACE
             setPadding(0, pad(6), 0, 0)
+            // A tap on the text closes the card, as a tap on the card did before the text could scroll
+            // (a ScrollView takes the touch, so the card's own listener no longer hears it).
+            setOnClickListener {
+                hudIsExpanded = false
+                hudExpandedCard.visibility = View.GONE
+                statsText.visibility = View.VISIBLE
+            }
         }
-        hudExpandedCard.addView(hudExpandedText)
+        // The card is as tall as the screen allows (StatsPlace.frame): what does not fit scrolls under the title.
+        val hudScroll = ScrollView(this).apply {
+            isVerticalScrollBarEnabled = true
+            isScrollbarFadingEnabled = false
+            overScrollMode = View.OVER_SCROLL_NEVER
+            addView(hudExpandedText, FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        }
+        hudExpandedCard.addView(hudScroll, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
 
         hudContainer.addView(
             hudExpandedCard,
