@@ -186,7 +186,9 @@ class PictureShapeTest {
         val line = only(activity, "PictureShape.forRun(")
         assertEquals("under no condition on the title", 8, line.length - line.trimStart().length)
         // The screen that offers Ultrawide and the size of the chip are the run's own, not a constant.
-        assertTrue(line, line.contains("(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, prefs.smallChip, adreno6xx)"))
+        assertTrue(line, line.contains("(prefs.pictureShape, Title.hasPictureShape, ultrawideScreen, smallChip, adreno6xx)"))
+        // The size of the chip is the setting's, else the .env's MW2_SMALL_GPU, else the chip's (EnvFileTest).
+        assertTrue(File(sources, "GameActivity.kt").readText().contains("""EnvFile.value(File(title.home(File(prefs.gameDirectory)), ".env"), "MW2_SMALL_GPU")"""))
         // Nothing else writes the switch its own way.
         val others = sources.listFiles().orEmpty().filter { it.name != "PictureShape.kt" }
             .flatMap { it.readLines() }.filter { it.contains("\"MW2_PICTURE_43\"") }

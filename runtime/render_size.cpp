@@ -480,10 +480,14 @@ namespace
 
 // A film over the frame: every one the title shows goes through here (the
 // logos, a mission's loading film, a cutscene, a film a level plays over the
-// whole screen), and so do the bars alone that fade out after one.
+// whole screen). The title's function draws the two bars, then the film only
+// where the low byte of its first argument is set; the call without a film
+// (the letterbox fading out over the scene after one) is left as the title
+// draws it, bars of no height on a frame wider than the film: placed at the
+// sides they were two black bars fading over the picture's own sides.
 GUEST_HOOK(T_R_Cinematic_DrawLetterboxed)
 {
-    if (render::Frame() != render::kConsoleFrame)
+    if ((ctx.r3.u32 & 0xFF) && render::Frame() != render::kConsoleFrame)
     {
         const uint32_t config = T_DATA_VidConfig;
         if (render::FilmStretched(float(PPC_LOAD_U32(config + kFrameWidth)), float(PPC_LOAD_U32(config + kFrameHeight)),
