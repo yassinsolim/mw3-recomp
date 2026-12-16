@@ -274,6 +274,15 @@ class SettingsActivity : PadActivity() {
         })
 
         switch(R.id.stats, prefs.showStats) { prefs.showStats = it }
+        val statsPlaces = listOf(
+            R.id.stats_place_top_left, R.id.stats_place_top_center, R.id.stats_place_top_right,
+            R.id.stats_place_bottom_left, R.id.stats_place_bottom_center, R.id.stats_place_bottom_right,
+        ) // in StatsPlace's numbering
+        val statsPlaceGroup: RadioGroup = findViewById(R.id.stats_place)
+        statsPlaceGroup.check(statsPlaces[prefs.statsPlace.place])
+        statsPlaceGroup.setOnCheckedChangeListener { _, checked ->
+            statsPlaces.indexOf(checked).takeIf { it >= 0 }?.let { prefs.statsPlace.place = it }
+        }
         switch(R.id.achievement_popups, prefs.achievementPopups) { prefs.achievementPopups = it }
         switch(R.id.achievement_sound, prefs.achievementSound) { prefs.achievementSound = it }
 

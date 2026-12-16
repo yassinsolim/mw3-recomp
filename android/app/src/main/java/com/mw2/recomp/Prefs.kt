@@ -621,6 +621,12 @@ class Prefs(context: Context) {
         override fun set(key: String, value: Boolean) = store.edit().putBoolean(key, value).apply()
     })
 
+    /** Where the performance counter sits on the game's screen (StatsPlace); top left unless the player chose. */
+    val statsPlace = StatsPlaceSetting(object : StatsPlaceSetting.Ints {
+        override fun get(key: String, default: Int) = store.getInt(key, default)
+        override fun set(key: String, value: Int) = store.edit().putInt(key, value).apply()
+    }, context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
+
     /**
      * How far a finger on the look area turns the view: degrees for a
      * centimetre of glass, sideways (TouchLook.kt). The old settings (a

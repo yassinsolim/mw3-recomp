@@ -97,7 +97,8 @@ object AntiAliasing {
      * switch taken out of the environment: `MW2_MSAA` at every stop but
      * [FOUR], in a title that has multisampling on this chip ([multisampling],
      * which Prefs.multisampling applies), as the app before this setting left it, so
-     * that a count the player wrote in the `.env` beside the game folder
+     * that a count the player wrote in the title's `.env` (`files/.env`, or `files/mp/.env`
+     * for the multiplayer)
      * still stands (settings.cpp skips a name that is set). It stands at
      * Off and FXAA too: the runtime reads a count of two or more over
      * `MW2_NO_MSAA=1` (msaa_choice.h), which is how a player gets

@@ -3,8 +3,11 @@ package com.mw2.recomp
 import java.io.File
 
 /**
- * The player's `.env` beside the game folder, read as the runtime reads it
- * (runtime/settings.cpp): a line is `MW2_NAME=value` with trailing spaces and
+ * The player's `.env` in the title's home, read as the runtime reads it
+ * (runtime/settings.cpp): `files/.env` for the campaign and `files/mp/.env`
+ * for the multiplayer (`Title.home`; docs/android.md, "Three places"). Not
+ * `files/game/.env`: that one takes only the graphics driver's variables and
+ * the diagnostic switches. A line is `MW2_NAME=value` with trailing spaces and
  * carriage returns dropped; the first line of a name is the one that counts,
  * and an empty value is none.
  *
