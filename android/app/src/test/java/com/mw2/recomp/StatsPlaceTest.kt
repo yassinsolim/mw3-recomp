@@ -71,6 +71,26 @@ class StatsPlaceTest {
     }
 
     @Test
+    fun whereTheLayoutRunsRightToLeftTheDefaultIsTheCornerAtTheStartOfTheLine() {
+        // Before places existed the counter hung from marginStart: the right in Arabic, the Menu button at the left.
+        assertEquals(StatsPlace.TOP_RIGHT, StatsPlace.default(rtl = true))
+        assertEquals(StatsPlace.TOP_LEFT, StatsPlace.default(rtl = false))
+        assertEquals(StatsPlace.TOP_RIGHT, StatsPlaceSetting(MapInts(), rtl = true).place)
+        assertEquals(StatsPlace.TOP_RIGHT, StatsPlaceSetting(MapInts(mutableMapOf(StatsPlace.KEY to 42)), rtl = true).place)
+        // A choice is a physical place in either direction, the top left included.
+        val ints = MapInts()
+        StatsPlaceSetting(ints, rtl = true).place = StatsPlace.TOP_LEFT
+        assertEquals(StatsPlace.TOP_LEFT, StatsPlaceSetting(ints, rtl = true).place)
+    }
+
+    @Test
+    fun theCardNeverShrinksBelowAQuarterOfItsWidth() {
+        // A screen that leaves almost nothing: the card keeps its floor of CARD_DP / 4 dp.
+        val narrow = frame(StatsPlace.DEFAULT, width = 40)
+        assertEquals(StatsPlace.CARD_DP / 4, narrow.cardWidthPx)
+    }
+
+    @Test
     fun theDefaultKeepsTheOldMarginsAndTheOldCard() {
         val f = frame(StatsPlace.DEFAULT)
         assertEquals(StatsPlace.Horizontal.LEFT, f.horizontal)

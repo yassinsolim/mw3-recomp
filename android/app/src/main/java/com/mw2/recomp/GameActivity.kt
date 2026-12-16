@@ -359,10 +359,33 @@ class GameActivity : PadActivity(), NativeListener {
             }
     }
 
-    /** The hottest GPU zone read now, in degrees; null where the phone gives an app none: never a made-up figure. */
+    /** The hottest GPU zone read now, in degrees; null where the phone gives an app none: never a made-up figure. Reads files: never on the UI thread. */
     private fun gpuTemperature(): Float? = GpuHeat.hottestGpu(
         gpuZones.map { zone -> GpuHeat.Zone(zone.type, try { zone.temp.readText() } catch (_: Exception) { "" }) },
     )
+
+    /** The last reading, and whether one has finished: the card says "not readable" only of a read that came back empty, not of one still to come. */
+    @Volatile private var gpuTempC: Float? = null
+    @Volatile private var gpuTempRead = false
+    private val gpuTempBusy = java.util.concurrent.atomic.AtomicBoolean(false)
+    private val gpuTempThread by lazy {
+        java.util.concurrent.Executors.newSingleThreadExecutor { Thread(it, "gpu-temp").apply { isDaemon = true } }
+    }
+
+    /** Starts one read of the sysfs zones on its own thread (none if the last is still running); the stats tick shows what it last got. */
+    private fun refreshGpuTemperature() {
+        if (!gpuTempBusy.compareAndSet(false, true)) return
+        gpuTempThread.execute {
+            try {
+                gpuTempC = gpuTemperature()
+            } catch (_: Throwable) {
+                gpuTempC = null
+            } finally {
+                gpuTempRead = true
+                gpuTempBusy.set(false)
+            }
+        }
+    }
 
     /** The whole phone's heat state in words (Android 10 and later, open to every app), or null where there is none. */
     private fun heatState(): String? {
@@ -538,7 +561,8 @@ class GameActivity : PadActivity(), NativeListener {
 
                         append(getString(R.string.hud_section_gpu)).append('\n')
                         line(getString(R.string.hud_device, devName))
-                        line(getString(R.string.hud_gpu_temp, gpuTemperature()?.let { String.format(Locale.US, "%.0f°C", it) } ?: getString(R.string.hud_gpu_temp_unread)))
+                        refreshGpuTemperature()
+                        line(getString(R.string.hud_gpu_temp, if (!gpuTempRead) "…" else gpuTempC?.let { String.format(Locale.US, "%.0f°C", it) } ?: getString(R.string.hud_gpu_temp_unread)))
                         line(getString(R.string.hud_backend, renderMode))
                         line(getString(R.string.hud_textures, texMb, tcMode))
                         if (shaders != null) {

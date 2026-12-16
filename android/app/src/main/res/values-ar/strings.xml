@@ -269,7 +269,7 @@
     <string name="stats_place_bottom_left">أسفل اليسار</string>
     <string name="stats_place_bottom_center">أسفل الوسط</string>
     <string name="stats_place_bottom_right">أسفل اليمين</string>
-    <string name="stats_place_hint">مكان عداد الأداء على الشاشة. يبتعد عن ثقب الكاميرا وعن زر القائمة في أعلى اليمين. في الأماكن الأخرى قد يقع فوق أزرار الشاشة: انقلها من «تعديل عناصر التحكم».</string>
+    <string name="stats_place_hint">مكان عداد الأداء على الشاشة. يبتعد عن ثقب الكاميرا وعن زر القائمة. في الأماكن الأخرى قد يقع فوق أزرار الشاشة: انقلها من «تعديل عناصر التحكم».</string>
     <string name="counter_at_limit">مقيّد بالحد الأقصى</string>
     <string name="counter_chip">مقيّد بشريحة الرسوميات</string>
     <string name="counter_processor">مقيّد بالمعالج</string>

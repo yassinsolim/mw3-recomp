@@ -47,6 +47,16 @@ object StatsPlace {
     /** A saved number that is not a place (an older or a damaged file) is the default. */
     fun valid(saved: Int): Int = if (saved in 0 until COUNT) saved else DEFAULT
 
+    /**
+     * Where a player who never chose finds the counter: the corner at the start of the line, as the
+     * layout gave it before places existed (marginStart). The top left, unless the layout runs right
+     * to left (Arabic): there the start is the right, and the Menu button is at the left.
+     */
+    fun default(rtl: Boolean): Int = if (rtl) TOP_RIGHT else TOP_LEFT
+
+    /** A saved number as a place: itself where it is one, else [default] (nothing saved, an older or a damaged file). */
+    fun resolve(saved: Int, rtl: Boolean): Int = if (saved in 0 until COUNT) saved else default(rtl)
+
     /** Left, centre or right of the glass as the player sees it, not as the layout direction reads it. */
     enum class Horizontal { LEFT, CENTER, RIGHT }
     enum class Vertical { TOP, BOTTOM }
@@ -127,7 +137,7 @@ object StatsPlace {
  * The saved choice of [StatsPlace]: an int in the preferences file under [StatsPlace.KEY]. Kept apart
  * from Prefs' file so it is checked without a phone: [Ints] is what Prefs gives it.
  */
-class StatsPlaceSetting(private val ints: Ints) {
+class StatsPlaceSetting(private val ints: Ints, private val rtl: Boolean = false) {
 
     /** Where the number lives: Prefs' file, or a map in a test. */
     interface Ints {
@@ -135,8 +145,8 @@ class StatsPlaceSetting(private val ints: Ints) {
         fun set(key: String, value: Int)
     }
 
-    /** The place chosen; the default where none was, or where the saved number is not a place. */
+    /** The place chosen; where none was (or the saved number is not a place) the default for the layout direction. */
     var place: Int
-        get() = StatsPlace.valid(ints.get(StatsPlace.KEY, StatsPlace.DEFAULT))
-        set(value) = ints.set(StatsPlace.KEY, StatsPlace.valid(value))
+        get() = StatsPlace.resolve(ints.get(StatsPlace.KEY, -1), rtl)
+        set(value) = ints.set(StatsPlace.KEY, StatsPlace.resolve(value, rtl))
 }

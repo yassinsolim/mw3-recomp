@@ -625,7 +625,7 @@ class Prefs(context: Context) {
     val statsPlace = StatsPlaceSetting(object : StatsPlaceSetting.Ints {
         override fun get(key: String, default: Int) = store.getInt(key, default)
         override fun set(key: String, value: Int) = store.edit().putInt(key, value).apply()
-    })
+    }, context.resources.configuration.layoutDirection == android.view.View.LAYOUT_DIRECTION_RTL)
 
     /**
      * How far a finger on the look area turns the view: degrees for a
