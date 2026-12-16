@@ -473,7 +473,10 @@ Warfare 2 offers it (`Title.hasUltrawide`): it is the one title whose video
 configuration takes a frame of any shape (`T_R_SetVidConfig`). Call of Duty
 4, Modern Warfare 3, Advanced Warfare and Ghosts are given the console's
 16:9 sizes alone, and the other titles have no frame to be given. A saved
-Ultrawide on a 16:9 screen runs, and reads in the settings, as 16:9.
+Ultrawide on a 16:9 screen runs, and reads in the settings, as 16:9. A film
+(the logos, a mission's loading film, a cutscene) keeps its 16:9 shape in an
+Ultrawide picture, in the middle with a black bar at each side
+([rendering.md](rendering.md#the-titles-frame-and-the-pictures-shape)).
 
 Checked on Windows, each title's menu and a level, 16:9 and 4:3
 (`MW2_PICTURE_43` on and off; window shots in the run's notes):

@@ -645,6 +645,13 @@ add_executable(scene-share-test
 target_include_directories(scene-share-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME scene-share COMMAND scene-share-test)
 
+# Where a film and the bars beside it go on a frame wider than the film
+# (runtime/render_size.h): Modern Warfare 2's Ultrawide picture.
+add_executable(film-place-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/film_place_test.cpp")
+target_include_directories(film-place-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME film-place COMMAND film-place-test)
+
 # When the shaders the workers made at load and no draw has taken are given
 # back (runtime/prepared_release.h): MW2_PREPARED_RELEASE_SECONDS.
 add_executable(prepared-release-test

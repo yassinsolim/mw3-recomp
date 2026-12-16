@@ -926,7 +926,18 @@ executables by its instructions); its frame keeps the console's size.
 
 **Pictures made for 16:9.** A cinematic is letterboxed by the title itself:
 `R_DrawCinematicLetterboxed` draws the 16:9 video whole, as wide as the frame,
-between black bars. A 2D picture over the whole frame (a loading screen, a
+between black bars above and below. It has no bars for the sides, so over a
+frame wider than 16:9 (Modern Warfare 2's Ultrawide) it would pull the video
+out to the frame's edges, 1.25 times too wide at 20:9. There the hook on it
+(`T_R_Cinematic_DrawLetterboxed`, `render_size.cpp`) gives its three pictures
+other places: the video as tall as the frame, in its own shape, in the middle,
+and a black bar of whole pixels at each side (`render::FilmPicture`; 128 at
+each side of the 1280x576 frame, `tests/film_place_test.cpp`). Every film goes
+through that one function: the logos, a mission's loading film, a cutscene, a
+film a level plays over the whole screen. Modern Warfare 2's campaign and the
+disc's multiplayer have the hook; the updated multiplayer executable was not
+at hand to find the function in, and stretches a film still. A 2D picture over
+the whole frame (a loading screen, a
 menu's background, a full-screen overlay) would be stretched; it covers the
 frame instead: the hook on `R_DrawStretchPic` makes it as large as the frame
 and cuts what spills over, its sides on a 16:10 or 4:3 frame. It does so for a

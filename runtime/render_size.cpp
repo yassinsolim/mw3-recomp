@@ -11,7 +11,9 @@
 // draws at any shape. So the sizes are written after R_VideoSizes, and the
 // aspect after R_SetVidConfig: the frame's width over its height, square
 // pixels, and the scene's pixel aspect from it. A cinematic is letterboxed by
-// the title itself, whole between black bars.
+// the title itself, whole between black bars above and below; over a frame
+// wider than 16:9 (Ultrawide), where the title would pull it out to the
+// sides, the bars are put at its sides here (render::FilmPicture).
 //
 // MW2_SCENE=<w>x<h> is the scene by itself, under whichever frame: the title
 // stretches it over the frame as it does the console's, and works its pixel
@@ -58,7 +60,7 @@
 
 namespace
 {
-    constexpr float kConsoleAspect = 16.0f / 9.0f;
+    using render::kConsoleAspect;
 
     // The vidConfig's fields
     constexpr uint32_t kSceneWidth = 0, kSceneHeight = 4, kFrameWidth = 8, kFrameHeight = 12;
@@ -467,6 +469,32 @@ GUEST_HOOK(T_R_SetVidConfig)
     PPC_STORE_U32(config + kFramePixelAspect, Bits(frameHeight * aspect / frameWidth));
 }
 
+#ifdef T_R_Cinematic_DrawLetterboxed
+namespace
+{
+    // Which of a film's three pictures R_DrawStretchPic is asked for next,
+    // while the title draws a film over a frame wider than the film; -1 at
+    // any other time.
+    thread_local int t_filmPicture = -1;
+}
+
+// A film over the frame: every one the title shows goes through here (the
+// logos, a mission's loading film, a cutscene, a film a level plays over the
+// whole screen), and so do the bars alone that fade out after one.
+GUEST_HOOK(T_R_Cinematic_DrawLetterboxed)
+{
+    if (render::Frame() != render::kConsoleFrame)
+    {
+        const uint32_t config = T_DATA_VidConfig;
+        if (render::FilmStretched(float(PPC_LOAD_U32(config + kFrameWidth)), float(PPC_LOAD_U32(config + kFrameHeight)),
+                                  AsFloat(PPC_LOAD_U32(config + kFramePixelAspect))))
+            t_filmPicture = 0;
+    }
+    GUEST_ORIG(T_R_Cinematic_DrawLetterboxed)(ctx, base);
+    t_filmPicture = -1;
+}
+#endif
+
 GUEST_HOOK(T_R_DrawStretchPic)
 {
     if (render::Frame() != render::kConsoleFrame)
@@ -476,6 +504,18 @@ GUEST_HOOK(T_R_DrawStretchPic)
         const double height = double(PPC_LOAD_U32(config + kFrameHeight));
         const float aspect = AsFloat(PPC_LOAD_U32(config + kAspect));
         const uint32_t material = PPC_LOAD_U32(ctx.r1.u32 + kStretchPicMaterial);
+#ifdef T_R_Cinematic_DrawLetterboxed
+        if (t_filmPicture >= 0)
+        {
+            const render::Place place = render::FilmPicture(uint32_t(t_filmPicture++), float(width), float(height),
+                                                            AsFloat(PPC_LOAD_U32(config + kFramePixelAspect)));
+            ctx.f1.f64 = place.x;
+            ctx.f2.f64 = place.y;
+            ctx.f3.f64 = place.width;
+            ctx.f4.f64 = place.height;
+        }
+        else
+#endif
         if (material && ctx.f1.f64 <= 0.5 && ctx.f2.f64 <= 0.5 &&
                  ctx.f1.f64 + ctx.f3.f64 >= width - 0.5 && ctx.f2.f64 + ctx.f4.f64 >= height - 0.5 &&
                  Loaded(base, material))
