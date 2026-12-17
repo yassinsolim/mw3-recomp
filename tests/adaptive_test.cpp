@@ -454,6 +454,39 @@ int main()
             Check(changes <= 24, "an hour of contradicting windows: at most 24 changes (the backoff doubles the calm asked)");
             Check(shortest >= 60, "never two changes within a minute");
         }
+        {
+            // A limit the player chose stays, with the switch on.
+            Governor governor;
+            governor.EvenPacing(true);
+            governor.Start({ 60 }, false, false);
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 600) && governor.Target() == 60, "the player's hold of 60 stays under even pacing");
+        }
+        {
+            // The ten seconds are counted with the scene at its smallest: windows drawn larger start them again.
+            Governor governor = Started(true);
+            Run(governor, Even(60, 0.0, 12), 40);
+            adaptive::Measured larger = Even(45, 1.0 / 3.0, 22);
+            larger.sceneAtFloor = false;
+            Check(!Run(governor, larger, 100) && governor.Target() == 60, "scene not at its smallest: not held lower");
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 8) && governor.Target() == 60, "eight seconds with the scene at its smallest: not yet");
+            Check(governor.Feed(Even(45, 1.0 / 3.0, 22)) && governor.Target() == 30, "ten seconds with the scene at its smallest: held to 30");
+        }
+        {
+            Governor ninety = Started(true, { 90, 45 });
+            Check(Run(ninety, Even(65, 1.0 / 3.0, 14, 2.0, 90.0), 40) && ninety.Target() == 45, "90 Hz: half is 45");
+            Governor fast = Started(true, { 144, 72, 36 });
+            Check(Run(fast, Even(100, 1.0 / 3.0, 9, 2.0, 144.0), 40) && fast.Target() == 72, "144 Hz: half is 72");
+        }
+        {
+            // A menu while held lets the way back start again: thirty seconds of play and twenty of calm.
+            Governor governor = Started(true);
+            Run(governor, Even(45, 1.0 / 3.0, 22), 30);
+            Check(governor.Target() == 30, "held to 30");
+            Check(!Run(governor, Even(30, 1.0, 10), 58) && governor.Target() == 30, "work with room but not a minute since the step: still 30");
+            governor.LeftPlay();
+            Check(!Run(governor, Even(30, 1.0, 10), 28) && governor.Target() == 30, "twenty-eight seconds of play after a menu: still 30");
+            Check(governor.Feed(Even(30, 1.0, 10)) && governor.Target() == 60, "thirty seconds of play after a menu, the work with room: back at 60");
+        }
     }
 
     std::printf("%d checks, %d failures\n", g_checks, g_failures);

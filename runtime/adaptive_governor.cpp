@@ -82,6 +82,13 @@ bool adaptive::Governor::EvenStep(const Measured& window)
         m_evenFirst = (m_evenFirst + 1) % kEvenSlices;
         m_evenCount--;
     }
+    // The ten seconds count only with the scene at its smallest (the rule's own words): a window drawn with the scene
+    // larger, or still shrinking, starts them again.
+    if (!window.sceneAtFloor)
+    {
+        m_evenCount = 0;
+        total = 0;
+    }
 
     // Under Auto only, and not in the first seconds of play after a level, a
     // menu or a pause, and not twice within a minute.
