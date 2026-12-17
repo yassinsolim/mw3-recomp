@@ -364,7 +364,8 @@ class GameActivity : PadActivity(), NativeListener {
 
     /**
      * Where the closed pill goes so that it lies over no visible touch control and not over the Menu button
-     * (PillSpot.clear), or null where its place is already clear. The open card is not moved: it is drawn above
+     * (PillSpotter: chosen for the widest text seen since the place, the controls or the screen changed, so that
+     * it does not move as the text comes and goes), or null where its place is already clear. The open card is not moved: it is drawn above
      * the touch layer and the Menu button, so it may cover them while the player has it open.
      */
     private fun clearPillSpot(frame: StatsPlace.Frame, width: Int, height: Int): Spot? {
@@ -391,10 +392,11 @@ class GameActivity : PadActivity(), NativeListener {
             cutout.left + pad(StatsPlace.SIDE_DP), cutout.top + pad(StatsPlace.TOP_DP),
             width - cutout.right - pad(StatsPlace.SIDE_DP), height - cutout.bottom - pad(StatsPlace.BOTTOM_DP),
         )
-        val anchor = PillSpot.anchor(frame, pillWidth, pillHeight, width, height)
-        val spot = PillSpot.clear(anchor, pillWidth, pillHeight, area, keepouts)
-        return if (spot == anchor) null else spot
+        return pillSpotter.spot(frame, pillWidth, pillHeight, width, height, area, keepouts)
     }
+
+    /** Remembers the widest pill seen, so that the pill does not hop as its text comes and goes. */
+    private val pillSpotter = PillSpotter()
 
     /** Opens the performance card (the pill goes) or closes it (the pill comes back, clear of the touch controls). */
     private fun setStatsExpanded(open: Boolean) {

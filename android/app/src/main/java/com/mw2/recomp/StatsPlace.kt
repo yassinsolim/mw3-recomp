@@ -243,3 +243,47 @@ object PillSpot {
         return best ?: anchor
     }
 }
+
+/**
+ * Where the closed pill stands while its text changes. The text is rebuilt every tick and its width comes and
+ * goes ("· held by the graphics chip", "· shaders 40%", "· LAN: 2"), so a spot chosen from the width of the
+ * moment would hop between the corner and a moved spot each time the text crossed the width of a control.
+ * Instead the spot is chosen for the widest (and tallest) pill seen since the place, the touch controls, the
+ * Menu button or the screen last changed, and the pill is held to the edge its place keeps it to inside that
+ * box: left edge for a left place, right edge for a right one, centred for a centre one. Whatever the text
+ * does, the pill moves at most when it grows beyond what was seen, and not at all when it shrinks.
+ */
+class PillSpotter {
+    private var key: Any? = null
+    private var widest = 0
+    private var tallest = 0
+
+    /**
+     * The spot of the pill of [pillWidth] by [pillHeight] now, or null where the widest pill seen stands clear at
+     * the place's own corner (the pill is then held there by the place's gravity). [area], [keepouts], [frame] and
+     * the screen size are what the widest pill is kept clear of; a change in any of them starts the count again.
+     */
+    fun spot(
+        frame: StatsPlace.Frame, pillWidth: Int, pillHeight: Int, screenWidth: Int, screenHeight: Int,
+        area: Area, keepouts: List<Keepout>,
+    ): Spot? {
+        val now = listOf(frame, screenWidth, screenHeight, area, keepouts)
+        if (now != key) {
+            key = now
+            widest = 0
+            tallest = 0
+        }
+        widest = max(widest, pillWidth)
+        tallest = max(tallest, pillHeight)
+        val anchor = PillSpot.anchor(frame, widest, tallest, screenWidth, screenHeight)
+        val box = PillSpot.clear(anchor, widest, tallest, area, keepouts)
+        if (box == anchor) return null
+        val left = when (frame.horizontal) {
+            StatsPlace.Horizontal.LEFT -> box.left
+            StatsPlace.Horizontal.CENTER -> box.left + (widest - pillWidth) / 2
+            StatsPlace.Horizontal.RIGHT -> box.left + widest - pillWidth
+        }
+        val top = if (frame.vertical == StatsPlace.Vertical.TOP) box.top else box.top + tallest - pillHeight
+        return Spot(left, top)
+    }
+}

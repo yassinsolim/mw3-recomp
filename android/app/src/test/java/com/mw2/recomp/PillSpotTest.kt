@@ -144,4 +144,84 @@ class PillSpotTest {
         // A pill wider than the glass has no spot either.
         assertEquals(anchor, PillSpot.clear(anchor, 700, 30, area(screen), listOf(Keepout.disc(10f, 10f, 40f, 0f))))
     }
+
+    // The pill's text comes and goes; where it stands must not.
+
+    private fun pillAt(place: Int, screen: Screen, tracker: PillSpotter, width: Int, height: Int = 26): Spot? =
+        tracker.spot(frame(place, screen), width, height, screen.width, screen.height, area(screen), keepouts(screen))
+
+    @Test
+    fun whenTheTextShrinksTheSpotStaysAndTheNearEdgeStaysPut() {
+        val screen = screens[2]
+        // Bottom right: the long pill does not fit at the corner (Melee), the short one would.
+        val spotter = PillSpotter()
+        val long = pillAt(StatsPlace.BOTTOM_RIGHT, screen, spotter, 400)!!
+        for (width in listOf(160, 260, 160, 399, 400)) {
+            val s = pillAt(StatsPlace.BOTTOM_RIGHT, screen, spotter, width)!!
+            assertEquals("width $width: the right edge", long.left + 400, s.left + width)
+            assertEquals("width $width: the row", long.top, s.top)
+        }
+        // Top left (the default): the left edge stays.
+        val left = PillSpotter()
+        val longLeft = pillAt(StatsPlace.TOP_LEFT, screen, left, 400)
+        val shortLeft = pillAt(StatsPlace.TOP_LEFT, screen, left, 160)
+        assertEquals(longLeft, shortLeft)
+        // A pill of a short text at first, then the long one: it moves once, and not back.
+        val grow = PillSpotter()
+        val first = pillAt(StatsPlace.BOTTOM_RIGHT, screen, grow, 160)
+        val second = pillAt(StatsPlace.BOTTOM_RIGHT, screen, grow, 400)!!
+        val third = pillAt(StatsPlace.BOTTOM_RIGHT, screen, grow, 160)!!
+        assertEquals(second.left + 400, third.left + 160)
+        assertEquals(second.top, third.top)
+        assertTrue(first == null || first.left != second.left)
+    }
+
+    @Test
+    fun theSpotOfTheShortPillIsWhatTheWidestSeenWouldHave() {
+        // The whole point: the spot for width 400 equals the spot used for 160 once 400 was seen.
+        val screen = screens[1]
+        for (place in 0 until StatsPlace.COUNT) {
+            val seen = PillSpotter()
+            pillAt(place, screen, seen, 400)
+            val alone = PillSpotter()
+            val short = pillAt(place, screen, seen, 160)
+            val box = pillAt(place, screen, alone, 400)
+            val left = when (StatsPlace.horizontalOf(place)) {
+                StatsPlace.Horizontal.LEFT -> box?.left
+                StatsPlace.Horizontal.RIGHT -> box?.left?.plus(240)
+                StatsPlace.Horizontal.CENTER -> box?.left?.plus(120)
+            }
+            assertEquals("place $place", left, short?.left)
+            assertEquals("place $place", box?.top, short?.top)
+        }
+    }
+
+    @Test
+    fun aNewPlaceStartsTheCountAgain() {
+        val screen = screens[2]
+        val spotter = PillSpotter()
+        pillAt(StatsPlace.BOTTOM_RIGHT, screen, spotter, 400)
+        // Moved to the bottom centre, where a short pill is clear: it stands at the place, as if 400 had not been seen.
+        assertEquals(null, pillAt(StatsPlace.BOTTOM_CENTER, screen, spotter, 160))
+        // And back: the short pill alone at the bottom right is clear of Melee, so the corner, not the long pill's spot.
+        val fresh = PillSpotter()
+        assertEquals(pillAt(StatsPlace.BOTTOM_RIGHT, screen, fresh, 160), pillAt(StatsPlace.BOTTOM_RIGHT, screen, spotter, 160))
+    }
+
+    @Test
+    fun aNewScreenSizeOrControlStartsTheCountAgain() {
+        val spotter = PillSpotter()
+        pillAt(StatsPlace.TOP_LEFT, screens[2], spotter, 400)
+        val onOther = pillAt(StatsPlace.TOP_LEFT, screens[0], spotter, 160)
+        assertEquals(pillAt(StatsPlace.TOP_LEFT, screens[0], PillSpotter(), 160), onOther)
+        // A control moved away: what it kept the pill from is free again, and the long pill is forgotten.
+        val screen = screens[2]
+        val moved = PillSpotter()
+        val frame = frame(StatsPlace.BOTTOM_RIGHT, screen)
+        val melee = keepouts(screen).first { it.overlaps(screen.width - 8f - 400f, screen.height - 6f - 26f, 400f, 26f) }
+        moved.spot(frame, 400, 26, screen.width, screen.height, area(screen), keepouts(screen))
+        val without = keepouts(screen).filter { it != melee }
+        val after = moved.spot(frame, 160, 26, screen.width, screen.height, area(screen), without)
+        assertEquals(PillSpotter().spot(frame, 160, 26, screen.width, screen.height, area(screen), without), after)
+    }
 }
