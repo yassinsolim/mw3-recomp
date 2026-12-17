@@ -345,6 +345,150 @@ int main()
         Check(changed && governor.Target() == 30, "counted as play, a minute away took the rate to 30 on the first frame back");
     }
 
+    // ---- even pacing (MW2_EVEN_PACING) -------------------------------------------
+    // A K56: 60 Hz, one mode, the graphics chip 22 ms a frame, 45 frames a
+    // second under a hold of 60 in a 1-1-2 beat (a third of the frames take
+    // two blanks), the scene already at its smallest.
+    {
+        // `twoShare` of the window's intervals took two blanks; `work` is the frame's own time.
+        auto Even = [](double fps, double twoShare, double work, double seconds = 2.0, double refresh = 60.0) {
+            adaptive::Measured window = Window(fps, work, work * 0.6, true, true);
+            window.seconds = seconds;
+            window.intervals = uint32_t(fps * seconds + 0.5);
+            window.twoBlanks = uint32_t(double(window.intervals) * twoShare + 0.5);
+            window.refreshHz = refresh;
+            return window;
+        };
+        auto Started = [](bool on, std::vector<uint32_t> steps = { 60, 30 }) {
+            Governor governor;
+            governor.EvenPacing(on);
+            governor.Start(std::move(steps), true, false);
+            return governor;
+        };
+
+        {
+            Governor governor = Started(false);
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 600) && governor.Target() == 60,
+                  "even pacing off: 45 frames a second under 60 stay held at 60 for ten minutes, as before");
+        }
+        {
+            Governor governor = Started(true);
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 28) && governor.Target() == 60,
+                  "steady 45 under a hold of 60: not in the first thirty seconds of play");
+            Check(governor.Feed(Even(45, 1.0 / 3.0, 22)) && governor.Target() == 30,
+                  "steady 45 under a hold of 60: held to 30 at thirty seconds");
+            Check(governor.Why().find("even pacing") != std::string::npos, "and the log says why");
+            Check(!Run(governor, Even(30, 1.0, 22), 600) && governor.Target() == 30,
+                  "at 30 with the frame's work still over the room, it stays (the presented interval is not asked)");
+        }
+        {
+            Governor governor = Started(true);
+            Check(!Run(governor, Even(58, 0.034, 15), 600) && governor.Target() == 60,
+                  "steady 58 under a hold of 60 (3% of the frames at two blanks): not held lower");
+        }
+        {
+            Governor governor = Started(true);
+            Check(!Run(governor, Even(60, 0.0, 12), 40), "a clean 60 for forty seconds changes nothing");
+            // A dip of five seconds: a level streaming in, not the device.
+            bool changed = governor.Feed(Even(45, 1.0 / 3.0, 22, 2.0)) | governor.Feed(Even(45, 1.0 / 3.0, 22, 3.0));
+            changed |= Run(governor, Even(60, 0.0, 12), 120);
+            Check(!changed && governor.Target() == 60, "a five-second dip does not take the rate down");
+        }
+        {
+            // More than a twentieth at three or more blanks is a hitching device, not an uneven one.
+            Governor governor = Started(true);
+            adaptive::Measured window = Even(45, 1.0 / 3.0, 22);
+            window.threePlus = 6;   // 6 of 90, 6.7%
+            Check(!Run(governor, window, 300) && governor.Target() == 60, "6% of the frames at three blanks or more: left alone");
+        }
+        {
+            // Only a run held at the display's rate, and only where half of it is a step.
+            Governor governor = Started(true, { 60, 40 });
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 300) && governor.Target() == 60, "no step of half the rate: nothing to do");
+            Governor unknown = Started(true);
+            Check(!Run(unknown, Even(45, 1.0 / 3.0, 22, 2.0, 0.0), 300), "a display that says no rate: nothing to do");
+            Governor fast = Started(true, { 120, 60, 30 });
+            // Held at 120 on a 120 Hz panel, 80 frames a second at two blanks of 8.3 ms.
+            bool changed = Run(fast, Even(80, 1.0 / 3.0, 12, 2.0, 120.0), 40);
+            Check(changed && fast.Target() == 60, "120 Hz: half is 60");
+        }
+        {
+            // After a level, a menu or a loading screen the first thirty seconds do not count.
+            Governor governor = Started(true);
+            Run(governor, Even(60, 0.0, 12), 20);
+            governor.LeftPlay();
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 28) && governor.Target() == 60, "twenty-eight seconds after a loading screen: not yet");
+            Check(governor.Feed(Even(45, 1.0 / 3.0, 22)) && governor.Target() == 30, "thirty seconds after it: held to 30");
+        }
+        {
+            // The way back: the frame's work under 85% of 60's period (14.2 ms), for 20 s, at least a minute after.
+            Governor governor = Started(true);
+            Run(governor, Even(45, 1.0 / 3.0, 22), 30);
+            Check(governor.Target() == 30, "held to 30");
+            // Work 15 ms is over 85% of 16.7 ms: no.
+            Check(!Run(governor, Even(30, 1.0, 15), 200) && governor.Target() == 30, "work over 85% of a blank: stays at 30");
+
+            // 10 ms, with every presented interval at two blanks: the interval is not what is asked. Not before a minute from the
+            // step down; the generic step up, which would ask 70% of the period after 30 s, does not act under this hold.
+            Governor back = Started(true);
+            Run(back, Even(45, 1.0 / 3.0, 22), 30);
+            Check(back.Target() == 30, "held to 30 again");
+            Check(!Run(back, Even(30, 1.0, 10), 58) && back.Target() == 30, "no second change within a minute");
+            Check(back.Feed(Even(30, 1.0, 10)) && back.Target() == 60, "work under 85% for 20 s, a minute after: back at 60");
+            Check(back.Why().find("even pacing") != std::string::npos, "and the log says why");
+        }
+        {
+            // A work time that says room for 60 while the frames say 1-1-2: the rule must not flap.
+            Governor governor = Started(true);
+            int changes = 0;
+            double at = 0, last = 0, shortest = 1e9;
+            for (; at < 3600; at += 2)
+            {
+                const bool changed = governor.Feed(governor.Target() == 60 ? Even(45, 1.0 / 3.0, 10) : Even(30, 1.0, 10));
+                if (!changed) continue;
+                if (changes) shortest = std::min(shortest, at - last);
+                changes++;
+                last = at;
+            }
+            std::fprintf(stderr, "oscillation: %d changes in an hour, shortest gap %.0f s\n", changes, shortest);
+            Check(changes <= 24, "an hour of contradicting windows: at most 24 changes (the backoff doubles the calm asked)");
+            Check(shortest >= 60, "never two changes within a minute");
+        }
+        {
+            // A limit the player chose stays, with the switch on.
+            Governor governor;
+            governor.EvenPacing(true);
+            governor.Start({ 60 }, false, false);
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 600) && governor.Target() == 60, "the player's hold of 60 stays under even pacing");
+        }
+        {
+            // The ten seconds are counted with the scene at its smallest: windows drawn larger start them again.
+            Governor governor = Started(true);
+            Run(governor, Even(60, 0.0, 12), 40);
+            adaptive::Measured larger = Even(45, 1.0 / 3.0, 22);
+            larger.sceneAtFloor = false;
+            Check(!Run(governor, larger, 100) && governor.Target() == 60, "scene not at its smallest: not held lower");
+            Check(!Run(governor, Even(45, 1.0 / 3.0, 22), 8) && governor.Target() == 60, "eight seconds with the scene at its smallest: not yet");
+            Check(governor.Feed(Even(45, 1.0 / 3.0, 22)) && governor.Target() == 30, "ten seconds with the scene at its smallest: held to 30");
+        }
+        {
+            Governor ninety = Started(true, { 90, 45 });
+            Check(Run(ninety, Even(65, 1.0 / 3.0, 14, 2.0, 90.0), 40) && ninety.Target() == 45, "90 Hz: half is 45");
+            Governor fast = Started(true, { 144, 72, 36 });
+            Check(Run(fast, Even(100, 1.0 / 3.0, 9, 2.0, 144.0), 40) && fast.Target() == 72, "144 Hz: half is 72");
+        }
+        {
+            // A menu while held lets the way back start again: thirty seconds of play and twenty of calm.
+            Governor governor = Started(true);
+            Run(governor, Even(45, 1.0 / 3.0, 22), 30);
+            Check(governor.Target() == 30, "held to 30");
+            Check(!Run(governor, Even(30, 1.0, 10), 58) && governor.Target() == 30, "work with room but not a minute since the step: still 30");
+            governor.LeftPlay();
+            Check(!Run(governor, Even(30, 1.0, 10), 28) && governor.Target() == 30, "twenty-eight seconds of play after a menu: still 30");
+            Check(governor.Feed(Even(30, 1.0, 10)) && governor.Target() == 60, "thirty seconds of play after a menu, the work with room: back at 60");
+        }
+    }
+
     std::printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

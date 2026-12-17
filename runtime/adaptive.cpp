@@ -134,6 +134,11 @@ namespace
         g_governor.Start(rate ? g_steps : std::vector<uint32_t>{ frame_rate::Limit() }, rate,
                          g_shadowsFollow.load(std::memory_order_relaxed), Fastest());
         g_display.store(g_governor.Display(), std::memory_order_relaxed);
+        const bool even = env::Flag("MW2_EVEN_PACING");
+        g_governor.EvenPacing(even);
+        if (even)
+            LOGI("adaptive: even pacing (MW2_EVEN_PACING): under Auto the hold goes to half the display's rate when more"
+                 " than a quarter of the frames take two blanks, and back when the frame's work has room");
         std::string list;
         for (const uint32_t step : g_steps) list += (list.empty() ? "" : ", ") + std::to_string(step);
         LOGI("adaptive: the run follows what this device sustains: the frame rate %s, the sun's shadows %s;"
@@ -301,6 +306,18 @@ void adaptive::Frame(bool world, const Scene& scene)
         window.compilingMs = took(report::kCompiling) / 1e6 / double(w.frames);
         window.sceneWhole = !scene.dynamic || w.deepest == 0;
         window.sceneAtFloor = !scene.dynamic || scene.level + 1 >= scene.levels;
+        // How many of the window's intervals took two blanks of the display and three or more (Governor::EvenStep).
+        if (const double periodNs = frame_rate::DisplayPeriodNs(); periodNs > 0)
+        {
+            window.refreshHz = 1e9 / periodNs;
+            window.intervals = w.timed;
+            for (uint32_t frame = 0; frame < w.timed; frame++)
+            {
+                const double blanks = double(w.frameMs[frame]) * 1e6 / periodNs;
+                if (blanks >= 2.5) window.threePlus++;
+                else if (blanks >= 1.5) window.twoBlanks++;
+            }
+        }
     }
     w.began = now;
     w.playNs = 0;
@@ -347,6 +364,8 @@ void adaptive::Frame(bool world, const Scene& scene)
             for (uint32_t frame = 0; frame < w.timed; frame++) g_tally.Frame(w.frameMs[frame]);
             g_tally.Window(window);
         }
+        else
+            g_governor.LeftPlay();
         w.timed = 0;
         if (play && g_governor.Feed(window))
         {

@@ -3,6 +3,7 @@
 #include "adaptive.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstdio>
 
 void adaptive::Governor::Start(std::vector<uint32_t> steps, bool rate, bool shadows, uint32_t fastest)
@@ -24,6 +25,11 @@ void adaptive::Governor::Start(std::vector<uint32_t> steps, bool rate, bool shad
     m_fastest = std::max(fastest, m_steps.empty() ? 0u : m_steps.front());
     m_processorLate = false;
     m_choppy = 0;
+    m_evenHeld = false;
+    m_evenPlay = m_evenCalm = 0;
+    m_evenSince = m_evenSinceUp = kMostRetry;
+    m_evenBackoff = 1;
+    m_evenCount = 0;
     m_why.clear();
 }
 
@@ -48,6 +54,98 @@ void adaptive::Governor::StepTo(size_t step, std::string why)
     m_step = step;
     m_missed = m_missedFrames = m_shadowsCalm = m_upCalm = 0;
     m_why = std::move(why);
+    m_evenHeld = false;
+    m_evenCalm = 0;
+    m_evenCount = 0;
+}
+
+bool adaptive::Governor::EvenStep(const Measured& window)
+{
+    const double seconds = window.seconds;
+    m_evenPlay += seconds;
+    m_evenSince = std::min(m_evenSince + seconds, kMostRetry);
+    m_evenSinceUp = std::min(m_evenSinceUp + seconds, kMostRetry);
+
+    // The last kEvenWindow seconds of windows, a window or two over.
+    if (m_evenCount == kEvenSlices)
+    {
+        m_evenFirst = (m_evenFirst + 1) % kEvenSlices;
+        m_evenCount--;
+    }
+    m_evenSlices[(m_evenFirst + m_evenCount++) % kEvenSlices] =
+        { seconds, double(window.intervals), double(window.twoBlanks), double(window.threePlus) };
+    double total = 0;
+    for (size_t at = 0; at < m_evenCount; at++) total += m_evenSlices[(m_evenFirst + at) % kEvenSlices].seconds;
+    while (m_evenCount > 1 && total - m_evenSlices[m_evenFirst].seconds >= kEvenWindow - 1e-6)
+    {
+        total -= m_evenSlices[m_evenFirst].seconds;
+        m_evenFirst = (m_evenFirst + 1) % kEvenSlices;
+        m_evenCount--;
+    }
+    // The ten seconds count only with the scene at its smallest (the rule's own words): a window drawn with the scene
+    // larger, or still shrinking, starts them again.
+    if (!window.sceneAtFloor)
+    {
+        m_evenCount = 0;
+        total = 0;
+    }
+
+    // Under Auto only, and not in the first seconds of play after a level, a
+    // menu or a pause, and not twice within a minute.
+    if (!m_rate) return false;
+    // The frame's own work, not the interval the hold sets, against the
+    // faster rate's period. A time the device does not give is no
+    // objection, as for the other step up.
+    if (m_evenHeld)
+    {
+        const double work = std::max(window.gpuMs, window.rendererMs);
+        m_evenCalm = work <= kEvenUpShare * 1000.0 / double(m_steps[m_evenFrom]) ? m_evenCalm + seconds : 0;
+    }
+    if (m_evenPlay < kEvenFrom || m_evenSince < kEvenEvery) return false;
+
+    if (m_evenHeld)
+    {
+        if (m_evenCalm < kEvenUpCalm * m_evenBackoff) return false;
+        m_evenSinceUp = 0;
+        m_evenSince = 0;
+        char why[96];
+        std::snprintf(why, sizeof why, "even pacing: the frame's work under %.0f%% of %u's period for %.0f s",
+                      kEvenUpShare * 100, m_steps[m_evenFrom], kEvenUpCalm * m_evenBackoff);
+        StepTo(m_evenFrom, why);
+        if (m_step == 0) m_processorLate = false;
+        return true;
+    }
+
+    if (!(window.refreshHz > 0) || m_step + 1 >= m_steps.size() || !window.sceneAtFloor) return false;
+    const double target = double(m_steps[m_step]);
+    // Only a run held at the display's own rate shows two blanks as a frame late.
+    if (target < 0.94 * window.refreshHz) return false;
+    double intervals = 0, two = 0, three = 0;
+    for (size_t at = 0; at < m_evenCount; at++)
+    {
+        const EvenSlice& slice = m_evenSlices[(m_evenFirst + at) % kEvenSlices];
+        intervals += slice.intervals;
+        two += slice.twoBlanks;
+        three += slice.threePlus;
+    }
+    if (total < kEvenWindow - 1e-6 || intervals < kEvenIntervals) return false;
+    if (two <= kEvenTwo * intervals || three >= kEvenThree * intervals) return false;
+    // The step of half the display's rate, if the run may be held to one.
+    size_t pick = m_step;
+    for (size_t step = m_step + 1; step < m_steps.size(); step++)
+        if (std::abs(double(m_steps[step]) - 0.5 * window.refreshHz) <= 0.06 * 0.5 * window.refreshHz) { pick = step; break; }
+    if (pick == m_step) return false;
+    // Down again soon after going back up: the room asked for next doubles.
+    m_evenBackoff = m_evenSinceUp < kEvenSoon ? std::min(m_evenBackoff * 2, kEvenMostBackoff) : 1;
+    if (!ChipLate(window, 1000.0 / target)) m_processorLate = true;
+    char why[160];
+    std::snprintf(why, sizeof why, "even pacing: %.0f%% of %.0f frames took two blanks, %.0f%% three or more",
+                  100 * two / intervals, intervals, 100 * three / intervals);
+    m_evenFrom = m_step;
+    m_evenSince = 0;
+    StepTo(pick, why);
+    m_evenHeld = true;
+    return true;
 }
 
 bool adaptive::Governor::Sound(double seconds, uint32_t underruns)
@@ -82,6 +180,9 @@ bool adaptive::Governor::Feed(const Measured& window)
     m_upWait = std::max(0.0, m_upWait - seconds);
     m_sinceShadows = std::min(m_sinceShadows + seconds, kMostRetry);
     m_sinceUp = std::min(m_sinceUp + seconds, kMostRetry);
+    // Even pacing's own accounts, and its rule, before the miss rule: a
+    // window that kept 45 under 60 is a miss that rule gives no step for.
+    if (m_even && EvenStep(window)) return true;
 
     if (window.fps < kMiss * target)
     {
@@ -124,7 +225,8 @@ bool adaptive::Governor::Feed(const Measured& window)
     m_missed = m_missedFrames = 0;
 
     const bool calm = window.fps >= 0.97 * target && window.sceneWhole;
-    if (m_rate && m_step > 0 && calm && HasRoom(window, 1000.0 / double(m_steps[m_step - 1]), kUpShare, kUpShare))
+    if (m_rate && m_step > 0 && calm && !m_evenHeld &&
+        HasRoom(window, 1000.0 / double(m_steps[m_step - 1]), kUpShare, kUpShare))
     {
         // The faster rate before the shadows, which would take the room for
         // it: frames are what was given up last. Also while the step up
