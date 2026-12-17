@@ -336,19 +336,72 @@ class GameActivity : PadActivity(), NativeListener {
             prefs.statsPlace.place, resources.displayMetrics.density, width, height, cutout, menuReserve,
             parent.layoutDirection != View.LAYOUT_DIRECTION_RTL,
         )
-        if (frame == statsFrame) return
+        val spot = if (hudIsExpanded) null else clearPillSpot(frame, width, height)
+        if (frame == statsFrame && spot == statsSpot) return
         statsFrame = frame
+        statsSpot = spot
         val across = when (frame.horizontal) {
             StatsPlace.Horizontal.LEFT -> Gravity.LEFT
             StatsPlace.Horizontal.CENTER -> Gravity.CENTER_HORIZONTAL
             StatsPlace.Horizontal.RIGHT -> Gravity.RIGHT
         }
         val down = if (frame.vertical == StatsPlace.Vertical.TOP) Gravity.TOP else Gravity.BOTTOM
-        hudContainer.layoutParams = FrameLayout.LayoutParams(
-            ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, across or down,
-        ).apply { leftMargin = frame.leftPx; topMargin = frame.topPx; rightMargin = frame.rightPx; bottomMargin = frame.bottomPx }
+        hudContainer.layoutParams = if (spot == null) {
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, across or down,
+            ).apply { leftMargin = frame.leftPx; topMargin = frame.topPx; rightMargin = frame.rightPx; bottomMargin = frame.bottomPx }
+        } else {
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.LEFT or Gravity.TOP,
+            ).apply { leftMargin = spot.left; topMargin = spot.top }
+        }
         hudExpandedCard.layoutParams = (hudExpandedCard.layoutParams as FrameLayout.LayoutParams).apply { this.width = frame.cardWidthPx }
         hudExpandedCard.maxHeightPx = frame.cardMaxHeightPx
+    }
+
+    /** Where the closed pill was last moved to, clear of the touch controls; null where it stands at its place. */
+    private var statsSpot: Spot? = null
+
+    /**
+     * Where the closed pill goes so that it lies over no visible touch control and not over the Menu button
+     * (PillSpot.clear), or null where its place is already clear. The open card is not moved: it is drawn above
+     * the touch layer and the Menu button, so it may cover them while the player has it open.
+     */
+    private fun clearPillSpot(frame: StatsPlace.Frame, width: Int, height: Int): Spot? {
+        val pillWidth = statsText.width
+        val pillHeight = statsText.height
+        if (pillWidth <= 0 || pillHeight <= 0) return null
+        val density = resources.displayMetrics.density
+        val keepouts = ArrayList<Keepout>()
+        if (overlay.visibility == View.VISIBLE && !overlay.editing) {
+            // A little room beyond each button's edge, so that the pill does not touch it.
+            val slack = 2f * density
+            for (control in overlay.layout.elements) {
+                if (!control.visible || control.kind == ControlKind.LOOK) continue
+                keepouts += Keepout.disc(control.xFrac * width, control.yFrac * height, control.sizeDp * density * 0.5f, slack)
+            }
+        }
+        if (menuButton.visibility == View.VISIBLE && menuButton.width > 0) {
+            keepouts += Keepout(
+                menuButton.left.toFloat(), menuButton.top.toFloat(), menuButton.right.toFloat(), menuButton.bottom.toFloat(),
+                StatsPlace.GAP_DP * density * 0.5f,
+            )
+        }
+        val area = Area(
+            cutout.left + pad(StatsPlace.SIDE_DP), cutout.top + pad(StatsPlace.TOP_DP),
+            width - cutout.right - pad(StatsPlace.SIDE_DP), height - cutout.bottom - pad(StatsPlace.BOTTOM_DP),
+        )
+        val anchor = PillSpot.anchor(frame, pillWidth, pillHeight, width, height)
+        val spot = PillSpot.clear(anchor, pillWidth, pillHeight, area, keepouts)
+        return if (spot == anchor) null else spot
+    }
+
+    /** Opens the performance card (the pill goes) or closes it (the pill comes back, clear of the touch controls). */
+    private fun setStatsExpanded(open: Boolean) {
+        hudIsExpanded = open
+        hudExpandedCard.visibility = if (open) View.VISIBLE else View.GONE
+        statsText.visibility = if (open) View.GONE else View.VISIBLE
+        applyStatsPlace()
     }
 
     /**
@@ -1178,7 +1231,7 @@ class GameActivity : PadActivity(), NativeListener {
         // whatever a saved layout says.
         overlay.layout.find("talk")?.visible = voiceChat && prefs.voicePushToTalk
         overlay.visibility = if (prefs.touchControls) View.VISIBLE else View.GONE
-        overlay.onLayoutEdited = { overlay.layout.save(this) }
+        overlay.onLayoutEdited = { overlay.layout.save(this); applyStatsPlace() }
         overlay.onSelectionChanged = { editPanel?.show(it) }
         overlay.onMenuChord = { if (started && !overlay.editing && !menu.isOpen) showMenu() }
         root.addView(
@@ -1202,11 +1255,7 @@ class GameActivity : PadActivity(), NativeListener {
             setStroke(pad(1), Color.argb(170, 255, 122, 26))
         }
         statsText.background = pillBg
-        statsText.setOnClickListener {
-            hudIsExpanded = true
-            statsText.visibility = View.GONE
-            hudExpandedCard.visibility = View.VISIBLE
-        }
+        statsText.setOnClickListener { setStatsExpanded(true) }
         hudContainer.addView(
             statsText,
             FrameLayout.LayoutParams(
@@ -1225,11 +1274,7 @@ class GameActivity : PadActivity(), NativeListener {
             background = cardBg
             setPadding(pad(14), pad(10), pad(14), pad(10))
             visibility = View.GONE
-            setOnClickListener {
-                hudIsExpanded = false
-                hudExpandedCard.visibility = View.GONE
-                statsText.visibility = View.VISIBLE
-            }
+            setOnClickListener { setStatsExpanded(false) }
         }
 
         val hudHeader = LinearLayout(this).apply {
@@ -1253,11 +1298,7 @@ class GameActivity : PadActivity(), NativeListener {
             setTextColor(Color.argb(200, 148, 163, 184))
             textSize = 10f
             typeface = Typeface.MONOSPACE
-            setOnClickListener {
-                hudIsExpanded = false
-                hudExpandedCard.visibility = View.GONE
-                statsText.visibility = View.VISIBLE
-            }
+            setOnClickListener { setStatsExpanded(false) }
         }
         val hudConsoleBtn = TextView(this).apply {
             text = " " + getString(R.string.hud_console)
@@ -1280,11 +1321,7 @@ class GameActivity : PadActivity(), NativeListener {
             setPaddingRelative(0, pad(6), pad(8), 0)
             // A tap on the text closes the card, as a tap on the card did before the text could scroll
             // (a ScrollView takes the touch, so the card's own listener no longer hears it).
-            setOnClickListener {
-                hudIsExpanded = false
-                hudExpandedCard.visibility = View.GONE
-                statsText.visibility = View.VISIBLE
-            }
+            setOnClickListener { setStatsExpanded(false) }
         }
         // The card is as tall as the screen allows (StatsPlace.frame): what does not fit scrolls under the title.
         val hudScroll = ScrollView(this).apply {
@@ -1303,15 +1340,13 @@ class GameActivity : PadActivity(), NativeListener {
             )
         )
 
-        root.addView(
-            hudContainer,
-            FrameLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                Gravity.TOP or Gravity.START,
-            ).apply { topMargin = pad(6); marginStart = pad(8) }
-        )
-
+        // The Menu button is added before the counter, so that the open card is above it and the Menu button
+        // cannot be drawn over (or take a tap meant for) the card's Close.
         menuButton = smallButton(getString(R.string.menu)) { showMenu() }
+        // A Button lifts itself by its default elevation, which draws it (and takes touches) above siblings added after it:
+        // flat, it stays under the counter's pill and card by order alone.
+        menuButton.stateListAnimator = null
+        menuButton.elevation = 0f
         root.addView(
             menuButton,
             FrameLayout.LayoutParams(
@@ -1320,6 +1355,14 @@ class GameActivity : PadActivity(), NativeListener {
             ).apply { topMargin = pad(6); marginEnd = pad(6) }
         )
         applyMenuButton()
+
+        root.addView(
+            hudContainer,
+            FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT,
+                Gravity.TOP or Gravity.START,
+            ).apply { topMargin = pad(6); marginStart = pad(8) }
+        )
 
         bootCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
@@ -1366,6 +1409,8 @@ class GameActivity : PadActivity(), NativeListener {
         }
         root.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyStatsPlace() }
         menuButton.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyStatsPlace() }
+        // The pill's width changes with its text: where it stands is worked out again at its new size.
+        statsText.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> applyStatsPlace() }
         applyStatsPlace()
     }
 
