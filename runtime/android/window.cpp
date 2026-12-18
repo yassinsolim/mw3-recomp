@@ -156,7 +156,7 @@ namespace android::detail
             g_generation.fetch_add(1, std::memory_order_release);
         }
         g_wake.notify_all();
-        LOGI("android: surface %p, %ux%u at %.2f Hz", (void*)window, width, height, refreshHz);
+        LOGI_EVERY("android: surface %p, %ux%u at %.2f Hz", (void*)window, width, height, refreshHz);
         if (window) VoteFrameRate(window);
     }
 
@@ -191,7 +191,7 @@ namespace android::detail
                      " tearing it down anyway");
         }
         if (going) ANativeWindow_release(going);
-        LOGI("android: surface destroyed");
+        LOGI_EVERY("android: surface destroyed");
     }
 
     void SetPaused(bool paused, bool hidden)
@@ -199,7 +199,7 @@ namespace android::detail
         away::Set(paused, hidden);
         if (!paused)
         {
-            LOGI("android: resumed");
+            LOGI_EVERY("android: resumed");
             return;
         }
         const char* why = hidden ? "the screen is not showing it" : "paused by the app";
@@ -207,15 +207,15 @@ namespace android::detail
         {
         case away::Action::Keep:
             if (hidden)
-                LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
-                     " undrawn, unseen and unheard, for %.0f s at most (%s), then it leaves their match",
-                     away::detail::keepSeconds.load(std::memory_order_relaxed), why);
+                LOGI_EVERY("android: paused; other players are in this game, so it goes on at ten frames a second,"
+                           " undrawn, unseen and unheard, for %.0f s at most (%s), then it leaves their match",
+                           away::detail::keepSeconds.load(std::memory_order_relaxed), why);
             else
-                LOGI("android: paused; other players are in this game, so it goes on at ten frames a second,"
-                     " undrawn, until they are gone (%s)", why);
+                LOGI_EVERY("android: paused; other players are in this game, so it goes on at ten frames a second,"
+                           " undrawn, until they are gone (%s)", why);
             break;
         default:
-            LOGI("android: paused (%s)", why);
+            LOGI_EVERY("android: paused (%s)", why);
             break;
         }
     }
