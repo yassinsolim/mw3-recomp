@@ -1839,6 +1839,8 @@ class GameActivity : PadActivity(), NativeListener {
      * own pause does that, and a setting is seen as it changes.
      */
     private fun showMenu() {
+        // The open performance card would stay up behind the menu.
+        if (hudIsExpanded) setStatsExpanded(false)
         // The pads' events are the menu's from here, and the game would
         // never see what is held now come up.
         pads.release()
