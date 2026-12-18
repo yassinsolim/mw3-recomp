@@ -1,5 +1,6 @@
 package com.mw2.recomp
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -10,6 +11,7 @@ import android.os.Build
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.text.SimpleDateFormat
@@ -47,6 +49,7 @@ object DeviceInfo {
         "game code: " + said { GameLibrary.describe(context) },
         if (Dlc.offered) "map packs: " + said { Dlc.describe(context) } else null,
         "controllers: " + said { controllers(context) },
+        "accessibility: " + said { accessibility(context) },
     )
 
     private fun said(fact: () -> String): String = try {
@@ -84,6 +87,23 @@ object DeviceInfo {
         }
         return if (devices.isEmpty()) "$switch; no controller or other external input device"
         else "$switch; " + devices.joinToString("; ")
+    }
+
+    /**
+     * The accessibility services that are switched on (PadSlots.accessibilityLine):
+     * one that asks for the key presses, or from Android 14 for a source's motion
+     * events, is handed a pad's input before the game is.
+     */
+    private fun accessibility(context: Context): String {
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val services = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+        val asking = services.mapNotNull {
+            PadSlots.accessibilityAsks(
+                it.id ?: "?", it.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS != 0,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) it.motionEventSources else 0,
+            )
+        }
+        return PadSlots.accessibilityLine(asking, services.size - asking.size, manager.isTouchExplorationEnabled)
     }
 
     private fun chip(): String {

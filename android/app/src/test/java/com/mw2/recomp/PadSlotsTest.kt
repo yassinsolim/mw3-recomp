@@ -155,6 +155,20 @@ class PadSlotsTest {
     }
 
     @Test
+    fun aReportNamesOnlyTheAccessibilityServicesThatAskForInput() {
+        assertEquals("no accessibility service is on", PadSlots.accessibilityLine(emptyList(), 0, false))
+        assertEquals("1 on, none asks for key presses or motion events", PadSlots.accessibilityLine(emptyList(), 1, false))
+        assertNull(PadSlots.accessibilityAsks("a/.Reader", keys = false, motionSources = 0))
+        val keys = PadSlots.accessibilityAsks("a/.Keys", keys = true, motionSources = 0)
+        val sticks = PadSlots.accessibilityAsks("b/.Mapper", keys = true, motionSources = PadSlots.SOURCE_JOYSTICK)
+        assertEquals(
+            "3 on, asking for input before the app: a/.Keys (key presses), " +
+                "b/.Mapper (key presses, motion events of sources 0x1000010); touch exploration is on",
+            PadSlots.accessibilityLine(listOfNotNull(keys, sticks), 1, true),
+        )
+    }
+
+    @Test
     fun removingADeviceWithoutASlotChangesNothing() {
         val slots = PadSlots()
         slots.take(pad(12, "first"))

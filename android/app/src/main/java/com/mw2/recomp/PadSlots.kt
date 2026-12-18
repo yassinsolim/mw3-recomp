@@ -128,6 +128,38 @@ class PadSlots {
             )
         }
 
+        /**
+         * The accessibility services in a shared report. The player of
+         * C0612 reported that his controller did nothing in the game until
+         * he dealt with an accessibility setting on his phone. A service can
+         * ask Android for every key press before the app gets it and, from
+         * Android 14, for the motion events of the sources it names, a
+         * pad's sticks among them: what a service takes of those the app
+         * never sees. Touch exploration moves a highlight of its own over
+         * the views. Only a service that asks for such input is named
+         * ([accessibilityAsks]): which other services a player has switched
+         * on is no business of a log that is shared in public, so those
+         * are counted.
+         */
+        fun accessibilityLine(asking: List<String>, others: Int, touchExploration: Boolean): String {
+            val on = asking.size + others
+            val services = when {
+                on == 0 -> "no accessibility service is on"
+                asking.isEmpty() -> "$on on, none asks for key presses or motion events"
+                else -> "$on on, asking for input before the app: " + asking.joinToString(", ")
+            }
+            return if (touchExploration) "$services; touch exploration is on" else services
+        }
+
+        /** One service's part of [accessibilityLine]; null for a service that asks for no input. */
+        fun accessibilityAsks(id: String, keys: Boolean, motionSources: Int): String? {
+            val asks = listOfNotNull(
+                if (keys) "key presses" else null,
+                if (motionSources != 0) String.format(Locale.US, "motion events of sources 0x%x", motionSources) else null,
+            )
+            return if (asks.isEmpty()) null else "$id (${asks.joinToString(", ")})"
+        }
+
         private fun has(sources: Int, source: Int) = sources and source == source
 
         // InputDevice's values, here so the tests need no Android.
