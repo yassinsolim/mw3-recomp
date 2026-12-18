@@ -572,11 +572,9 @@ class InstallActivity : PadActivity() {
             var error: String? = null
             var failedImage = ""
             for (image in queue) {
-                // For each disc: the folder may be gone since the one before (C0592).
-                if (GameFolder.ensure(this) == null) {
-                    error = getString(R.string.setup_game_folder_missing)
-                    break
-                }
+                // For each disc: the folder may be gone since the one before (C0592). The install is attempted even
+                // when it cannot be made from here, as before; the sentence is said only if that fails too.
+                val made = GameFolder.ensure(this)
                 val from = if (isFolder(image)) image else DiscImage.source(this, image)
                 if (from == null) {
                     error = getString(R.string.source_unreadable, DiscImage.label(this, image))
@@ -592,7 +590,7 @@ class InstallActivity : PadActivity() {
                 // The game's own process opens the image for itself.
                 DiscImage.close(from)
                 if (error != null) {
-                    failedImage = image
+                    if (made == null) error = getString(R.string.setup_game_folder_missing) else failedImage = image
                     break
                 }
                 // What the game reads this disc from, said as soon as it is

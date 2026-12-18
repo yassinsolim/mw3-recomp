@@ -22,7 +22,8 @@ object GameFolder {
     /**
      * The game folder after asking the system for the app's external folder
      * again and making the folder in it, or null when there is none to write
-     * to. Never moves the game to another storage: the one chosen stays.
+     * to. Never moves the game to another storage: the one chosen stays. A caller that gets null still asks the
+     * runtime to install (its own mkdir may work where this one did not) and says the sentence only if that fails.
      */
     fun ensure(context: Context): File? = Setup.gameFolder(context).takeIf { make(it) }
 

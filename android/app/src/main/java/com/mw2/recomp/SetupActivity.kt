@@ -335,8 +335,10 @@ class SetupActivity : PadActivity() {
             if (!result.matches && image !in accepted) throw Doubt(result)
         }
         // Asked of the system again for each attempt: the app's external folder has been found missing between two
-        // attempts of one run, and a plain mkdir of the runtime cannot make it (C0592).
-        val target = GameFolder.ensure(this) ?: return Problem(getString(R.string.setup_game_folder_missing), image, false)
+        // attempts of one run, and a plain mkdir of the runtime cannot make it (C0592). When it still cannot be made
+        // the install is attempted all the same, as before, and the sentence is said only if that fails too.
+        val made = GameFolder.ensure(this)
+        val target = made ?: Setup.gameFolder(this)
         val source = DiscImage.source(this, image) ?: return Problem(getString(R.string.setup_disc_not_on_device, game), image, false)
         val error = try {
             if (NativeBridge.isLoaded()) NativeBridge.nativeInstall(source, target.absolutePath, true)
@@ -346,7 +348,10 @@ class SetupActivity : PadActivity() {
         }
         // The game's own process opens the image for itself.
         DiscImage.close(source)
-        if (error != null) return Problem(getString(R.string.setup_disc_failed, error), image, true)
+        if (error != null) {
+            return if (made == null) Problem(getString(R.string.setup_game_folder_missing), image, false)
+            else Problem(getString(R.string.setup_disc_failed, error), image, true)
+        }
         if (kind == DiscImage.Kind.INSTALL) {
             prefs.installDiscImage = image
         } else {
