@@ -354,7 +354,13 @@ class InstallActivity : PadActivity() {
         val name = documentName(uri)
         val size = documentSize(uri)
         val target = File(getExternalFilesDir(null) ?: filesDir, "import")
-        target.mkdirs()
+        if (!GameFolder.make(target)) {
+            PadScreens.dialog(this)
+                .setMessage(R.string.setup_game_folder_missing)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
         val destination = File(target, name)
 
         val free = StatFs(target.absolutePath).availableBytes
@@ -516,8 +522,17 @@ class InstallActivity : PadActivity() {
 
     private fun startChecked() {
         if (!NativeBridge.isLoaded() || running) return
-        val target = gameDirectory()
-        target.mkdirs()
+        // Asked of the system again, as the folder may be gone since the last try (C0592); a StatFs of a path
+        // that is not there throws, which on this thread ends the app.
+        val target = GameFolder.ensure(this)
+        if (target == null) {
+            PadScreens.dialog(this)
+                .setTitle(R.string.install_game)
+                .setMessage(R.string.setup_game_folder_missing)
+                .setPositiveButton(R.string.close, null)
+                .show()
+            return
+        }
         val link = linkMode.isEnabled && linkMode.isChecked
         // Asked for by hand or by the launcher, the way it is done is the
         // player's choice from here on.
@@ -557,6 +572,11 @@ class InstallActivity : PadActivity() {
             var error: String? = null
             var failedImage = ""
             for (image in queue) {
+                // For each disc: the folder may be gone since the one before (C0592).
+                if (GameFolder.ensure(this) == null) {
+                    error = getString(R.string.setup_game_folder_missing)
+                    break
+                }
                 val from = if (isFolder(image)) image else DiscImage.source(this, image)
                 if (from == null) {
                     error = getString(R.string.source_unreadable, DiscImage.label(this, image))
