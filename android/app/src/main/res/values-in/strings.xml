@@ -713,6 +713,7 @@
     <string name="setup_disc_no_space">Ruang kosong di perangkat ini tidak cukup untuk menyiapkan game: dibutuhkan sekitar %1$s. Kosongkan ruang sebanyak itu, lalu pilih file lagi.</string>
     <string name="setup_disc_none_in_folder">Tidak ada file .iso %1$s di folder itu. Buka folder tempat file berada, lalu ketuk file-nya.</string>
     <string name="setup_disc_failed">Image disk tidak dapat disiapkan: %1$s</string>
+    <string name="setup_game_folder_missing">Folder game tidak dapat dibuat di penyimpanan ponsel ini, jadi game tidak dapat disiapkan. Nyalakan ulang ponsel, lalu pilih image disk lagi; jika masih gagal, kirimkan lognya kepada kami.</string>
     <string name="dirty_disc_title">Game tidak dapat membaca image disk Anda</string>
     <string name="dirty_disc_message">%1$s berhenti karena tidak dapat membaca sebagian data game dari file .iso Anda (game menyebutnya disk kotor). Image tersebut rusak, tidak lengkap, atau bukan salinan disk yang didukung. Ini bukan masalah driver grafis atau ponsel Anda.\n\nYang perlu dilakukan: buat ulang file .iso dari disk Anda sendiri, lalu pilih file yang baru.</string>
     <string name="dirty_disc_expected">Image lengkap dari disk yang didukung berukuran %1$s byte.</string>

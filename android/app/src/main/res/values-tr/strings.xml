@@ -714,6 +714,7 @@
     <string name="setup_disc_no_space">Bu cihazda oyunu kurmak için yeterli boş alan yok: yaklaşık %1$s gerekiyor. O kadar yer aç, sonra dosyayı yeniden seç.</string>
     <string name="setup_disc_none_in_folder">Bu klasörde %1$s için .iso dosyası yok. Dosyanın bulunduğu klasörü aç ve dosyaya dokun.</string>
     <string name="setup_disc_failed">Disk kalıbı hazırlanamadı: %1$s</string>
+    <string name="setup_game_folder_missing">Oyun klasörü bu telefonun depolama alanında oluşturulamadı, bu yüzden oyun hazırlanamıyor. Telefonu yeniden başlat ve disk kalıbını tekrar seç; yine olmazsa günlüğü bize gönder.</string>
     <string name="dirty_disc_title">Oyun disk kalıbını okuyamadı</string>
     <string name="dirty_disc_message">%1$s, .iso dosyandaki oyun verilerinin bir kısmını okuyamadığı için kapandı (oyun buna kirli disk diyor). Kalıp hasarlı, eksik ya da desteklenen diskin bir kopyası değil. Bu, grafik sürücünden veya telefonundan kaynaklanan bir sorun değil.\n\nNe yapmalı: .iso dosyasını kendi diskinden yeniden oluştur, sonra yeni dosyayı seç.</string>
     <string name="dirty_disc_expected">Desteklenen diskin tam kalıbı %1$s bayttır.</string>

@@ -713,6 +713,7 @@
     <string name="setup_disc_no_space">此设备的可用空间不足，无法设置游戏：大约需要 %1$s。请腾出这么多空间，然后重新选择文件。</string>
     <string name="setup_disc_none_in_folder">该文件夹中没有 %1$s 的 .iso 文件。请打开文件所在的文件夹并点按该文件。</string>
     <string name="setup_disc_failed">无法设置光盘镜像：%1$s</string>
+    <string name="setup_game_folder_missing">无法在这部手机的存储空间中创建游戏文件夹，所以无法设置游戏。请重启手机后重新选择光盘镜像；如果仍然不行，请把日志发给我们。</string>
     <string name="dirty_disc_title">游戏无法读取你的光盘镜像</string>
     <string name="dirty_disc_message">%1$s 已停止，因为它无法从你的 .iso 文件中读取部分游戏数据（游戏称之为“光盘脏污”）。该镜像已损坏、不完整，或不是受支持光盘的副本。这不是图形驱动程序或手机的问题。\n\n解决方法：用你自己的光盘重新制作 .iso 文件，然后选择新文件。</string>
     <string name="dirty_disc_expected">受支持光盘的完整镜像为 %1$s 字节。</string>

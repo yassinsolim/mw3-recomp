@@ -715,6 +715,7 @@
     <string name="setup_disc_no_space">Não há espaço livre suficiente neste dispositivo para configurar o jogo: são necessários cerca de %1$s. Libere esse espaço e escolha o arquivo de novo.</string>
     <string name="setup_disc_none_in_folder">Não há nenhum arquivo .iso de %1$s nessa pasta. Abra a pasta onde o arquivo está e toque nele.</string>
     <string name="setup_disc_failed">Não foi possível preparar a imagem do disco: %1$s</string>
+    <string name="setup_game_folder_missing">Não foi possível criar a pasta do jogo no armazenamento deste celular, então o jogo não pode ser preparado. Reinicie o celular e escolha a imagem do disco de novo; se ainda não funcionar, envie o log para nós.</string>
     <string name="dirty_disc_title">O jogo não conseguiu ler a sua imagem de disco</string>
     <string name="dirty_disc_message">%1$s fechou porque não conseguiu ler parte dos dados do jogo no seu arquivo .iso (o jogo chama isso de disco sujo). A imagem está danificada, incompleta ou não é uma cópia do disco compatível. Não é um problema do seu driver gráfico nem do seu celular.\n\nO que fazer: crie o arquivo .iso de novo a partir do seu próprio disco e escolha o arquivo novo.</string>
     <string name="dirty_disc_expected">Uma imagem completa do disco compatível tem %1$s bytes.</string>

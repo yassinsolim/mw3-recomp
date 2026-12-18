@@ -795,6 +795,7 @@
     <string name="setup_disc_no_space">There is not enough free space on this device to set the game up: about %1$s are needed. Free that much, then pick the file again.</string>
     <string name="setup_disc_none_in_folder">There is no .iso file of %1$s in that folder. Open the folder the file is in and tap the file.</string>
     <string name="setup_disc_failed">The disc image could not be set up: %1$s</string>
+    <string name="setup_game_folder_missing">The game\'s folder could not be created in this phone\'s storage, so the game cannot be set up. Restart the phone and choose the disc image again; if it still does not work, send us the log.</string>
     <!-- The game's own disc read error ("dirty disc"), said on the launcher
          after the run that reported it (DirtyDisc.kt), and the disc image's
          check in the setup (DiscCheck.kt): its size against the supported

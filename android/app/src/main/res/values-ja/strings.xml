@@ -713,6 +713,7 @@
     <string name="setup_disc_no_space">この端末にゲームを設定するための空き容量が足りません。約%1$s必要です。空きを作ってから、もう一度ファイルを選んでください。</string>
     <string name="setup_disc_none_in_folder">そのフォルダに%1$sの.isoファイルはありません。ファイルがあるフォルダを開いて、ファイルをタップしてください。</string>
     <string name="setup_disc_failed">ディスクイメージを準備できませんでした：%1$s</string>
+    <string name="setup_game_folder_missing">この端末のストレージにゲームのフォルダを作成できなかったため、ゲームを準備できません。端末を再起動してから、もう一度ディスクイメージを選んでください。それでもだめな場合は、ログを送ってください。</string>
     <string name="dirty_disc_title">ゲームがディスクイメージを読み込めませんでした</string>
     <string name="dirty_disc_message">%1$sは、.isoファイルからゲームデータの一部を読み込めなかったため終了しました（ゲームはこれを「ディスクの汚れ」と呼びます）。イメージが壊れているか、不完全か、対応ディスクのコピーではありません。グラフィックドライバーや端末の問題ではありません。\n\n対処方法：ご自分のディスクから.isoファイルを作り直し、新しいファイルを選んでください。</string>
     <string name="dirty_disc_expected">対応ディスクの完全なイメージは%1$sバイトです。</string>

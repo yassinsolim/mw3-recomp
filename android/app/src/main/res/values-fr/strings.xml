@@ -715,6 +715,7 @@
     <string name="setup_disc_no_space">Il n\'y a pas assez d\'espace libre sur cet appareil pour installer le jeu : environ %1$s sont nécessaires. Libérez cet espace, puis choisissez à nouveau le fichier.</string>
     <string name="setup_disc_none_in_folder">Il n\'y a aucun fichier .iso de %1$s dans ce dossier. Ouvrez le dossier où se trouve le fichier et appuyez dessus.</string>
     <string name="setup_disc_failed">Impossible de préparer l\'image disque : %1$s</string>
+    <string name="setup_game_folder_missing">Le dossier du jeu n\'a pas pu être créé dans le stockage de ce téléphone, le jeu ne peut donc pas être préparé. Redémarrez le téléphone et choisissez à nouveau l\'image disque ; si cela ne fonctionne toujours pas, envoyez-nous le journal.</string>
     <string name="dirty_disc_title">Le jeu n\'a pas pu lire votre image disque</string>
     <string name="dirty_disc_message">%1$s s\'est arrêté parce qu\'il n\'a pas pu lire une partie des données du jeu dans votre fichier .iso (le jeu appelle cela un disque sale). L\'image est endommagée, incomplète, ou n\'est pas une copie du disque pris en charge. Ce n\'est pas un problème de pilote graphique ni de téléphone.\n\nQue faire : refaites le fichier .iso à partir de votre propre disque, puis choisissez le nouveau fichier.</string>
     <string name="dirty_disc_expected">Une image complète du disque pris en charge fait %1$s octets.</string>
