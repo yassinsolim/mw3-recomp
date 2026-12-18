@@ -100,22 +100,31 @@ class PadSlots {
         /**
          * One device in a shared report: what Android says it is and whether
          * the game takes its buttons. A player whose controller "does
-         * nothing" has one of two faults, the app's switch or a device that
-         * Android does not report as a pad (a touch-mapping or keyboard
-         * mode); without this line a log cannot tell which. "external" is
-         * Android's word, not a fact about the hardware: a handheld's own pad
-         * can be external to it (the Retroid Pocket Flip 2's is).
+         * nothing" has the app's switch off or a device that Android does
+         * not report as a pad (a touch-mapping or keyboard mode); without
+         * this line a log cannot tell which. A pad whose buttons arrive and
+         * whose sticks do not (C0612) is a third case: the joystick axes
+         * Android lists for it are named, since the game reads the left
+         * stick from X and Y and the right from Z and RZ, or RX and RY
+         * (PadReadings). "external" is Android's word, not a fact about the
+         * hardware: a handheld's own pad can be external to it (the Retroid
+         * Pocket Flip 2's is).
          */
         fun reportLine(
             name: String, vendorId: Int, productId: Int, external: Boolean,
-            virtual: Boolean, sources: Int, hasButtonA: Boolean, hasStick: Boolean,
+            virtual: Boolean, sources: Int, hasButtonA: Boolean, joystickAxes: List<String>,
         ): String {
             val kinds = SOURCE_NAMES.filter { has(sources, it.first) }.joinToString("+") { it.second }.ifEmpty { "none" }
-            val verdict = whyNotPad(virtual, sources, hasButtonA, hasStick)?.let { "not taken as a controller ($it)" }
+            val verdict = whyNotPad(virtual, sources, hasButtonA, "X" in joystickAxes)?.let { "not taken as a controller ($it)" }
                 ?: "taken as a controller"
+            val axes = when {
+                !has(sources, SOURCE_JOYSTICK) && !has(sources, SOURCE_GAMEPAD) -> ""
+                joystickAxes.isEmpty() -> ", no joystick axes"
+                else -> ", joystick axes " + joystickAxes.joinToString(" ")
+            }
             return String.format(
-                Locale.US, "\"%s\" %04x:%04x %s, sources %s (0x%x): %s",
-                name, vendorId, productId, if (external) "external" else "internal", kinds, sources, verdict,
+                Locale.US, "\"%s\" %04x:%04x %s, sources %s (0x%x): %s%s",
+                name, vendorId, productId, if (external) "external" else "internal", kinds, sources, verdict, axes,
             )
         }
 

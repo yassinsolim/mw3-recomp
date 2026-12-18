@@ -77,7 +77,9 @@ object DeviceInfo {
             PadSlots.reportLine(
                 device.name ?: "?", device.vendorId, device.productId, external, device.isVirtual, device.sources,
                 device.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0],
-                device.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null,
+                // The axes a stick could be on, as Android names them and in its numbering: "X Y Z RZ HAT_X HAT_Y".
+                device.motionRanges.filter { it.isFromSource(InputDevice.SOURCE_JOYSTICK) }.map { it.axis }.distinct().sorted()
+                    .map { MotionEvent.axisToString(it).removePrefix("AXIS_") },
             )
         }
         return if (devices.isEmpty()) "$switch; no controller or other external input device"

@@ -117,18 +117,31 @@ class PadSlotsTest {
         assertEquals(
             "\"X5 Lite\" 3537:1041 external, sources dpad+keyboard (0x301): " +
                 "not taken as a controller (Android reports no gamepad or joystick)",
-            PadSlots.reportLine("X5 Lite", 0x3537, 0x1041, true, false, keyboard or dpad, hasButtonA = false, hasStick = false),
+            PadSlots.reportLine("X5 Lite", 0x3537, 0x1041, true, false, keyboard or dpad, hasButtonA = false, joystickAxes = emptyList()),
         )
         assertEquals(
-            "\"Pad\" 045e:02e0 external, sources gamepad+joystick+dpad+keyboard (0x1000711): taken as a controller",
+            "\"Pad\" 045e:02e0 external, sources gamepad+joystick+dpad+keyboard (0x1000711): taken as a controller, " +
+                "joystick axes X Y Z RZ HAT_X HAT_Y",
             PadSlots.reportLine(
                 "Pad", 0x045e, 0x02e0, true, false,
-                PadSlots.SOURCE_GAMEPAD or PadSlots.SOURCE_JOYSTICK or keyboard or dpad, hasButtonA = true, hasStick = true,
+                PadSlots.SOURCE_GAMEPAD or PadSlots.SOURCE_JOYSTICK or keyboard or dpad, hasButtonA = true,
+                joystickAxes = listOf("X", "Y", "Z", "RZ", "HAT_X", "HAT_Y"),
             ),
         )
+        // Buttons and no stick the game could read: taken for its A button, and the line shows the sticks are missing.
         assertEquals(
-            "\"uinput\" 0000:0000 internal, sources gamepad (0x401): not taken as a controller (a virtual device)",
-            PadSlots.reportLine("uinput", 0, 0, false, true, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, hasStick = false),
+            "\"Pad\" 045e:02e0 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine("Pad", 0x045e, 0x02e0, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        // A joystick with a hat alone is not a stick: X is what makes one.
+        assertEquals(
+            "\"Hat\" 0001:0002 external, sources joystick (0x1000010): not taken as a controller (no A button and no stick), " +
+                "joystick axes HAT_X HAT_Y",
+            PadSlots.reportLine("Hat", 1, 2, true, false, PadSlots.SOURCE_JOYSTICK, hasButtonA = false, joystickAxes = listOf("HAT_X", "HAT_Y")),
+        )
+        assertEquals(
+            "\"uinput\" 0000:0000 internal, sources gamepad (0x401): not taken as a controller (a virtual device), no joystick axes",
+            PadSlots.reportLine("uinput", 0, 0, false, true, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
         )
         assertEquals("no A button and no stick", PadSlots.whyNotPad(false, PadSlots.SOURCE_GAMEPAD, false, false))
     }
