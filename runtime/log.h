@@ -126,6 +126,17 @@ namespace mw2log
         return out;
     }
 
+    // Set by LOGI_EVERY for the length of its one call: the line is written
+    // whatever it has been before, and is not counted against its shape. The
+    // lifecycle lines (paused, resumed, surface ...) are what a log is read
+    // for when something went wrong across an away spell, and the third one
+    // of a shape is the one that was not written.
+    inline bool& Uncounted()
+    {
+        thread_local bool on = false;
+        return on;
+    }
+
     // Whether this line is one to write, and what to put after it: "" the first
     // time, "  (×412)" on one of the doublings, and null for one of the hundreds
     // that are being counted instead. A repeat is therefore visible as a repeat,
@@ -146,7 +157,7 @@ namespace mw2log
     inline const char* Repeat(const std::string& line)
     {
         static const bool all = env::Flag("MW2_LOG_ALL");
-        if (all) return "";
+        if (all || Uncounted()) return "";
 
         // One entry per kind of line. Past a hundred and twenty-eight kinds a
         // new one is written as it comes, which is the right answer: a log with
@@ -226,3 +237,8 @@ namespace mw2log
 #define LOGW(fmt, ...) MW2_LOG_AT('w', fmt, ##__VA_ARGS__)
 #define LOGE(fmt, ...) MW2_LOG_AT('E', fmt, ##__VA_ARGS__)
 #define LOGK(fmt, ...) MW2_LOG_AT('k', fmt, ##__VA_ARGS__)
+
+// Written every time it happens: for the few lines whose each occurrence matters
+// (the window's lifecycle), not for anything that can repeat in a loop.
+#define LOGI_EVERY(fmt, ...) \
+    do { mw2log::Uncounted() = true; LOGI(fmt, ##__VA_ARGS__); mw2log::Uncounted() = false; } while (false)

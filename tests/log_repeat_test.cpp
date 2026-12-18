@@ -205,6 +205,21 @@ int main()
                                      std::to_string(written.size()) + " characters");
     }
 
+    // The lines a run is read for after an away spell (the window's pause, resume and
+    // surface) are written every time: LOGI_EVERY bypasses the counting, and a line of
+    // the same shape that is not one of them is still counted as before.
+    {
+        const std::vector<std::string> lines = Written("every", []
+        {
+            for (int i = 0; i < 6; i++) LOGI_EVERY("case-every: resumed %d", i);
+            for (int i = 0; i < 6; i++) LOGI("case-every: resumed %d", i + 10);
+        });
+        Check(Count(lines, "case-every: resumed") == 6 + 3, "six always, then the counted ones 1, 2, 4 of six: " +
+                                                             std::to_string(Count(lines, "case-every: resumed")));
+        Check(Count(lines, "case-every: resumed 2") == 1 && Count(lines, "case-every: resumed 5") == 1,
+              "the third and fifth of the always-written lines are there");
+    }
+
     std::printf("%d checks, %d failures\n", g_checks, g_failures);
     return g_failures == 0 ? 0 : 1;
 }
