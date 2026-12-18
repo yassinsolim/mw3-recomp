@@ -110,6 +110,38 @@ class PadSlotsTest {
     }
 
     @Test
+    fun aReportSaysWhyADeviceIsNotTakenAsAController() {
+        val keyboard = 0x00000101
+        val dpad = 0x00000201
+        // A pad in a keyboard mode: its arrows reach the app's menu as D-pad keys and the game takes nothing.
+        assertEquals(
+            "\"X5 Lite\" 3537:1041 external, sources dpad+keyboard (0x301): " +
+                "not taken as a controller (Android reports no gamepad or joystick)",
+            PadSlots.reportLine("X5 Lite", 0x3537, 0x1041, true, false, keyboard or dpad, hasButtonA = false, hasStick = false),
+        )
+        assertEquals(
+            "\"Pad\" 045e:02e0 external, sources gamepad+joystick+dpad+keyboard (0x1000711): taken as a controller",
+            PadSlots.reportLine(
+                "Pad", 0x045e, 0x02e0, true, false,
+                PadSlots.SOURCE_GAMEPAD or PadSlots.SOURCE_JOYSTICK or keyboard or dpad, hasButtonA = true, hasStick = true,
+            ),
+        )
+        assertEquals(
+            "\"uinput\" 0000:0000 internal, sources gamepad (0x401): not taken as a controller (a virtual device)",
+            PadSlots.reportLine("uinput", 0, 0, false, true, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, hasStick = false),
+        )
+        assertEquals("no A button and no stick", PadSlots.whyNotPad(false, PadSlots.SOURCE_GAMEPAD, false, false))
+    }
+
+    @Test
+    fun aReportLeavesOutThePhonesOwnDevicesThatAreNotPads() {
+        assertFalse(PadSlots.reported(external = false, sources = 0x00001002))            // the touchscreen
+        assertFalse(PadSlots.reported(external = false, sources = 0x00000101))            // the volume keys
+        assertTrue(PadSlots.reported(external = true, sources = 0x00000101))              // a pad in a keyboard mode
+        assertTrue(PadSlots.reported(external = false, sources = PadSlots.SOURCE_GAMEPAD)) // a handheld's own pad
+    }
+
+    @Test
     fun removingADeviceWithoutASlotChangesNothing() {
         val slots = PadSlots()
         slots.take(pad(12, "first"))

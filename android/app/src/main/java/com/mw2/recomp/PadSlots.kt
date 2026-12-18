@@ -1,5 +1,7 @@
 package com.mw2.recomp
 
+import java.util.Locale
+
 /**
  * Which player each physical controller is. No Android in here, so the rules
  * are tested on their own (PadSlotsTest); GamepadInput feeds it.
@@ -76,15 +78,56 @@ class PadSlots {
          * the gamepad or joystick source and an A button or a stick. Android
          * sets the gamepad source on keyboards that merely have gamepad keys.
          */
-        fun isPad(virtual: Boolean, sources: Int, hasButtonA: Boolean, hasStick: Boolean): Boolean {
-            if (virtual) return false
-            val joystick = sources and SOURCE_JOYSTICK == SOURCE_JOYSTICK
-            val gamepad = sources and SOURCE_GAMEPAD == SOURCE_GAMEPAD
-            return (joystick || gamepad) && (hasButtonA || hasStick)
+        fun isPad(virtual: Boolean, sources: Int, hasButtonA: Boolean, hasStick: Boolean): Boolean =
+            whyNotPad(virtual, sources, hasButtonA, hasStick) == null
+
+        /** Why [isPad] turns a device down, in a report's words; null for a controller. */
+        fun whyNotPad(virtual: Boolean, sources: Int, hasButtonA: Boolean, hasStick: Boolean): String? = when {
+            virtual -> "a virtual device"
+            !has(sources, SOURCE_JOYSTICK) && !has(sources, SOURCE_GAMEPAD) -> "Android reports no gamepad or joystick"
+            !hasButtonA && !hasStick -> "no A button and no stick"
+            else -> null
         }
+
+        /**
+         * Whether a report names a device: everything Android calls external
+         * and whatever has a pad's bits. The phone's own screen, keys and
+         * sensors are left out unless Android calls one of them a pad.
+         */
+        fun reported(external: Boolean, sources: Int): Boolean =
+            external || has(sources, SOURCE_JOYSTICK) || has(sources, SOURCE_GAMEPAD)
+
+        /**
+         * One device in a shared report: what Android says it is and whether
+         * the game takes its buttons. A player whose controller "does
+         * nothing" has one of two faults, the app's switch or a device that
+         * Android does not report as a pad (a touch-mapping or keyboard
+         * mode); without this line a log cannot tell which. "external" is
+         * Android's word, not a fact about the hardware: a handheld's own pad
+         * can be external to it (the Retroid Pocket Flip 2's is).
+         */
+        fun reportLine(
+            name: String, vendorId: Int, productId: Int, external: Boolean,
+            virtual: Boolean, sources: Int, hasButtonA: Boolean, hasStick: Boolean,
+        ): String {
+            val kinds = SOURCE_NAMES.filter { has(sources, it.first) }.joinToString("+") { it.second }.ifEmpty { "none" }
+            val verdict = whyNotPad(virtual, sources, hasButtonA, hasStick)?.let { "not taken as a controller ($it)" }
+                ?: "taken as a controller"
+            return String.format(
+                Locale.US, "\"%s\" %04x:%04x %s, sources %s (0x%x): %s",
+                name, vendorId, productId, if (external) "external" else "internal", kinds, sources, verdict,
+            )
+        }
+
+        private fun has(sources: Int, source: Int) = sources and source == source
 
         // InputDevice's values, here so the tests need no Android.
         const val SOURCE_GAMEPAD = 0x00000401
         const val SOURCE_JOYSTICK = 0x01000010
+        private val SOURCE_NAMES = listOf(
+            SOURCE_GAMEPAD to "gamepad", SOURCE_JOYSTICK to "joystick", 0x00000201 to "dpad",
+            0x00000101 to "keyboard", 0x00001002 to "touchscreen", 0x00002002 to "mouse",
+            0x00100008 to "touchpad", 0x00004002 to "stylus",
+        )
     }
 }

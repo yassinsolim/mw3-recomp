@@ -7,6 +7,9 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
 import android.os.Build
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.text.SimpleDateFormat
@@ -43,6 +46,7 @@ object DeviceInfo {
         "gpu: " + said { gpu(context) },
         "game code: " + said { GameLibrary.describe(context) },
         if (Dlc.offered) "map packs: " + said { Dlc.describe(context) } else null,
+        "controllers: " + said { controllers(context) },
     )
 
     private fun said(fact: () -> String): String = try {
@@ -58,6 +62,26 @@ object DeviceInfo {
         } catch (_: Throwable) {
             // A library without the call: the share still has the lines.
         }
+    }
+
+    /**
+     * The app's own switch, then every device a pad could be (PadSlots.reportLine).
+     * Read when the report is made, so a pad plugged in after the start is in it.
+     */
+    private fun controllers(context: Context): String {
+        val switch = "\"Physical controllers\" is ${if (Prefs(context).gamepadEnabled) "on" else "off"}"
+        val devices = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.mapNotNull { device ->
+            // Before Android 10 there is no telling internal from external; only what has a pad's bits is named.
+            val external = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && device.isExternal
+            if (!PadSlots.reported(external, device.sources)) return@mapNotNull null
+            PadSlots.reportLine(
+                device.name ?: "?", device.vendorId, device.productId, external, device.isVirtual, device.sources,
+                device.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0],
+                device.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null,
+            )
+        }
+        return if (devices.isEmpty()) "$switch; no controller or other external input device"
+        else "$switch; " + devices.joinToString("; ")
     }
 
     private fun chip(): String {
