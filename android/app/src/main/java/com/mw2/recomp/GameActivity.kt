@@ -1245,6 +1245,10 @@ class GameActivity : PadActivity(), NativeListener {
 
         hudContainer = FrameLayout(this)
         hudContainer.visibility = if (prefs.showStats) View.VISIBLE else View.GONE
+        // The counter and its card are for a finger. A key from a device the game did not take as a controller is
+        // Android's to move the focus with: left from the Menu button landed on the pill, and A then opened the card
+        // over the game (Skyth K56, keys sent with `input gamepad keyevent`). The focus now stays off both.
+        hudContainer.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
 
         statsText = TextView(this)
         statsText.setTextColor(Color.argb(245, 255, 236, 214))
