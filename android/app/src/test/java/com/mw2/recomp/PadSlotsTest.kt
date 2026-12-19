@@ -114,10 +114,20 @@ class PadSlotsTest {
         val keyboard = 0x00000101
         val dpad = 0x00000201
         // A pad in a keyboard mode: its arrows reach the app's menu as D-pad keys and the game takes nothing.
+        // Android does not call it a pad, so its name stays out of the report, as a keyboard's or a headset's does.
         assertEquals(
-            "\"X5 Lite\" 3537:1041 external, sources dpad+keyboard (0x301): " +
+            "3537:1041 external, sources dpad+keyboard (0x301): " +
                 "not taken as a controller (Android reports no gamepad or joystick)",
             PadSlots.reportLine("X5 Lite", 0x3537, 0x1041, true, false, keyboard or dpad, hasButtonA = false, joystickAxes = emptyList()),
+        )
+        // A pad's name cannot break the line: no quote, no line break, and no more than 48 characters of it.
+        assertEquals(
+            "\"A B  C\" 0001:0002 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine(" A\"B\r\nC ", 1, 2, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        assertEquals(
+            "\"" + "n".repeat(48) + "\" 0001:0002 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine("n".repeat(80), 1, 2, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
         )
         assertEquals(
             "\"Pad\" 045e:02e0 external, sources gamepad+joystick+dpad+keyboard (0x1000711): taken as a controller, " +

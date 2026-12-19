@@ -108,7 +108,10 @@ class PadSlots {
          * stick from X and Y and the right from Z and RZ, or RX and RY
          * (PadReadings). "external" is Android's word, not a fact about the
          * hardware: a handheld's own pad can be external to it (the Retroid
-         * Pocket Flip 2's is).
+         * Pocket Flip 2's is). The name is given only for a device with
+         * the gamepad or joystick source: a keyboard's, a mouse's or a
+         * headset's name can be its owner's, and a report is shared in
+         * public; the vendor and product id say what such a device is.
          */
         fun reportLine(
             name: String, vendorId: Int, productId: Int, external: Boolean,
@@ -122,9 +125,12 @@ class PadSlots {
                 joystickAxes.isEmpty() -> ", no joystick axes"
                 else -> ", joystick axes " + joystickAxes.joinToString(" ")
             }
+            val pad = has(sources, SOURCE_JOYSTICK) || has(sources, SOURCE_GAMEPAD)
+            // A name is the device's own text: nothing in it may break the line.
+            val shown = name.map { if (it.isISOControl() || it == '"') ' ' else it }.joinToString("").trim().take(NAME_LENGTH)
             return String.format(
-                Locale.US, "\"%s\" %04x:%04x %s, sources %s (0x%x): %s%s",
-                name, vendorId, productId, if (external) "external" else "internal", kinds, sources, verdict, axes,
+                Locale.US, "%s%04x:%04x %s, sources %s (0x%x): %s%s",
+                if (pad) "\"$shown\" " else "", vendorId, productId, if (external) "external" else "internal", kinds, sources, verdict, axes,
             )
         }
 
@@ -165,6 +171,8 @@ class PadSlots {
         // InputDevice's values, here so the tests need no Android.
         const val SOURCE_GAMEPAD = 0x00000401
         const val SOURCE_JOYSTICK = 0x01000010
+        /** How much of a pad's name a report shows. */
+        private const val NAME_LENGTH = 48
         private val SOURCE_NAMES = listOf(
             SOURCE_GAMEPAD to "gamepad", SOURCE_JOYSTICK to "joystick", 0x00000201 to "dpad",
             0x00000101 to "keyboard", 0x00001002 to "touchscreen", 0x00002002 to "mouse",
