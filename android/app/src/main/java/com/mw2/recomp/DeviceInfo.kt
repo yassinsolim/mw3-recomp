@@ -1,5 +1,6 @@
 package com.mw2.recomp
 
+import android.accessibilityservice.AccessibilityServiceInfo
 import android.app.ActivityManager
 import android.app.ApplicationExitInfo
 import android.content.Context
@@ -7,6 +8,10 @@ import android.opengl.EGL14
 import android.opengl.EGLConfig
 import android.opengl.GLES20
 import android.os.Build
+import android.view.InputDevice
+import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.accessibility.AccessibilityManager
 import androidx.annotation.RequiresApi
 import java.io.File
 import java.text.SimpleDateFormat
@@ -43,6 +48,8 @@ object DeviceInfo {
         "gpu: " + said { gpu(context) },
         "game code: " + said { GameLibrary.describe(context) },
         if (Dlc.offered) "map packs: " + said { Dlc.describe(context) } else null,
+        "controllers: " + said { controllers(context) },
+        "accessibility: " + said { accessibility(context) },
     )
 
     private fun said(fact: () -> String): String = try {
@@ -58,6 +65,45 @@ object DeviceInfo {
         } catch (_: Throwable) {
             // A library without the call: the share still has the lines.
         }
+    }
+
+    /**
+     * The app's own switch, then every device a pad could be (PadSlots.reportLine).
+     * Read when the report is made, so a pad plugged in after the start is in it.
+     */
+    private fun controllers(context: Context): String {
+        val switch = "\"Physical controllers\" is ${if (Prefs(context).gamepadEnabled) "on" else "off"}"
+        val devices = InputDevice.getDeviceIds().toList().mapNotNull { InputDevice.getDevice(it) }.mapNotNull { device ->
+            // Before Android 10 there is no telling internal from external; only what has a pad's bits is named.
+            val external = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && device.isExternal
+            if (!PadSlots.reported(external, device.sources)) return@mapNotNull null
+            PadSlots.reportLine(
+                device.name ?: "?", device.vendorId, device.productId, external, device.isVirtual, device.sources,
+                device.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0],
+                // The axes a stick could be on, as Android names them and in its numbering: "X Y Z RZ HAT_X HAT_Y".
+                device.motionRanges.filter { it.isFromSource(InputDevice.SOURCE_JOYSTICK) }.map { it.axis }.distinct().sorted()
+                    .map { MotionEvent.axisToString(it).removePrefix("AXIS_") },
+            )
+        }
+        return if (devices.isEmpty()) "$switch; no controller or other external input device"
+        else "$switch; " + devices.joinToString("; ")
+    }
+
+    /**
+     * The accessibility services that are switched on (PadSlots.accessibilityLine):
+     * one that asks for the key presses, or from Android 14 for a source's motion
+     * events, is handed a pad's input before the game is.
+     */
+    private fun accessibility(context: Context): String {
+        val manager = context.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        val services = manager.getEnabledAccessibilityServiceList(AccessibilityServiceInfo.FEEDBACK_ALL_MASK)
+        val asking = services.mapNotNull {
+            PadSlots.accessibilityAsks(
+                it.id ?: "?", it.flags and AccessibilityServiceInfo.FLAG_REQUEST_FILTER_KEY_EVENTS != 0,
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) it.motionEventSources else 0,
+            )
+        }
+        return PadSlots.accessibilityLine(asking, services.size - asking.size, manager.isTouchExplorationEnabled)
     }
 
     private fun chip(): String {

@@ -110,6 +110,75 @@ class PadSlotsTest {
     }
 
     @Test
+    fun aReportSaysWhyADeviceIsNotTakenAsAController() {
+        val keyboard = 0x00000101
+        val dpad = 0x00000201
+        // A pad in a keyboard mode: its arrows reach the app's menu as D-pad keys and the game takes nothing.
+        // Android does not call it a pad, so its name stays out of the report, as a keyboard's or a headset's does.
+        assertEquals(
+            "3537:1041 external, sources dpad+keyboard (0x301): " +
+                "not taken as a controller (Android reports no gamepad or joystick)",
+            PadSlots.reportLine("X5 Lite", 0x3537, 0x1041, true, false, keyboard or dpad, hasButtonA = false, joystickAxes = emptyList()),
+        )
+        // A pad's name cannot break the line: no quote, no line break, and no more than 48 characters of it.
+        assertEquals(
+            "\"A B  C\" 0001:0002 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine(" A\"B\r\nC ", 1, 2, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        assertEquals(
+            "\"" + "n".repeat(48) + "\" 0001:0002 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine("n".repeat(80), 1, 2, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        assertEquals(
+            "\"Pad\" 045e:02e0 external, sources gamepad+joystick+dpad+keyboard (0x1000711): taken as a controller, " +
+                "joystick axes X Y Z RZ HAT_X HAT_Y",
+            PadSlots.reportLine(
+                "Pad", 0x045e, 0x02e0, true, false,
+                PadSlots.SOURCE_GAMEPAD or PadSlots.SOURCE_JOYSTICK or keyboard or dpad, hasButtonA = true,
+                joystickAxes = listOf("X", "Y", "Z", "RZ", "HAT_X", "HAT_Y"),
+            ),
+        )
+        // Buttons and no stick the game could read: taken for its A button, and the line shows the sticks are missing.
+        assertEquals(
+            "\"Pad\" 045e:02e0 external, sources gamepad (0x401): taken as a controller, no joystick axes",
+            PadSlots.reportLine("Pad", 0x045e, 0x02e0, true, false, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        // A joystick with a hat alone is not a stick: X is what makes one.
+        assertEquals(
+            "\"Hat\" 0001:0002 external, sources joystick (0x1000010): not taken as a controller (no A button and no stick), " +
+                "joystick axes HAT_X HAT_Y",
+            PadSlots.reportLine("Hat", 1, 2, true, false, PadSlots.SOURCE_JOYSTICK, hasButtonA = false, joystickAxes = listOf("HAT_X", "HAT_Y")),
+        )
+        assertEquals(
+            "\"uinput\" 0000:0000 internal, sources gamepad (0x401): not taken as a controller (a virtual device), no joystick axes",
+            PadSlots.reportLine("uinput", 0, 0, false, true, PadSlots.SOURCE_GAMEPAD, hasButtonA = true, joystickAxes = emptyList()),
+        )
+        assertEquals("no A button and no stick", PadSlots.whyNotPad(false, PadSlots.SOURCE_GAMEPAD, false, false))
+    }
+
+    @Test
+    fun aReportLeavesOutThePhonesOwnDevicesThatAreNotPads() {
+        assertFalse(PadSlots.reported(external = false, sources = 0x00001002))            // the touchscreen
+        assertFalse(PadSlots.reported(external = false, sources = 0x00000101))            // the volume keys
+        assertTrue(PadSlots.reported(external = true, sources = 0x00000101))              // a pad in a keyboard mode
+        assertTrue(PadSlots.reported(external = false, sources = PadSlots.SOURCE_GAMEPAD)) // a handheld's own pad
+    }
+
+    @Test
+    fun aReportNamesOnlyTheAccessibilityServicesThatAskForInput() {
+        assertEquals("no accessibility service is on", PadSlots.accessibilityLine(emptyList(), 0, false))
+        assertEquals("1 on, none asks for key presses or motion events", PadSlots.accessibilityLine(emptyList(), 1, false))
+        assertNull(PadSlots.accessibilityAsks("a/.Reader", keys = false, motionSources = 0))
+        val keys = PadSlots.accessibilityAsks("a/.Keys", keys = true, motionSources = 0)
+        val sticks = PadSlots.accessibilityAsks("b/.Mapper", keys = true, motionSources = PadSlots.SOURCE_JOYSTICK)
+        assertEquals(
+            "3 on, asking for input before the app: a/.Keys (key presses), " +
+                "b/.Mapper (key presses, motion events of sources 0x1000010); touch exploration is on",
+            PadSlots.accessibilityLine(listOfNotNull(keys, sticks), 1, true),
+        )
+    }
+
+    @Test
     fun removingADeviceWithoutASlotChangesNothing() {
         val slots = PadSlots()
         slots.take(pad(12, "first"))
