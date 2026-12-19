@@ -1477,9 +1477,11 @@ class Prefs(context: Context) {
         private const val KEY_MAP_VOTE = "mapVote"
         /**
          * A server has 18 slots and the host keeps one. Advanced Warfare's
-         * has 12 on this console.
+         * has 12 on this console, and Black Ops' own bots (Combat Training's)
+         * play six a side: its runtime takes 11 at most (bo1_bots.cpp,
+         * kMostBots).
          */
-        val MAX_BOTS: Int = if (Title.isAw) 11 else 17
+        val MAX_BOTS: Int = if (Title.isAw || Title.isBo1) 11 else 17
         private const val KEY_MATCH_GRAVITY = "matchGravity"
         private const val KEY_MATCH_SPEED = "matchSpeed"
         private const val KEY_MATCH_JUMP = "matchJump"
