@@ -497,13 +497,17 @@ def _game_over(log, seconds):
 def combat_start(combat_from, log, t):
     """The second of the run from which single-frame flashes are remarked and not judged.
 
-    The scenario's own `combat_from`, or sooner: a zombies game that ended began with the player going down
-    (Thresholds.down_lead before the log's line), and what the screen shows from then is the last-stand view,
-    the Game Over screen, the After Action Report and the lobby."""
-    if log is None or log.game_over_at is None:
-        return combat_from
-    down = log.game_over_at - t.down_lead
-    return down if combat_from is None else min(combat_from, down)
+    The scenario's own `combat_from`, or sooner by the log. A zombies game that ended began with the player
+    going down (Thresholds.down_lead before the log's line), and what the screen shows from then is the
+    last-stand view, the Game Over screen, the After Action Report and the lobby. A match's bots fight from
+    the second the first of them spawns (GameLog.bots_from), which a scenario's clock only guesses."""
+    starts = [combat_from]
+    if log is not None and log.game_over_at is not None:
+        starts.append(log.game_over_at - t.down_lead)
+    if log is not None and log.bots_from is not None:
+        starts.append(log.bots_from)
+    starts = [start for start in starts if start is not None]
+    return min(starts) if starts else None
 
 
 def from_log(log, t, expect_driver=None, exempt=(), by_hand=False, levels=0):

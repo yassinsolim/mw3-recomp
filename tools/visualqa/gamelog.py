@@ -29,6 +29,9 @@ _SAID_AT = re.compile(r"(?:STUTTER \d+: .* lost|DISPLAY|STALL: over|in play) at 
 # Black Ops III's zombies keep the player's stats with the lobby (runtime/online/demonware.cpp) when a
 # game ends: GameLog.game_over_at.
 _ZOMBIES_STATS = "dw: kept stats_zm for"
+# A match's bots say when each of them spawns (runtime/bots.cpp, "bots: Bot Yarrow spawned (team 2)"):
+# GameLog.bots_from.
+_BOT_SPAWNED = re.compile(r"bots: Bot \S+ spawned\b")
 
 
 @dataclass
@@ -87,6 +90,13 @@ class GameLog:
     # Shadows of Evil, The Giant three times) the line came 0.6 to 3.4 s after the picture turned red (the
     # player went down), before the Game Over screen; nothing in play wrote it earlier. None for the other titles.
     game_over_at: float = None
+    # A match with bots: the second of the run the first of them spawned in, by the bots' own line. From
+    # then there is a fight on screen, whatever the scenario's clock says (detectors.combat_start). On the
+    # Flip 2 (19 and 20 December 2026, World at War on Dome, eight runs) the first bot spawned 99.9 to
+    # 104.6 s into the run and in one run the player was shot 4.3 s later; the scenario's clock said 110 s,
+    # and two runs failed on a frame of 107.8 and 108.6 s (a killcam's first frame, a bot's rifle crossing
+    # the edge of the view). None where the log has no such line.
+    bots_from: float = None
 
     def dump_seconds(self, number):
         """The second of the run a picture with this frame number was written in, between the lines the log has."""
@@ -131,6 +141,9 @@ def parse(text):
         if _ZOMBIES_STATS in line and log.game_over_at is None and log.plays_from and open_stall is None:
             log.game_over_at = heard
             continue
+        if log.bots_from is None and _BOT_SPAWNED.search(line):
+            said = _LINE_TIME.match(line)
+            log.bots_from = float(said.group(1)) if said else heard
         if "report: second" in line:
             found = _SECOND.search(line)
             if found:

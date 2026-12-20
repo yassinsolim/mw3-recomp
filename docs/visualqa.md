@@ -304,7 +304,12 @@ What is left out, and why:
   `local-flicker` and `missing` judge, from it they only remark (a `note`
   with the count and the largest patch's picture). So a match is walked
   through empty first and its bots join afterwards, and the player fires in
-  the fight alone. `flicker` judges throughout: an effect lights the
+  the fight alone. A match's fight begins no later than its first bot
+  spawns: the log's first `bots: Bot ... spawned` line moves the second
+  forward when it comes before the scenario's own (World at War's bots
+  spawned 5 to 10 s before it in eight runs on the Flip 2, and in one run
+  shot the player 4 s after they spawned).
+  `flicker` judges throughout: an effect lights the
   regions near it, the gamma fault every region.
 - **Things that move.** A post, a shadow's band or a ribbed wall passing
   close in a fast turn moves further in a frame than it is thick, and where

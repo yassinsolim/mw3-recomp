@@ -481,6 +481,47 @@ LOG = """
 """
 
 
+class BotsFight(unittest.TestCase):
+    """A match's fight begins when its first bot spawns, which may be before the scenario's clock says so."""
+
+    JOINED = ("  100.013 [i] bots: Bot Sable joined in slot 18\n"
+              "  100.019 [i] bots: Bot Sable entered the match\n"
+              "  100.019 [i] bots: Bot Wren answers \"mr 16 4 autoassign\" (team 3, session 2)\n")
+    SPAWNED = ("  100.811 [i] bots: Bot Yarrow spawned (team 2)\n"
+               "  101.062 [i] bots: Bot Wren spawned (team 1)\n")
+
+    def test_reads_when_the_first_bot_spawned(self):
+        self.assertEqual(play_log(120, more=self.JOINED + self.SPAWNED).bots_from, 100.811)
+        # A bot that joined, or answered a menu, is not in the match yet; a log with no bots has no such second.
+        self.assertIsNone(play_log(120, more=self.JOINED).bots_from)
+        self.assertIsNone(play_log(120).bots_from)
+        # Lines without their time: the latest second the log has named.
+        self.assertEqual(play_log(30, more="[i] bots: Bot Yarrow spawned (team 2)\n").bots_from, 30.0)
+
+    def test_the_fight_begins_with_the_first_bot_or_the_scenarios_clock(self):
+        t = detectors.Thresholds()
+        log = play_log(120, more=self.SPAWNED)
+        self.assertEqual(detectors.combat_start(110.0, log, t), 100.811)
+        self.assertEqual(detectors.combat_start(90.0, log, t), 90.0)
+        self.assertEqual(detectors.combat_start(110.0, play_log(120), t), 110.0)
+
+    def test_a_flash_is_remarked_after_the_first_bot_and_fails_before_it(self):
+        # Ten pictures a second; the first bot spawns 15 s into the run, the scenario's clock says 22 s.
+        log = play_log(25, more="   15.000 [i] bots: Bot Yarrow spawned (team 2)\n")
+        start = detectors.combat_start(22.0, log, detectors.Thresholds())
+        pictures = drifting(250)
+
+        def flash_at(frame):
+            lit = list(pictures)
+            lit[frame] = PictureChecks.wedge(None, lit[frame])
+            return lit
+
+        self.assertEqual(checks(flash_at(180), rate=10.0, log=log, offset=0.0, combat_from=start).get("local-flicker"),
+                         detectors.NOTE)
+        self.assertEqual(checks(flash_at(100), rate=10.0, log=log, offset=0.0, combat_from=start).get("local-flicker"),
+                         detectors.FAIL)
+
+
 def log_of(rows, tail="[i] report: 5000 frames in 100 s, 4000 of them of the world"):
     lines = "\n".join(f"[i] report: second {second}: {made} frames, {made} on time, the longest {longest} ms; a frame"
                       for second, made, longest in rows)
