@@ -878,6 +878,39 @@ app:
 | Settings → **Multiplayer** (a tab of its own; it was the end of the Graphics page, below Sound, which is why it was not found) | the same under the heading Bots, then, in Modern Warfare 3 only, Unlocks, Matches (map vote) and Match options |
 | in a match, the app's pause menu → **Bots in my matches** | the number, at once: it sends the host's console `bots <n>` and keeps it as the setting |
 
+A match takes as many bots as it has places left, and the game sets a match's
+places by its kind, whatever Bots says. In Modern Warfare 2 a Split Screen
+match (Split Screen → sign in → Continue → Start Match) has four places: it
+takes at most three bots with one player, two with two players, none with
+four. A match made from System Link → Create Game → Start Game has the full 18,
+so every bot asked for joins (17 at most: the host keeps a place). In the titles
+whose Bots stops at 11 (Advanced Warfare, Ghosts, Black Ops, Black Ops II) that
+is 12 with the host. Run on a Retroid Pocket Flip 2 through the game's own
+menus with Bots at 11 (case C0628, "set 11 bots, got 3"): three bots joined the
+Split Screen match and eleven the System Link one, and the console lines
+`set sv_maxclients 18` and `set party_maxplayers 18` sent in the Split Screen
+lobby changed nothing, so the game sets those four places itself when the match
+starts. For more bots than a Split Screen match takes, use System Link.
+
+When fewer bots fit than were asked for, the log says so once for the match,
+and again when a number changes (a player comes or goes, `bots <n>`):
+`bots: 11 asked for, 3 fit: this match has 4 slots and 1 of them is a player's`,
+followed by Modern Warfare 2's two numbers. Nothing is written when all of them
+fit. The log counts a line it has written before rather than writing it every
+time, so in one run of the game the first, second, fourth and eighth short
+matches write it (with `(×2)`, `(×4)`, `(×8)` after it) and the third and the
+fifth to seventh write nothing; `MW2_LOG_ALL=1` writes every one. In the
+Android app Modern Warfare 2's Bots entry says it in a sentence.
+
+| title | Split Screen match | System Link → Create Game |
+|---|---|---|
+| Modern Warfare 2 (disc version) | 4 places: 3 bots with one player (Flip 2) | 18 places: 11 bots of 11 asked for (Flip 2) |
+| Modern Warfare 3 | not tried | not tried on a phone for this; the server has 18 places (`T_SV_MAX_CLIENTS`) |
+| Call of Duty 4, World at War | not tried | not tried for this; the server has 24 places (`T_SV_MAX_CLIENTS`), the app's Bots stops at 17 |
+
+The same code serves those three (`runtime/bots.cpp`), so they write the same
+line when a match of theirs is short of places.
+
 The launcher's and the Settings' take effect the next time the game starts.
 On the PC they are `MW2_BOTS`, `MW2_BOT_SKILL` and `MW2_BOT_TEAMS` in `.env`.
 `MW2_BOT_CLASS=<1-5|random>` (and the host's console line `bots class <1-5|random>`,

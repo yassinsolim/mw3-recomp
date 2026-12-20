@@ -35,6 +35,7 @@
     <string name="entry_bots">BOTY · %1$d · %2$s</string>
     <string name="bots_title">Boty</string>
     <string name="bots_detail">Gracze komputerowi do trybu wieloosobowego. Dołączają do meczów, których gospodarzem jest to urządzenie: System Link, Utwórz grę lub mecz prywatny. W meczu hostowanym przez kogoś innego nic nie robią. Wybierz tutaj ich liczbę i poziom, a potem uruchom tryb wieloosobowy.</string>
+    <string name="bots_detail_split">Mecz Split Screen mieści łącznie czterech graczy, więc dołączają najwyżej trzy boty; aby mieć ich więcej, użyj System Link.</string>
     <string name="bots_more">Więcej w Ustawieniach</string>
     <string name="status_update_needed">Zanim zagrasz, gra potrzebuje aktualizacji i pakietu Compatibility Pack: dodaj je przez Dodaj DLC.</string>
     <string name="play">Graj</string>

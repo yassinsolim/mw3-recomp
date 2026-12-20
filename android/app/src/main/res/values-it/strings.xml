@@ -35,6 +35,7 @@
     <string name="entry_bots">BOT · %1$d · %2$s</string>
     <string name="bots_title">Bot</string>
     <string name="bots_detail">Giocatori controllati dal computer per il multigiocatore. Entrano nelle partite ospitate da questo dispositivo: System Link, Crea partita o partita privata. Non fanno nulla nelle partite ospitate da altri. Scegli qui quanti e quanto bravi, poi avvia il Multigiocatore.</string>
+    <string name="bots_detail_split">Una partita Split Screen contiene quattro giocatori in tutto, quindi entrano al massimo tre bot; usa System Link per averne di più.</string>
     <string name="bots_more">Altro nelle Impostazioni</string>
     <string name="status_update_needed">Per poter giocare servono il title update e il Compatibility Pack: aggiungili con Aggiungi DLC.</string>
     <string name="play">Gioca</string>

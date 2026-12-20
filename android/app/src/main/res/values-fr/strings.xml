@@ -35,6 +35,7 @@
     <string name="entry_bots">BOTS · %1$d · %2$s</string>
     <string name="bots_title">Bots</string>
     <string name="bots_detail">Des joueurs contrôlés par l\'ordinateur pour le multijoueur. Ils rejoignent les parties hébergées par cet appareil : System Link, Créer une partie ou partie privée. Ils ne font rien dans une partie hébergée par quelqu\'un d\'autre. Choisissez ici leur nombre et leur niveau, puis lancez le multijoueur.</string>
+    <string name="bots_detail_split">Une partie Split Screen compte quatre joueurs en tout, donc trois bots au plus la rejoignent ; utilisez System Link pour en avoir plus.</string>
     <string name="bots_more">Plus dans les paramètres</string>
     <string name="status_update_needed">Le jeu a besoin de sa mise à jour et du Compatibility Pack pour pouvoir être lancé : ajoutez-les avec Ajouter des DLC.</string>
     <string name="play">Jouer</string>

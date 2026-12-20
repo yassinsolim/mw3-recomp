@@ -274,7 +274,7 @@ class MainActivity : PadActivity() {
         }
         botsButton.setOnClickListener {
             select(botsButton)
-            showDetail(getString(R.string.bots_title), getString(R.string.bots_detail))
+            showDetail(getString(R.string.bots_title), botsDetail())
             showBots()
         }
         // What the guided setup does for the player, for one who wants it
@@ -1341,12 +1341,22 @@ class MainActivity : PadActivity() {
     }
 
     /**
+     * What the Bots entry says under its title. Modern Warfare 2 adds what a Split Screen match holds: run on a
+     * Retroid Pocket Flip 2, eleven bots asked for, three joined there and eleven from System Link (C0628). The
+     * other titles were not tried, so they do not say it.
+     */
+    private fun botsDetail(): String =
+        if (Title.isMw2) getString(R.string.bots_detail) + " " + getString(R.string.bots_detail_split)
+        else getString(R.string.bots_detail)
+
+    /**
      * The bots of the matches this device hosts, set where a match is started
      * from: the same three settings as the Multiplayer tab of Settings, which
      * has the rest.
      */
     private fun showBots() {
         val view = layoutInflater.inflate(R.layout.dialog_bots, null)
+        view.findViewById<TextView>(R.id.bots_detail).text = botsDetail()
         val countLabel: TextView = view.findViewById(R.id.bot_count_label)
         val count: android.widget.SeekBar = view.findViewById(R.id.bot_count)
         val skillLabel: TextView = view.findViewById(R.id.bot_skill_label)

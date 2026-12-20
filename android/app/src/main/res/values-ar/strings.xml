@@ -35,6 +35,7 @@
     <string name="entry_bots">البوتات · %1$d · %2$s</string>
     <string name="bots_title">البوتات</string>
     <string name="bots_detail">لاعبون يتحكم بهم الحاسوب في اللعب الجماعي. ينضمون إلى المباريات التي يستضيفها هذا الجهاز: System Link أو Create Game أو مباراة خاصة. ولا يفعلون شيئًا في مباراة يستضيفها شخص آخر. اختر عددهم ومستواهم هنا، ثم ابدأ اللعب الجماعي.</string>
+    <string name="bots_detail_split">مباراة Split Screen تتسع لأربعة لاعبين في المجموع، فلا ينضم إليها أكثر من ثلاثة بوتات؛ استخدم System Link للمزيد.</string>
     <string name="bots_more">المزيد في الإعدادات</string>
     <string name="status_update_needed">تحتاج اللعبة إلى تحديثها وحزمة التوافق قبل أن تتمكن من لعبها: أضفهما عبر إضافة محتوى DLC.</string>
     <string name="play">العب</string>

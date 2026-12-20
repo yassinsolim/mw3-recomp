@@ -35,6 +35,7 @@
     <string name="entry_bots">机器人 · %1$d · %2$s</string>
     <string name="bots_title">机器人</string>
     <string name="bots_detail">多人游戏中的电脑玩家。它们会加入本设备主持的对局：System Link、创建游戏或私人对局。在别人主持的对局中它们不会出现。在这里选择数量和水平，然后启动多人游戏。</string>
+    <string name="bots_detail_split">Split Screen（分屏）对局总共只能容纳四名玩家，所以最多加入三个电脑玩家；想要更多请使用 System Link。</string>
     <string name="bots_more">更多选项请见设置</string>
     <string name="status_update_needed">游戏需要先安装游戏更新和兼容包才能游玩：请用“添加 DLC”添加。</string>
     <string name="play">开始游戏</string>

@@ -35,6 +35,7 @@
     <string name="entry_bots">봇 · %1$d · %2$s</string>
     <string name="bots_title">봇</string>
     <string name="bots_detail">멀티플레이용 컴퓨터 플레이어예요. 이 기기가 호스트하는 매치(System Link, 게임 만들기, 비공개 매치)에 참가해요. 다른 사람이 호스트하는 매치에서는 아무것도 하지 않아요. 여기서 인원과 실력을 정한 뒤 멀티플레이를 시작하세요.</string>
+    <string name="bots_detail_split">분할 화면(Split Screen) 매치는 모두 합쳐 4명까지라서 봇은 최대 3명만 참가해요. 더 많이 넣으려면 System Link를 사용하세요.</string>
     <string name="bots_more">설정에서 더 보기</string>
     <string name="status_update_needed">게임을 플레이하려면 타이틀 업데이트와 Compatibility Pack이 필요해요. DLC 추가에서 추가하세요.</string>
     <string name="play">플레이</string>

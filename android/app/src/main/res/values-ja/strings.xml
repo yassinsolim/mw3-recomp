@@ -35,6 +35,7 @@
     <string name="entry_bots">BOT · %1$d · %2$s</string>
     <string name="bots_title">BOT</string>
     <string name="bots_detail">マルチプレイヤー用のコンピュータープレイヤーです。この端末がホストするマッチ（システムリンク、ゲーム作成、プライベートマッチ）に参加します。他の人がホストするマッチでは何もしません。ここで人数と強さを選んでから、マルチプレイヤーを開始してください。</string>
+    <string name="bots_detail_split">Split Screen のマッチは全部で4人までなので、参加できるボットは最大3体です。もっと増やすには System Link を使ってください。</string>
     <string name="bots_more">その他は設定で</string>
     <string name="status_update_needed">プレイするにはタイトルアップデートとCompatibility Packが必要です。「DLCを追加」から追加してください。</string>
     <string name="play">プレイ</string>
