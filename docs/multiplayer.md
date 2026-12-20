@@ -896,7 +896,11 @@ When fewer bots fit than were asked for, the log says so once for the match,
 and again when a number changes (a player comes or goes, `bots <n>`):
 `bots: 11 asked for, 3 fit: this match has 4 slots and 1 of them is a player's`,
 followed by Modern Warfare 2's two numbers. Nothing is written when all of them
-fit. In the Android app Modern Warfare 2's Bots entry says it in a sentence.
+fit. The log counts a line it has written before rather than writing it every
+time, so in one run of the game the first, second, fourth and eighth short
+matches write it (with `(×2)`, `(×4)`, `(×8)` after it) and the third and the
+fifth to seventh write nothing; `MW2_LOG_ALL=1` writes every one. In the
+Android app Modern Warfare 2's Bots entry says it in a sentence.
 
 | title | Split Screen match | System Link → Create Game |
 |---|---|---|
