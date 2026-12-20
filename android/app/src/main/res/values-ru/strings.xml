@@ -35,6 +35,7 @@
     <string name="entry_bots">БОТЫ · %1$d · %2$s</string>
     <string name="bots_title">Боты</string>
     <string name="bots_detail">Компьютерные игроки для сетевой игры. Они присоединяются к матчам, которые создаёт это устройство: System Link, «Создать игру» или частный матч. В матче, созданном кем-то другим, они ничего не делают. Выберите здесь их количество и уровень, затем запустите сетевую игру.</string>
+    <string name="bots_detail_split">Матч Split Screen вмещает всего четырёх игроков, поэтому в него входят не более трёх ботов; чтобы ботов было больше, используйте System Link.</string>
     <string name="bots_more">Больше в настройках</string>
     <string name="status_update_needed">Чтобы играть, нужны обновление игры и Compatibility Pack: добавьте их через «Добавить DLC».</string>
     <string name="play">Играть</string>

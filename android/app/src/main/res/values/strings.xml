@@ -43,6 +43,7 @@
     <string name="entry_bots">BOTS · %1$d · %2$s</string>
     <string name="bots_title">Bots</string>
     <string name="bots_detail">Computer players for multiplayer. They join the matches this device hosts: System Link, Create Game, or a private match. They do nothing in a match somebody else hosts. Choose how many and how good here, then start Multiplayer.</string>
+    <string name="bots_detail_split">A Split Screen match holds four players in all, so at most three bots join one; use System Link for more.</string>
     <string name="bots_more">More in Settings</string>
     <string name="status_update_needed">The game needs its title update and Compatibility Pack before it can be played: add them with Add DLC.</string>
 

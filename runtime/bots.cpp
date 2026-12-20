@@ -237,6 +237,8 @@ namespace
     uint16_t g_nextPort = 1;
     int g_teamMenu = -1, g_classMenu = -1;
     bool g_menusRead = false;
+    struct Room { int asked, fit, slots; };
+    Room g_roomSaid = {};           // what the last "fewer fit" line of this level said; zeros: none, or all fit since
     std::minstd_rand g_random{ 0x5EED };
 
     int Random(int low, int high)
@@ -991,6 +993,7 @@ namespace
             g_levelStart = time;
             g_nextAdd = 0;
             g_menusRead = false;
+            g_roomSaid = {};
             for (Bot& bot : g_bots) bot = {};
         }
         g_lastTime = time;
@@ -1006,7 +1009,18 @@ namespace
         }
 
         // A player always has a slot: the bots give way.
-        const int wanted = std::min(Wanted().count.load(), count - players);
+        const int asked = Wanted().count.load();
+        const int wanted = std::min(asked, count - players);
+        // A match with fewer slots than that says so once, and again when a number changes (a player
+        // comes or goes, `bots <n>`). The game sets the slots by the kind of match, whatever was asked.
+        if (wanted >= asked) {
+            g_roomSaid = {};
+        } else if (settled && (g_roomSaid.asked != asked || g_roomSaid.fit != wanted || g_roomSaid.slots != count)) {
+            g_roomSaid = {asked, wanted, count};
+            LOGW("bots: %d asked for, %d fit: this match has %d slots and %d of them %s a player's (the game sets a match's slots by its kind: "
+                 "Modern Warfare 2 gives a Split Screen match 4 and one made from System Link, Create Game 18)",
+                 asked, wanted, count, players, players == 1 ? "is" : "are");
+        }
         if (bots > wanted && highestBot >= 0) {
             Drop(highestBot, "fewer bots are wanted");
         } else if (bots < wanted && freeSlot >= 0 && settled && time >= g_nextAdd) {

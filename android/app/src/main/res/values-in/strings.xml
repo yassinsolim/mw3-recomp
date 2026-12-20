@@ -35,6 +35,7 @@
     <string name="entry_bots">BOT · %1$d · %2$s</string>
     <string name="bots_title">Bot</string>
     <string name="bots_detail">Pemain komputer untuk multiplayer. Mereka bergabung ke pertandingan yang di-host perangkat ini: System Link, Create Game, atau pertandingan privat. Mereka tidak melakukan apa pun di pertandingan yang di-host orang lain. Atur jumlah dan tingkat kemampuannya di sini, lalu mulai Multiplayer.</string>
+    <string name="bots_detail_split">Pertandingan Split Screen memuat empat pemain seluruhnya, jadi paling banyak tiga bot yang bergabung; gunakan System Link untuk lebih banyak.</string>
     <string name="bots_more">Selengkapnya di Pengaturan</string>
     <string name="status_update_needed">Game ini membutuhkan title update dan Compatibility Pack sebelum bisa dimainkan: tambahkan lewat Tambah DLC.</string>
     <string name="play">Main</string>

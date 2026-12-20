@@ -35,6 +35,7 @@
     <string name="entry_bots">BOTLAR · %1$d · %2$s</string>
     <string name="bots_title">Botlar</string>
     <string name="bots_detail">Çok oyunculu için bilgisayar oyuncuları. Bu cihazın kurduğu maçlara katılırlar: System Link, Oyun Oluştur veya özel maç. Başkasının kurduğu maçta hiçbir şey yapmazlar. Kaç tane ve ne kadar iyi olacaklarını burada seç, sonra Çok Oyunculu\'yu başlat.</string>
+    <string name="bots_detail_split">Bir Split Screen maçı toplam dört oyuncu alır, bu yüzden en fazla üç bot katılır; daha fazlası için System Link\'i kullan.</string>
     <string name="bots_more">Daha fazlası Ayarlar\'da</string>
     <string name="status_update_needed">Oyunun oynanabilmesi için başlık güncellemesi ve Compatibility Pack gerekiyor: bunları DLC ekle ile ekle.</string>
     <string name="play">Oyna</string>
