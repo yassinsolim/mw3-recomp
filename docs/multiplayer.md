@@ -874,7 +874,7 @@ app:
 
 | where | what |
 |---|---|
-| the launcher, **Bots** under **Multiplayer** | how many (0 to 17; 0 to 11 in Advanced Warfare, Black Ops and Black Ops II), how good, and whether all of them play against the players; the entry shows what is set (`BOTS · 6 · REGULAR`) |
+| the launcher, **Bots** under **Multiplayer** | how many (0 to 17; 0 to 11 in Advanced Warfare, Ghosts, Black Ops and Black Ops II), how good, and whether all of them play against the players; the entry shows what is set (`BOTS · 6 · REGULAR`) |
 | Settings → **Multiplayer** (a tab of its own; it was the end of the Graphics page, below Sound, which is why it was not found) | the same under the heading Bots, then, in Modern Warfare 3 only, Unlocks, Matches (map vote) and Match options |
 | in a match, the app's pause menu → **Bots in my matches** | the number, at once: it sends the host's console `bots <n>` and keeps it as the setting |
 
