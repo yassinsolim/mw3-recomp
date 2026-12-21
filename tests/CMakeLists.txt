@@ -232,6 +232,16 @@ add_executable(stencil-copy-test
 target_include_directories(stencil-copy-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME stencil-copy COMMAND stencil-copy-test)
 
+# ---- where in a surface a depth resolve lands ---------------------------------
+# A resolve whose address is inside a surface an earlier resolve of the frame
+# started is a part of it; the address says how far down and how far across
+# (runtime/gpu/vulkan/resolve_place.h). World at War's atlas of four spot
+# light shadow maps, whose second and fourth were written in the wrong place.
+add_executable(resolve-place-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/resolve_place_test.cpp")
+target_include_directories(resolve-place-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME resolve-place COMMAND resolve-place-test)
+
 # ---- how much of a frame may wait for a pipeline unskipped --------------------
 # The share of a frame's draws a Mali skips for pipelines still compiling
 # before the next waits for its own (runtime/gpu/vulkan/miss_budget.h); none
