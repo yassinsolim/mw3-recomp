@@ -69,38 +69,29 @@ class Thresholds:
     # with the neighbouring frames alike). A patch of this share is said, not judged, where the scenario says so.
     view_jump_share: float = 0.3
     streak_aspect: float = 5.0
-    # The game's own light that repeats (a series of flashes is not a lost frame). A one-frame patch is one of a
-    # series when `repeat_flashes` others like it, at the same place (within `repeat_place` of the frame's height),
-    # of a size within `repeat_size` times its own and at least `repeat_floor` of the share a patch is judged at,
-    # fall within `repeat_seconds` before or after it, the picture at that place the same before each (within
-    # `repeat_level` levels) and the gaps between them not all alike (`repeat_irregular` seconds apart at least):
-    # a fault of the renderer comes on a count of frames, a light of the game's at the game's own times.
-    # Modern Warfare 2's hangar (Flip 2, 20 December 2026): a figure in front of a vehicle flashes for one to three
-    # frames at gaps of 0.27 to 1.1 s, the patches 0.2 to 0.7% of the frame, and one of them failed a run; in the
-    # same recording a lone patch of 2.9% was a true fault (a crate stack with a camouflage net's texture), with
-    # no patch within 0.2 of its place in the seconds round it.
-    repeat_seconds: float = 4.0
-    repeat_place: float = 0.15
-    repeat_size: float = 4.0
-    repeat_floor: float = 0.5
-    repeat_flashes: int = 2
-    repeat_level: float = 40.0
-    repeat_irregular: float = 0.04
-    # A light does not flash on neighbouring frames: a like patch within `repeat_apart` seconds of the patch makes
-    # it a flicker of the renderer, judged. Lit patches through a doorway (Flip 2 tester recordings, the sun
-    # shadow's flicker, labelled a fault) came 65 times in 9 s at 0.8% at one place, many of them on frames
-    # 0.02 to 0.1 s apart; the hangar's light never closer than 0.27 s.
-    repeat_apart: float = 0.25
-    # A whole-frame flash of a strobe: the mean brightness of the frame jumping by at least `strobe_jump` of the
-    # flash's own step, to or from the level it returned to (within `strobe_level` of that step) at least
-    # `strobe_jumps` times other than its own two within `strobe_seconds` either side, the gaps between those
-    # jumps irregular (`repeat_irregular`: a frame that alternates on every frame is a fault, not a light).
-    # Black Ops, Operation 40 (Flip 2, 21 December 2026): gunfire in a dark room, frame means 12 to 17 and 39 to 63
-    # in 30 frames, whole-frame steps of 20 and 28 levels.
+    # Light alternating over the whole scene (a train of bursts), said and not judged, where it cannot be a fault
+    # of the renderer's frame slots (it keeps three, and its known faults last one frame): a train of at least
+    # `strobe_jumps` whole-frame steps (`whole_flash_levels`, `strobe_share` of the regions with them), each within `strobe_gap`
+    # seconds of the one before and the whole train within `strobe_seconds`, whose lit and dark states each last
+    # `strobe_frames` frames or more (the median of each, so that one odd frame does not decide) and whose period,
+    # onset to onset, is therefore four frames or more. A state of one frame, or a period of three frames or less,
+    # is a fault whatever the share of time lit; so is a train that goes on longer than the scene it was seen in.
+    # Black Ops, Operation 40 (Flip 2, 21 December 2026): in three recordings of the same scripted moment, the
+    # player at the same wall (b1c3, b1c4, b1c6), the whole scene alternates for 0.6 to 0.7 s between lit and dark, 7
+    # bursts of 2 to 6 lit frames, one every 5 to 6 frames, with the HUD and the ammunition unchanged (the player
+    # does not fire); in a fourth (b1c1), where the player looks into the room, a friendly soldier fires through
+    # the barred window beside the player at that moment (muzzle flashes at 169.72, 169.89 and 169.98 s). That
+    # is the evidence that the game draws it: light alternating over the whole scene, in Black Ops seen when a
+    # friendly fires next to the player; not compared with a console.
     strobe_seconds: float = 1.0
-    strobe_jump: float = 0.5
-    strobe_level: float = 0.5
-    strobe_jumps: int = 4
+    strobe_gap: float = 0.25
+    strobe_jumps: int = 6
+    strobe_frames: int = 2
+    # The share of the picture's regions that must step with each of the train's steps, by `whole_flash_even` of
+    # the whole frame's step: dark parts of a room stay dark, so it is less than `flicker`'s every region (0.9 of
+    # them); of the big steps (those of 17 levels or more) 0.78 to 0.95 of them in b1c6, 0.73 to 0.81 in b1c3 and
+    # 0.54 to 0.84 in b1c4.
+    strobe_share: float = 0.5
     # Blocks: rectangles of one size on one lattice in a frame. The recorded
     # lattices have 9 to 59 with a regularity of 0.94 to 1.00 across and
     # down (0.8 and more in 82 of 89 frames of Dome's); clean play has at
@@ -260,7 +251,7 @@ def _grouped(rows, seconds, gap=1.0):
     return groups
 
 
-def whole_flicker(m, context, t):
+def whole_flicker(m, context, t, trains=None):
     """Frames whose whole brightness stepped away from both neighbours and back."""
     distinct = np.flatnonzero(m.repeat == 0)
     if len(distinct) < 3:
@@ -284,8 +275,11 @@ def whole_flicker(m, context, t):
         if middle > 0 and float(np.percentile(steps, 10)) >= t.whole_flash_even * middle:
             hits.append(int(hit) + 1)
     rows = [int(distinct[hit]) for hit in hits]
-    if not rows:
-        return []
+    if trains is None:
+        trains = alternations(m, t)
+    spans = [(first, last) for first, last, _ in trains]
+    inside = [any(first <= row <= last for first, last in spans) for row in rows]
+    findings = [_train_note(m, context, t, train) for train in trains]
     levels = [float(step[hit - 1] * np.sign(rise[hit - 1])) for hit in hits]
     # A cut of a level's opening film (The Giant's) is one picture between two black ones: said, not judged.
     cuts = []
@@ -293,21 +287,86 @@ def whole_flicker(m, context, t):
         start = context.run_seconds(m.seconds[row])
         cuts.append(m.black[distinct[hit - 1]] >= t.black_share and m.black[distinct[hit + 1]] >= t.black_share
                     and _opening_fade(context, t, start, start) is not None)
-    strobes = [not cut and _strobing(luma, m.seconds[distinct], hit, abs(level), t)
-               for hit, level, cut in zip(hits, levels, cuts)]
-    judged = [row for row, cut, strobe in zip(rows, cuts, strobes) if not (cut or strobe)]
+    # A step inside a train is said by the train's own note.
+    judged = [row for row, cut, within in zip(rows, cuts, inside) if not (cut or within)]
     severity = FAIL if len(judged) >= t.whole_flash_events else WARN
-    findings = []
-    for row, level, cut, strobe in zip(rows, levels, cuts, strobes):
+    for row, level, cut, within in zip(rows, levels, cuts, inside):
+        if within:
+            continue
         text = f"the whole frame {'brighter' if level > 0 else 'darker'} by {abs(level):.1f} levels for one frame"
         if cut:
             text += ", between two black frames in the level's opening film: not judged"
-        if strobe:
-            text += (f", one of a run of alternations between the same levels within {t.strobe_seconds:g} s: "
-                     "a strobing light of the game's, said and not judged")
-        findings.append(Finding("flicker", NOTE if cut or strobe else severity, context.run_seconds(m.seconds[row]),
-                                text, frame=row))
-    return findings
+        findings.append(Finding("flicker", NOTE if cut else severity, context.run_seconds(m.seconds[row]), text,
+                                frame=row))
+    return sorted(findings, key=lambda finding: finding.seconds)
+
+
+def alternations(m, t):
+    """Trains of whole-scene alternation that cannot be a fault of the frame slots: (first row, last row, facts).
+
+    See Thresholds.strobe_seconds. The frames counted are the ones that differ from the one before (a game at 30 a
+    second recorded twice a frame counts its own frames)."""
+    distinct = np.flatnonzero(m.repeat == 0)
+    if len(distinct) < 3:
+        return []
+    luma = m.luma[distinct].astype(np.float64)
+    cells = m.cells[distinct].astype(np.float64)
+    seconds = m.seconds[distinct]
+    step = np.diff(luma)
+    jumps = []
+    for jump in np.flatnonzero(np.abs(step) >= t.whole_flash_levels):
+        moved = (cells[jump + 1] - cells[jump]) * np.sign(step[jump])
+        moved = moved[~np.isnan(moved)]
+        if moved.size and float(np.mean(moved >= t.whole_flash_even * abs(step[jump]))) >= t.strobe_share:
+            jumps.append(int(jump))
+    trains, group = [], []
+    for jump in jumps + [None]:
+        if group and (jump is None or seconds[jump] - seconds[group[-1]] > t.strobe_gap):
+            train = _train(luma, seconds, group, t)
+            if train is not None:
+                trains.append((int(distinct[group[0]]), int(distinct[group[-1] + 1]), train))
+            group = []
+        if jump is not None:
+            group.append(jump)
+    return trains
+
+
+def _train(luma, seconds, group, t):
+    """The facts of a group of jumps (indices into `luma`) if it is a train that is said, else None."""
+    if len(group) < t.strobe_jumps or seconds[group[-1]] - seconds[group[0]] > t.strobe_seconds:
+        return None
+    first, last = group[0] + 1, group[-1]
+    levels = luma[first:last + 1]
+    dark, lit = float(levels.min()), float(levels.max())
+    for _ in range(4):
+        middle = (dark + lit) / 2
+        low, high = levels[levels < middle], levels[levels >= middle]
+        if not len(low) or not len(high):
+            return None
+        dark, lit = float(low.mean()), float(high.mean())
+    bright = levels >= (dark + lit) / 2
+    runs = _runs(bright)
+    starts = [a for a, _ in runs]
+    dim_runs = _runs(~bright)
+    if len(runs) < 2 or not dim_runs:
+        return None
+    lit_frames = float(np.median([b - a + 1 for a, b in runs]))
+    dark_frames = float(np.median([b - a + 1 for a, b in dim_runs]))
+    period = float(np.median(np.diff(starts)))
+    if min(lit_frames, dark_frames) < t.strobe_frames or period < 2 * t.strobe_frames:
+        return None
+    return {"bursts": len(runs), "lit": lit_frames, "dark": dark_frames, "period": period,
+            "seconds": float(seconds[group[-1]] - seconds[group[0]])}
+
+
+def _train_note(m, context, t, train):
+    first, last, facts = train
+    return Finding("flicker", NOTE, context.run_seconds(m.seconds[first]),
+                   f"light alternating over the whole scene: {facts['bursts']} lit bursts of {facts['lit']:g} frames "
+                   f"with {facts['dark']:g} dark, one every {facts['period']:g} frames, in {facts['seconds']:.2f} s; "
+                   "in Black Ops seen when a friendly fires next to the player (b1c1, b1c3, b1c4, b1c6); not compared "
+                   "with a console: said and not judged", frame=first, until=context.run_seconds(m.seconds[last]),
+                   count=facts["bursts"])
 
 
 def _calm_and_combat(check, rows, m, context, events, weight, describe):
@@ -329,66 +388,14 @@ def _calm_and_combat(check, rows, m, context, events, weight, describe):
     return findings
 
 
-def _irregular(moments, t):
-    """Whether the gaps between these moments (seconds) are not all alike."""
-    gaps = np.diff(np.sort(np.asarray(moments, np.float64)))
-    return len(gaps) > 0 and float(gaps.max() - gaps.min()) >= t.repeat_irregular
-
-
-def _strobing(luma, moments, frame, size, t):
-    """Whether the frame `frame` of `luma` (of the frames that differ from the one before, `moments` their seconds)
-    is one of a run of alternations of a light of the game's: see Thresholds.strobe_seconds."""
-    base = luma[frame - 1]
-    jumps = [int(i) for i in np.flatnonzero(np.abs(moments[:-1] - moments[frame]) <= t.strobe_seconds)
-             if i not in (frame - 1, frame) and abs(luma[i + 1] - luma[i]) >= t.strobe_jump * size
-             and min(abs(luma[i] - base), abs(luma[i + 1] - base)) <= t.strobe_level * size]
-    return len(jumps) >= t.strobe_jumps and _irregular(moments[sorted(jumps + [frame - 1, frame])], t)
-
-
-def _place_level(m, row, x, y):
-    """The mean brightness of the three by three regions round a place (fractions of the frame) in a frame, or None."""
-    across, down = int(x * CELLS[0]), int(y * CELLS[1])
-    block = m.cells[row].reshape(CELLS[1], CELLS[0])[max(0, down - 1):down + 2, max(0, across - 1):across + 2]
-    block = block[~np.isnan(block)]
-    return float(block.mean()) if block.size else None
-
-
-def _repeating(m, rows, context, t):
-    """The rows of `rows` that are one of a series of flashes at one place: see Thresholds.repeat_seconds."""
-    if not rows:
-        return set()
-    aspect = m.size[0] / m.size[1] if m.size[1] else 16 / 9
-    pool = [int(row) for row in np.flatnonzero((m.flash >= t.repeat_floor * t.local_flash_share) & (m.repeat == 0))
-            if context.in_play(m.seconds[row])]
-    series = set()
-    for row in rows:
-        x, y = m.flash_x[row], m.flash_y[row]
-        level = _place_level(m, max(row - 1, 0), x, y)
-        kin = []
-        for other in pool:
-            if other == row or abs(m.seconds[other] - m.seconds[row]) > t.repeat_seconds:
-                continue
-            if not (m.flash[row] / t.repeat_size <= m.flash[other] <= m.flash[row] * t.repeat_size):
-                continue
-            if np.hypot((m.flash_x[other] - x) * aspect, m.flash_y[other] - y) > t.repeat_place:
-                continue
-            before = _place_level(m, max(other - 1, 0), x, y)
-            if level is not None and before is not None and abs(before - level) > t.repeat_level:
-                continue
-            kin.append(other)
-        crowded = any(abs(m.seconds[other] - m.seconds[row]) < t.repeat_apart for other in kin)
-        if len(kin) >= t.repeat_flashes and not crowded and _irregular(m.seconds[[row] + kin], t):
-            series.add(row)
-    return series
-
-
-def local_flicker(m, context, t, whole_rows=()):
+def local_flicker(m, context, t, whole_rows=(), trains=()):
     """Patches that differed for one frame alone: a sun shadow lit or lost, a wedge."""
     turning = np.maximum(m.flash_moving, m.moved - m.flash)
     need = t.local_flash_share + t.local_flash_per_moving * turning
     whole = set(whole_rows)
     rows = [int(row) for row in np.flatnonzero(m.flash >= need)
-            if row not in whole and context.in_play(m.seconds[row])]
+            if row not in whole and context.in_play(m.seconds[row])
+            and not any(first <= row <= last for first, last, _ in trains)]
 
     bars = []
     if context.rain:
@@ -404,8 +411,6 @@ def local_flicker(m, context, t, whole_rows=()):
     if context.view_jumps:
         jumps = [row for row in rows if m.flash[row] >= t.view_jump_share]
         rows = [row for row in rows if row not in jumps]
-    series = _repeating(m, [row for row in rows if not context.in_combat(m.seconds[row])], context, t)
-    rows = [row for row in rows if row not in series]
     findings = _calm_and_combat("local-flicker", rows, m, context, t.local_flash_events,
                                 lambda row: m.flash[row], describe)
     if bars:
@@ -424,14 +429,6 @@ def local_flicker(m, context, t, whole_rows=()):
                                 f"the largest {m.flash[worst] * 100:.0f}%), which the PC build shows too: said and not "
                                 "judged", frame=worst, until=context.run_seconds(m.seconds[jumps[-1]]),
                                 count=len(jumps)))
-    for group in _grouped(sorted(series), m.seconds, t.repeat_seconds):
-        worst = max(group, key=lambda row: m.flash[row])
-        findings.append(Finding("local-flicker", NOTE, context.run_seconds(m.seconds[worst]),
-                                f"{len(group)} single-frame patch{'es' if len(group) > 1 else ''} in a series of "
-                                f"flashes at one place, the game's own repeating light, said and not judged: the "
-                                f"largest {m.flash[worst] * 100:.1f}% of the frame at "
-                                f"{m.flash_x[worst]:.2f},{m.flash_y[worst]:.2f}", frame=worst,
-                                until=context.run_seconds(m.seconds[group[-1]]), count=len(group)))
     return findings
 
 
@@ -700,9 +697,10 @@ def from_pictures(m, context, t):
     """Every picture check over one recording's measurements."""
     if len(m) == 0:
         return [Finding("no-picture", FAIL, context.offset, "the recording has no frames")]
-    whole = whole_flicker(m, context, t)
+    trains = alternations(m, t)
+    whole = whole_flicker(m, context, t, trains)
     findings = list(whole)
-    findings += local_flicker(m, context, t, [finding.frame for finding in whole])
+    findings += local_flicker(m, context, t, [finding.frame for finding in whole], trains)
     findings += blocks(m, context, t)
     findings += blank(m, context, t)
     findings += missing_geometry(m, context, t)
