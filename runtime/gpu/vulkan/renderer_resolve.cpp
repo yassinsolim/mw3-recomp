@@ -740,21 +740,25 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         // lookup for both -- every shadow the near cascade casts landed twice as
         // far down the atlas as it should, and the far cascade was never read.
         // So a resolve that lands inside a surface an earlier resolve this frame
-        // started is copied into that surface's image, at the row it lands on.
+        // started is copied into that surface's image, at the corner its address
+        // says: so many rows down and, in an atlas with maps side by side (World
+        // at War's four spot light maps), so many texels across (resolve_place.h).
         const gpu::CopyDestPitch destPitch{ r[gpu::RB_COPY_DEST_PITCH] };
         const gpu::CopyDestInfo destInfo{ r[gpu::RB_COPY_DEST_INFO] };
         const uint32_t texelBytes = std::max(1u, gpu::TextureFormatOf(destInfo.Format()).bitsPerBlock / 8);
         const uint32_t rowBytes = destPitch.Pitch() * texelBytes;
-        uint32_t surfaceBase = destination, row = 0;
+        uint32_t surfaceBase = destination, row = 0, column = 0;
         for (const auto& [base, known] : g.resolveSurfaces)
-            if (known.frame == g.frames && base < destination &&
-                destination - base < known.bytes && known.rowBytes == rowBytes && rowBytes &&
-                (destination - base) % rowBytes == 0)
-            {
-                surfaceBase = base;
-                row = (destination - base) / rowBytes;
-                break;
-            }
+        {
+            if (known.frame != g.frames || known.rowBytes != rowBytes) continue;
+            const vk::resolveplace::Place place =
+                vk::resolveplace::PlaceIn(base, known.bytes, destPitch.Pitch(), texelBytes, destination);
+            if (!place.inside) continue;
+            surfaceBase = base;
+            row = place.row;
+            column = place.column;
+            break;
+        }
         if (surfaceBase == destination && rowBytes)
             g.resolveSurfaces[destination] = { rowBytes * std::min(destPitch.Height(), 8192u),
                                                rowBytes, g.frames };
@@ -765,7 +769,7 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         // from the draw scissor rounded down to 8, which moves with the camera;
         // writing them at row 0 moved every shadow the atlas casts by that many
         // texels, and by a different amount as the view turned.
-        const uint32_t destX = uint32_t(rect.offset.x);
+        const uint32_t destX = column + uint32_t(rect.offset.x);
         const uint32_t destY = row + uint32_t(rect.offset.y);
 
         Resolved& into = ResolveCopyFor(surfaceBase, true);
@@ -776,13 +780,13 @@ void vk::renderer::Resolve(const gpu::RegisterFile& r)
         const bool firstThisFrame = into.writtenFrame != g.frames;
         // A multisampled surface is resolved straight into the copy, which a
         // rendering instance's resolve can do only where the rectangle sits
-        // in the surface: at its first row (the scene's depth, every frame).
+        // in the surface: at its own corner (the scene's depth, every frame).
         // The copy has to be an attachment for it, and one that is not is
         // made again only at the frame's first resolve into it: later, that
         // would lose what the frame's earlier resolves put there. A copy
-        // landing further down, or into such an image, goes through the
-        // surface's twin.
-        const bool direct = from->samples != VK_SAMPLE_COUNT_1_BIT && row == 0 &&
+        // landing further down or across, or into such an image, goes through
+        // the surface's twin.
+        const bool direct = from->samples != VK_SAMPLE_COUNT_1_BIT && surfaceBase == destination &&
                             (firstThisFrame || into.attachmentView);
         if (!destination || !width || !height ||
             !MakeResolveImage(into, imageWidth, imageHeight, from->scale, from->format, true, firstThisFrame,
