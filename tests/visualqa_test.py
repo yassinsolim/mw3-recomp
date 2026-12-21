@@ -128,26 +128,36 @@ class PictureChecks(unittest.TestCase):
         found = detectors.from_pictures(run_of(pictures, rate), detectors.Context(**context), detectors.Thresholds())
         return sorted(finding.severity for finding in found if finding.check == check)
 
-    def train(self, states, rate=60.0, lead=40, tail=40, share=1.0, soft=False):
+    def train(self, states, rate=60.0, lead=40, tail=40, share=1.0, soft=False, rows=9):
         """A view sliding sideways whose brightness alternates: `states` are the lengths in frames of the dark and
         the lit state in turn, the first dark (the view is dark for `lead` frames before and `tail` after); `share`
-        of the picture's width, from the left, is what is lit; `soft`: the first lit frame is lit by half (an extra
-        step)."""
+        of the picture's width, from the left, and `rows` of its nine rows of regions, from the top, are what is lit;
+        `soft`: the first lit frame is lit by half (an extra step)."""
         pictures = drifting(lead + sum(states) + tail)
         at, lit = lead, False
+        high = rows * HEIGHT // 9
         for length in states:
             if lit:
                 for index in range(at, at + length):
-                    pictures[index][:, :int(WIDTH * share)] = cv2.add(pictures[index][:, :int(WIDTH * share)],
-                                                                       30 if soft and index == at == lead + states[0] else 40)
+                    pictures[index][:high, :int(WIDTH * share)] = cv2.add(pictures[index][:high, :int(WIDTH * share)],
+                                                                           30 if soft and index == at == lead + states[0] else 40)
             at, lit = at + length, not lit
         return pictures
+
+    def bursts(self, lit, dark):
+        """A train of `lit` bursts, each of the given number of frames, with `dark` frames before each (the first
+        dark state is the dark the view was in already)."""
+        return self.train([length for pair in zip(dark, lit) for length in pair])
+
+    def notes(self, pictures, check="flicker"):
+        found = detectors.from_pictures(run_of(pictures), detectors.Context(), detectors.Thresholds())
+        return [finding.text for finding in found if finding.check == check and finding.severity == detectors.NOTE]
 
     def test_light_alternating_over_the_whole_scene_is_said_not_judged(self):
         # Black Ops' train, as it was measured: lit and dark states of two to six frames, one dark frame among them.
         black_ops = self.train([3, 4, 3, 2, 2, 3, 3, 3, 1, 2, 3, 3, 2, 2])
         self.assertEqual(self.found(black_ops), [detectors.NOTE])
-        # A lit state of one frame in the middle of a train does not decide it either (the median of the states does).
+        # A lit state of one frame in the middle of a train does not decide it either (one such state is excused).
         self.assertEqual(self.found(self.train([3, 4, 3, 2, 3, 1, 3, 3, 3, 2, 3, 3])), [detectors.NOTE])
         # The note is for the train: one note, in a view with no patch to say.
         self.assertEqual(self.found(black_ops, "local-flicker"), [])
@@ -166,7 +176,7 @@ class PictureChecks(unittest.TestCase):
         self.assertEqual(set(self.found(self.train([1, 1] * 8))), {detectors.FAIL})
         self.assertEqual(set(self.found(self.train([2, 1] * 6))), {detectors.FAIL})
         self.assertEqual(set(self.found(self.train([1, 2] * 6))), {detectors.FAIL})
-        # The one-frame states are most of the train: its median is one frame.
+        # The one-frame states are most of the train: more than one inside it, and its median is one frame.
         self.assertIn(detectors.FAIL, self.found(self.train([4, 1, 4, 1, 4, 2, 4, 1, 4, 2, 4, 1])))
 
     def test_a_train_is_said_only_of_enough_steps_close_together_and_short_enough(self):
@@ -201,6 +211,83 @@ class PictureChecks(unittest.TestCase):
             for index in range(100, 100 + 7 * count, 7):
                 pictures[index] = cv2.add(pictures[index], 40)
             self.assertEqual(set(self.found(pictures)), {detectors.FAIL})
+
+    def test_one_state_of_one_frame_inside_a_train_is_excused_two_are_a_fault(self):
+        # Seven bursts of three frames with three dark: one burst of one frame among them is a note, which says so.
+        one = self.bursts([3, 3, 3, 1, 3, 3, 3], [3] * 7)
+        self.assertEqual(self.found(one), [detectors.NOTE])
+        self.assertIn("one state of one frame inside", self.notes(one)[0])
+        self.assertIn("shortest state inside 1 frame", self.notes(one)[0])
+        # A dark state of one frame is excused as well.
+        self.assertEqual(self.found(self.bursts([3] * 7, [3, 3, 3, 1, 3, 3, 3])), [detectors.NOTE])
+        # The same train with a second one-frame state, lit or dark, near or far from the first: no train, the
+        # one-frame rule decides.
+        for lit, dark in (([3, 3, 1, 1, 3, 3, 3], [3] * 7), ([3, 1, 3, 3, 3, 1, 3], [3] * 7),
+                          ([3, 3, 3, 1, 3, 3, 3], [3, 3, 3, 3, 1, 3, 3]), ([3] * 7, [3, 3, 1, 3, 1, 3, 3])):
+            self.assertEqual(set(self.found(self.bursts(lit, dark))), {detectors.FAIL})
+            self.assertEqual(self.notes(self.bursts(lit, dark)), [])
+        # A train without one says the shortest state, not the one-frame sentence.
+        plain = self.notes(self.bursts([3] * 7, [3, 3, 3, 2, 3, 3, 3]))[0]
+        self.assertIn("shortest state inside 2 frames", plain)
+        self.assertNotIn("one state of one frame", plain)
+        # The train's first and last bursts are states like the others: a burst of one frame at each end and one
+        # inside are three states of one frame.
+        self.assertEqual(set(self.found(self.bursts([1, 3, 3, 1, 3, 3, 1], [3] * 7))), {detectors.FAIL})
+        self.assertEqual(set(self.found(self.bursts([1, 3, 3, 3, 3, 3, 1], [3] * 7))), {detectors.FAIL})
+
+    def test_a_state_cut_by_the_end_of_a_train_is_not_counted(self):
+        # The dark frame before the first burst is a little lighter than the ones before it: a step, the train's
+        # first, that leaves the picture dark. The dark state it begins is one frame long in the train and as long
+        # as the dark before it in the recording; it is not the second state of one frame.
+        pictures = self.bursts([3, 3, 3, 1, 3, 3, 3], [3] * 7)
+        pictures[42] = cv2.add(pictures[42], 12)
+        self.assertEqual(self.found(pictures), [detectors.NOTE])
+        self.assertIn("one state of one frame inside", self.notes(pictures)[0])
+        # The same at the train's other end: the dark frame after the last burst is a little lighter.
+        pictures = self.bursts([3, 3, 3, 1, 3, 3, 3], [3] * 7)
+        pictures[40 + 40] = cv2.add(pictures[40 + 40], 12)
+        self.assertEqual(self.found(pictures), [detectors.NOTE])
+
+    def test_a_train_of_mostly_one_frame_states_is_a_fault(self):
+        # Light for one frame, then more of it, in the numbers of lit frames of a burst each, dark for three or four
+        # frames between: every pattern here has two or more states of one frame inside it.
+        dark = [3, 4, 3, 4, 3, 4, 3]
+        for lit in ([1, 1, 1, 4, 4, 4], [1, 2, 1, 2, 1, 2, 2], [1, 1, 1, 2, 2, 2, 2], [1, 1, 1, 1, 2, 2, 2]):
+            self.assertEqual(set(self.found(self.bursts(lit, dark[:len(lit)]))), {detectors.FAIL}, lit)
+            self.assertEqual(self.notes(self.bursts(lit, dark[:len(lit)])), [], lit)
+        # Five bursts of three frames, the dark states between them one frame, three, one, three.
+        self.assertEqual(set(self.found(self.bursts([3] * 5, [3, 1, 3, 1, 3]))), {detectors.FAIL})
+
+    def test_the_lit_and_dark_states_are_judged_by_their_median_not_by_the_longest(self):
+        # Three bursts, the dark states between them of one frame and two: a state of one frame in a train of so few
+        # states is too much to excuse (their median is a frame and a half); the longest dark state, two, would pass.
+        self.assertEqual(set(self.found(self.bursts([3, 3, 3], [3, 1, 2]))), {detectors.FAIL})
+        self.assertEqual(self.found(self.bursts([3, 3, 3], [3, 2, 2])), [detectors.NOTE])
+        # The train's first and last bursts are in the median of the lit states: two of three of one frame.
+        self.assertEqual(set(self.found(self.bursts([1, 3, 1], [3, 3, 3]))), {detectors.FAIL})
+        self.assertEqual(self.found(self.bursts([1, 3, 2], [3, 3, 3])), [detectors.NOTE])
+
+    def test_a_period_under_four_frames_is_no_train_though_the_median_states_are_long_enough(self):
+        # Bursts of one, two and two frames with two dark between them: the median of each state is two, the period,
+        # onset to onset, 3.5 frames (the burst of one frame is the one state that is excused).
+        self.assertEqual(set(self.found(self.bursts([1, 2, 2], [3, 2, 2]))), {detectors.FAIL})
+        self.assertEqual(self.found(self.bursts([2, 2, 2], [3, 2, 2])), [detectors.NOTE])
+
+    def test_one_burst_is_no_train(self):
+        # One burst that rises and falls in three steps each way is six steps, one lit state between two dark ones
+        # of two frames: no train.
+        pictures = drifting(100)
+        for at, level in ((40, 12), (41, 12), (42, 24), (43, 36), (44, 24), (45, 12), (46, 12)):
+            pictures[at] = cv2.add(pictures[at], level)
+        self.assertEqual(self.notes(pictures), [])
+
+    def test_a_train_is_judged_by_thresholds_that_are_not_slack(self):
+        # The bursts 0.27 s apart (the limit is 0.25) are two trains of two bursts, not one.
+        self.assertEqual(self.found(self.train([16, 2, 16, 1, 16, 2])), [detectors.FAIL])
+        # A train over 0.52 of the regions is said, over 0.47 is not (the limit is 0.5; the regions are those of a
+        # 16 by 9 grid, less the ones the HUD's mask takes).
+        self.assertEqual(self.found(self.train([3, 2, 3, 1, 3, 2], share=0.75, rows=6)), [detectors.NOTE])
+        self.assertEqual(self.found(self.train([3, 2, 3, 1, 3, 2], share=11 / 16, rows=6)), [])
 
     def test_jolt_of_a_hit_is_not_flicker(self):
         # One frame of the same picture moved and back, as a hit moves the player's view.

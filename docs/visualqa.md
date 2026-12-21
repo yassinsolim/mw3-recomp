@@ -290,35 +290,43 @@ before that second is judged as before.
 What is left out, and why:
 
 - **Light alternating over the whole scene.** A whole-frame step that is one frame
-  long is a fault (`flicker`), unless it is inside a train of such steps that
-  cannot be a fault of the renderer's frame slots (it keeps three, and the faults
-  known are one frame long): then the train is one `note`, said and not judged,
-  and no patch of the frames it covers is judged either (`local-flicker`, whose
-  share of the picture the whole scene's steps fill). A train is at least six
+  long is a fault (`flicker`), unless it is inside a train of such steps whose
+  alternation is not of the one-frame kind that the known slot faults are (the
+  renderer keeps three frame slots; the faults known are one frame long): then the
+  train is one `note`, said and not judged, and no patch of the frames it covers is
+  judged either (`local-flicker`, whose share of the picture the whole scene's steps
+  fill). A train is at least six
   whole-frame steps (`Thresholds.strobe_jumps`, `Thresholds.strobe_share`: at least half of the regions stepping with each, by 0.4 of the whole frame's step; `flicker` asks for nine tenths, but dark parts of a room stay dark: 0.54 to 0.95 of the regions were measured in the big steps), each within 0.25 s of the one before (`strobe_gap`), the whole
   train within 1 s (`strobe_seconds`; the longest measured is 0.67 s), counting frames that differ from the one
   before (a game at 30 a second, recorded twice a frame, counts its own).
   The picture is split into lit and dark states at the middle of the train's two
   levels; the median lit state and the median dark state must each last 2 frames
-  or more (`strobe_frames`, the median so that one odd frame in a long train does
-  not decide it), and the period, onset to onset, is then 4 frames or more; one
-  odd frame is still counted in the train. A state of one frame, or a period of
-  3 frames or less, fails whatever the share of the time lit (a light on for 1
-  frame in 5 at a fixed period fails); so does a train longer than 1 s, and
-  a train of fewer than six steps. Where it was seen: Black Ops, Operation 40
+  or more (`strobe_frames`), the period, onset to onset, must be 4 frames or more,
+  and at most one state of the train may be shorter than 2 frames: one state of one
+  frame is excused, and the note then says "one state of one frame inside" and gives
+  the shortest state inside. The train's first and last bursts are counted like the
+  others; only a state that goes on past the train's first or last step is not (the
+  dark frame before the first burst a little lighter than the ones before it: that
+  step leaves the picture dark, and the dark state is as long as the dark before it;
+  b1c4's train of that moment, below, begins so). A train with two or more such states is not said, and the
+  one-frame rule fails it (a light on for 1 frame in 5 at a fixed period fails). A
+  train that is too long (over 1 s) or has too few steps is not said either, and
+  nothing fails by that: its steps are judged one by one as before. Where it was
+  seen: Black Ops, Operation 40
   (Flip 2, 21 December 2026), run 169.6 to 170.3 s, the same scripted moment in
   three recordings that look at the same wall (b1c3, b1c4, b1c6): 7 lit bursts of 2
-  to 6 frames, one every 5 to 6 frames, the HUD and the ammunition unchanged (the
-  player does not fire); in a fourth recording (b1c1), where the player looks into
-  the room at that moment, a friendly soldier fires through the barred window
-  beside the player (muzzle flashes at about 169.72, 169.89 and 169.98 s). That
-  supports, and does not prove, that the game draws it: light alternating over
-  the whole scene, in Black Ops seen when a friendly fires next to the player
-  (b1c1, b1c3, b1c4, b1c6); not compared with a console. The three recordings
-  get the same note. What that costs, said plainly: a real fault that alternates
-  the whole picture in states of two frames or more, six steps in 1 s at a
-  period of four frames or more, is a note, not a failure (the gamma fault, and
-  every fault the labelled set has, is one frame long, and is still caught). The
+  to 6 frames, one every 5 to 6 frames, the HUD and the ammunition unchanged at that
+  moment (each of the three holds exactly one state of one frame inside). In b1c6 at
+  189.5 s, a later train of four bursts, the ammunition counter falls 23, 22, 21, 20
+  with a drop two frames before each of three of the bursts, the last burst with none
+  (frames cropped and labelled lit or dark by the rule's own split); b1c4's later
+  trains do the same by the review's reading. The note says: light alternating over the whole scene with
+  gunfire, the player's own or next to the player (Black Ops: b1c3, b1c4, b1c6);
+  not compared with a console. The three recordings get the same note. What that
+  costs, said plainly: a real fault that alternates the whole picture in states of
+  two frames or more, six steps in 1 s at a period of four frames or more, with one
+  state of one frame inside at most, is a note, not a failure (the gamma fault, and every
+  fault the labelled set has, is one frame long and alone, and is still caught). The
   picture is the only evidence: no line of the log, no shadow switch and no
   pipeline built near a frame excuses a step (World at War's lone white floor at
   93.4 s fails, with the sun's shadows switching on in that very frame).

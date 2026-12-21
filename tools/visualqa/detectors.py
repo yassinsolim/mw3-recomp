@@ -69,20 +69,21 @@ class Thresholds:
     # with the neighbouring frames alike). A patch of this share is said, not judged, where the scenario says so.
     view_jump_share: float = 0.3
     streak_aspect: float = 5.0
-    # Light alternating over the whole scene (a train of bursts), said and not judged, where it cannot be a fault
-    # of the renderer's frame slots (it keeps three, and its known faults last one frame): a train of at least
-    # `strobe_jumps` whole-frame steps (`whole_flash_levels`, `strobe_share` of the regions with them), each within `strobe_gap`
-    # seconds of the one before and the whole train within `strobe_seconds`, whose lit and dark states each last
-    # `strobe_frames` frames or more (the median of each, so that one odd frame does not decide) and whose period,
-    # onset to onset, is therefore four frames or more. A state of one frame, or a period of three frames or less,
-    # is a fault whatever the share of time lit; so is a train that goes on longer than the scene it was seen in.
+    # Light alternating over the whole scene (a train of bursts), said and not judged: a train of at least
+    # `strobe_jumps` whole-frame steps (`whole_flash_levels`, `strobe_share` of the regions with them), each within
+    # `strobe_gap` seconds of the one before and the whole train within `strobe_seconds`, whose lit and dark states
+    # each last `strobe_frames` frames or more (the median of each) and whose period, onset to onset, is four
+    # frames or more, and in which at most one state of the train is shorter than `strobe_frames` (a state at an end
+    # of the train that goes on past its first or last step is cut, its length is not known, and it is not
+    # counted): one state of one frame is excused, and the note says so. What is shown is that
+    # the alternation is not of the one-frame kind that the known slot faults are (the renderer keeps three frame
+    # slots; Advanced Warfare's gamma fault is one frame); nothing here shows what a train that is too long, too
+    # short or too irregular is, and it is not said and not failed by that: the one-frame rule decides it.
     # Black Ops, Operation 40 (Flip 2, 21 December 2026): in three recordings of the same scripted moment, the
     # player at the same wall (b1c3, b1c4, b1c6), the whole scene alternates for 0.6 to 0.7 s between lit and dark, 7
-    # bursts of 2 to 6 lit frames, one every 5 to 6 frames, with the HUD and the ammunition unchanged (the player
-    # does not fire); in a fourth (b1c1), where the player looks into the room, a friendly soldier fires through
-    # the barred window beside the player at that moment (muzzle flashes at 169.72, 169.89 and 169.98 s). That
-    # is the evidence that the game draws it: light alternating over the whole scene, in Black Ops seen when a
-    # friendly fires next to the player; not compared with a console.
+    # bursts of 2 to 6 lit frames, one every 5 to 6 frames, with the HUD and the ammunition unchanged at that
+    # moment; on the later trains of b1c4 and b1c6 the ammunition counter falls with the bursts (b1c6, 189.5 s:
+    # 23 to 20 over four bursts, a drop two frames before each of three of them). Not compared with a console.
     strobe_seconds: float = 1.0
     strobe_gap: float = 0.25
     strobe_jumps: int = 6
@@ -344,7 +345,8 @@ def _train(luma, seconds, group, t):
         if not len(low) or not len(high):
             return None
         dark, lit = float(low.mean()), float(high.mean())
-    bright = levels >= (dark + lit) / 2
+    split = (dark + lit) / 2
+    bright = levels >= split
     runs = _runs(bright)
     starts = [a for a, _ in runs]
     dim_runs = _runs(~bright)
@@ -355,18 +357,32 @@ def _train(luma, seconds, group, t):
     period = float(np.median(np.diff(starts)))
     if min(lit_frames, dark_frames) < t.strobe_frames or period < 2 * t.strobe_frames:
         return None
+    # The states in turn. The train's first step can leave the picture on the side of the split it was on (a dark
+    # frame that gets a little lighter before the first burst), and so can its last: the state at that end began
+    # before the train or goes on after it, its length here is not its length, and it is not counted.
+    states = sorted(runs + dim_runs)
+    if (luma[first - 1] >= split) == bool(bright[0]):
+        states = states[1:]
+    if (luma[last + 1] >= split) == bool(bright[-1]):
+        states = states[:-1]
+    inside = [b - a + 1 for a, b in states]
+    if sum(length < t.strobe_frames for length in inside) > 1:
+        return None
     return {"bursts": len(runs), "lit": lit_frames, "dark": dark_frames, "period": period,
-            "seconds": float(seconds[group[-1]] - seconds[group[0]])}
+            "seconds": float(seconds[group[-1]] - seconds[group[0]]), "shortest": min(inside)}
 
 
 def _train_note(m, context, t, train):
     first, last, facts = train
+    shortest = f"shortest state inside {facts['shortest']} frame{'s' if facts['shortest'] != 1 else ''}"
+    if facts["shortest"] < t.strobe_frames:
+        shortest += " (one state of one frame inside)"
     return Finding("flicker", NOTE, context.run_seconds(m.seconds[first]),
-                   f"light alternating over the whole scene: {facts['bursts']} lit bursts of {facts['lit']:g} frames "
-                   f"with {facts['dark']:g} dark, one every {facts['period']:g} frames, in {facts['seconds']:.2f} s; "
-                   "in Black Ops seen when a friendly fires next to the player (b1c1, b1c3, b1c4, b1c6); not compared "
-                   "with a console: said and not judged", frame=first, until=context.run_seconds(m.seconds[last]),
-                   count=facts["bursts"])
+                   "light alternating over the whole scene with gunfire, the player's own or next to the player "
+                   "(Black Ops: b1c3, b1c4, b1c6); not compared with a console: "
+                   f"{facts['bursts']} lit bursts of {facts['lit']:g} frames with {facts['dark']:g} dark, one every "
+                   f"{facts['period']:g} frames, in {facts['seconds']:.2f} s, {shortest}; said and not judged",
+                   frame=first, until=context.run_seconds(m.seconds[last]), count=facts["bursts"])
 
 
 def _calm_and_combat(check, rows, m, context, events, weight, describe):
