@@ -2,6 +2,7 @@
 // textures, the fixed-function state, and the command itself.
 #include "renderer_state.h"
 #include "bind_state.h"
+#include "stand_in_constants.h"
 #include "miss_budget.h"
 #include "record_block.h"
 #include "vertex_window.h"
@@ -1705,9 +1706,15 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             // stand-in does not wait for its own pipeline, any other may.
             const State::Drawn* const before = object ? DrawnBefore(drawnId) : nullptr;
             const bool onScreen = before && (before->vertex != vertex || before->pixel != pixel);
+            // A draw whose constants are in neither the arena nor the kept
+            // windows (the store was full) is not stood in for: it takes the
+            // path of an object with no earlier draw, never another's constants.
+            const bool lost = onScreen && StandIns() && !stand_in::Alive(*before, g.slotBegins, kFrameSlots);
+            g.standInsGone += lost;
             const char* const noStandIn =
                 !onScreen     ? ""
                 : !StandIns() ? "MW2_STAND_IN=0"
+                : lost        ? "its constants were not kept"
                               : NoStandIn(before->vertex->translation, before->pixel->translation,
                                           vertex->translation, pixel->translation);
             const bool standIn = !noStandIn;
@@ -1762,22 +1769,30 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                     Stopwatch watch(g.constantsNanoseconds);
                     constants = WriteConstants(r, vertex->translation, pixel->translation, lowestVertex,
                                                highestVertex, rectangles);
-                    // Its own frame's slot is not begun again yet: copied from
-                    // there into this one's, and from this copy the next frame.
-                    // The pixel constants' whole window, as a uniform block
-                    // reads it: a slot's share ends 4 KB short of its memory
-                    // (renderer.cpp).
-                    if (constants.ok && before->slotBegin + kFrameSlots > g.slotBegins)
+                    // Its own frame's constants: where its slot's arena still
+                    // holds them, or the copy kept when that slot was begun
+                    // again (stand_in_constants.h), copied into this frame's
+                    // arena, and from this copy the next frame. The pixel
+                    // constants' whole window, as a uniform block reads it: a
+                    // slot's share ends 4 KB short of its memory (renderer.cpp).
+                    if (constants.ok)
                     {
-                        const auto copy = [](uint32_t from, uint32_t bytes) {
+                        const std::vector<uint8_t>& kept = g.drawn[g.drawnNow ^ 1].kept;
+                        g.standInsKept += before->held;
+                        if (before->held && stand_in::Milestone(g.standInsKept))
+                            LOGI("renderer: %llu stand-ins drawn with constants kept past their slot (frame %llu), which"
+                                 " the rule before drew with those of another draw",
+                                 (unsigned long long)g.standInsKept, (unsigned long long)g.frames);
+                        const auto copy = [&](uint32_t from, uint32_t bytes) {
                             const uint32_t at = Allocate(bytes, kArenaConstants);
-                            if (at != UINT32_MAX) std::memcpy(ArenaAt(at), g.arenaMapped + from, bytes);
+                            if (at != UINT32_MAX)
+                                std::memcpy(ArenaAt(at), stand_in::From(*before, from, kept, g.arenaMapped), bytes);
                             return at;
                         };
-                        if (pixel->translation.constantsRead || pixel->translation.addressedConstants)
+                        if (before->pixelConstants)
                             constants.pixelFloats = copy(before->pixelFloats, bindings::kFloatConstants * 16);
-                        constants.booleans = copy(before->booleans, 8 * 4);
-                        constants.loops = copy(before->loops, 32 * 4);
+                        constants.booleans = copy(before->booleans, stand_in::kBooleanBytes);
+                        constants.loops = copy(before->loops, stand_in::kLoopBytes);
                         constants.ok = constants.pixelFloats != UINT32_MAX && constants.booleans != UINT32_MAX &&
                                        constants.loops != UINT32_MAX;
                     }
@@ -1802,7 +1817,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                 now.fetches.resize(std::max<size_t>(now.fetches.size() * 2, 1 << 16));
             now.draws.push_back({ drawnId, vertex, pixel, built, g.slotBegins, g.arenaBase + constants.pixelFloats,
                                   g.arenaBase + constants.booleans, g.arenaBase + constants.loops, sampled,
-                                  now.fetchWords });
+                                  now.fetchWords,
+                                  pixel->translation.constantsRead || pixel->translation.addressedConstants,
+                                  false });
             for (uint32_t bits = sampled; bits; bits &= bits - 1, now.fetchWords += 6)
                 std::memcpy(now.fetches.data() + now.fetchWords, &fetches[std::countr_zero(bits) * 6], 6 * 4);
         }

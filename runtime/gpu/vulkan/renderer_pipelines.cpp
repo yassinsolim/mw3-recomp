@@ -1975,6 +1975,13 @@ namespace vk::renderer::detail
              (unsigned long long)g.drawsAsBefore, (unsigned long long)g.pipelinesAtDraw,
              (unsigned long long)(g.pipelineAtDrawMicroseconds / 1000), (unsigned long long)g.pipelineWaits,
              (unsigned long long)(g.pipelineWaitMicroseconds / 1000), (unsigned long long)g.pipelineWaitsMet);
+        LOGI("renderer: stand-ins: %llu drawn; %llu of them with constants kept past their slot (the rule before"
+             " drew those with another draw's), %llu declined for lost constants; %llu windows, %llu KB kept,"
+             " %llu draws not kept; %llu of %llu frames made more than one slot begin",
+             (unsigned long long)g.drawsAsBefore, (unsigned long long)g.standInsKept,
+             (unsigned long long)g.standInsGone, (unsigned long long)g.standInsKeptWindows,
+             (unsigned long long)(g.standInsKeptBytes >> 10), (unsigned long long)g.standInsKeptLost,
+             (unsigned long long)g.framesWithManySlots, (unsigned long long)g.frames);
         {
             // The cost split: the driver's part of a pipeline, and of the
             // shaders before it (their translation is this runtime's).

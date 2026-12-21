@@ -714,6 +714,10 @@ namespace vk::renderer::detail
             uint64_t slotBegin = 0;
             uint32_t pixelFloats = 0, booleans = 0, loops = 0;
             uint32_t textureMask = 0, fetches = 0;
+            // Its pixel program reads its pixel constants; and the three
+            // windows above were copied out of the arena into the frame's
+            // `kept` and are offsets into it (stand_in_constants.h).
+            bool pixelConstants = false, held = false;
         };
         struct DrawnFrame
         {
@@ -721,6 +725,10 @@ namespace vk::renderer::detail
             // The draws' fetch constants: `fetchWords` of them in use. The
             // vector only grows, so a draw writes its words and no others.
             std::vector<uint32_t> fetches;
+            // The constants of the draws whose slot was begun again since,
+            // kept for the stand-ins (stand_in_constants.h); cleared with the
+            // frame, its memory kept.
+            std::vector<uint8_t> kept;
             uint32_t fetchWords = 0;
             std::vector<uint32_t> index;   // empty until asked for
         };
@@ -970,6 +978,15 @@ namespace vk::renderer::detail
         // draws of such an object skipped all the same: no stand-in fit
         // (NoStandIn), or MW2_STAND_IN=0. Those are what blinks.
         uint64_t drawsAsBefore = 0, onScreenDrawsSkipped = 0;
+        // Of the draws made with their object's earlier shaders, those that
+        // read constants kept past their slot (the rule before drew them with
+        // the constants of another draw), the draws declined because their
+        // constants were lost (the kept store was full), the windows and
+        // bytes kept, and the draws whose windows did not fit; the frames
+        // that made more than one slot begin, and the begins before the
+        // last frame began.
+        uint64_t standInsKept = 0, standInsGone = 0, standInsKeptWindows = 0, standInsKeptBytes = 0,
+                 standInsKeptLost = 0, standInsKeptPasses = 0, framesWithManySlots = 0, slotBeginsAtFrame = 0;
         // The pipelines the consumer built itself, and how long it stood
         // still for them.
         uint64_t pipelinesAtDraw = 0, pipelineAtDrawMicroseconds = 0;
