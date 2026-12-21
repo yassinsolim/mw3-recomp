@@ -166,6 +166,13 @@ class PictureChecks(unittest.TestCase):
             steady[index] = self.spot(steady[index])
         self.assertEqual(self.found(steady, "local-flicker"), [detectors.FAIL])
 
+    def test_flashes_on_neighbouring_frames_are_a_flicker_not_a_light(self):
+        # A sun shadow's patch that comes back in bursts, a few frames apart, at one place: judged.
+        flicker = [scene()] * 200
+        for index in (20, 24, 31, 70, 74, 83, 130, 133, 141):
+            flicker[index] = self.spot(flicker[index])
+        self.assertEqual(set(self.found(flicker, "local-flicker")), {detectors.FAIL})
+
     def test_strobe_is_said_and_a_lone_jump_or_a_few_are_failed(self):
         def strobed(frames_lit, count=200):
             pictures = drifting(count)

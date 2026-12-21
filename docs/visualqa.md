@@ -218,7 +218,7 @@ with what they were measured against.
 | check | fails when | measured |
 |---|---|---|
 | `flicker` | the whole frame's brightness steps 5 levels or more away from both neighbours for one frame, every region with it (the tenth that stepped least by 0.4 of the middle one's step); a `note`, not a failure, when it is one of a strobe: four other jumps of half its size or more to or from the level it returned to (0.5 of its step) within 1 s either side, at gaps that are not all alike | Advanced Warfare's gamma fault: 13.4 levels on each of 33 flashes, the least region 0.56 to 0.79 of the middle; with Brightness four steps down 0.4 levels; the largest clean step 2.4; a weapon's flash, sparks and explosions step 6 to 40 levels with the least region at 0.00 to 0.25; Black Ops' gunfire in a dark room, whole-frame steps of 20 and 28 levels in a run of about nine flashes (a note) |
-| `local-flicker` | where the scenario is calm, a patch at least 20 screen pixels thick and 0.4% of the frame (more in a turn: +12% of the share of the picture that is moving, measured between the two neighbours and against the frame before, whichever is larger) differs from both neighbours for one frame and is in neither of them at another place, and is not an upright band (at most 0.25 of the width, from the top of what is seen down 0.7 of the height or more, with 0.2 of the picture moving: a post passed too close to be in a neighbouring frame); once in a run; a `note`, not a failure, when at least two other patches like it (a quarter to four times its size, within 0.15 of the frame's height of its place, the picture there within 40 levels) fall within 4 s either side, at gaps that are not all alike | the sun shadow's wedge 3 to 29% of the frame; lit patches through a doorway 0.8 to 0.9%; Dome's shadow lost for a frame in a turn 8.0% with 43% moving; Rust with half its draws missing for a frame 7.5%; clean play standing still at most 0.14%; a beam crossing a dark shed in a jump at 120 Hz 2.6% with 20% moving; Modern Warfare 2's hangar, a glow at a figure in front of a vehicle, 0.2 to 0.7%, four flashes in 2.6 s (a note); a lone 2.9% patch in the same recording, a camouflage net's texture on a crate stack, still fails |
+| `local-flicker` | where the scenario is calm, a patch at least 20 screen pixels thick and 0.4% of the frame (more in a turn: +12% of the share of the picture that is moving, measured between the two neighbours and against the frame before, whichever is larger) differs from both neighbours for one frame and is in neither of them at another place, and is not an upright band (at most 0.25 of the width, from the top of what is seen down 0.7 of the height or more, with 0.2 of the picture moving: a post passed too close to be in a neighbouring frame); once in a run; a `note`, not a failure, when at least two other patches like it (a quarter to four times its size, within 0.15 of the frame's height of its place, the picture there within 40 levels) fall within 4 s either side, none within 0.25 s of it, at gaps that are not all alike | the sun shadow's wedge 3 to 29% of the frame; lit patches through a doorway 0.8 to 0.9% (65 in 9 s at one place, many 0.02 to 0.1 s apart: still failed); Dome's shadow lost for a frame in a turn 8.0% with 43% moving; Rust with half its draws missing for a frame 7.5%; clean play standing still at most 0.14%; a beam crossing a dark shed in a jump at 120 Hz 2.6% with 20% moving; Modern Warfare 2's hangar, a glow at a figure in front of a vehicle, 0.2 to 0.7%, four flashes in 2.6 s at gaps of 0.27 s and more (a note); a lone 2.9% patch in the same recording, a camouflage net's texture on a crate stack, still fails |
 | `blocks` | eight or more squares of one size (26 to 38 px a side, as wide as high to within 3 px, the middle one filling 0.86 of the box round it) stand in rows and columns on one lattice, in three frames | the lattices of Call of Duty 4's Bog, Modern Warfare 3's Dome and Modern Warfare 2's S.S.D.D. on the phone's own driver: 9 to 59 blocks 30 to 36 px a side, regularity 0.94 to 1.00, filling 0.87 to 1.00 of their boxes (Dome's 0.86 or more in 436 of 477 frames); clean play at most 5 alike and not in rows; Solar's honeycomb wall and a grille's slots stand in rows and are 46 by 42 and 26 by 18, and the honeycomb from further off and a rack of pipes are a block's size and round, filling 0.81 to 0.85; a perforated screen on Riot, Rust's wire fence and Dome's window grilles are square and in rows, 16 to 22 px |
 | `black`, `white`, `uniform` | in play, 97% of the frame is black, or 60% white or nothing in it darker than level 150, or its spread is under 3 levels, for five seconds; black that lies wholly between 2 s before and 15 s after a level came into play (each `in play at` of the log) is that level's opening fade and only a `note` | a level's own fades are under five seconds (Black Tuesday's: four); Black Ops III's Shadows of Evil opens on 5.4 s of black from 1.0 s before its `in play at` |
 | `missing` | where the scenario is calm, four or more neighbouring regions (of 16 by 9) go from textured to one flat colour between two frames while no more than a fifth of the rest of the picture changes and no region beside them was that colour without texture the frame before, twice in a run; a single column of them all one colour (to 8 levels) does not count | the wedge does, with a tenth of the rest changing; a walk up to a dark wall goes flat with 0.45 to 0.58 of the rest changing; a bare wall sliding in as an edge slides out in a turn is the colour of the region beside it to 1 to 4 levels; a pillar strafed past close by fills one column of five or six regions with its one colour, 0 to 4 levels apart |
@@ -294,8 +294,10 @@ What is left out, and why:
   flashes; then it is a `note`, said and not judged. Two series are known. A
   patch (`local-flicker`) is one of a series when at least two others like it
   (a size within 4 times, a place within 0.15 of the frame's height, the picture at
-  that place the same within 40 levels before each) fall within 4 s either side
-  and the gaps between them are not all alike (`Thresholds.repeat_*`): Modern
+  that place the same within 40 levels before each) fall within 4 s either side,
+  none within 0.25 s of it (a light does not flash on neighbouring frames: the
+  sun shadow's lit patches in the calibration set did, and stay failed), and the
+  gaps between them are not all alike (`Thresholds.repeat_*`): Modern
   Warfare 2's hangar, a figure in front of a vehicle flashing for one to three
   frames at gaps of 0.27 to 1.1 s, 0.2 to 0.7% of the frame. A whole-frame step
   (`flicker`) is one of a series when at least four other steps (two more flashes) of at least half its size to or from
@@ -305,19 +307,18 @@ What is left out, and why:
   shadow switch and no pipeline built near a frame excuses it (World at War's
   lone white floor at 93.4 s fails, with the sun's shadows switching on in that
   very frame). What that costs, said plainly: a real fault is now a note, not
-  a failure, when it comes three times within four seconds at one place at
-  gaps that vary: a shadow wedge that flickers at one place, or the glow
-  under a strip light that `aw-shadows` once failed (six single frames in a
-  third of a second, the view standing; "looks like the lamp's own flicker and
-  is not proven to be" below) if its gaps vary; and a whole-frame fault that
+  a failure, when it comes three times within four seconds at one place, each
+  0.25 s or more from the next, at gaps that vary (a shadow wedge that
+  flickers slowly at one place); and a whole-frame fault is a note when it
   comes three times within a second at gaps that vary, the brightness back to
   the same level between them (the gamma fault, if it ever came as a burst;
-  the calibration set's flashes of it are still all caught, see Calibration
-  below).
-  A fault that repeats on every frame, or at gaps that are all alike,
-  or that comes twice, still fails. Nothing but the picture tells a repeating
-  light from a repeating fault, so every series is a note with its count and
-  the largest patch's picture, to be looked at.
+  the calibration set's flashes of it are still all caught). A fault on
+  neighbouring frames (the sun shadow's lit patches in the calibration set, the
+  glow under `aw-shadows`' strip light, six single frames in a third of a
+  second), at gaps that are all alike, or that comes twice, still fails.
+  Nothing but the picture tells a repeating light from a repeating fault, so
+  every series is a note with its count and the largest patch's picture, to
+  be looked at.
 - **The HUD and the touch controls** are masked (`frames.py`, `MASKS`): the
   minimap, the score, the weapon and the compass change every frame and say
   nothing of the world. A run's own app has its touch controls and

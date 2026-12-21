@@ -86,6 +86,11 @@ class Thresholds:
     repeat_flashes: int = 2
     repeat_level: float = 40.0
     repeat_irregular: float = 0.04
+    # A light does not flash on neighbouring frames: a like patch within `repeat_apart` seconds of the patch makes
+    # it a flicker of the renderer, judged. Lit patches through a doorway (Flip 2 tester recordings, the sun
+    # shadow's flicker, labelled a fault) came 65 times in 9 s at 0.8% at one place, many of them on frames
+    # 0.02 to 0.1 s apart; the hangar's light never closer than 0.27 s.
+    repeat_apart: float = 0.25
     # A whole-frame flash of a strobe: the mean brightness of the frame jumping by at least `strobe_jump` of the
     # flash's own step, to or from the level it returned to (within `strobe_level` of that step) at least
     # `strobe_jumps` times other than its own two within `strobe_seconds` either side, the gaps between those
@@ -371,7 +376,8 @@ def _repeating(m, rows, context, t):
             if level is not None and before is not None and abs(before - level) > t.repeat_level:
                 continue
             kin.append(other)
-        if len(kin) >= t.repeat_flashes and _irregular(m.seconds[[row] + kin], t):
+        crowded = any(abs(m.seconds[other] - m.seconds[row]) < t.repeat_apart for other in kin)
+        if len(kin) >= t.repeat_flashes and not crowded and _irregular(m.seconds[[row] + kin], t):
             series.add(row)
     return series
 
