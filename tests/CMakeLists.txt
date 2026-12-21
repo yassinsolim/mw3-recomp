@@ -241,6 +241,16 @@ add_executable(miss-budget-test
 target_include_directories(miss-budget-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME miss-budget COMMAND miss-budget-test)
 
+# ---- the constants a stand-in is drawn with ------------------------------------
+# An object whose pipeline is compiling is drawn with its earlier draw's pixel
+# constants, which lie in the arena of a frame slot that a frame of two or
+# three slots writes over; they are kept first
+# (runtime/gpu/vulkan/stand_in_constants.h).
+add_executable(stand-in-constants-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/stand_in_constants_test.cpp")
+target_include_directories(stand-in-constants-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME stand-in-constants COMMAND stand-in-constants-test)
+
 # ---- which vertices a draw reaches ---------------------------------------------
 # The vertex index offset the chip adds to every index of a draw
 # (runtime/gpu/vulkan/vertex_window.h): the vertices reached, what of a
