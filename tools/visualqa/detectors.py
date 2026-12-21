@@ -69,6 +69,33 @@ class Thresholds:
     # with the neighbouring frames alike). A patch of this share is said, not judged, where the scenario says so.
     view_jump_share: float = 0.3
     streak_aspect: float = 5.0
+    # The game's own light that repeats (a series of flashes is not a lost frame). A one-frame patch is one of a
+    # series when `repeat_flashes` others like it, at the same place (within `repeat_place` of the frame's height),
+    # of a size within `repeat_size` times its own and at least `repeat_floor` of the share a patch is judged at,
+    # fall within `repeat_seconds` before or after it, the picture at that place the same before each (within
+    # `repeat_level` levels) and the gaps between them not all alike (`repeat_irregular` seconds apart at least):
+    # a fault of the renderer comes on a count of frames, a light of the game's at the game's own times.
+    # Modern Warfare 2's hangar (Flip 2, 20 December 2026): a figure in front of a vehicle flashes for one to three
+    # frames at gaps of 0.27 to 1.1 s, the patches 0.2 to 0.7% of the frame, and one of them failed a run; in the
+    # same recording a lone patch of 2.9% was a true fault (a crate stack with a camouflage net's texture), with
+    # no patch within 0.2 of its place in the seconds round it.
+    repeat_seconds: float = 4.0
+    repeat_place: float = 0.15
+    repeat_size: float = 4.0
+    repeat_floor: float = 0.5
+    repeat_flashes: int = 2
+    repeat_level: float = 40.0
+    repeat_irregular: float = 0.04
+    # A whole-frame flash of a strobe: the mean brightness of the frame jumping by at least `strobe_jump` of the
+    # flash's own step, to or from the level it returned to (within `strobe_level` of that step) at least
+    # `strobe_jumps` times other than its own two within `strobe_seconds` either side, the gaps between those
+    # jumps irregular (`repeat_irregular`: a frame that alternates on every frame is a fault, not a light).
+    # Black Ops, Operation 40 (Flip 2, 21 December 2026): gunfire in a dark room, frame means 12 to 17 and 39 to 63
+    # in 30 frames, whole-frame steps of 20 and 28 levels.
+    strobe_seconds: float = 1.0
+    strobe_jump: float = 0.5
+    strobe_level: float = 0.5
+    strobe_jumps: int = 4
     # Blocks: rectangles of one size on one lattice in a frame. The recorded
     # lattices have 9 to 59 with a regularity of 0.94 to 1.00 across and
     # down (0.8 and more in 82 of 89 frames of Dome's); clean play has at
@@ -261,12 +288,21 @@ def whole_flicker(m, context, t):
         start = context.run_seconds(m.seconds[row])
         cuts.append(m.black[distinct[hit - 1]] >= t.black_share and m.black[distinct[hit + 1]] >= t.black_share
                     and _opening_fade(context, t, start, start) is not None)
-    judged = [row for row, cut in zip(rows, cuts) if not cut]
+    strobes = [not cut and _strobing(luma, m.seconds[distinct], hit, abs(level), t)
+               for hit, level, cut in zip(hits, levels, cuts)]
+    judged = [row for row, cut, strobe in zip(rows, cuts, strobes) if not (cut or strobe)]
     severity = FAIL if len(judged) >= t.whole_flash_events else WARN
-    return [Finding("flicker", NOTE if cut else severity, context.run_seconds(m.seconds[row]),
-                    f"the whole frame {'brighter' if level > 0 else 'darker'} by {abs(level):.1f} levels for one frame"
-                    + (", between two black frames in the level's opening film: not judged" if cut else ""),
-                    frame=row) for row, level, cut in zip(rows, levels, cuts)]
+    findings = []
+    for row, level, cut, strobe in zip(rows, levels, cuts, strobes):
+        text = f"the whole frame {'brighter' if level > 0 else 'darker'} by {abs(level):.1f} levels for one frame"
+        if cut:
+            text += ", between two black frames in the level's opening film: not judged"
+        if strobe:
+            text += (f", one of a run of alternations between the same levels within {t.strobe_seconds:g} s: "
+                     "a strobing light of the game's, said and not judged")
+        findings.append(Finding("flicker", NOTE if cut or strobe else severity, context.run_seconds(m.seconds[row]),
+                                text, frame=row))
+    return findings
 
 
 def _calm_and_combat(check, rows, m, context, events, weight, describe):
@@ -286,6 +322,58 @@ def _calm_and_combat(check, rows, m, context, events, weight, describe):
                                 f"{describe(fight, worst)}", frame=worst,
                                 until=context.run_seconds(m.seconds[fight[-1]]), count=len(fight)))
     return findings
+
+
+def _irregular(moments, t):
+    """Whether the gaps between these moments (seconds) are not all alike."""
+    gaps = np.diff(np.sort(np.asarray(moments, np.float64)))
+    return len(gaps) > 0 and float(gaps.max() - gaps.min()) >= t.repeat_irregular
+
+
+def _strobing(luma, moments, frame, size, t):
+    """Whether the frame `frame` of `luma` (of the frames that differ from the one before, `moments` their seconds)
+    is one of a run of alternations of a light of the game's: see Thresholds.strobe_seconds."""
+    base = luma[frame - 1]
+    jumps = [int(i) for i in np.flatnonzero(np.abs(moments[:-1] - moments[frame]) <= t.strobe_seconds)
+             if i not in (frame - 1, frame) and abs(luma[i + 1] - luma[i]) >= t.strobe_jump * size
+             and min(abs(luma[i] - base), abs(luma[i + 1] - base)) <= t.strobe_level * size]
+    return len(jumps) >= t.strobe_jumps and _irregular(moments[sorted(jumps + [frame - 1, frame])], t)
+
+
+def _place_level(m, row, x, y):
+    """The mean brightness of the three by three regions round a place (fractions of the frame) in a frame, or None."""
+    across, down = int(x * CELLS[0]), int(y * CELLS[1])
+    block = m.cells[row].reshape(CELLS[1], CELLS[0])[max(0, down - 1):down + 2, max(0, across - 1):across + 2]
+    block = block[~np.isnan(block)]
+    return float(block.mean()) if block.size else None
+
+
+def _repeating(m, rows, context, t):
+    """The rows of `rows` that are one of a series of flashes at one place: see Thresholds.repeat_seconds."""
+    if not rows:
+        return set()
+    aspect = m.size[0] / m.size[1] if m.size[1] else 16 / 9
+    pool = [int(row) for row in np.flatnonzero((m.flash >= t.repeat_floor * t.local_flash_share) & (m.repeat == 0))
+            if context.in_play(m.seconds[row])]
+    series = set()
+    for row in rows:
+        x, y = m.flash_x[row], m.flash_y[row]
+        level = _place_level(m, max(row - 1, 0), x, y)
+        kin = []
+        for other in pool:
+            if other == row or abs(m.seconds[other] - m.seconds[row]) > t.repeat_seconds:
+                continue
+            if not (m.flash[row] / t.repeat_size <= m.flash[other] <= m.flash[row] * t.repeat_size):
+                continue
+            if np.hypot((m.flash_x[other] - x) * aspect, m.flash_y[other] - y) > t.repeat_place:
+                continue
+            before = _place_level(m, max(other - 1, 0), x, y)
+            if level is not None and before is not None and abs(before - level) > t.repeat_level:
+                continue
+            kin.append(other)
+        if len(kin) >= t.repeat_flashes and _irregular(m.seconds[[row] + kin], t):
+            series.add(row)
+    return series
 
 
 def local_flicker(m, context, t, whole_rows=()):
@@ -310,6 +398,8 @@ def local_flicker(m, context, t, whole_rows=()):
     if context.view_jumps:
         jumps = [row for row in rows if m.flash[row] >= t.view_jump_share]
         rows = [row for row in rows if row not in jumps]
+    series = _repeating(m, [row for row in rows if not context.in_combat(m.seconds[row])], context, t)
+    rows = [row for row in rows if row not in series]
     findings = _calm_and_combat("local-flicker", rows, m, context, t.local_flash_events,
                                 lambda row: m.flash[row], describe)
     if bars:
@@ -328,6 +418,14 @@ def local_flicker(m, context, t, whole_rows=()):
                                 f"the largest {m.flash[worst] * 100:.0f}%), which the PC build shows too: said and not "
                                 "judged", frame=worst, until=context.run_seconds(m.seconds[jumps[-1]]),
                                 count=len(jumps)))
+    for group in _grouped(sorted(series), m.seconds, t.repeat_seconds):
+        worst = max(group, key=lambda row: m.flash[row])
+        findings.append(Finding("local-flicker", NOTE, context.run_seconds(m.seconds[worst]),
+                                f"{len(group)} single-frame patch{'es' if len(group) > 1 else ''} in a series of "
+                                f"flashes at one place, the game's own repeating light, said and not judged: the "
+                                f"largest {m.flash[worst] * 100:.1f}% of the frame at "
+                                f"{m.flash_x[worst]:.2f},{m.flash_y[worst]:.2f}", frame=worst,
+                                until=context.run_seconds(m.seconds[group[-1]]), count=len(group)))
     return findings
 
 

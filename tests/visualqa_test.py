@@ -124,6 +124,64 @@ class PictureChecks(unittest.TestCase):
         # A patch that lights a third of the frame moves its mean, and is still not the whole frame's flicker.
         self.assertNotIn("flicker", checks(pictures))
 
+    def spot(self, picture, left=600, top=250, wide=60, high=50):
+        lit = picture.copy()
+        lit[top:top + high, left:left + wide] = (235, 240, 250)
+        return lit
+
+    def found(self, pictures, check, **context):
+        found = detectors.from_pictures(run_of(pictures), detectors.Context(**context), detectors.Thresholds())
+        return sorted(finding.severity for finding in found if finding.check == check)
+
+    def test_a_series_of_flashes_at_one_place_is_said_and_a_lone_one_failed(self):
+        # The game's own light: a patch of 0.6% lit for one frame, again and again at the same place, at gaps
+        # of its own (a figure's glow in a hangar).
+        series = [scene()] * 130
+        for index in (10, 35, 50, 80, 95):
+            series[index] = self.spot(series[index])
+        self.assertEqual(self.found(series, "local-flicker"), [detectors.NOTE])
+        # One more of them and one fewer, the same place: two flashes are not yet a series.
+        pair = [scene()] * 130
+        for index in (10, 35):
+            pair[index] = self.spot(pair[index])
+        self.assertEqual(self.found(pair, "local-flicker"), [detectors.FAIL])
+        lone = [scene()] * 130
+        lone[50] = self.spot(lone[50])
+        self.assertEqual(self.found(lone, "local-flicker"), [detectors.FAIL])
+
+    def test_a_series_does_not_excuse_a_patch_elsewhere_or_far_off_in_time(self):
+        series = [scene()] * 700
+        for index in (10, 35, 50, 80, 95):
+            series[index] = self.spot(series[index])
+        # A patch of the same size at another place, in the middle of the series: a fault of its own.
+        series[60] = self.spot(series[60], left=300, top=150)
+        self.assertEqual(self.found(series, "local-flicker"), [detectors.FAIL, detectors.NOTE])
+        # The same place, but ten seconds on: nothing round it repeats.
+        series[650] = self.spot(series[650])
+        self.assertEqual(self.found(series, "local-flicker"), [detectors.FAIL, detectors.FAIL, detectors.NOTE])
+
+    def test_flashes_a_count_of_frames_apart_are_a_fault_not_a_light(self):
+        steady = [scene()] * 130
+        for index in (10, 30, 50, 70, 90):
+            steady[index] = self.spot(steady[index])
+        self.assertEqual(self.found(steady, "local-flicker"), [detectors.FAIL])
+
+    def test_strobe_is_said_and_a_lone_jump_or_a_few_are_failed(self):
+        def strobed(frames_lit, count=200):
+            pictures = drifting(count)
+            for index in frames_lit:
+                pictures[index] = cv2.add(pictures[index], 40)
+            return pictures
+        # Gunfire in a dark room: whole-frame flashes at gaps of their own, within a second.
+        self.assertEqual(self.found(strobed((100, 107, 111, 120, 124)), "flicker"), [detectors.NOTE] * 5)
+        # One, and two, are faults: a series has three at least.
+        self.assertEqual(self.found(strobed((100,)), "flicker"), [detectors.FAIL])
+        self.assertEqual(self.found(strobed((100, 107)), "flicker"), [detectors.FAIL] * 2)
+        # Seconds apart they are not a run.
+        self.assertEqual(self.found(strobed((20, 100, 180)), "flicker"), [detectors.FAIL] * 3)
+        # A frame that alternates on every frame is a fault of the picture, not a light.
+        self.assertEqual(set(self.found(strobed(range(100, 112, 2)), "flicker")), {detectors.FAIL})
+
     def test_jolt_of_a_hit_is_not_flicker(self):
         # One frame of the same picture moved and back, as a hit moves the player's view.
         base = scene()
