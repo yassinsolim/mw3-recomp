@@ -1,6 +1,7 @@
 // Command buffers and their submission: the frame slots, the end of a frame,
 // and the title's occlusion queries, which live and die with the render passes.
 #include "renderer_state.h"
+#include "stand_in_constants.h"
 #include "capture.h"
 #include "gpu_time.h"
 #include "picture_probe.h"
@@ -241,6 +242,23 @@ namespace vk::renderer::detail
         // already true and this costs nothing.
         g.slot = (g.slot + 1) % kFrameSlots;
         g.slotBegins++;
+        // The arena of the slot begun `kFrameSlots` begins ago is written from
+        // here on, and the stand-ins of this frame and the next read the
+        // constants of draws made in it (stand_in_constants.h).
+        for (State::DrawnFrame& drawn : g.drawn)
+        {
+            const stand_in::Kept kept = stand_in::Keep(drawn.draws, drawn.kept, g.arenaMapped, g.slotBegins,
+                                                       kFrameSlots, bindings::kFloatConstants * 16);
+            g.standInsKeptWindows += kept.windows;
+            g.standInsKeptBytes += kept.bytes;
+            g.standInsKeptLost += kept.lost;
+            if (kept.draws && stand_in::Milestone(++g.standInsKeptPasses))
+                LOGI("renderer: stand-in constants kept (%llu times; frame %llu, slot begin %llu): %u draws of the"
+                     " slot written over, %u windows, %llu KB, %u not kept",
+                     (unsigned long long)g.standInsKeptPasses, (unsigned long long)g.frames,
+                     (unsigned long long)g.slotBegins, kept.draws, kept.windows,
+                     (unsigned long long)(kept.bytes >> 10), kept.lost);
+        }
         State::Slot& slot = g.slots[g.slot];
         if (!WaitForSlot(slot, "a frame slot's fence")) return false;
         NoteCompleted();
@@ -592,9 +610,12 @@ namespace vk::renderer::detail
         if (plan.Any()) RecordReadBack(present);
         if (!Submit(plan.Any())) { Skip("frame submission failed"); return; }
         g.frames++;
+        g.framesWithManySlots += g.slotBegins - g.slotBeginsAtFrame > 1;
+        g.slotBeginsAtFrame = g.slotBegins;
         // This frame's draws are the frame before's from here (State::drawn).
         g.drawnNow ^= 1;
         g.drawn[g.drawnNow].draws.clear();
+        g.drawn[g.drawnNow].kept.clear();
         g.drawn[g.drawnNow].fetchWords = 0;
         g.drawn[g.drawnNow].index.clear();
         vk::textures::NewFrame();
