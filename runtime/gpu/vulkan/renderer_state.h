@@ -24,6 +24,7 @@
 #include "shader_translator.h"
 #include "util.h"
 #include "stencil_copy.h"
+#include "resolve_place.h"
 #include "../registers.h"
 #include "../texture.h"
 #include "../../scene_share.h"
