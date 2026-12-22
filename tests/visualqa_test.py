@@ -1,5 +1,6 @@
 """tools/visualqa's checks on pictures drawn here: no frame of a game is needed or kept."""
 from pathlib import Path
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -2002,6 +2003,34 @@ class MenuInPlay(unittest.TestCase):
                 self.assertIn("not known", fault["text"])
                 self.assertIn("0 of 10 pictures of the play", report["menus"])
 
+    def test_a_picture_that_could_not_be_written_is_said_as_that_and_not_as_one_without_words(self):
+        # cv2 writes no file into a folder whose name it cannot take (a letter outside ASCII, on Windows) and says
+        # so only by what it returns; the recognition gives no words for a file that is not there.
+        from unittest import mock
+
+        write, asked = cv2.imwrite, []
+
+        def unwritten(file, *rest):
+            return False if Path(file).name.startswith("menu_") else write(file, *rest)
+
+        def reader(picture):
+            asked.append(picture)
+            return ""
+
+        with mock.patch.object(cv2, "imwrite", unwritten):
+            report, text = self.examined(self.menu_then_play(0, 120), reader=reader, play_from=30.0)
+        (fault,) = self.faults(report)
+        self.assertEqual((report["verdict"], fault["severity"]), ("FAIL", detectors.FAIL))
+        self.assertIn("none of the 10 pictures of the play could be read", fault["text"])
+        self.assertIn("could not be written", fault["text"])
+        # The picture by its name, not by the folder it was to go into.
+        self.assertIn("menu_", fault["text"])
+        self.assertNotIn(Path(self.folder.name).name, fault["text"])
+        self.assertNotIn("gave no words", fault["text"])
+        self.assertIn("not known", fault["text"])
+        # No file, so nothing was given to the recognition.
+        self.assertEqual(asked, [])
+
     def test_a_scenario_without_menu_steps_is_read_for_nothing(self):
         self.assertEqual(visualqa.menus_of(scenarios.named("mw3-survival")), [])
         self.assertEqual(visualqa.menus_of(scenarios.named("bo3-bots")), [])
@@ -2264,6 +2293,246 @@ class ScreenText(unittest.TestCase):
             self.assertEqual(screen.read(plain), "PRESS START")
         self.assertEqual(visualqa.reads_text(kept.reads), "    0.0 s  choose team spectator\n    1.5 s  \n")
         self.assertEqual(visualqa.reads_text([]), "")
+
+
+class ReadNotes(unittest.TestCase):
+    """What a read of the screen that fails says and leaves behind (`screen.recognise`, `screen.read`,
+    `visualqa.drive`), and the lines a run's reads get that are not reads. No phone: adb's answer to the screenshot
+    call is given here (the return code, the output, the error text, or the time limit it ran into), the
+    recognition is a reader, and the time is a FakeClock."""
+    PNG = b"\x89PNG\r\n\x1a\n" + bytes(16)
+    CLOSED = (1, b"", b"error: closed\r\n")
+
+    def setUp(self):
+        import types
+
+        self.clock = FakeClock()
+        self.shots = []           # the screenshot calls made, each the time it was made at
+        self.phone = types.SimpleNamespace(adb_path="adb", serial="serial", reads=[])
+
+    def answered(self, shot, words=lambda picture: "PRESS START"):
+        """The phone's screenshot call answered by `shot()` (return code, output, error text; an exception is
+        raised) and the recognition by `words`, in the time of the clock."""
+        import contextlib
+        from unittest import mock
+
+        def run(command, **arguments):
+            self.assertEqual(command[-3:], ["exec-out", "screencap", "-p"])
+            self.shots.append(self.clock.now)
+            answer = shot()
+            if isinstance(answer, Exception):
+                raise answer
+            return subprocess.CompletedProcess(command, *answer)
+
+        stack = contextlib.ExitStack()
+        stack.enter_context(mock.patch.object(screen.subprocess, "run", run))
+        stack.enter_context(mock.patch.object(screen, "words_of", words))
+        stack.enter_context(mock.patch.object(screen, "time", self.clock))
+        stack.enter_context(mock.patch.object(visualqa, "time", self.clock))
+        return stack
+
+    def time_limit(self, seconds=60):
+        """The screenshot call that runs into its time limit: the clock goes on by it."""
+        self.clock.now += seconds
+        return subprocess.TimeoutExpired(["adb", "-s", "serial", "exec-out", "screencap", "-p"], seconds, output=b"", stderr=b"")
+
+    def failure(self, shot, **arguments):
+        with self.answered(shot, **arguments), self.assertRaises(RuntimeError) as failed:
+            screen.recognise(self.phone)
+        return str(failed.exception)
+
+    def driven(self, title, shot):
+        """`visualqa.drive` of a match with bots on a title's screens, its screenshot calls answered by `shot`:
+        (the steps it stopped at, the steps made, the lines of its reads)."""
+        class Run:
+            plays = []
+
+        title.adb_path, title.serial, title.reads = "adb", "serial", []
+        stopped, made, started = [], [], []
+        with self.answered(shot, words=title.text):
+            visualqa.drive(scenarios.named("mw3-bots"), title, Run(), stopped, made, started)
+        return stopped, made, visualqa.reads_text(title.reads).splitlines()
+
+    def assertNamesNoFolderOfThePc(self, text):
+        """Neither the user's folder nor the temp folder is in a text, with either slash and in any case."""
+        import re
+
+        def flat(said):
+            return re.sub(r"[\\/]+", "/", said).lower()
+
+        for folder in (Path.home(), tempfile.gettempdir()):
+            self.assertNotIn(flat(str(folder)), flat(text))
+
+    def test_adb_s_text_that_names_a_file_of_the_pc_is_said_without_the_folder(self):
+        # adb's own text can name a file: where its log is, when its daemon does not start. The text is given
+        # here with the temp folder as Windows writes it and the user's folder with the other slash (and, on
+        # Windows, in capitals).
+        import os
+
+        log = Path(tempfile.gettempdir()) / "adb.log"
+        home = str(Path.home()).upper() if os.name == "nt" else str(Path.home())
+        key = home.replace("\\", "/") + "/.android/adbkey"
+        said = self.failure(lambda: (1, b"", f"* failed to start daemon\r\nfull startup log: {log}\r\nno key in {key}\r\n".encode()))
+        self.assertIn(f"* failed to start daemon full startup log: <temp>{os.sep}adb.log no key in <home>/.android/adbkey", said)
+        self.assertNamesNoFolderOfThePc(said)
+        # The folder is taken out before the text is cut to its 200 characters, so no first part of it is left.
+        said = self.failure(lambda: (1, b"", f"{'x' * 193} {log}".encode()))
+        self.assertTrue(said.endswith(f"error text: {'x' * 193} <temp>"), said)
+        # The line of a read that failed says the same.
+        with self.answered(lambda: (1, b"", f"full startup log: {log}".encode())), self.assertRaises(RuntimeError):
+            screen.read(self.phone)
+        (line,) = visualqa.reads_text(self.phone.reads).splitlines()
+        self.assertTrue(line.endswith(f"error text: full startup log: <temp>{os.sep}adb.log"), line)
+
+    def test_a_read_that_cannot_write_its_picture_leaves_a_line_without_the_folder(self):
+        # Python's own error of a file names it whole; the screen's picture is written into the temp folder.
+        import os
+
+        gone = Path(tempfile.gettempdir()) / f"vq_no_such_folder_{os.getpid()}"
+        self.assertFalse(gone.exists())
+        with self.answered(lambda: (0, self.PNG, b"")), self.assertRaises(OSError) as failed:
+            screen.read(self.phone, gone)
+        # The error is raised as it was; the line kept of it is without the folder.
+        self.assertIn(gone.name, str(failed.exception))
+        (line,) = visualqa.reads_text(self.phone.reads).splitlines()
+        self.assertTrue(line.startswith("    0.0 s  -- not read: "), line)
+        self.assertIn("'<temp>", line)
+        self.assertIn(gone.name, line)
+        self.assertTrue(line.endswith(f"vq_screen_{os.getpid()}.png'"), line)
+        self.assertNamesNoFolderOfThePc(line)
+
+    def test_the_recognition_s_error_text_is_said_without_the_folders_it_names(self):
+        # PowerShell's error text names the script and the picture by their whole paths. Given here: a script
+        # under the user's folder, and the picture the read wrote (in the temp folder).
+        import os
+        from unittest import mock
+
+        script = Path.home() / "kit" / "ocr.ps1"
+
+        def run(command, **arguments):
+            if command[0] != "powershell":
+                return subprocess.CompletedProcess(command, 0, self.PNG, b"")
+            return subprocess.CompletedProcess(command, 1, "", f"{script} : Cannot find path '{command[-1]}' because it does not exist.\n")
+
+        with mock.patch.object(screen.subprocess, "run", run), mock.patch.object(screen, "time", self.clock), \
+                self.assertRaises(RuntimeError) as failed:
+            screen.read(self.phone)
+        said = (f"reading the screen needs Windows' text recognition (ocr.ps1): <home>{os.sep}kit{os.sep}ocr.ps1 : "
+                f"Cannot find path '<temp>{os.sep}vq_screen_{os.getpid()}.png' because it does not exist.")
+        self.assertEqual(str(failed.exception), said)
+        self.assertNamesNoFolderOfThePc(str(failed.exception))
+        self.assertEqual(visualqa.reads_text(self.phone.reads), f"    0.0 s  -- not read: {said}\n")
+
+    def test_a_screenshot_that_fails_says_what_the_call_gave(self):
+        said = self.failure(lambda: (1, b"", b"adb.exe: device 'serial' not found\r\n"))
+        # adb's own text, without the phone's serial: the error goes into the run's report.
+        self.assertTrue(said.startswith("the phone gave no screenshot: "), said)
+        self.assertIn("returned 1", said)
+        self.assertIn("0 bytes of output", said)
+        self.assertIn("adb.exe: device '<serial>' not found", said)
+        self.assertNotIn("'serial'", said)
+        # Output that is no picture: how much, and how it begins. No error text is said too.
+        said = self.failure(lambda: (0, b"error: closed\n" + bytes(1000), b""))
+        self.assertIn("returned 0", said)
+        self.assertIn("1014 bytes of output", said)
+        self.assertIn("error: closed", said)
+        self.assertIn("error text: none", said)
+        # Only the first part of a long error text, on one line.
+        said = self.failure(lambda: (255, b"", b"first line\r\nsecond line\r\n" + b"x" * 5000))
+        self.assertIn("first line second line", said)
+        self.assertLess(len(said), 400)
+
+    def test_a_screenshot_that_runs_into_its_time_limit_is_a_failed_read_that_says_so(self):
+        said = self.failure(self.time_limit)
+        self.assertTrue(said.startswith("the phone gave no screenshot: "), said)
+        self.assertIn("did not end in 60 s", said)
+        self.assertIn("0 bytes of output", said)
+        # In a run it stops the script at the step, as any read that fails does, and the 160 characters the report
+        # keeps of what was read hold the reason.
+        self.clock.now = 0.0
+        stopped, made, lines = self.driven(FakeTitle(self.clock, team_at=5.0, thaw_at=0.0), self.time_limit)
+        ((name, wanted, seconds, text),) = stopped
+        self.assertEqual((name, made, seconds), ("team select", [], 60.0))
+        self.assertIn("the phone gave no screenshot: screencap did not end in 60 s", text[:160])
+        self.assertEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("    0.0 s  -- not read: the phone gave no screenshot: screencap did not end in 60 s"), lines)
+
+    def test_the_recognition_that_runs_into_its_time_limit_says_so(self):
+        from unittest import mock
+
+        def run(command, **arguments):
+            raise subprocess.TimeoutExpired(command, arguments["timeout"])
+
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(screen.subprocess, "run", run):
+            with self.assertRaises(RuntimeError) as failed:
+                screen.words_of(Path(folder) / "picture.png")
+            self.assertIn("did not end in 60 s", str(failed.exception))
+            # The read of a run's play says it as the reason no picture could be read.
+            found, _, _ = visualqa.menu_in_play([(35.0, scene())], [("team select", "choose team")], folder)
+        (fault,) = found
+        self.assertIn("none of the 1 pictures of the play could be read", fault.text)
+        self.assertIn("did not end in 60 s", fault.text)
+
+    def test_a_read_that_fails_leaves_a_line_with_its_time_and_the_reason(self):
+        import types
+
+        def no_recognition(picture):
+            raise RuntimeError("reading the screen needs Windows' text recognition (ocr.ps1): no such file")
+
+        shots = iter([(0, self.PNG, b""), self.CLOSED])
+        with self.answered(lambda: next(shots)):
+            self.clock.now = 41.0
+            self.assertEqual(screen.read(self.phone), "PRESS START")
+            self.clock.now = 43.5
+            with self.assertRaises(RuntimeError):
+                screen.read(self.phone)
+        # The recognition's failure is one too.
+        with self.answered(lambda: (0, self.PNG, b""), words=no_recognition):
+            self.clock.now = 45.0
+            with self.assertRaises(RuntimeError):
+                screen.read(self.phone)
+            # A device that has no list fails the same and keeps nothing.
+            with self.assertRaises(RuntimeError):
+                screen.read(types.SimpleNamespace(adb_path="adb", serial="serial"))
+        self.assertEqual(visualqa.reads_text(self.phone.reads).splitlines(), [
+            "    0.0 s  press start",
+            "    2.5 s  -- not read: the phone gave no screenshot: screencap returned 1, 0 bytes of output, "
+            "error text: error: closed",
+            "    4.0 s  -- not read: reading the screen needs Windows' text recognition (ocr.ps1): no such file"])
+
+    def test_the_first_read_that_fails_stops_the_script_and_the_report_and_the_reads_say_when(self):
+        # m3r3 (Flip 2, 22 December 2026): the reads of the wait for the team menu worked until 42.6 s, then the
+        # phone gave no screenshot; the report said "in 150 s" (the step's limit) and the reads had no line of it.
+        title = FakeTitle(self.clock, team_at=10 ** 6, thaw_at=0.0)
+        stopped, made, lines = self.driven(title, lambda: (0, self.PNG, b"") if self.clock.now < 42.0 else self.CLOSED)
+        ((name, wanted, seconds, text),) = stopped
+        self.assertEqual((name, made, title.lines), ("team select", [], []))
+        self.assertEqual(text, "the screen could not be read: the phone gave no screenshot: screencap returned 1, "
+                               "0 bytes of output, error text: error: closed")
+        # The seconds the step had waited when the read failed, not the 150 s it may wait.
+        self.assertEqual(seconds, 42.0)
+        # A read a second, and none after the one that failed.
+        self.assertEqual(self.shots, [float(second) for second in range(43)])
+        self.assertEqual(len(lines), 43)
+        self.assertEqual(lines[-2], "   41.0 s  intel waiting for other players team deathmatch")
+        self.assertEqual(lines[-1], "   42.0 s  -- not read: the phone gave no screenshot: screencap returned 1, "
+                                    "0 bytes of output, error text: error: closed")
+
+    def test_each_script_sent_leaves_a_line_among_the_reads(self):
+        title = FakeTitle(self.clock, team_at=5.0, thaw_at=0.0)
+        stopped, made, lines = self.driven(title, lambda: (0, self.PNG, b""))
+        self.assertEqual(stopped, [])
+        self.assertEqual(made, list(MatchMenuTests.MADE))
+        # One for each script written, with the step's name and the time it was written at (the reads' zero is
+        # the first read's, at the clock's 0): the team menu's A, the class menu's, the walk and the bots.
+        self.assertEqual([line for line in lines if "  -- " in line],
+                         [f"{at:7.1f} s  -- sent for the step \"{name}\": {script[:80]}"
+                          for name, (at, script) in zip(made, title.lines)])
+        self.assertEqual(len(title.lines), 4)
+        # The press of the team menu comes after a read of it and before the reads of the class menu.
+        press = lines.index(f"{title.lines[0][0]:7.1f} s  -- sent for the step \"team select\": 0:a")
+        self.assertIn("choose team", lines[press - 1])
+        self.assertIn("choose class", lines[press + 1])
 
 
 if __name__ == "__main__":
