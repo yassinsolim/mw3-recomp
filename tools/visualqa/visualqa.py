@@ -186,6 +186,13 @@ def write_report(report, out, name):
     return text
 
 
+def reads_text(reads):
+    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first one, then the
+    words as the checks compare them."""
+    reads = list(reads)
+    return "".join(f"{at - reads[0][0]:7.1f} s  {screen.normalise(text)}\n" for at, text in reads)
+
+
 # ---- runs on a phone
 
 
@@ -241,7 +248,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                 # Sent, then the screen must show `passed` within `passed_timeout` s; a press that fell in the
                 # title's first-visit hold is kept and made when it ends, so the screen is given that long before
                 # the press is made again, at most `repeat` presses in all. A screen that is already past the
-                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed. A menu
+                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed, unless
+                # the read after those shows the menu again: then the reads had lost its words (m3o5, Flip 2, 21
+                # December 2026: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and the
+                # run ended there without a press) and it is pressed like any other. A menu
                 # that is not left in time is the run's failure, named, whatever the scene was after it.
                 pressed, left, text = 0, None, ""
                 while pressed < max(step.repeat, 1):
@@ -249,9 +259,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                         text = screen.read(target)
                         if not screen.shows(text, step.only_if) and stays(target, screen.absent(step.only_if), reads=3):
                             text = screen.read(target)
-                            left = screen.shows(text, step.passed)
-                            made.append(f"{step.name} (passed without a press)")
-                            break
+                            if not screen.shows(text, step.only_if):
+                                left = screen.shows(text, step.passed)
+                                made.append(f"{step.name} (passed without a press)")
+                                break
                     if step.starts_level:
                         started.append(len(clock.plays))
                     if step.send:
@@ -358,6 +369,7 @@ def record_on_device(scenario, name, serial, arguments):
             switches["MW2_INPUT_LIVE"] = f"{target.external(scenario.game)}/{phone.LIVE}"
         clock = target.start(scenario.game, scenario.title, switches)
         stopped, made, started, sends = [], [], [], []
+        target.reads = []
         if scenario.level is not None or scenario.steps:
             threading.Thread(target=drive, args=(scenario, target, clock, stopped, made, started, sends),
                              daemon=True).start()
@@ -401,6 +413,7 @@ def record_on_device(scenario, name, serial, arguments):
                          block_wall=judged.block_wall)
         if scenario.steps:
             (out / "steps.txt").write_text("\n".join(made) + "\n", encoding="utf-8")
+            (out / "reads.txt").write_text(reads_text(target.reads), encoding="utf-8")
         write_report(report, out, f"{name}/{scenario.name}")
         return report
 
