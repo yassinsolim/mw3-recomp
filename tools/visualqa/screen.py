@@ -47,13 +47,6 @@ def shows(text, phrase):
     return False
 
 
-def absent(phrase):
-    """The phrase a screen shows when it shows none of the alternatives of `phrase` (`a|b` -> `!a&!b`): a menu
-    known by several of its words is gone only when every one of them is. `!` before a list would only negate its
-    first alternative."""
-    return "&".join("!" + part for part in phrase.split("|"))
-
-
 def read(device, folder=None):
     """The text on the phone's screen now. A device that has a list `reads` gets (the time, the text) of each read
     added to it: a run keeps what the recognition said (m3o5's reads that lost CHOOSE TEAM were not kept, so what
@@ -75,10 +68,15 @@ def recognise(device, folder=None):
         raise RuntimeError("the phone gave no screenshot")
     picture.write_bytes(shot.stdout)
     try:
-        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
-                              capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+        return words_of(picture)
     finally:
         picture.unlink(missing_ok=True)
+
+
+def words_of(picture):
+    """The text of a picture (a file), by Windows' text recognition: a screenshot, or a frame of a recording."""
+    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
+                          capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
     if done.returncode:
         raise RuntimeError(f"reading the screen needs Windows' text recognition (ocr.ps1): {done.stderr.strip()[:300]}")
     return done.stdout.strip()
