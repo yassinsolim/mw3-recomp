@@ -147,6 +147,7 @@ class GameActivity : PadActivity(), NativeListener {
     private lateinit var statsText: TextView
     private lateinit var hudExpandedCard: BoundedHeightLinearLayout
     private lateinit var hudExpandedText: TextView
+    private lateinit var hudCloseButton: TextView
     private var hudIsExpanded = false
     private lateinit var menuButton: Button
     // Over the black screen while Compile shaders at boot runs (BootCompile).
@@ -401,8 +402,11 @@ class GameActivity : PadActivity(), NativeListener {
     /** Opens the performance card (the pill goes) or closes it (the pill comes back, clear of the touch controls). */
     private fun setStatsExpanded(open: Boolean) {
         hudIsExpanded = open
+        // The focus is blocked before the card goes and let in after it has come (StatsFocus).
+        if (!open) StatsFocus.apply(hudContainer, hudCloseButton, open = false)
         hudExpandedCard.visibility = if (open) View.VISIBLE else View.GONE
         statsText.visibility = if (open) View.GONE else View.VISIBLE
+        if (open) StatsFocus.apply(hudContainer, hudCloseButton, open = true)
         applyStatsPlace()
     }
 
@@ -1247,8 +1251,9 @@ class GameActivity : PadActivity(), NativeListener {
         hudContainer.visibility = if (prefs.showStats) View.VISIBLE else View.GONE
         // The counter and its card are for a finger. A key from a device the game did not take as a controller is
         // Android's to move the focus with: left from the Menu button landed on the pill, and A then opened the card
-        // over the game (Skyth K56, keys sent with `input gamepad keyevent`). The focus now stays off both.
-        hudContainer.descendantFocusability = ViewGroup.FOCUS_BLOCK_DESCENDANTS
+        // over the game (Skyth K56, keys sent with `input gamepad keyevent`). The focus stays off the pill; the open
+        // card lets it in, or its Close and Console could not be reached by keys (setStatsExpanded, StatsFocus).
+        hudContainer.descendantFocusability = StatsFocus.descendants(open = false)
 
         statsText = TextView(this)
         statsText.setTextColor(Color.argb(245, 255, 236, 214))
@@ -1281,6 +1286,8 @@ class GameActivity : PadActivity(), NativeListener {
             setPadding(pad(14), pad(10), pad(14), pad(10))
             visibility = View.GONE
             setOnClickListener { setStatsExpanded(false) }
+            // A tap anywhere on it closes it; the key focus is for Close, Console and the text, which show it.
+            isFocusable = false
         }
 
         val hudHeader = LinearLayout(this).apply {
@@ -1298,7 +1305,7 @@ class GameActivity : PadActivity(), NativeListener {
             ellipsize = TextUtils.TruncateAt.END
             setAutoSizeTextTypeUniformWithConfiguration(7, 11, 1, TypedValue.COMPLEX_UNIT_SP)
         }
-        val hudCollapseBtn = TextView(this).apply {
+        hudCloseButton = TextView(this).apply {
             text = "  " + getString(R.string.hud_close)
             setSingleLine(true)
             setTextColor(Color.argb(200, 148, 163, 184))
@@ -1316,7 +1323,7 @@ class GameActivity : PadActivity(), NativeListener {
         }
         hudHeader.addView(hudTitle, LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f))
         hudHeader.addView(hudConsoleBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
-        hudHeader.addView(hudCollapseBtn, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+        hudHeader.addView(hudCloseButton, LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         hudExpandedCard.addView(hudHeader)
 
         hudExpandedText = TextView(this).apply {
@@ -2770,7 +2777,17 @@ class GameActivity : PadActivity(), NativeListener {
             if (menu.isOpen) return menu.onMotion(event) || super.onGenericMotionEvent(event)
             if (pads.onMotion(event)) return true
         }
+        // A stick or a hat the game did not take must not become Android's D-pad keys in the game (UntakenMotion).
+        if (untakenMotionDropped(event)) return true
         return super.onGenericMotionEvent(event)
+    }
+
+    private fun untakenMotionDropped(event: MotionEvent): Boolean {
+        // The screens are there once the game has started, not before.
+        if (!started) return false
+        return UntakenMotion.dropped(
+            started = true, editing = overlay.editing, menuOpen = menu.isOpen, helpOpen = help.isOpen, source = event.source,
+        )
     }
 
     // ---- lifecycle ---------------------------------------------------------------------
