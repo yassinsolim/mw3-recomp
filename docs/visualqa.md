@@ -119,7 +119,8 @@ either), sends its presses live, and lets the menu answer; `only_if` makes a ste
 profiles meet (Choose Specialist, the tutorial a profile that has not chosen one gets: RB, the left stick to
 the right, A, A; the screen decides, not the files of the profile). A wait that runs out fails the run at that
 step, with its name and what the screen read (`step`), and `steps.txt` of the run lists the steps made;
-`reads.txt` beside it has a line for each read of the screen (the seconds since the first read, then the words). The step
+`reads.txt` beside it has a line for each read of the screen (the seconds since the first read, then the words; it is
+whatever was on the screen, so it stays with the run's files and is not pasted into a PR, an issue or the CHANGELOG). The step
 that starts a level (`starts_level`) fixes which `in play at` of the log is the level's: the one after it (the
 zombies' title does not log its own lobby as one on a Flip 2, its opening film is skipped by a step that waits
 for "Press A to skip", and the run is judged from the level).
@@ -164,7 +165,9 @@ One read of a frame is not a verdict: the recognition loses a menu's words now a
 of `mw3-bots` (`mb-f1`, `mb-f3`, Thor120Sweep's gate) one read without the menu's words (a garbled or a transitional frame; the recordings show CHOOSE TEAM on screen) right after CHOOSE TEAM was taken for a screen already past it, nothing
 was pressed, and the walk's stick moved the cursor of the team menu for 20 s of what was judged as play (both runs
 PASSED; `steps.txt` lacked "team select" and "class select", the recordings showed the menu). A step with `only_if`
-and `passed` now takes its menu for gone only when three more reads, 0.7 s apart, do not show it either (`stays`),
+and `passed` now takes its menu for gone only when three more reads, 0.7 s apart, do not show it either (`stays`);
+when the read after those shows the menu again it is pressed like any other (run `m3o5`: until then that read was
+tested for the next screen only and the run stopped with nothing pressed; five or more lost reads are not covered),
 and a `passed` screen counts only when it stays on the next two reads (`wait_stable`). An `only_if` of several words
 (`a|b|c`, a menu known by any of them) is gone only when none of them is on screen (`screen.absent`: `!a&!b&!c`;
 `!a|b|c` reads "no a, or b, or c", which three reads of the menu itself satisfy through `b`, so one read that lost all
