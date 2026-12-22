@@ -16,30 +16,41 @@
 // signal's handler asks before it reports (Hold):
 //   * no exit chosen: Hold returns at once and has written nothing. The
 //     fault is reported and ends the process exactly as before.
-//   * an exit chosen, the fault on another thread than the shutdown's: three
-//     lines (what and where, the thread, why the exit was chosen and how
-//     long before), at [w], with none of the markers the app reads a crash
-//     from (LogSummary.kt, DriverRescue.kt). The thread stops there; the
-//     shutdown goes on and ends the process with its own status. A second
-//     thread that faults does the same.
+//   * an exit chosen, the fault on another thread than the one that ends the
+//     process: three lines at [w], with none of the markers the app reads a
+//     crash from (LogSummary.kt, DriverRescue.kt). The first keeps what a
+//     bug report needs of the fault: the signal and its si_code, the
+//     address, the pc and the link register, the thread's name and id. The
+//     other registers, the stack and the backtrace of the full report are
+//     not written. The second says why the exit was chosen and how long
+//     before. The thread stops there; the shutdown goes on and ends the
+//     process with its own status. A second thread that faults does the same.
 //   * the shutdown does not end the process within kWaitMs of the fault (it
 //     waits for the thread that faulted, or hangs for a reason of its own):
 //     a line that says so, and Hold returns: the fault is reported in full
 //     and ends the process as a fault does. A hang is not hidden.
-//   * the fault is on the thread that runs the shutdown: nothing would end
-//     the process, so a line and the full report at once.
+//   * the fault is on the thread that ends the process (the shutdown's, or
+//     the app's own in nativeRequestStop): nothing else would end it, so a
+//     line and the full report at once.
 // A fault taken before the exit was chosen is not affected: its handler
-// asked before, and goes on with its report.
+// asked before, and goes on with its report. The exit chosen first is the
+// one whose reason and time are said, when a second one follows it.
 //
-// Hold runs in a signal handler: atomic reads, the clock, write() and
-// nanosleep(), into a buffer on the stack. No allocation and no lock.
+// Hold runs in a signal handler: atomic reads, the clock, the thread's id,
+// write() and nanosleep(), into a buffer on the stack. No allocation and no
+// lock.
 #include <atomic>
 #include <chrono>
 #include <cstddef>
 #include <cstdint>
 #ifndef _WIN32
+#include <csignal>
 #include <ctime>
 #include <unistd.h>
+#ifdef __linux__
+#include <sys/syscall.h>
+#include <ucontext.h>
+#endif
 #endif
 
 namespace exit_fault
@@ -50,11 +61,26 @@ namespace exit_fault
     // desktop's own guard on it is 15 s from the choice (main.cpp).
     constexpr int64_t kWaitMs = 10'000;
 
+    // What a handler knows of the fault it was called for.
+    struct Fault
+    {
+        const char* what = "?";         // the signal's name, or what else ends the thread
+        const char* place = nullptr;    // what [address] is: "at host", "to guest"; null when there is none
+        uint64_t address = 0;
+        const char* thread = nullptr;   // the thread's name in the log; null when it has none
+        bool hasCode = false;           // si_code
+        int code = 0;
+        bool hasPc = false;
+        uint64_t pc = 0;
+        bool hasLink = false;           // the link register: x30 on arm64
+        uint64_t link = 0;
+    };
+
     namespace detail
     {
         inline std::atomic<const char*> g_why{ nullptr };
         inline std::atomic<int64_t> g_chosenNs{ 0 };
-        inline thread_local bool t_runsShutdown = false;
+        inline thread_local bool t_endsProcess = false;
 
         inline int64_t NowNs()
         {
@@ -81,6 +107,11 @@ namespace exit_fault
                 while (count && at < end) *at++ = digits[--count];
                 return *this;
             }
+            Text& Signed(int64_t value)
+            {
+                if (value >= 0) return Number(uint64_t(value), 10);
+                return Add("-").Number(uint64_t(-(value + 1)) + 1, 10);
+            }
             // The length, with a line's end as the last character even when the text was cut.
             size_t Finish(char* from)
             {
@@ -103,19 +134,34 @@ namespace exit_fault
     // Why the exit was chosen, or null while none is.
     inline const char* Why() { return detail::g_why.load(std::memory_order_acquire); }
 
-    // Said by the thread that runs the shutdown and ends the process.
-    inline void ThisThreadRunsShutdown() { detail::t_runsShutdown = true; }
+    // Said by a thread that ends the process: the one that runs the shutdown,
+    // and the app's own when it asks the run to end and then kills it. A fault
+    // on such a thread is reported in full at once.
+    inline void ThisThreadRunsShutdown() { detail::t_endsProcess = true; }
 
-    // The lines of a fault on a thread the shutdown does not run on. [place]
-    // and [address] say where ("at host", "to guest"), or [place] is null
-    // for a signal that has no address. Returns the length written.
-    inline size_t Describe(char* out, size_t room, const char* what, const char* place, uint64_t address,
-                           const char* thread, const char* why, int64_t msAfter)
+    // The system's id of the calling thread (the one a tombstone and logcat name); 0 where there is none to ask.
+    inline long ThreadId()
+    {
+#ifdef __linux__
+        return long(syscall(SYS_gettid));
+#else
+        return 0;
+#endif
+    }
+
+    // The lines of a fault on a thread that does not end the process, [tid]
+    // its id (0: not known). Returns the length written.
+    inline size_t Describe(char* out, size_t room, const Fault& fault, long tid, const char* why, int64_t msAfter)
     {
         detail::Text text{ out, out + room };
-        text.Add("\n[w] ---- a fault after the exit was chosen: ").Add(what);
-        if (place) text.Add(" ").Add(place).Add(" 0x").Number(address, 16);
-        text.Add(" on thread ").Add(thread ? thread : "?").Add(" ----\n");
+        text.Add("\n[w] ---- a fault after the exit was chosen: ").Add(fault.what);
+        if (fault.hasCode) text.Add(" (si_code ").Signed(fault.code).Add(")");
+        if (fault.place) text.Add(" ").Add(fault.place).Add(" 0x").Number(fault.address, 16);
+        if (fault.hasPc) text.Add(", pc 0x").Number(fault.pc, 16);
+        if (fault.hasLink) text.Add(", x30 0x").Number(fault.link, 16);
+        text.Add(" on thread ").Add(fault.thread ? fault.thread : "?");
+        if (tid > 0) text.Add(" (tid ").Number(uint64_t(tid), 10).Add(")");
+        text.Add(" ----\n");
         text.Add("[w] the exit was chosen ").Number(uint64_t(msAfter < 0 ? 0 : msAfter), 10)
             .Add(" ms before it (").Add(why)
             .Add("): the game was already closing, so this is not a crash in play\n");
@@ -133,7 +179,7 @@ namespace exit_fault
         return text.Finish(out);
     }
 
-    // The line of a fault on the thread that runs the shutdown.
+    // The line of a fault on a thread that ends the process.
     inline size_t DescribeInShutdown(char* out, size_t room, const char* why, int64_t msAfter)
     {
         detail::Text text{ out, out + room };
@@ -144,30 +190,64 @@ namespace exit_fault
     }
 
 #ifndef _WIN32
+    // A signal's fault, from what its handler was given: reads only.
+    // [place] null is a signal with no address (SIGABRT, SIGSYS).
+    inline Fault OfSignal(const char* what, const char* place, const siginfo_t* info, void* uctx, const char* thread)
+    {
+        Fault fault;
+        fault.what = what;
+        fault.place = place;
+        fault.thread = thread;
+        if (info)
+        {
+            fault.hasCode = true;
+            fault.code = info->si_code;
+            if (place) fault.address = uint64_t(uintptr_t(info->si_addr));
+        }
+#if defined(__linux__) && defined(__aarch64__)
+        if (const ucontext_t* context = static_cast<const ucontext_t*>(uctx))
+        {
+            fault.hasPc = true;
+            fault.pc = context->uc_mcontext.pc;
+            fault.hasLink = true;
+            fault.link = context->uc_mcontext.regs[30];
+        }
+#elif defined(__linux__) && defined(__x86_64__)
+        if (const ucontext_t* context = static_cast<const ucontext_t*>(uctx))
+        {
+            fault.hasPc = true;
+            fault.pc = uint64_t(context->uc_mcontext.gregs[REG_RIP]);
+        }
+#else
+        (void)uctx;
+#endif
+        return fault;
+    }
+
     // What a fatal signal's handler asks before it reports (the rules are at
-    // the top of this file). Returns when the fault is to be reported in
-    // full; where the shutdown ends the process first, it does not return.
-    inline void Hold(const char* what, const char* place, uint64_t address, const char* thread,
-                     int fd = STDERR_FILENO, int64_t waitMs = kWaitMs)
+    // the top of this file), on the thread that faulted. Returns when the
+    // fault is to be reported in full; where the shutdown ends the process
+    // first, it does not return.
+    inline void Hold(const Fault& fault, int fd = STDERR_FILENO, int64_t waitMs = kWaitMs)
     {
         const char* why = Why();
         if (!why) return;
         const int64_t faultNs = detail::NowNs();
         const int64_t msAfter = (faultNs - detail::g_chosenNs.load(std::memory_order_acquire)) / 1'000'000;
-        char text[640];
-        if (detail::t_runsShutdown)
+        char text[800];
+        if (detail::t_endsProcess)
         {
             (void)!::write(fd, text, DescribeInShutdown(text, sizeof text, why, msAfter));
             return;
         }
-        (void)!::write(fd, text, Describe(text, sizeof text, what, place, address, thread, why, msAfter));
+        (void)!::write(fd, text, Describe(text, sizeof text, fault, ThreadId(), why, msAfter));
         // A signal that interrupts the sleep (the thread dump's) only shortens one slice.
         while ((detail::NowNs() - faultNs) / 1'000'000 < waitMs)
         {
             const timespec slice{ 0, 20'000'000 };
             nanosleep(&slice, nullptr);
         }
-        (void)!::write(fd, text, DescribeStuck(text, sizeof text, thread, waitMs));
+        (void)!::write(fd, text, DescribeStuck(text, sizeof text, fault.thread, waitMs));
     }
 #endif
 }

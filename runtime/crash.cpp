@@ -253,7 +253,7 @@ namespace
         if (t_reporting) { FaultInReport(sig, info, uctx, true); return; }
         t_reporting = 1;
         // Not a crash in play once the app has chosen to end the run (exit_fault.h).
-        exit_fault::Hold(sig == SIGABRT ? "SIGABRT" : "SIGSYS", nullptr, 0, t_name);
+        exit_fault::Hold(exit_fault::OfSignal(sig == SIGABRT ? "SIGABRT" : "SIGSYS", nullptr, info, uctx, t_name));
         std::fprintf(stderr, "\n[E] ---- the process is ending on %s ----\n",
                      sig == SIGABRT ? "SIGABRT: abort() was called (a failed assertion, an uncaught"
                                       " exception, or a driver giving up)"
@@ -295,10 +295,11 @@ namespace
                          : (sig == SIGBUS)  ? "SIGBUS"
                          : (sig == SIGFPE)  ? "SIGFPE"
                          : (sig == SIGTRAP) ? "SIGTRAP" : "SIGILL";
-        // Not a crash in play once the app has chosen to end the run: a few
-        // lines, and the shutdown ends the process (exit_fault.h). Before
-        // that this returns at once, and the report is the one below.
-        exit_fault::Hold(name, "at host", uint64_t(uintptr_t(addr)), t_name);
+        // Not a crash in play once the app has chosen to end the run: three
+        // lines that keep the signal, the address, the pc, the link register
+        // and the thread, and the shutdown ends the process (exit_fault.h).
+        // Before that this returns at once, and the report is the one below.
+        exit_fault::Hold(exit_fault::OfSignal(name, "at host", info, uctx, t_name));
 
         std::fprintf(stderr, "\n[E] ---- guest fault: %s at host %p ----\n", name, addr);
         std::fprintf(stderr, "[E] last step: %s\n", crash::LastStep());
@@ -711,7 +712,7 @@ void crash::Install()
 
 extern "C" [[noreturn]] void MW2ReportBadIndirectCall(unsigned int guestAddress)
 {
-    exit_fault::Hold("an indirect call", "to guest", guestAddress, t_name);
+    exit_fault::Hold({ "an indirect call", "to guest", guestAddress, t_name });
     std::fprintf(stderr, "\n[E] ---- indirect call to %08X has no recompiled function ----\n", guestAddress);
     if (guestAddress == 0)
         std::fprintf(stderr, "[E] target is null: the guest read a function pointer that was never written\n");
