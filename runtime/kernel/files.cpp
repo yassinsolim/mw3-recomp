@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -103,6 +104,9 @@ namespace
         // Whether it is a fastfile, which the title's database thread loads a
         // level from (title_pulse.h); -1 until it has been read from.
         int8_t zone = -1;
+        // Its name when the title's loader reads it (a fastfile, or
+        // imagefile<n>.pak, the textures' larger levels), else empty; with `zone`.
+        std::string loaderName;
         // A folder being listed (NtQueryDirectoryFile): what it holds that the
         // first call's pattern names, and how far the calls have got.
         struct Listed { std::string name; uint64_t size = 0; bool directory = false; };
@@ -815,6 +819,8 @@ PPC_FUNC(__imp__NtReadFile)
         {
             const std::string extension = file->path.extension().string();
             file->zone = extension.size() == 3 && (extension[1] | 0x20) == 'f' && (extension[2] | 0x20) == 'f';
+            const std::string name = file->path.filename().string();
+            if (file->zone || Lower(name).compare(0, 9, "imagefile") == 0) file->loaderName = name;
         }
         if (file->zone) title_pulse::Sign();
     }
@@ -857,6 +863,8 @@ PPC_FUNC(__imp__NtReadFile)
         thread_local std::vector<uint8_t> bounce;
         if (bounce.size() < length) bounce.resize(length);
         size_t got;
+        int error = 0;
+        const uint64_t place = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
         const double began = movies::On() ? movies::Clock() : 0.0;
 #ifdef LANGUAGE_CHATTER_PACK
         const uint64_t from = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
@@ -889,8 +897,27 @@ PPC_FUNC(__imp__NtReadFile)
             // update stream; seeking to where it already is counts as one.
             if (offset >= 0) Seek(file->handle, offset);
             else if (file->writable) std::fseek(file->handle, 0, SEEK_CUR);
-            got = std::fread(bounce.data(), 1, length, file->handle);
+            got = 0;
+            for (;;)
+            {
+                errno = 0;
+                got += std::fread(bounce.data() + got, 1, length - got, file->handle);
+                if (got == length || !std::ferror(file->handle)) break;
+                error = errno;
+                std::clearerr(file->handle);
+                if (error != EINTR) break;      // a signal ended it: go on from there, as ReadVolume::ReadAt does
+                error = 0;
+            }
+            if (error)
+            {
+                static std::atomic<uint32_t> told{ 0 };
+                if (told.fetch_add(1, std::memory_order_relaxed) < 4)
+                    LOGW("disc: a read of %s stopped %zu bytes short, at byte %llu of %llu: %s",
+                         file->path.filename().string().c_str(), length - got, (unsigned long long)(place + got),
+                         (unsigned long long)file->size, std::strerror(error));
+            }
         }
+        if (!file->loaderName.empty()) dirtydisc::NoteRead(file->loaderName, place, length, got, error);
         if (movies::On())
             movies::Read(file->path.filename().string().c_str(), length, offset, movies::Clock() - began);
         std::memcpy(guest::Base() + buffer, bounce.data(), got);

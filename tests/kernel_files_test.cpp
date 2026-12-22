@@ -237,6 +237,29 @@ int main()
         assert(CloseHandle(o.handle));
     }
 
+#ifdef __linux__
+    // ---- the loader's files read from the game folder -------------------------
+    // /proc/self/mem at 0 answers EIO, as storage that lost the bytes does.
+    {
+        dirtydisc::Reset();
+        { std::ofstream(g_discRoot / "imagefile8.pak", std::ios::binary) << data; }
+        fs::create_symlink("/proc/self/mem", g_discRoot / "imagefile9.pak");
+        const Opened good = Create("D:\\imagefile8.pak", GENERIC_READ, FILE_OPEN);
+        const Opened bad = Create("D:\\imagefile9.pak", GENERIC_READ, FILE_OPEN);
+        assert(good.status == X_STATUS_SUCCESS && bad.status == X_STATUS_SUCCESS);
+        assert(Read(good.handle, 600, 0).information == 600);
+        assert(Read(good.handle, 600, 600).information == 400);     // the end: not an error, and no line
+        assert(Read(bad.handle, 600, 0).information == 0);
+        assert(Read(good.handle, 600, 100).information == 600);
+        dirtydisc::TitleAsked();
+        CloseHandle(good.handle);
+        CloseHandle(bad.handle);
+        fs::remove(g_discRoot / "imagefile8.pak");
+        fs::remove(g_discRoot / "imagefile9.pak");
+        dirtydisc::Reset();
+    }
+#endif
+
     // ---- a name that is not there: the requests the title has been seen to make
     for (const char* name : { "D:\\patch.ff", "update:\\patch.ff", "D:\\patch.ffm",
                               "D:\\imagefile4.pak", "D:\\imagefile4.pakm", "D:\\zone\\nothing.bin" })

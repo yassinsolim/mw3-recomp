@@ -1,6 +1,8 @@
 #include "dirty_disc.h"
 #include "../log.h"
 
+#include <array>
+#include <cstring>
 #include <mutex>
 
 namespace
@@ -9,6 +11,10 @@ namespace
     std::string g_cutOff;       // the first file the title asked for that the image was cut short of
     std::string g_absent;       // the last fastfile the title asked for that is nowhere
     bool g_said = false;        // the log has the line
+
+    struct LastRead { std::string name; uint64_t at = 0; uint32_t asked = 0; size_t got = 0; int error = 0; };
+    std::array<LastRead, 3> g_reads;    // the loader's last reads, a ring
+    size_t g_nextRead = 0;
 }
 
 void kernel::dirtydisc::TitleAsked()
@@ -16,6 +22,20 @@ void kernel::dirtydisc::TitleAsked()
     std::lock_guard g(g_lock);
     g_said = true;
     LOGE("the title reported a dirty disc and asked for the error UI");
+    for (size_t i = 0; i < g_reads.size(); i++)
+    {
+        const LastRead& read = g_reads[(g_nextRead + i) % g_reads.size()];
+        if (read.name.empty()) continue;
+        LOGW("disc: before it the title read %s: %zu of %u bytes at %llu%s%s", read.name.c_str(), read.got, read.asked,
+             static_cast<unsigned long long>(read.at), read.error ? ", " : "", read.error ? std::strerror(read.error) : "");
+    }
+}
+
+void kernel::dirtydisc::NoteRead(const std::string& name, uint64_t at, uint32_t asked, size_t got, int error)
+{
+    std::lock_guard g(g_lock);
+    g_reads[g_nextRead] = { name, at, asked, got, error };
+    g_nextRead = (g_nextRead + 1) % g_reads.size();
 }
 
 void kernel::dirtydisc::NoteCutOff(const std::string& name)
@@ -67,4 +87,5 @@ void kernel::dirtydisc::Reset()
     g_cutOff.clear();
     g_absent.clear();
     g_said = false;
+    g_reads.fill({});
 }
