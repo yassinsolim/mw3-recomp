@@ -26,7 +26,7 @@ void kernel::dirtydisc::TitleAsked()
     {
         const LastRead& read = g_reads[(g_nextRead + i) % g_reads.size()];
         if (read.name.empty()) continue;
-        LOGW("disc: before it the title read %s: %zu of %u bytes at %llu%s%s", read.name.c_str(), read.got, read.asked,
+        LOGI_EVERY("disc: before it the title read %s: %zu of %u bytes at %llu%s%s", read.name.c_str(), read.got, read.asked,
              static_cast<unsigned long long>(read.at), read.error ? ", " : "", read.error ? std::strerror(read.error) : "");
     }
 }

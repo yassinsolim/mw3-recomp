@@ -102,11 +102,22 @@ namespace
         uint64_t position = 0;
         std::mutex lock;
         // Whether it is a fastfile, which the title's database thread loads a
-        // level from (title_pulse.h); -1 until it has been read from.
-        int8_t zone = -1;
+        // level from (title_pulse.h).
+        bool zone = false;
         // Its name when the title's loader reads it (a fastfile, or
-        // imagefile<n>.pak, the textures' larger levels), else empty; with `zone`.
+        // imagefile<n>.pak, the textures' larger levels), else empty.
         std::string loaderName;
+        // Sets both, before the handle is given out: two threads may read
+        // through it at once.
+        void NoteKind()
+        {
+            const std::string extension = path.extension().string();
+            zone = extension.size() == 3 && (extension[1] | 0x20) == 'f' && (extension[2] | 0x20) == 'f';
+            std::string name = path.filename().string();
+            std::string start = name.substr(0, 9);
+            for (char& c : start) c = char(std::tolower(uint8_t(c)));
+            if (zone || start == "imagefile") loaderName = std::move(name);
+        }
         // A folder being listed (NtQueryDirectoryFile): what it holds that the
         // first call's pattern names, and how far the calls have got.
         struct Listed { std::string name; uint64_t size = 0; bool directory = false; };
@@ -642,6 +653,7 @@ namespace
             if (disposition == FILE_CREATE) return X_STATUS_OBJECT_NAME_COLLISION;
             auto f = std::make_shared<FileObject>();
             f->path = relative;
+            f->NoteKind();
             f->volume = found.volume;
             f->entry = entry;
             f->size = entry->size;
@@ -682,6 +694,7 @@ namespace
 
         auto f = std::make_shared<FileObject>();
         f->path = resolved;
+        f->NoteKind();
         std::error_code ec;
         if ((options & FILE_DIRECTORY_FILE) || (existed && fs::is_directory(resolved, ec)))
         {
@@ -813,17 +826,7 @@ PPC_FUNC(__imp__NtReadFile)
     // A title that reads a level's fastfile is alive, whatever its main
     // thread is waiting for (title_pulse.h). Not any file: its sound goes on
     // streaming while the threads that load wait for each other.
-    if (file)
-    {
-        if (file->zone < 0)
-        {
-            const std::string extension = file->path.extension().string();
-            file->zone = extension.size() == 3 && (extension[1] | 0x20) == 'f' && (extension[2] | 0x20) == 'f';
-            const std::string name = file->path.filename().string();
-            if (file->zone || Lower(name).compare(0, 9, "imagefile") == 0) file->loaderName = name;
-        }
-        if (file->zone) title_pulse::Sign();
-    }
+    if (file && file->zone) title_pulse::Sign();
     auto event = LookupHandleAs<Event>(ctx.r4.u32);
     auto* iosb = GuestPtr<XIoStatusBlock>(ctx.r7.u32);
     uint32_t buffer = ctx.r8.u32;
@@ -867,7 +870,7 @@ PPC_FUNC(__imp__NtReadFile)
         const uint64_t place = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
         const double began = movies::On() ? movies::Clock() : 0.0;
 #ifdef LANGUAGE_CHATTER_PACK
-        const uint64_t from = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
+        const uint64_t from = place;
         if (file->english && g_englishLevelZones && from + length > kEnglishChatterAt)
         {
             const size_t own = from < kEnglishChatterAt ? size_t(kEnglishChatterAt - from) : 0;

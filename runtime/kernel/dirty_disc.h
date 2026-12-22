@@ -24,8 +24,9 @@ namespace kernel::dirtydisc
     void TitleAsked();
     // A read of a file the title's loader takes a level or its textures from
     // (a fastfile, imagefile<n>.pak): the last few are told of when the title
-    // reports a dirty disc. All bytes there means the title did not like what
-    // they said, not that the read failed. `error` is errno's, 0 for none.
+    // asks for the error screen. All bytes there suggests the title did not
+    // like what they said; the end of a file is short in a sound copy too.
+    // `error` is errno's, 0 for none.
     void NoteRead(const std::string& name, uint64_t at, uint32_t asked, size_t got, int error);
     // The title opened a file the image was cut short of (once per name is enough).
     void NoteCutOff(const std::string& name);
