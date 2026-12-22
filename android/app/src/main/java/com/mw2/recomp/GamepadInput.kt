@@ -33,6 +33,9 @@ class GamepadInput {
     /** Which axes are the right stick and the triggers of each pad: asked of the device once, then what its reports show (PadAxes); dropped with the pad. */
     private val padAxes = HashMap<Int, PadAxes>()
 
+    /** The devices whose motion was turned down, and why: logged once each (UntakenMotion.Told). */
+    private val untakenTold = UntakenMotion.Told()
+
     private var inputManager: InputManager? = null
 
     /**
@@ -126,6 +129,7 @@ class GamepadInput {
 
     private fun drop(deviceId: Int) {
         padAxes.remove(deviceId)
+        untakenTold.forget(deviceId)
         gone(slots.remove(deviceId) ?: return)
     }
 
@@ -201,9 +205,7 @@ class GamepadInput {
     }
 
     fun onMotion(event: MotionEvent): Boolean {
-        if (!enabled) return false
-        if (event.source and InputDevice.SOURCE_JOYSTICK != InputDevice.SOURCE_JOYSTICK) return false
-        if (event.action != MotionEvent.ACTION_MOVE) return false
+        UntakenMotion.why(enabled, event.source, event.action)?.let { return untaken(event, it) }
         // Android hands over what a pad reported between two frames as one event: the newest report is the
         // event's own values, the older ones are its history. A trigger pulled and let go inside one frame
         // (a tap) is in the history and nowhere else, so every report is read, oldest first, and what is a
@@ -218,7 +220,7 @@ class GamepadInput {
         // A device with no slot gets one for a press, not for a stick at
         // rest: a pad's first report on connecting is its sticks centred.
         if (readings.all { it.atRest } && slots.slotOf(event.deviceId) == null) return true
-        val slot = slotFor(event.deviceId) ?: return false
+        val slot = slotFor(event.deviceId) ?: return untaken(event, UntakenMotion.Why.NO_SLOT)
 
         // The sticks are the newest report's.
         val newest = readings.last()
@@ -234,6 +236,28 @@ class GamepadInput {
             push(slot, state)
         }
         return true
+    }
+
+    /**
+     * A motion that is not a controller's for the game: false, as onMotion
+     * says of it, and one line in the log for a pad's (a mouse's motion is
+     * not this class's business), so that a log shows why a stick did
+     * nothing. What becomes of it is the screen's to say (UntakenMotion.dropped).
+     */
+    private fun untaken(event: MotionEvent, why: UntakenMotion.Why): Boolean {
+        if (!UntakenMotion.fromPad(event.source) || !untakenTold.firstTime(event.deviceId, why)) return false
+        val device = event.device
+        // Which kind of device gets no slot: asked once, here, not for every report.
+        val detail = if (why != UntakenMotion.Why.NO_SLOT) null else when {
+            device == null -> "Android names no device for it"
+            else -> PadSlots.whyNotPad(
+                device.isVirtual, device.sources,
+                device.hasKeys(KeyEvent.KEYCODE_BUTTON_A)[0],
+                device.getMotionRange(MotionEvent.AXIS_X, InputDevice.SOURCE_JOYSTICK) != null,
+            ) ?: "four other controllers hold the four slots"
+        }
+        log(UntakenMotion.logLine(device?.name, event.deviceId, event.source, why, detail))
+        return false
     }
 
     private fun axesOf(event: MotionEvent): PadAxes {
