@@ -351,7 +351,7 @@ What is left out, and why:
   two frames or more, six steps in 1 s at a period of four frames or more, with one
   state of one frame, or one frame that steps away and back, inside at most, is a
   note, not a failure; so is one that only makes one lit frame in each burst brighter
-  than both its neighbours (in any number of bursts); and so is a brighter patch of
+  than both its neighbours (in any number of bursts), and so are both together; and so is a brighter patch of
   half the frame, one frame long, on such a peak frame, once in each burst: neither
   check judges it (a patch of 0.3 of the frame there fails). The gamma fault, and every
   fault the labelled set has, is one frame long and alone, and is still caught. The
