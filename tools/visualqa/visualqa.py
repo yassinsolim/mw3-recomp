@@ -186,6 +186,13 @@ def write_report(report, out, name):
     return text
 
 
+def reads_text(reads):
+    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first one, then the
+    words as the checks compare them."""
+    reads = list(reads)
+    return "".join(f"{at - reads[0][0]:7.1f} s  {screen.normalise(text)}\n" for at, text in reads)
+
+
 # ---- runs on a phone
 
 
@@ -362,6 +369,7 @@ def record_on_device(scenario, name, serial, arguments):
             switches["MW2_INPUT_LIVE"] = f"{target.external(scenario.game)}/{phone.LIVE}"
         clock = target.start(scenario.game, scenario.title, switches)
         stopped, made, started, sends = [], [], [], []
+        target.reads = []
         if scenario.level is not None or scenario.steps:
             threading.Thread(target=drive, args=(scenario, target, clock, stopped, made, started, sends),
                              daemon=True).start()
@@ -405,6 +413,7 @@ def record_on_device(scenario, name, serial, arguments):
                          block_wall=judged.block_wall)
         if scenario.steps:
             (out / "steps.txt").write_text("\n".join(made) + "\n", encoding="utf-8")
+            (out / "reads.txt").write_text(reads_text(target.reads), encoding="utf-8")
         write_report(report, out, f"{name}/{scenario.name}")
         return report
 

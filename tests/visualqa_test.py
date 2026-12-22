@@ -1432,6 +1432,22 @@ class ScreenText(unittest.TestCase):
         # Words the recognition joined.
         self.assertTrue(screen.shows("SETUPBOTS DESIRED TEAMSIZE", "desired team size"))
 
+    def test_a_run_keeps_what_each_read_of_the_screen_said(self):
+        import types
+        from unittest import mock
+        clock, said = FakeClock(), iter(["Choose  TEAM\nSpectator", "", "PRESS START"])
+        kept, plain = types.SimpleNamespace(reads=[]), types.SimpleNamespace()
+        with mock.patch.object(screen, "recognise", lambda device, folder=None: next(said)), \
+                mock.patch.object(screen, "time", clock):
+            clock.now = 41.0
+            self.assertEqual(screen.read(kept), "Choose  TEAM\nSpectator")
+            clock.now = 42.5
+            screen.read(kept)
+            # A device that has no list is read all the same and keeps nothing.
+            self.assertEqual(screen.read(plain), "PRESS START")
+        self.assertEqual(visualqa.reads_text(kept.reads), "    0.0 s  choose team spectator\n    1.5 s  \n")
+        self.assertEqual(visualqa.reads_text([]), "")
+
 
 if __name__ == "__main__":
     unittest.main()

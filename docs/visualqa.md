@@ -118,7 +118,8 @@ as the recognition mistakes letters. A `Step` waits for a phrase (`!phrase` for 
 either), sends its presses live, and lets the menu answer; `only_if` makes a step of a menu that only some
 profiles meet (Choose Specialist, the tutorial a profile that has not chosen one gets: RB, the left stick to
 the right, A, A; the screen decides, not the files of the profile). A wait that runs out fails the run at that
-step, with its name and what the screen read (`step`), and `steps.txt` of the run lists the steps made. The step
+step, with its name and what the screen read (`step`), and `steps.txt` of the run lists the steps made;
+`reads.txt` beside it has a line for each read of the screen (the seconds since the first read, then the words). The step
 that starts a level (`starts_level`) fixes which `in play at` of the log is the level's: the one after it (the
 zombies' title does not log its own lobby as one on a Flip 2, its opening film is skipped by a step that waits
 for "Press A to skip", and the run is judged from the level).
