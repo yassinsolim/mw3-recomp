@@ -66,7 +66,7 @@ object UntakenMotion {
     fun logLine(name: String?, deviceId: Int, source: Int, why: Why, detail: String? = null): String =
         "pad: a stick or hat motion from \"${name ?: "?"}\" id $deviceId (source 0x${Integer.toHexString(source)}) " +
             "is not the game's: ${why.words}${if (detail == null) "" else " ($detail)"}. " +
-            "In the game it stops here; Android gets no D-pad keys of it to move the focus with"
+            "With no menu, help page or editor open it stops here; Android gets no D-pad keys of it to move the focus with"
 
     private fun has(sources: Int, source: Int) = sources and source == source
 

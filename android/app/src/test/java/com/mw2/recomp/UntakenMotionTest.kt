@@ -92,13 +92,14 @@ class UntakenMotionTest {
     fun theLogLineNamesTheDeviceTheReasonAndWhatBecomesOfTheMotion() {
         assertEquals(
             "pad: a stick or hat motion from \"Retroid Pocket Controller\" id 4 (source 0x1000411) is not the game's: " +
-                "Physical controllers is off. In the game it stops here; Android gets no D-pad keys of it to move the focus with",
+                "Physical controllers is off. With no menu, help page or editor open it stops here; " +
+                "Android gets no D-pad keys of it to move the focus with",
             UntakenMotion.logLine("Retroid Pocket Controller", 4, both, UntakenMotion.Why.PADS_OFF),
         )
         assertEquals(
             "pad: a stick or hat motion from \"hat only\" id 12 (source 0x1000010) is not the game's: " +
                 "its device gets no slot (no A button and no stick). " +
-                "In the game it stops here; Android gets no D-pad keys of it to move the focus with",
+                "With no menu, help page or editor open it stops here; Android gets no D-pad keys of it to move the focus with",
             UntakenMotion.logLine("hat only", 12, joystick, UntakenMotion.Why.NO_SLOT, "no A button and no stick"),
         )
         // An event that names no device.
