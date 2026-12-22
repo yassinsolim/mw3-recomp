@@ -5,6 +5,7 @@ Nothing is rebuilt: update the app and play. Your game code, saves and settings 
 New
 - Multiplayer with bots asks for the map first, and Cancel goes back. The bots setting stops at 11, the most a match takes.
 - Faster on the one Mali phone tried, a Skyth K56 (Mali-G57): Operation 40 went from 9.2 to 11.6 FPS with the graphics clock held low.
+- When the 3D picture is drawn smaller to keep up, much less of its bottom edge is cut off.
 - Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
 - Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
 - Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
