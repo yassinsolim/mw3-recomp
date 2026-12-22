@@ -683,12 +683,17 @@ scene_rows_title(console 1024 600)
 scene_rows_title(bo1 1024 608 MW3_TITLE=1 BO1_TITLE=1)
 scene_rows_title(bo1mp 1024 608 MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
 scene_rows_title(bo2 880 720 MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1)
+# Black Ops III shares Black Ops II's line in render_size.h; 880x720 here is
+# that line's size, kept so the line cannot lose the title unseen (its size
+# was not read again in that game's code for this check).
+scene_rows_title(bo3 880 720 MW3_TITLE=1 BO3_TITLE=1)
 # Registered here, not in the function: the workflow's count of add_test lines
 # is of lines.
 add_test(NAME scene-rows-console COMMAND scene-rows-console-test)
 add_test(NAME scene-rows-bo1 COMMAND scene-rows-bo1-test)
 add_test(NAME scene-rows-bo1mp COMMAND scene-rows-bo1mp-test)
 add_test(NAME scene-rows-bo2 COMMAND scene-rows-bo2-test)
+add_test(NAME scene-rows-bo3 COMMAND scene-rows-bo3-test)
 
 # Where a film and the bars beside it go on a frame wider than the film
 # (runtime/render_size.h): Modern Warfare 2's Ultrawide picture.
