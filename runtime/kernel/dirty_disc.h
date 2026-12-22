@@ -14,12 +14,20 @@
 // the disc and one the copy was cut short of: its directory names it, and its
 // data is past the image's end. A title that asks for one and then ends on an
 // error is told of here.
+#include <cstddef>
+#include <cstdint>
 #include <string>
 
 namespace kernel::dirtydisc
 {
     // The title asked for the console's error screen.
     void TitleAsked();
+    // A read of a file the title's loader takes a level or its textures from
+    // (a fastfile, imagefile<n>.pak): the last few are told of when the title
+    // asks for the error screen. All bytes there suggests the title did not
+    // like what they said; the end of a file is short in a sound copy too.
+    // `error` is errno's, 0 for none.
+    void NoteRead(const std::string& name, uint64_t at, uint32_t asked, size_t got, int error);
     // The title opened a file the image was cut short of (once per name is enough).
     void NoteCutOff(const std::string& name);
     // The title starts an executable. `leftError` is whether it left an error

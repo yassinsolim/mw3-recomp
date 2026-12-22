@@ -237,6 +237,62 @@ int main()
         assert(CloseHandle(o.handle));
     }
 
+#ifdef __linux__
+    // ---- the loader's files read from the game folder -------------------------
+    // /proc/self/mem at 0 answers EIO, as storage that lost the bytes does.
+    {
+        // What `body` logs: stderr goes to a file for its length.
+        const auto logged = [](const auto& body)
+        {
+            const fs::path path = g_discRoot / "stderr.txt";
+            std::fflush(stderr);
+            const int was = dup(2), to = open(path.c_str(), O_WRONLY | O_CREAT | O_TRUNC, 0600);
+            assert(was >= 0 && to >= 0);
+            dup2(to, 2);
+            body();
+            std::fflush(stderr);
+            dup2(was, 2);
+            close(was);
+            close(to);
+            std::ifstream in(path);
+            std::string text{ std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>() };
+            fs::remove(path);
+            return text;
+        };
+        dirtydisc::Reset();
+        { std::ofstream(g_discRoot / "imagefile8.pak", std::ios::binary) << data; }
+        fs::create_symlink("/proc/self/mem", g_discRoot / "imagefile9.pak");
+        const Opened good = Create("D:\\imagefile8.pak", GENERIC_READ, FILE_OPEN);
+        const Opened bad = Create("D:\\imagefile9.pak", GENERIC_READ, FILE_OPEN);
+        assert(good.status == X_STATUS_SUCCESS && bad.status == X_STATUS_SUCCESS);
+        const std::string failed = logged([&]
+        {
+            assert(Read(bad.handle, 600, 0).information == 0);
+            dirtydisc::TitleAsked();
+        });
+        assert(failed.find("imagefile9.pak stopped 600 bytes short, at byte 0 ") != std::string::npos);
+        assert(failed.find("imagefile9.pak: 0 of 600 bytes at 0, ") != std::string::npos);
+        // Lines that differ only in their numbers are all written, the newest too.
+        dirtydisc::Reset();
+        const std::string listed = logged([&]
+        {
+            assert(Read(good.handle, 600, 0).information == 600);
+            assert(Read(good.handle, 600, 100).information == 600);
+            assert(Read(good.handle, 600, 600).information == 400);     // the end: not an error
+            dirtydisc::TitleAsked();
+        });
+        assert(listed.find("600 of 600 bytes at 0") != std::string::npos);
+        assert(listed.find("600 of 600 bytes at 100") != std::string::npos);
+        assert(listed.find("400 of 600 bytes at 600") != std::string::npos);
+        assert(listed.find("stopped") == std::string::npos);
+        CloseHandle(good.handle);
+        CloseHandle(bad.handle);
+        fs::remove(g_discRoot / "imagefile8.pak");
+        fs::remove(g_discRoot / "imagefile9.pak");
+        dirtydisc::Reset();
+    }
+#endif
+
     // ---- a name that is not there: the requests the title has been seen to make
     for (const char* name : { "D:\\patch.ff", "update:\\patch.ff", "D:\\patch.ffm",
                               "D:\\imagefile4.pak", "D:\\imagefile4.pakm", "D:\\zone\\nothing.bin" })

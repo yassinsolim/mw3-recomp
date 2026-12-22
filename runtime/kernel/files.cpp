@@ -26,6 +26,7 @@
 #include <algorithm>
 #include <atomic>
 #include <cctype>
+#include <cerrno>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -101,8 +102,22 @@ namespace
         uint64_t position = 0;
         std::mutex lock;
         // Whether it is a fastfile, which the title's database thread loads a
-        // level from (title_pulse.h); -1 until it has been read from.
-        int8_t zone = -1;
+        // level from (title_pulse.h).
+        bool zone = false;
+        // Its name when the title's loader reads it (a fastfile, or
+        // imagefile<n>.pak, the textures' larger levels), else empty.
+        std::string loaderName;
+        // Sets both, before the handle is given out: two threads may read
+        // through it at once.
+        void NoteKind()
+        {
+            const std::string extension = path.extension().string();
+            zone = extension.size() == 3 && (extension[1] | 0x20) == 'f' && (extension[2] | 0x20) == 'f';
+            std::string name = path.filename().string();
+            std::string start = name.substr(0, 9);
+            for (char& c : start) c = char(std::tolower(uint8_t(c)));
+            if (zone || start == "imagefile") loaderName = std::move(name);
+        }
         // A folder being listed (NtQueryDirectoryFile): what it holds that the
         // first call's pattern names, and how far the calls have got.
         struct Listed { std::string name; uint64_t size = 0; bool directory = false; };
@@ -638,6 +653,7 @@ namespace
             if (disposition == FILE_CREATE) return X_STATUS_OBJECT_NAME_COLLISION;
             auto f = std::make_shared<FileObject>();
             f->path = relative;
+            f->NoteKind();
             f->volume = found.volume;
             f->entry = entry;
             f->size = entry->size;
@@ -678,6 +694,7 @@ namespace
 
         auto f = std::make_shared<FileObject>();
         f->path = resolved;
+        f->NoteKind();
         std::error_code ec;
         if ((options & FILE_DIRECTORY_FILE) || (existed && fs::is_directory(resolved, ec)))
         {
@@ -809,15 +826,7 @@ PPC_FUNC(__imp__NtReadFile)
     // A title that reads a level's fastfile is alive, whatever its main
     // thread is waiting for (title_pulse.h). Not any file: its sound goes on
     // streaming while the threads that load wait for each other.
-    if (file)
-    {
-        if (file->zone < 0)
-        {
-            const std::string extension = file->path.extension().string();
-            file->zone = extension.size() == 3 && (extension[1] | 0x20) == 'f' && (extension[2] | 0x20) == 'f';
-        }
-        if (file->zone) title_pulse::Sign();
-    }
+    if (file && file->zone) title_pulse::Sign();
     auto event = LookupHandleAs<Event>(ctx.r4.u32);
     auto* iosb = GuestPtr<XIoStatusBlock>(ctx.r7.u32);
     uint32_t buffer = ctx.r8.u32;
@@ -857,9 +866,11 @@ PPC_FUNC(__imp__NtReadFile)
         thread_local std::vector<uint8_t> bounce;
         if (bounce.size() < length) bounce.resize(length);
         size_t got;
+        int error = 0;
+        const uint64_t place = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
         const double began = movies::On() ? movies::Clock() : 0.0;
 #ifdef LANGUAGE_CHATTER_PACK
-        const uint64_t from = offset >= 0 ? uint64_t(offset) : file->entry ? file->position : Tell(file->handle);
+        const uint64_t from = place;
         if (file->english && g_englishLevelZones && from + length > kEnglishChatterAt)
         {
             const size_t own = from < kEnglishChatterAt ? size_t(kEnglishChatterAt - from) : 0;
@@ -889,8 +900,27 @@ PPC_FUNC(__imp__NtReadFile)
             // update stream; seeking to where it already is counts as one.
             if (offset >= 0) Seek(file->handle, offset);
             else if (file->writable) std::fseek(file->handle, 0, SEEK_CUR);
-            got = std::fread(bounce.data(), 1, length, file->handle);
+            got = 0;
+            for (;;)
+            {
+                errno = 0;
+                got += std::fread(bounce.data() + got, 1, length - got, file->handle);
+                if (got == length || !std::ferror(file->handle)) break;
+                error = errno;
+                std::clearerr(file->handle);
+                if (error != EINTR) break;      // a signal ended it: go on from there, as ReadVolume::ReadAt does
+                error = 0;
+            }
+            if (error)
+            {
+                static std::atomic<uint32_t> told{ 0 };
+                if (told.fetch_add(1, std::memory_order_relaxed) < 4)
+                    LOGW("disc: a read of %s stopped %zu bytes short, at byte %llu of %llu: %s",
+                         file->path.filename().string().c_str(), length - got, (unsigned long long)(place + got),
+                         (unsigned long long)file->size, std::strerror(error));
+            }
         }
+        if (!file->loaderName.empty()) dirtydisc::NoteRead(file->loaderName, place, length, got, error);
         if (movies::On())
             movies::Read(file->path.filename().string().c_str(), length, offset, movies::Clock() - began);
         std::memcpy(guest::Base() + buffer, bounce.data(), got);
