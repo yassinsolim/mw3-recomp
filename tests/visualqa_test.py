@@ -1510,8 +1510,8 @@ class MatchMenuTests:
     def test_a_title_that_takes_no_press_is_stopped_at_a_menu_and_never_walked_in(self):
         if self.FIRST == "class":
             # Not shown for a match's last menu: after its own press, three reads in a row without its words still
-            # pass it, and nothing the run reads or the game logs says that play began.
-            self.skipTest("no sign of play exists for the last menu")
+            # pass it, and nothing stops the run then (its recording shows the menu afterwards; no check reads it).
+            self.skipTest("nothing stops the run at the last menu after its own press")
         clock = FakeClock()
 
         class Frozen(FakeTitle):
@@ -1534,6 +1534,35 @@ class MatchMenuTests:
         self.assertFalse(title.stick_in_menu)
         self.assertEqual([name for name, *_ in stopped], ["never left class select"])
         self.assertEqual(title.stage, "team")
+        self.assertNotIn("in the match", made)
+
+    def test_a_second_press_does_not_pass_the_next_menu_while_the_first_is_still_read(self):
+        if self.FIRST == "class":
+            self.skipTest("the title has one menu")
+        clock = FakeClock()
+
+        class Held(FakeTitle):
+            """The team menu stays up and takes no press. One read in three shows it, so its first press is never
+            taken for made (no three lost reads in a row); the three reads after the second press lose it."""
+            reads_of_menu = lost_after_second = 0
+
+            def text(self, device=None, folder=None):
+                text = super().text(device, folder)
+                if self.stage != self.first:
+                    return text
+                if len(self.lines) == 2 and self.lost_after_second < 3:
+                    self.lost_after_second += 1
+                    return "menu"
+                self.reads_of_menu += 1
+                return text if self.reads_of_menu % 3 == 1 else "menu"
+
+        title = Held(clock, team_at=5.0, thaw_at=1e9, texts=self.TEXTS, first=self.FIRST)
+        stopped, made = self.drive(title, clock)
+        # Two presses went to the team menu, so one could have been kept for the class menu. The class step's reads
+        # show the team menu again, so no press took the class menu: the run stops there and does not walk.
+        self.assertEqual(len(self.presses(title)), 2)
+        self.assertFalse(title.stick_in_menu)
+        self.assertEqual([name for name, *_ in stopped], ["never left class select"])
         self.assertNotIn("in the match", made)
 
     def test_a_menu_that_is_really_gone_is_listed_as_passed_without_a_press(self):

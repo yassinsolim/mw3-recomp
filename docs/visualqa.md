@@ -181,7 +181,9 @@ and an `input: live` line says only that the game read a script the run wrote. S
 press of the run's is a stop, not a pass. What is not covered: after a step's own press its menu still counts as left
 when its words are gone on three agreeing reads, so a press the title never takes, followed by three reads in a row
 that lose the menu, passes it. For the team menu the class step then stops the run (the team menu's words are read
-again, the class menu's never); for the last menu nothing does, and it needs a sign of play from the game.
+again, the class menu's never); for the last menu nothing stops the run then, and the walk goes into the menu. The
+run's recording shows such a menu afterwards (in `m3o5`'s, CHOOSE TEAM can be read after the run), but no check reads
+it there yet.
 A `passed` screen counts only when it stays on the next two reads (`wait_stable`). The `passed` phrase of a menu known
 by several words (`a|b|c`, any of them shows it) names each one: `!a&!b&!c`; `!a|b|c` reads "no a, or b, or c", which
 a read of the menu itself satisfies through `b`.
