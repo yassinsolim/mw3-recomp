@@ -665,6 +665,31 @@ add_executable(scene-share-test
 target_include_directories(scene-share-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME scene-share COMMAND scene-share-test)
 
+# The rows and columns of its 3D scene a title draws against the ones the
+# renderer takes the scene to have (render::kConsoleScene,
+# runtime/render_size.h), for a title that is not told its sizes: drawn at a
+# share of its size, the title's whole scene has to end where the part a
+# resolve stretches out ends. Black Ops draws 1024x608 (its video sizes, read
+# in the game's code), Black Ops II 880x720, the build with no title's
+# definitions 1024x600.
+function(scene_rows_title name columns rows)
+    add_executable(scene-rows-${name}-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/scene_rows_test.cpp")
+    target_include_directories(scene-rows-${name}-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_definitions(scene-rows-${name}-test PRIVATE
+        TITLE_SCENE_COLUMNS=${columns} TITLE_SCENE_ROWS=${rows} ${ARGN})
+endfunction()
+scene_rows_title(console 1024 600)
+scene_rows_title(bo1 1024 608 MW3_TITLE=1 BO1_TITLE=1)
+scene_rows_title(bo1mp 1024 608 MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
+scene_rows_title(bo2 880 720 MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1)
+# Registered here, not in the function: the workflow's count of add_test lines
+# is of lines.
+add_test(NAME scene-rows-console COMMAND scene-rows-console-test)
+add_test(NAME scene-rows-bo1 COMMAND scene-rows-bo1-test)
+add_test(NAME scene-rows-bo1mp COMMAND scene-rows-bo1mp-test)
+add_test(NAME scene-rows-bo2 COMMAND scene-rows-bo2-test)
+
 # Where a film and the bars beside it go on a frame wider than the film
 # (runtime/render_size.h): Modern Warfare 2's Ultrawide picture.
 add_executable(film-place-test

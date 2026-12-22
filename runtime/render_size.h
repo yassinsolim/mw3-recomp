@@ -26,6 +26,15 @@ namespace render
 #if defined(BO3_TITLE) || defined(BO2_TITLE)
     // Black Ops III's scene is as tall as its frame and 880 wide.
     constexpr Size kConsoleScene{ 880, 720 };
+#elif defined(BO1_TITLE)
+    // Black Ops' scene is 8 rows taller: each of the three functions that
+    // fill its video sizes gives a 1024x608 scene in the 1280x720 frame, and
+    // its graded scene is a 1040x608 surface (docs/BO1-BRINGUP.md). The
+    // renderer takes a share of these rows for the part of the scene a frame
+    // draws (scene_share.h, renderer_scene.cpp): with 600 here the game's 608
+    // rows went 8 rows' share past that part, and the resolve stretched the
+    // part alone over all 608 (tests/scene_rows_test.cpp).
+    constexpr Size kConsoleScene{ 1024, 608 };
 #else
     constexpr Size kConsoleScene{ 1024, 600 };
 #endif
