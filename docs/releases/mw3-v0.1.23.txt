@@ -3,12 +3,18 @@ Modern Warfare 3 for Android v0.1.23
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
-- On a small Mali (one or two shader cores, such as the Skyth K56): the frame draws without an unused depth/stencil surface. Measured in a campaign run on the K56: +5.6% frames a second (26.37 -> 27.86, three paired runs). MW2_MALI_FRAME_PASS=0 restores the old layout.
+- Faster on small Mali chips: a campaign run on a Skyth K56 (Mali-G57) went from 26.4 to 27.9 FPS. The resolution setting now shrinks the 3D scene there too.
+- Back on the Grid keeps less memory on phones with 6 GB or less: 1.71 GB, was 2.42 GB (Skyth K56).
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in-game too.
+- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
+- The performance counter can sit in six places.
+- Sound that will not start is tried again.
 
 Known issues
+- Early closes were reported; cause unknown.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
-- The Mali fixes were tried on one Mali-G57 phone, none on a MediaTek.
+- The Mali changes were tried on one Mali-G57 phone only.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 - Snapdragon 8 Gen 2: a garbled picture was reported; not reproduced.
 - Map packs are experimental; on Parish, buildings can be missing just after a respawn.

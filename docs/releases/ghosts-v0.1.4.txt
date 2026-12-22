@@ -3,12 +3,18 @@ Call of Duty: Ghosts for Android v0.1.4
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
+- The first two campaign levels prepare their graphics while loading: on a Skyth K56 (Mali-G57) 6 to 7 seconds of stalls on the first visit are gone, and the first load is about 8 seconds longer.
+- Gyroscope: up/down can be inverted apart from touch.
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint.
+- The performance counter can sit in six places.
+- Sound that will not start is tried again.
 
 Known issues
+- A freeze in Struck Down was reported; not reproduced.
 - Squads (Safeguard): no round with enemies was survived in tests; an unlocked squad member's match was not played.
 - No level was played to its end; sound was not judged by ear. No title update or map packs.
-- On a Mali-G57 (Skyth K56) it runs at about 17 to 21 FPS; on a small Mali the frame pass is off by default (not measured), MW2_MALI_FRAME_PASS=1 tries it.
+- On a Mali-G57 (Skyth K56) it runs at about 17 to 21 FPS.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 

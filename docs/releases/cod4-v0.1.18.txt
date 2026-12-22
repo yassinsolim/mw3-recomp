@@ -3,11 +3,17 @@ Call of Duty 4: Modern Warfare for Android v0.1.18
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
-- On a small Mali (one or two shader cores, such as the Skyth K56): multiplayer's frame now draws without an unused depth/stencil surface, as the campaign's already did -- its frame passes took 7.50 ms, now 4.84 ms. MW2_MALI_FRAME_PASS=0 restores the old layout.
+- Faster on Mali: The Bog went from 28.4 to 38.7 FPS on a Skyth K56 (Mali-G57).
+- On a small Mali chip the HUD and menus stay readable when the 3D scene is drawn smaller (seen in The Bog on the K56), and the resolution setting now shrinks the 3D scene there too.
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
+- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
+- The performance counter can sit in six places.
+- Sound that will not start is tried again.
 
 Known issues
-- The scene may step down to 50% under GPU load on a small Mali (a setting keeps 42% for its coarser distant edges).
+- On a small Mali the campaign's scene may step down to 50% size under load.
+- The Mali changes were tried on one Mali-G57 phone only.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 

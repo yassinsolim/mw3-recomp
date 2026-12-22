@@ -3,8 +3,13 @@ Call of Duty: Black Ops II for Android v0.1.1
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
-- On a small Mali (one or two shader cores, such as the Skyth K56): the frame draws without an unused depth/stencil surface, as the other titles' does; not measured on Black Ops II yet -- the K56 check of this release measures it. MW2_MALI_FRAME_PASS=0 restores the old layout.
+- Multiplayer with bots asks for the map first, and Cancel goes back. The bots setting stops at 11 (a match with eleven was not run).
+- Add DLC finds a damaged map pack and copies it again (tried on an AYN Thor).
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
+- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows; not tried in this game.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
+- The performance counter can sit in six places.
+- Sound that will not start is tried again.
 
 Known issues
 - A Skyth K56 (Mali-G57 MC1) builds it in 27 min and runs it at 8 to 10 FPS: too slow to play. Other Mali phones are untried.
