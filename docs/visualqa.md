@@ -293,11 +293,13 @@ What is left out, and why:
   long is a fault (`flicker`), unless it is inside a train of such steps whose
   alternation is not of the one-frame kind that the known slot faults are (the
   renderer keeps three frame slots; the faults known are one frame long): then the
-  train is one `note`, said and not judged, and a one-frame patch in the frames it
-  covers is not judged either where it is 0.4 of the frame or more
-  (`Thresholds.strobe_patch`: that is the whole scene's own step as `local-flicker`
-  sees it; the patches the three recordings' trains cover are 44.6 to 70.3% of the
-  frame). A smaller patch inside a train is judged like any other. A train is at least six
+  train is one `note`, said and not judged, and a one-frame patch of 0.4 of the frame or
+  more (`Thresholds.strobe_patch`: that is the whole scene's own step as `local-flicker`
+  sees it) is not judged either, on the frames the train names: its peaks, its one
+  state of one frame and its one frame that steps away and back (below), not over the
+  train's whole span. In the three recordings the patches on such frames are 44.6 to
+  70.3% of the frame. Any other patch inside a train, a smaller one or one of any size
+  on another frame, is judged like any other. A train is at least six
   whole-frame steps (`Thresholds.strobe_jumps`, `Thresholds.strobe_share`: at least half of the regions stepping with each, by 0.4 of the whole frame's step; `flicker` asks for nine tenths, but dark parts of a room stay dark: 0.54 to 0.95 of the regions were measured in the big steps), each within 0.25 s of the one before (`strobe_gap`), the whole
   train within 1 s (`strobe_seconds`; the longest measured is 0.67 s), counting frames that differ from the one
   before (a game at 30 a second, recorded twice a frame, counts its own).
@@ -310,11 +312,13 @@ What is left out, and why:
   back without leaving its state (by `whole_flash_levels`, the two neighbours within
   half the step of each other), inside the train or in a state cut by its end, is
   counted with the states of one frame: one in all is excused (the note: "one frame
-  that steps away and back inside") and two fail. One kind is not counted, in any
-  number: a lit frame brighter than the lit frames on both sides, in a lit state of
-  2 frames or more, taken as the burst's own peak (the 169.6 s trains have two, one
-  and one); the note gives the number ("N lit frames brighter than the lit frames
-  beside, not counted"). The train's first and last bursts are counted like the
+  that steps away and back inside") and two fail. One kind is not counted: a lit
+  frame brighter than both its neighbours, in a lit state of 2 frames or more that
+  the train counts (not one cut by its end: no burst is there), taken as the burst's
+  own peak, one in each burst at most (the 169.6 s trains have two, one and one); the
+  note gives the number ("N lit frames brighter than both their neighbours, not
+  counted"). A second one in the same burst is counted like a frame that steps away
+  and back. The train's first and last bursts are counted like the
   others; only a state that goes on past the train's first or last step is not (the
   dark frame before the first burst a little lighter than the ones before it: that
   step leaves the picture dark, and the dark state is as long as the dark before it;
@@ -328,14 +332,16 @@ What is left out, and why:
   to 6 frames, one every 5 to 6 frames, the HUD and the ammunition unchanged at that
   moment (each of the three holds exactly one state of one frame inside). On later
   trains the ammunition counter falls while the picture alternates (frames cropped
-  and labelled lit or dark by the rule's own split). b1c6, 189.5 s: 23 to 20, three
+  and labelled lit or dark by the rule's own split). b1c6, 189.6 s: 23 to 20, three
   drops 5 frames apart, each two frames before a rise: a weak one under the split,
   then the first two lit bursts; the third lit burst with none, the fourth not looked
   at. b1c4, 189.7 s: 24 to 20, four drops 5 frames apart, the first during a weak
   rise under the split, the other three one frame after the first lit frame of a
   burst. b1c4, 225.7 s: 09 to 05, four drops 5 frames apart, the first on the first
   frame of a weak rise under the split, the other three on the first lit frame of a
-  burst; no drop is seen at the train's first lit burst. The other trains (b1c3 at
+  burst; no drop is seen at the train's first lit burst, and the sheet says little of
+  it: the counter is not on screen in the three frames before that burst (it appears
+  on the burst's first frame, at 09). The other trains (b1c3 at
   297.7 s, b1c4 at 297.6, 333.6 and
   345.6 s) were not looked at, and the cause of the 169.6 s train is not shown. The
   note says: light alternating over the whole scene, seen with gunfire in Black Ops
@@ -344,9 +350,11 @@ What is left out, and why:
   costs, said plainly: a real fault that alternates the whole picture in states of
   two frames or more, six steps in 1 s at a period of four frames or more, with one
   state of one frame, or one frame that steps away and back, inside at most, is a
-  note, not a failure, and so is one that only makes lit frames brighter than the
-  lit frames beside them (the gamma fault, and every
-  fault the labelled set has, is one frame long and alone, and is still caught). The
+  note, not a failure; so is one that only makes one lit frame in each burst brighter
+  than both its neighbours (in any number of bursts); and so is a brighter patch of
+  half the frame, one frame long, on such a peak frame, once in each burst: neither
+  check judges it (a patch of 0.3 of the frame there fails). The gamma fault, and every
+  fault the labelled set has, is one frame long and alone, and is still caught. The
   picture is the only evidence: no line of the log, no shadow switch and no
   pipeline built near a frame excuses a step (World at War's lone white floor at
   93.4 s fails, with the sun's shadows switching on in that very frame).

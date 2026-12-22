@@ -77,16 +77,16 @@ class Thresholds:
     # of the train that goes on past its first or last step is cut, its length is not known, and it is not
     # counted): one state of one frame is excused, and the note says so. A frame that steps away from both its
     # neighbours and back by `whole_flash_levels` without leaving its state, or at a cut end, is counted with the
-    # states of one frame (one in all is excused); a lit frame brighter than the lit frames beside it, in a lit
-    # state of `strobe_frames` or more, is the burst's peak and is not counted, in any number (the note gives the
-    # number). What is shown is that
+    # states of one frame (one in all is excused); a lit frame brighter than both its neighbours, in a lit state
+    # the train counts of `strobe_frames` or more (not one cut at an end: no burst is there), is that burst's peak
+    # and is not counted, one in each burst at most (the note gives the number). What is shown is that
     # the alternation is not of the one-frame kind that the known slot faults are (the renderer keeps three frame
     # slots; Advanced Warfare's gamma fault is one frame); nothing here shows what a train that is too long, too
     # short or too irregular is, and it is not said and not failed by that: the one-frame rule decides it.
     # Black Ops, Operation 40 (Flip 2, 21 December 2026): in three recordings of the same scripted moment, the
     # player at the same wall (b1c3, b1c4, b1c6), the whole scene alternates for 0.6 to 0.7 s between lit and dark, 7
     # bursts of 2 to 6 lit frames, one every 5 to 6 frames, with the HUD and the ammunition unchanged at that
-    # moment. On later trains the ammunition counter falls with the bursts, read from the frames: b1c6, 189.5 s,
+    # moment. On later trains the ammunition counter falls with the bursts, read from the frames: b1c6, 189.6 s,
     # 23 to 20 in three drops 5 frames apart, each two frames before a rise (a weak one under the split, then the
     # first two lit bursts), the third lit burst with none, the fourth not looked at; b1c4, 189.7 s, 24 to 20 in
     # four drops 5 frames apart (a weak rise, then one frame after the first lit frame of each of three bursts);
@@ -101,9 +101,10 @@ class Thresholds:
     # them); of the big steps (those of 17 levels or more) 0.78 to 0.95 of them in b1c6, 0.73 to 0.81 in b1c3 and
     # 0.54 to 0.84 in b1c4.
     strobe_share: float = 0.5
-    # A one-frame patch inside a train is not judged where it is this share of the frame or more: that is the
-    # whole scene's own step seen as a patch (the patches the three recordings' trains cover are 44.6 to 70.3% of
-    # the frame). A smaller patch inside a train is judged like any other.
+    # A one-frame patch inside a train is not judged where it is this share of the frame or more and on a frame
+    # the train names (a peak, its one state of one frame or its one frame that steps away and back): that is the
+    # whole scene's own step seen as a patch (the patches on such frames in the three recordings' trains are 44.6
+    # to 70.3% of the frame). Any other patch inside a train is judged like any other.
     strobe_patch: float = 0.4
     # Blocks: rectangles of one size on one lattice in a frame. The recorded
     # lattices have 9 to 59 with a regularity of 0.94 to 1.00 across and
@@ -337,6 +338,7 @@ def alternations(m, t):
         if group and (jump is None or seconds[jump] - seconds[group[-1]] > t.strobe_gap):
             train = _train(luma, seconds, group, t)
             if train is not None:
+                train["own"] = {int(distinct[row]) for row in train["own"]}
                 trains.append((int(distinct[group[0]]), int(distinct[group[-1] + 1]), train))
             group = []
         if jump is not None:
@@ -381,25 +383,29 @@ def _train(luma, seconds, group, t):
     short = {a for a, b in states if b - a + 1 < t.strobe_frames}
     # A frame that steps away from both its neighbours and back, by the one-frame rule's own test, is counted with
     # the states of one frame: at an end whose state is cut, and inside a state it does not leave. Only a lit
-    # frame brighter than its lit neighbours, in a lit state of `strobe_frames` or more, is not: it is the burst's
-    # own peak (every one of the three Black Ops recordings has one or two).
-    length = {i: b - a + 1 for a, b in runs + dim_runs for i in range(a, b + 1)}
-    steps, peaks = set(), 0
+    # frame brighter than both its neighbours, in a lit state the train counts (not one cut at an end: there is
+    # no burst there) of `strobe_frames` or more, is not: it is that burst's own peak, and one peak in a burst is
+    # excused (every one of the three Black Ops recordings has one or two bursts with one).
+    burst = {i: a for a, b in states if b - a + 1 >= t.strobe_frames for i in range(a, b + 1)}
+    steps, peaks = set(), {}
     for i in range(len(levels)):
         at = first + i
         rise, fall = luma[at] - luma[at - 1], luma[at] - luma[at + 1]
         step = min(abs(rise), abs(fall))
         if rise * fall <= 0 or step < t.whole_flash_levels or abs(luma[at - 1] - luma[at + 1]) > 0.5 * step:
             continue
-        if bright[i] and rise > 0 and length[i] >= t.strobe_frames:
-            peaks += 1
+        if bright[i] and rise > 0 and i in burst and burst[i] not in peaks:
+            peaks[burst[i]] = i
             continue
         steps.add(i)
     if len(short | steps) > 1:
         return None
+    # `own`: the frames the train names, those of its peaks and of its one state of one frame or its one frame
+    # that steps away and back (a patch there is the scene's own step seen as a patch).
+    own = short | steps | set(peaks.values())
     return {"bursts": len(runs), "lit": lit_frames, "dark": dark_frames, "period": period,
             "seconds": float(seconds[group[-1]] - seconds[group[0]]), "shortest": min(inside),
-            "step": bool(steps - short), "peaks": peaks}
+            "step": bool(steps - short), "peaks": len(peaks), "own": {first + i for i in own}}
 
 
 def _train_note(m, context, t, train):
@@ -410,8 +416,9 @@ def _train_note(m, context, t, train):
     elif facts["step"]:
         shortest += " (one frame that steps away and back inside)"
     if facts["peaks"]:
-        shortest += (f", {facts['peaks']} lit frame{'s' if facts['peaks'] != 1 else ''} brighter than the lit "
-                     "frames beside, not counted")
+        many = facts["peaks"] != 1
+        shortest += (f", {facts['peaks']} lit frame{'s' if many else ''} brighter than both "
+                     f"{'their' if many else 'its'} neighbours, not counted")
     return Finding("flicker", NOTE, context.run_seconds(m.seconds[first]),
                    "light alternating over the whole scene, seen with gunfire in Black Ops (b1c3, b1c4, b1c6); the "
                    "cause of this train is not shown; not compared with a console: "
@@ -446,7 +453,7 @@ def local_flicker(m, context, t, whole_rows=(), trains=()):
     whole = set(whole_rows)
     rows = [int(row) for row in np.flatnonzero(m.flash >= need)
             if row not in whole and context.in_play(m.seconds[row])
-            and not (m.flash[row] >= t.strobe_patch and any(first <= row <= last for first, last, _ in trains))]
+            and not (m.flash[row] >= t.strobe_patch and any(row in facts["own"] for _, _, facts in trains))]
 
     bars = []
     if context.rain:
