@@ -848,6 +848,21 @@ add_executable(exit-guard-test
 target_include_directories(exit-guard-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME exit-guard COMMAND exit-guard-test)
 
+# ---- a fault after the exit was chosen ---------------------------------------
+# The shutdown runs beside guest threads that cannot be stopped, and one of
+# them can fault while it does (runtime/exit_fault.h). That is said in three
+# lines and the shutdown ends the process with its own status; a fault in
+# play, a fault in the shutdown itself and a shutdown that does not finish
+# keep the full report and the fault's status. POSIX only: the fault handler
+# that asks is the one of the phone and of Linux.
+if(NOT WIN32)
+    find_package(Threads REQUIRED)
+    add_executable(exit-fault-test "${CMAKE_CURRENT_SOURCE_DIR}/exit_fault_test.cpp")
+    target_include_directories(exit-fault-test PRIVATE "${MW2_RUNTIME}")
+    target_link_libraries(exit-fault-test PRIVATE Threads::Threads)
+    add_test(NAME exit-fault COMMAND exit-fault-test)
+endif()
+
 # ---- which copy of a save folder a copy is ----------------------------------
 # The player's XUIDs are the folder's profile plus this number
 # (runtime/online/copy_lock.h). It is counted in the folder: a copy alone in

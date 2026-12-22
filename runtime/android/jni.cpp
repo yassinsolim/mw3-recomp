@@ -18,6 +18,7 @@
 #include "../env.h"
 #include "../settings.h"
 #include "../crash.h"
+#include "../exit_fault.h"
 #include "../install/install.h"
 #include "../gpu/vulkan/presenter.h"
 #include "../gpu/vulkan/picture_probe.h"
@@ -508,6 +509,10 @@ MW2_NATIVE(jboolean, nativeStart)(JNIEnv* env, jobject, jstring gameDirectory, j
 // happy with, and which cannot crash.
 MW2_NATIVE(void, nativeRequestStop)(JNIEnv*, jobject)
 {
+    // The app kills the process a moment after this returns (GameActivity,
+    // SelfEnds): a guest thread that faults in between, with the audio
+    // closing under it, is not a crash in play (exit_fault.h).
+    exit_fault::Chosen("the app asked the run to end");
     LOGI("android: the app asked the run to end");
     adaptive::Write();
     android::audio::SetMuted(true);
