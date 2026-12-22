@@ -512,6 +512,8 @@ class Prefs(context: Context) {
         val edit = store.edit().putInt(KEY_PRESET, GraphicsPresets.AUTOMATIC).remove(KEY_CUSTOM)
             .remove(KEY_CUSTOM_RESOLUTION_SET)
         GraphicsPresets.values(GraphicsPresets.AUTOMATIC)?.let { put(edit, it) }
+        // Small graphics chip mode is on the page too, and no preset's (put) to set: Auto, as with no file.
+        edit.remove(KEY_SMALL_GPU)
         for (title in Title.entries) edit.remove(KEY_CHIP_MS + title.name).remove(KEY_TWICE_FAILED + title.name)
         edit.putBoolean(KEY_DRIVER_CHOICE_MADE, false).putString(KEY_DRIVER_DIR, "").putString(KEY_DRIVER_LIB, "")
         // And the app chooses again, with what failed before forgotten (DriverAuto.run).
