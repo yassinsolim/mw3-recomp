@@ -2023,6 +2023,9 @@ class MenuInPlay(unittest.TestCase):
         self.assertEqual((report["verdict"], fault["severity"]), ("FAIL", detectors.FAIL))
         self.assertIn("none of the 10 pictures of the play could be read", fault["text"])
         self.assertIn("could not be written", fault["text"])
+        # The picture by its name, not by the folder it was to go into.
+        self.assertIn("menu_", fault["text"])
+        self.assertNotIn(Path(self.folder.name).name, fault["text"])
         self.assertNotIn("gave no words", fault["text"])
         self.assertIn("not known", fault["text"])
         # No file, so nothing was given to the recognition.
@@ -2349,6 +2352,76 @@ class ReadNotes(unittest.TestCase):
         with self.answered(shot, words=title.text):
             visualqa.drive(scenarios.named("mw3-bots"), title, Run(), stopped, made, started)
         return stopped, made, visualqa.reads_text(title.reads).splitlines()
+
+    def assertNamesNoFolderOfThePc(self, text):
+        """Neither the user's folder nor the temp folder is in a text, with either slash and in any case."""
+        import re
+
+        def flat(said):
+            return re.sub(r"[\\/]+", "/", said).lower()
+
+        for folder in (Path.home(), tempfile.gettempdir()):
+            self.assertNotIn(flat(str(folder)), flat(text))
+
+    def test_adb_s_text_that_names_a_file_of_the_pc_is_said_without_the_folder(self):
+        # adb's own text can name a file: where its log is, when its daemon does not start. The text is given
+        # here with the temp folder as Windows writes it and the user's folder with the other slash (and, on
+        # Windows, in capitals).
+        import os
+
+        log = Path(tempfile.gettempdir()) / "adb.log"
+        home = str(Path.home()).upper() if os.name == "nt" else str(Path.home())
+        key = home.replace("\\", "/") + "/.android/adbkey"
+        said = self.failure(lambda: (1, b"", f"* failed to start daemon\r\nfull startup log: {log}\r\nno key in {key}\r\n".encode()))
+        self.assertIn(f"* failed to start daemon full startup log: <temp>{os.sep}adb.log no key in <home>/.android/adbkey", said)
+        self.assertNamesNoFolderOfThePc(said)
+        # The folder is taken out before the text is cut to its 200 characters, so no first part of it is left.
+        said = self.failure(lambda: (1, b"", f"{'x' * 193} {log}".encode()))
+        self.assertTrue(said.endswith(f"error text: {'x' * 193} <temp>"), said)
+        # The line of a read that failed says the same.
+        with self.answered(lambda: (1, b"", f"full startup log: {log}".encode())), self.assertRaises(RuntimeError):
+            screen.read(self.phone)
+        (line,) = visualqa.reads_text(self.phone.reads).splitlines()
+        self.assertTrue(line.endswith(f"error text: full startup log: <temp>{os.sep}adb.log"), line)
+
+    def test_a_read_that_cannot_write_its_picture_leaves_a_line_without_the_folder(self):
+        # Python's own error of a file names it whole; the screen's picture is written into the temp folder.
+        import os
+
+        gone = Path(tempfile.gettempdir()) / f"vq_no_such_folder_{os.getpid()}"
+        self.assertFalse(gone.exists())
+        with self.answered(lambda: (0, self.PNG, b"")), self.assertRaises(OSError) as failed:
+            screen.read(self.phone, gone)
+        # The error is raised as it was; the line kept of it is without the folder.
+        self.assertIn(gone.name, str(failed.exception))
+        (line,) = visualqa.reads_text(self.phone.reads).splitlines()
+        self.assertTrue(line.startswith("    0.0 s  -- not read: "), line)
+        self.assertIn("'<temp>", line)
+        self.assertIn(gone.name, line)
+        self.assertTrue(line.endswith(f"vq_screen_{os.getpid()}.png'"), line)
+        self.assertNamesNoFolderOfThePc(line)
+
+    def test_the_recognition_s_error_text_is_said_without_the_folders_it_names(self):
+        # PowerShell's error text names the script and the picture by their whole paths. Given here: a script
+        # under the user's folder, and the picture the read wrote (in the temp folder).
+        import os
+        from unittest import mock
+
+        script = Path.home() / "kit" / "ocr.ps1"
+
+        def run(command, **arguments):
+            if command[0] != "powershell":
+                return subprocess.CompletedProcess(command, 0, self.PNG, b"")
+            return subprocess.CompletedProcess(command, 1, "", f"{script} : Cannot find path '{command[-1]}' because it does not exist.\n")
+
+        with mock.patch.object(screen.subprocess, "run", run), mock.patch.object(screen, "time", self.clock), \
+                self.assertRaises(RuntimeError) as failed:
+            screen.read(self.phone)
+        said = (f"reading the screen needs Windows' text recognition (ocr.ps1): <home>{os.sep}kit{os.sep}ocr.ps1 : "
+                f"Cannot find path '<temp>{os.sep}vq_screen_{os.getpid()}.png' because it does not exist.")
+        self.assertEqual(str(failed.exception), said)
+        self.assertNamesNoFolderOfThePc(str(failed.exception))
+        self.assertEqual(visualqa.reads_text(self.phone.reads), f"    0.0 s  -- not read: {said}\n")
 
     def test_a_screenshot_that_fails_says_what_the_call_gave(self):
         said = self.failure(lambda: (1, b"", b"adb.exe: device 'serial' not found\r\n"))

@@ -150,7 +150,7 @@ def menu_in_play(pictures, menus, folder):
             # No file to read (cv2 writes none into a folder whose name it cannot take, and raises nothing): that
             # is the reason said, not a picture the recognition found no words in.
             file.unlink(missing_ok=True)
-            wrong = f"a picture of the play could not be written for the recognition: {file}"
+            wrong = f"a picture of the play could not be written for the recognition: {file.name}"
             continue
         try:
             text = screen.normalise(screen.words_of(file))

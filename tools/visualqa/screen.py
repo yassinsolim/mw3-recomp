@@ -59,6 +59,27 @@ def note(device, said):
         kept.append((time.monotonic(), Note(said)))
 
 
+def _masked(text, device=None):
+    """A failed read's text without what names the user or the phone. Such a text is made to be quoted (the report,
+    the `-- not read` line of `reads.txt`) and holds what adb, Python or PowerShell said: a file in the temp folder
+    (the picture of the screen, adb's log) or under the user's folder (this script). The two folders are written
+    `<temp>` and `<home>`, with either slash, single or doubled (an OSError says its file as Python writes a
+    string), in any case of the letters on Windows; a device's serial (a phone on Wi-Fi: its address) is written
+    `<serial>`. A path that a cut or a line break of the text divides is not found. A text that was masked before
+    comes back as it is (a failed screenshot's is masked where it is made, and again with any other error's in
+    `read`)."""
+    for folder, stand_in in ((tempfile.gettempdir(), "<temp>"), (os.path.expanduser("~"), "<home>")):
+        parts = [re.escape(part) for part in re.split(r"[\\/]+", folder) if part]
+        if not parts or not Path(folder).is_absolute() or Path(folder).parent == Path(folder):
+            continue
+        begins = r"[\\/]+" if folder[0] in "\\/" else ""
+        text = re.sub(begins + r"[\\/]+".join(parts) + r"(?![\w~-])", lambda found: stand_in, text,
+                      flags=re.IGNORECASE if os.name == "nt" else 0)
+    if device is not None:
+        text = "<serial>".join(part.replace(device.serial, "<serial>") for part in text.split("<serial>"))
+    return text
+
+
 def read(device, folder=None):
     """The text on the phone's screen now. A device that has a list `reads` gets (the time, the text) of each read
     added to it: a run keeps what the recognition said (m3o5's reads that lost CHOOSE TEAM were not kept, so what
@@ -68,7 +89,7 @@ def read(device, folder=None):
     try:
         text = recognise(device, folder)
     except (RuntimeError, OSError, subprocess.SubprocessError) as error:
-        note(device, f"not read: {error}")
+        note(device, f"not read: {_masked(str(error), device)}")
         raise
     kept = getattr(device, "reads", None)
     if kept is not None:
@@ -76,17 +97,16 @@ def read(device, folder=None):
     return text
 
 
-def _said(raw, most=200):
-    """The first part of what a call wrote, on one line."""
+def _said(device, raw):
+    """The first part of what a call wrote, on one line, masked before it is cut."""
     if isinstance(raw, bytes):
         raw = raw.decode(errors="replace")
-    return " ".join((raw or "").split())[:most]
+    return _masked(" ".join((raw or "").split()), device)[:200]
 
 
 def _no_screenshot(device, gave):
-    """The error of a screenshot call that gave no picture. adb's own text can name the phone by its serial (a
-    phone on Wi-Fi: its address), and the error goes into the run's report, so the serial is not said in it."""
-    return RuntimeError(f"the phone gave no screenshot: {gave}".replace(device.serial, "<serial>"))
+    """The error of a screenshot call that gave no picture."""
+    return RuntimeError(_masked(f"the phone gave no screenshot: {gave}", device))
 
 
 def recognise(device, folder=None):
@@ -103,11 +123,11 @@ def recognise(device, folder=None):
     except subprocess.TimeoutExpired as error:
         raise _no_screenshot(device, f"screencap did not end in {error.timeout:g} s, "
                                      f"{len(error.stdout or b'')} bytes of output by then, "
-                                     f"error text: {_said(error.stderr) or 'none'}") from error
+                                     f"error text: {_said(device, error.stderr) or 'none'}") from error
     if not shot.stdout.startswith(b"\x89PNG"):
         begins = f" beginning {shot.stdout[:40]!r}" if shot.stdout else ""
         raise _no_screenshot(device, f"screencap returned {shot.returncode}, {len(shot.stdout)} bytes of output"
-                                     f"{begins}, error text: {_said(shot.stderr) or 'none'}")
+                                     f"{begins}, error text: {_said(device, shot.stderr) or 'none'}")
     picture.write_bytes(shot.stdout)
     try:
         return words_of(picture)
@@ -123,7 +143,8 @@ def words_of(picture):
     except subprocess.TimeoutExpired as error:
         raise RuntimeError(f"Windows' text recognition (ocr.ps1) did not end in {error.timeout:g} s") from error
     if done.returncode:
-        raise RuntimeError(f"reading the screen needs Windows' text recognition (ocr.ps1): {done.stderr.strip()[:300]}")
+        raise RuntimeError("reading the screen needs Windows' text recognition (ocr.ps1): "
+                           f"{_masked(done.stderr.strip())[:300]}")
     return done.stdout.strip()
 
 

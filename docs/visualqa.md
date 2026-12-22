@@ -125,10 +125,14 @@ kinds of line in it are not reads and begin `--`, which no read's words do: `-- 
 when a step's live script had been written to the phone (its first 80 characters), so the reads have a place among
 the presses, and `-- not read: <reason>` for a read that failed, at the time it failed. The reason of a failed
 screenshot is what the call gave (`screencap returned <code>, <n> bytes of output, error text: <adb's own, 200
-characters at most, the phone's serial written as <serial>>`, or `screencap did not end in 60 s`), and the same
-reason is in the report's `step` finding.
-The first read that fails ends the menu script at that step: the seconds in the finding are those the step had run
-until then, not its time limit. The step
+characters at most>`, or `screencap did not end in 60 s`). In a reason the phone's serial is written `<serial>`,
+the temp folder `<temp>` and the user's folder `<home>`; a path that a cut or a line break of the text divides is
+not found, so a line is read before it is quoted. The report's `step` finding has the first part of the reason
+only: it keeps 160 characters of `the screen could not be read: <reason>`, and the whole is in `reads.txt`.
+A failed screenshot or a failed recognition ends the menu script at that step, at the first one: the seconds in
+the finding are those the step had run until then, not its time limit. A read that fails with an error of the PC's
+files (adb not found, the picture not written) is not caught by the script: its thread ends, `reads.txt` has the
+`-- not read` line and the report has no `step` finding for it. The step
 that starts a level (`starts_level`) fixes which `in play at` of the log is the level's: the one after it (the
 zombies' title does not log its own lobby as one on a Flip 2, its opening film is skipped by a step that waits
 for "Press A to skip", and the run is judged from the level).
