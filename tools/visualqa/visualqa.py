@@ -241,7 +241,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                 # Sent, then the screen must show `passed` within `passed_timeout` s; a press that fell in the
                 # title's first-visit hold is kept and made when it ends, so the screen is given that long before
                 # the press is made again, at most `repeat` presses in all. A screen that is already past the
-                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed. A menu
+                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed, unless
+                # the read after those shows the menu again: then the reads had lost its words (m3o5, Flip 2, 21
+                # December 2026: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and the
+                # run ended there without a press) and it is pressed like any other. A menu
                 # that is not left in time is the run's failure, named, whatever the scene was after it.
                 pressed, left, text = 0, None, ""
                 while pressed < max(step.repeat, 1):
@@ -249,9 +252,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                         text = screen.read(target)
                         if not screen.shows(text, step.only_if) and stays(target, screen.absent(step.only_if), reads=3):
                             text = screen.read(target)
-                            left = screen.shows(text, step.passed)
-                            made.append(f"{step.name} (passed without a press)")
-                            break
+                            if not screen.shows(text, step.only_if):
+                                left = screen.shows(text, step.passed)
+                                made.append(f"{step.name} (passed without a press)")
+                                break
                     if step.starts_level:
                         started.append(len(clock.plays))
                     if step.send:

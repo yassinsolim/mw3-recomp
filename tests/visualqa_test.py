@@ -1108,6 +1108,30 @@ class MatchMenuTests:
         self.assertEqual(len(self.presses(title)), self.PRESSES)
         self.assertFalse(title.stick_in_menu)
 
+    def test_a_menu_that_four_reads_lost_and_the_next_shows_is_pressed(self):
+        # m3o5 (Flip 2, 21 December 2026): the wait saw CHOOSE TEAM, the four reads after it did not (the menu was up
+        # the whole time, the recording shows it), the fifth did, and the script stopped at "never left team select"
+        # without one press: 272 s of the team menu.
+        clock = FakeClock()
+
+        class Lost(FakeTitle):
+            reads_of_menu = 0
+
+            def text(self, device=None, folder=None):
+                text = super().text(device, folder)
+                if self.stage == self.first:
+                    self.reads_of_menu += 1
+                    if 2 <= self.reads_of_menu <= 5:
+                        return "menu"
+                return text
+
+        title = Lost(clock, team_at=5.0, thaw_at=0.0, texts=self.TEXTS, first=self.FIRST)
+        stopped, made = self.drive(title, clock)
+        self.assertEqual(stopped, [])
+        self.assertEqual(made, list(self.MADE))
+        self.assertEqual(len(self.presses(title)), self.PRESSES)
+        self.assertFalse(title.stick_in_menu)
+
     def test_a_menu_that_is_really_gone_is_listed_as_passed_without_a_press(self):
         clock = FakeClock()
 
