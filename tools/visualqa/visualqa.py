@@ -44,6 +44,18 @@ import screen  # noqa: E402
 MOST_PICTURES = 24
 PICTURE_WIDTH = 640
 
+# After a run whose menus are steps, pictures of its judged play are read for those menus' words
+# (`menu_in_play`): a menu that is on screen in play fails the run, whatever the steps took it for. This many
+# pictures at most, spread evenly over the play, and never closer together than this many seconds. Measured on
+# the recording of m3o5 (Flip 2, 21 December 2026: CHOOSE TEAM on screen for 170 s, one frame read each second):
+# the recognition reads the menu's words in 101 of the 170 frames and loses them in 69, six seconds in a row at
+# most. So one picture misses the menu four times in ten, and pictures less than 7 s apart can all fall into one
+# lost stretch: five pictures 7 s apart read the menu in none of the five from some seconds of that recording.
+# Ten pictures read it in at least one of the ten from every second they can begin at (7 s apart: at least 1 of
+# the ten from each of 107 seconds; 17 s apart, as a 170 s play spreads them: at least 4 from each of 17).
+MENU_PICTURES = 10
+MENU_PICTURES_APART = 7.0
+
 
 def say(text):
     print(text, flush=True)
@@ -93,10 +105,99 @@ def measured(source, mask, cache, times=None):
     return taken
 
 
+def menus_of(scenario):
+    """The menus a scenario's steps leave before its play: [(the step's name, the words that show the menu)]."""
+    return [(step.name, step.only_if) for step in scenario.steps if step.only_if and step.passed]
+
+
+def play_seconds(start, end):
+    """The seconds of a run at which its judged play (from `start` to `end`) is read for a menu: each in the
+    middle of an equal share of the play."""
+    span = end - start
+    if span <= 0:
+        return []
+    count = max(1, min(MENU_PICTURES, int(span // MENU_PICTURES_APART)))
+    return [start + (index + 0.5) * span / count for index in range(count)]
+
+
+def play_pictures(recordings, seconds):
+    """The frames of a run's recordings (file, seconds of the run at its start) shown at these seconds of the run:
+    [(the second of the run, the picture)]. A second that no recording holds gives none."""
+    taken, left = [], sorted(seconds)
+    for recording, offset in recordings:
+        inside = [second for second in left if second >= offset]
+        found = frames.frames_at(recording, [second - offset for second in inside]) if inside else []
+        taken += [(offset + frame.seconds, frame.picture) for frame in found]
+        left = inside[len(found):]
+    return taken
+
+
+def menu_in_play(pictures, menus, folder):
+    """Reads pictures of a run's judged play [(the second of the run, the picture)] for the words of its menus
+    (`menus_of`). Returns (the faults, {the id of a fault: the file of its picture}, what the report says of it).
+
+    A menu's words in any one picture are a fault: the steps can take a menu for gone that is not (after a step's
+    own press three reads without its words pass it), and the walk is then written into the menu and judged as
+    play. The reads lose a menu's words often (MENU_PICTURES), so a picture without them says little and several
+    are read. When not one picture gave words, whether a menu was up is not known, and that is a fault too: the
+    run read its menus with the same recognition, and a run that never played must not pass unread."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    read, wrong, seen = 0, "", {}
+    for seconds, picture in pictures:
+        file = folder / f"menu_{seconds:07.2f}s.png"
+        if not cv2.imwrite(str(file), picture):
+            # No file to read (cv2 writes none into a folder whose name it cannot take, and raises nothing): that
+            # is the reason said, not a picture the recognition found no words in.
+            file.unlink(missing_ok=True)
+            wrong = f"a picture of the play could not be written for the recognition: {file.name}"
+            continue
+        try:
+            text = screen.normalise(screen.words_of(file))
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            text, wrong = "", str(error)
+        finally:
+            file.unlink(missing_ok=True)
+        if not text:
+            continue
+        read += 1
+        shown = [name for name, words in menus if screen.shows(text, words)]
+        if shown:
+            # The whole frame is kept: its words are what is looked at.
+            kept = file.with_suffix(".jpg")
+            cv2.imwrite(str(kept), picture, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            for name in shown:
+                seen.setdefault(name, []).append((seconds, text, kept))
+    findings, files = [], {}
+    for name, words in menus:
+        hits = seen.get(name)
+        if not hits:
+            continue
+        seconds, text, kept = hits[0]
+        finding = detectors.Finding(
+            "menu", detectors.FAIL, seconds,
+            f"a menu was on screen in play: the words of the step \"{name}\" ({words}) were read in {len(hits)} of "
+            f"the {read} pictures of the play that could be read, at {', '.join(f'{at:.1f}' for at, *_ in hits)} s "
+            f"(it read at {seconds:.1f} s: {text[:160]})", count=len(hits))
+        findings.append(finding)
+        files[id(finding)] = kept
+    if not pictures:
+        return findings, files, "no picture of the judged play could be taken from a recording: not read for a menu"
+    if not read:
+        findings.append(detectors.Finding(
+            "menu", detectors.FAIL, pictures[0][0],
+            f"none of the {len(pictures)} pictures of the play could be read "
+            f"({wrong[:160] or 'the recognition gave no words'}): whether a menu was on screen in play is not known"))
+    said = f"{read} of {len(pictures)} pictures of the play ({pictures[0][0]:.0f} s to {pictures[-1][0]:.0f} s) could be read; "
+    return findings, files, said + (f"a menu's words in {len({kept for hits in seen.values() for *_, kept in hits})} of them"
+                                    if seen else "no menu's words in them")
+
+
 def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True, combat_from=None, play_from=0.0,
             expect_driver=None, thresholds=None, by_hand=False, over_at=None, rain=False, levels=0,
-            view_jumps=False, stopped=(), block_wall=False):
-    """Checks a run's recordings (file, seconds of the run at its start), frames and log; returns the report."""
+            view_jumps=False, stopped=(), block_wall=False, menus=()):
+    """Checks a run's recordings (file, seconds of the run at its start), frames and log; returns the report.
+    With `menus` (`menus_of`) pictures of the judged play are read for a menu's words too (`menu_in_play`)."""
     thresholds = thresholds or detectors.Thresholds()
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -147,6 +248,13 @@ def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True,
             "step", detectors.FAIL, 0.0,
             f"the menu script stopped at its step \"{name}\": the screen did not show \"{wanted}\" in {timeout:g} s "
             f"(it read: {text[:160]})"))
+    read_for_menus = None
+    if menus:
+        end = covered if over_at is None else min(over_at, covered)
+        found, kept, read_for_menus = menu_in_play(play_pictures(recordings, play_seconds(play_from, end)), menus,
+                                                    out / "pictures")
+        findings += found
+        pictures.update(kept)
     findings.sort(key=lambda finding: (finding.severity != detectors.FAIL, finding.seconds))
     report = {
         "verdict": detectors.verdict(findings),
@@ -155,6 +263,8 @@ def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True,
         "recordings": [{"file": Path(recording).name, "offset": round(offset, 2)} for recording, offset in recordings],
         "play_from": play_from, "combat_from": combat_from,
     }
+    if read_for_menus:
+        report["menus"] = read_for_menus
     if log is not None:
         rates = [row.frames for row in log.seconds]
         report["log"] = {
@@ -174,6 +284,8 @@ def write_report(report, out, name):
     if facts:
         lines.append(f"  log: {facts['frames_a_second']} frames a second over {facts['seconds_in_play']} s of play, "
                      f"the longest frame {facts['longest_frame_ms']} ms, driver {facts['driver'] or 'not said'}")
+    if report.get("menus"):
+        lines.append(f"  menus: {report['menus']}")
     for finding in report["findings"]:
         where = f"  -> {finding['picture']}" if finding["picture"] else ""
         lines.append(f"  {finding['severity']:4s} {finding['check']:13s} {finding['seconds']:7.1f} s  {finding['text']}{where}")
@@ -187,10 +299,13 @@ def write_report(report, out, name):
 
 
 def reads_text(reads):
-    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first one, then the
-    words as the checks compare them."""
+    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first line's, then
+    the words as the checks compare them. A line that is not a read (`screen.Note`: a read that failed and why, a
+    script that was sent) has `--` before its text, which no read's words begin with."""
     reads = list(reads)
-    return "".join(f"{at - reads[0][0]:7.1f} s  {screen.normalise(text)}\n" for at, text in reads)
+    return "".join(f"{at - reads[0][0]:7.1f} s  "
+                   f"{'-- ' + ' '.join(text.split()) if isinstance(text, screen.Note) else screen.normalise(text)}\n"
+                   for at, text in reads)
 
 
 # ---- runs on a phone
@@ -220,21 +335,52 @@ def wait_stable(target, phrase, timeout):
             return False, text
 
 
+def menu_or_next(target, step, spare, earlier):
+    """What tells whether a menu step's menu is to be pressed, and the last text read: "menu" (its words are read),
+    "next" (the next menu's are: it is gone), or, when `passed_timeout` s of reads showed neither, "pressed" (a
+    press sent before can have taken it: `spare`, and no read showed `earlier`, the menus before it) or None.
+
+    Words that are not read are not a menu that is gone: in the recording of m3o5 (Flip 2, 21 December 2026) CHOOSE
+    TEAM is up for 170 s and the recognition loses its words in 69 of 170 frames a second apart, six in a row at
+    most, and no read says what else is there. So a menu the run has not pressed is passed only on the next menu's
+    words, and a run that reads neither stops at the step by name: it does not go on to walk in a menu."""
+    deadline = time.monotonic() + step.passed_timeout
+    while True:
+        text = screen.read(target)
+        if screen.shows(text, step.only_if):
+            return "menu", text
+        if step.next_menu and screen.shows(text, step.next_menu):
+            return "next", text
+        if earlier and screen.shows(text, earlier):
+            # A menu before this one is still up: no press took it, so none was left for this one.
+            spare = 0
+        if time.monotonic() >= deadline:
+            return ("pressed" if spare else None), text
+        time.sleep(0.7)
+
+
 def drive(scenario, target, clock, stopped, made, started, sends=None):
     """The menus of a scenario, step by step as the screen shows each one, then the walk of its level.
 
     A step that waits for a screen that does not come in its time stops the script: `stopped` gets its name and
     what the screen said (the run is then reported as failed at that step); `made` lists the steps made, in order
-    (a step whose menu was already gone on every read is listed as "<name> (passed without a press)", so a PASS
+    (a step whose menu was gone before it was pressed is listed as "<name> (passed without a press)", so a PASS
     has the same list whichever way the menus went), `started` the count of levels in play when the step that
     starts the level was made, and `sends` (when given) the name of the step of each live script written, in
-    order: the game logs each one as `input: live at <second> s`."""
+    order: the game logs each one as `input: live at <second> s`. A target that keeps its reads (`reads`) gets a
+    note of each script there too, when it had been written: the reads' times are placed among the presses by it."""
     def live(step, script):
         target.live(scenario.game, script)
+        screen.note(target, f"sent for the step \"{step.name}\": {script[:80]}")
         if sends is not None:
             sends.append(step.name)
 
+    # Presses sent to a menu beyond the one that took it: a press that fell in the title's hold is kept and made
+    # later, so a second press of one menu can take the next. Only such a press lets a menu that was never read be
+    # passed, and only when its step's whole time of reads showed no menu at all. `earlier`: the menus passed.
+    spare, earlier = 0, []
     for step in scenario.steps:
+        began = time.monotonic()
         if step.after and step.after not in made:
             continue
         label = step.fail or step.name
@@ -247,22 +393,26 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
             if step.passed:
                 # Sent, then the screen must show `passed` within `passed_timeout` s; a press that fell in the
                 # title's first-visit hold is kept and made when it ends, so the screen is given that long before
-                # the press is made again, at most `repeat` presses in all. A screen that is already past the
-                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed, unless
-                # the read after those shows the menu again: then the reads had lost its words (m3o5, Flip 2, 21
-                # December 2026: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and the
-                # run ended there without a press) and it is pressed like any other. A menu
+                # the press is made again, at most `repeat` presses in all. A menu whose words are not read at the
+                # start is not taken for gone on that (`menu_or_next`): it is passed without a press when the next
+                # menu's words are read or a spare press can have taken it, pressed like any other when its words
+                # are read again (m3o5: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and
+                # the run ended there without a press), and the run stops here when neither is read in time. A menu
                 # that is not left in time is the run's failure, named, whatever the scene was after it.
                 pressed, left, text = 0, None, ""
                 while pressed < max(step.repeat, 1):
                     if not pressed and step.only_if:
-                        text = screen.read(target)
-                        if not screen.shows(text, step.only_if) and stays(target, screen.absent(step.only_if), reads=3):
-                            text = screen.read(target)
-                            if not screen.shows(text, step.only_if):
-                                left = screen.shows(text, step.passed)
-                                made.append(f"{step.name} (passed without a press)")
-                                break
+                        seen, text = menu_or_next(target, step, spare, "|".join(earlier))
+                        if seen is None:
+                            unread = "|".join(filter(None, (step.only_if, step.next_menu)))
+                            stopped.append((label, unread, step.passed_timeout, screen.normalise(text)))
+                            return
+                        if seen != "menu":
+                            if seen == "pressed":
+                                spare -= 1
+                            left = screen.shows(text, step.passed)
+                            made.append(f"{step.name} (passed without a press)")
+                            break
                     if step.starts_level:
                         started.append(len(clock.plays))
                     if step.send:
@@ -273,6 +423,9 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                     left, text = wait_stable(target, step.passed, step.passed_timeout)
                     if left:
                         break
+                spare += max(pressed - 1, 0)
+                if step.only_if:
+                    earlier.append(step.only_if)
                 if not left:
                     stopped.append((label, step.passed, step.passed_timeout, screen.normalise(text)))
                     return
@@ -293,7 +446,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                 sent += 1
                 time.sleep(step.settle)
         except (RuntimeError, subprocess.TimeoutExpired) as error:
-            stopped.append((step.name, step.wait, step.timeout, f"the screen could not be read: {error}"))
+            # The first read that fails ends the script, so the time said is the step's until then, not its limit
+            # (m3r3's report said "in 150 s" of a step whose kept reads end at 42.6 s).
+            stopped.append((step.name, step.wait, round(time.monotonic() - began, 1),
+                            f"the screen could not be read: {error}"))
             return
     level = started[0] if started else scenario.level
     if level is not None and clock.wait_play(level + 1, scenario.seconds) is not None:
@@ -410,7 +566,7 @@ def record_on_device(scenario, name, serial, arguments):
                          play_from=play_from, expect_driver=arguments.driver,
                          over_at=judged.over_at(log), rain=judged.rain, view_jumps=judged.view_jumps,
                          levels=0 if judged.level is None else judged.level + 1, stopped=stopped,
-                         block_wall=judged.block_wall)
+                         block_wall=judged.block_wall, menus=menus_of(scenario))
         if scenario.steps:
             (out / "steps.txt").write_text("\n".join(made) + "\n", encoding="utf-8")
             (out / "reads.txt").write_text(reads_text(target.reads), encoding="utf-8")

@@ -119,8 +119,20 @@ either), sends its presses live, and lets the menu answer; `only_if` makes a ste
 profiles meet (Choose Specialist, the tutorial a profile that has not chosen one gets: RB, the left stick to
 the right, A, A; the screen decides, not the files of the profile). A wait that runs out fails the run at that
 step, with its name and what the screen read (`step`), and `steps.txt` of the run lists the steps made;
-`reads.txt` beside it has a line for each read of the screen (the seconds since the first read, then the words; it is
-whatever was on the screen, so it stays with the run's files and is not pasted into a PR, an issue or the CHANGELOG). The step
+`reads.txt` beside it has a line for each read of the screen (the seconds since the file's first line, then the words; it is
+whatever was on the screen, so it stays with the run's files and is not pasted into a PR, an issue or the CHANGELOG). Two
+kinds of line in it are not reads and begin `--`, which no read's words do: `-- sent for the step "<name>": <script>`
+when a step's live script had been written to the phone (its first 80 characters), so the reads have a place among
+the presses, and `-- not read: <reason>` for a read that failed, at the time it failed. The reason of a failed
+screenshot is what the call gave (`screencap returned <code>, <n> bytes of output, error text: <adb's own, 200
+characters at most>`, or `screencap did not end in 60 s`). In a reason the phone's serial is written `<serial>`,
+the temp folder `<temp>` and the user's folder `<home>`; a path that a cut or a line break of the text divides is
+not found, so a line is read before it is quoted. The report's `step` finding has the first part of the reason
+only: it keeps 160 characters of `the screen could not be read: <reason>`, and the whole is in `reads.txt`.
+A failed screenshot or a failed recognition ends the menu script at that step, at the first one: the seconds in
+the finding are those the step had run until then, not its time limit. A read that fails with an error of the PC's
+files (adb not found, the picture not written) is not caught by the script: its thread ends, `reads.txt` has the
+`-- not read` line and the report has no `step` finding for it. The step
 that starts a level (`starts_level`) fixes which `in play at` of the log is the level's: the one after it (the
 zombies' title does not log its own lobby as one on a Flip 2, its opening film is skipped by a step that waits
 for "Press A to skip", and the run is judged from the level).
@@ -164,14 +176,48 @@ the Flip 2).
 One read of a frame is not a verdict: the recognition loses a menu's words now and then, and on two of six Thor runs
 of `mw3-bots` (`mb-f1`, `mb-f3`, Thor120Sweep's gate) one read without the menu's words (a garbled or a transitional frame; the recordings show CHOOSE TEAM on screen) right after CHOOSE TEAM was taken for a screen already past it, nothing
 was pressed, and the walk's stick moved the cursor of the team menu for 20 s of what was judged as play (both runs
-PASSED; `steps.txt` lacked "team select" and "class select", the recordings showed the menu). A step with `only_if`
-and `passed` now takes its menu for gone only when three more reads, 0.7 s apart, do not show it either (`stays`);
-when the read after those shows the menu again it is pressed like any other (run `m3o5`: until then that read was
-tested for the next screen only and the run stopped with nothing pressed; five or more lost reads are not covered),
-and a `passed` screen counts only when it stays on the next two reads (`wait_stable`). An `only_if` of several words
-(`a|b|c`, a menu known by any of them) is gone only when none of them is on screen (`screen.absent`: `!a&!b&!c`;
-`!a|b|c` reads "no a, or b, or c", which three reads of the menu itself satisfy through `b`, so one read that lost all
-its words would have been confirmed as the menu gone).
+PASSED; `steps.txt` lacked "team select" and "class select", the recordings showed the menu). Words that are not read
+do not show a menu gone either, however many reads agree: in run `m3o5` CHOOSE TEAM was up for the whole run, four
+reads in a row after the wait's did not say so, and the frames of its recording, one a second, lose the menu's words in
+69 of 170, six in a row at most, with nothing in those reads that says what else is there. A step with `only_if` and
+`passed` that has not pressed its menu therefore reads the screen for its `passed_timeout` (`menu_or_next`, a read
+every 0.7 s): when the menu's words are read it is pressed like any other; when the next menu's words are read
+(`next_menu`: the class menu's, for the team menu) it is passed without a press; when neither is read in that time
+the run stops at the step under its `fail` name with the last read, and nothing more is sent, so it is never walked
+in. One menu is passed that no read showed: the menu before it was pressed twice (a press that falls in the
+first-visit hold is kept and made later, so the second can take the next menu) and the step's whole time of reads
+showed no menu's words at all; the walk then begins up to 30 s later than it did before. A match's last menu has no
+menu after it and nothing that stands for the match: the match's screen reads as noise, the log's `in play` lines come
+while the team menu is still up (27 `mw3-bots` runs that played and `m3o5` have them before the team menu's press),
+and an `input: live` line says only that the game read a script the run wrote. So a last menu that is gone with no
+press of the run's is a stop, not a pass. What is not covered: after a step's own press its menu still counts as left
+when its words are gone on three agreeing reads, so a press the title never takes, followed by three reads in a row
+that lose the menu, passes it. For the team menu the class step then stops the run (the team menu's words are read
+again, the class menu's never); for the last menu no step stops the run then, and the walk goes into the menu. Such a
+run is failed after it instead, by the check `menu` (`menu_in_play`), which is made at the end of a phone run only:
+`analyse` on a kept recording does not read for a menu, and neither does a `windows` run. Up to ten frames of
+the judged play (`MENU_PICTURES`; the middle of ten equal parts of it, and never closer together than
+`MENU_PICTURES_APART`, 7 s, so a shorter play gives fewer) are read for the words of every step that has `only_if` and
+`passed`, and one frame that reads a menu's words fails the run: the finding names the step, the frames' seconds and
+what the first one read, and that frame is kept in `pictures/`. `report.txt` has a line `menus:` with how many of the
+frames could be read. Ten, because one is not enough: of the frames of `m3o5`'s recording any single one loses the
+menu four times in ten, five frames 7 s apart lose it in all five from some seconds, and ten 7 s apart read it in at
+least one from each of the 107 seconds they can begin at. On `m3o5` itself the check reads CHOOSE TEAM in 8 of its 10
+frames (83 s to 316 s). On the 39 runs that passed and kept a recording (Black Ops 11, Call of Duty 4 7, Modern
+Warfare 3 15, World at War 6; 25 campaign runs among them, read for their title's match menus) it reads a menu's
+words in 0 of 374 frames, and 323 of the 374 could be read, 6 of 8 in the worst run. How many frames can be read is
+not repeatable: the same ten frames of a Black Ops match with bots (`b1b1`) gave 5 of 10 on one pass and 6 of 10 on
+the next, so these are the counts of one pass over the kept recordings on this PC. On the two end pictures of the
+226 gate runs that kept them it reads a menu's words in 0 of the 426 of the 213 that passed, in both of `m3o5`'s and
+in 0 of the 24 of the 12 other failed runs. A run of which no frame could be read fails too, as "not known": no
+recording above had fewer than 4 frames read, while both end pictures read as nothing in 5 of the 226 runs, which is
+why the check reads the recording and not those two. What it does not do: it reads after the run, so it stops
+nothing earlier and the walk is still written into the menu; a run with no recording of its play is judged as before
+and `menus:` says it was not read; and it is counted on no recording of Ghosts or Advanced Warfare (none is kept)
+and, for Modern Warfare 2, only on two failed runs (0 of 20 frames).
+A `passed` screen counts only when it stays on the next two reads (`wait_stable`). The `passed` phrase of a menu known
+by several words (`a|b|c`, any of them shows it) names each one: `!a&!b&!c`; `!a|b|c` reads "no a, or b, or c", which
+a read of the menu itself satisfies through `b`.
 A menu that really was gone
 is listed in `steps.txt` as "team select (passed without a press)", so every PASS lists the same steps. The play
 window of a scenario whose menus are steps begins at the second the game read the live script of the step marked
@@ -233,6 +279,7 @@ with what they were measured against.
 | `pop-in` | after the first 30 seconds of play, the renderer still stops to read new textures in more than half the seconds | a fresh install reads them in about a tenth |
 | `driver` | the run was not on the driver asked for (the Turnip the build carries, unless `--driver system`) | |
 | `no-level` | a scenario that names its level (Black Ops III's) has fewer `in play at` lines in the log than the level needs: a menu kept the script in the lobby, whose frames count as play | a fresh profile's Choose Specialist held a run for 190 s and `bo3-bots` passed it with "nothing found" |
+| `menu` | in a scenario whose menus are steps, one of up to ten frames of the judged play, at least 7 s apart, reads the words of a menu's step (above); also when none of the frames could be read | `m3o5`: CHOOSE TEAM in 8 of 10 frames of a run the steps had passed; 0 of 374 frames of 39 passed runs |
 
 Where a scenario says it rains (`bo3-soe`) a drop close to the camera is a bright
 bar for one frame, in neither neighbour: a patch brighter than the frames either side,
