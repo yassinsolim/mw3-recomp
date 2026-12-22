@@ -19,6 +19,7 @@
 #include "apu/audio.h"
 #include "apu/xma.h"
 #include "crash.h"
+#include "exit_fault.h"
 #include "online/service.h"
 #include "engine.h"
 #include "pacing_trace.h"
@@ -74,6 +75,9 @@ void crash::RequestExit(const char* why)
 {
     static std::atomic<bool> asked{ false };
     if (asked.exchange(true)) return;
+    // From here a fault on a guest thread is one after the exit was chosen,
+    // not a crash in play (exit_fault.h).
+    exit_fault::Chosen(why);
 #ifndef MW2_ANDROID
     // The shutdown joins the window thread, and that thread can be inside the
     // graphics driver for good: with other games' windows on the desktop,
@@ -91,6 +95,7 @@ void crash::RequestExit(const char* why)
     }).detach();
 #endif
     std::thread([why] {
+        exit_fault::ThisThreadRunsShutdown();
         LOGI("--------------------------------------------------");
         LOGI("exiting: %s", why);
         crash::StopHangMonitor();
