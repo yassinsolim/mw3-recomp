@@ -181,9 +181,25 @@ and an `input: live` line says only that the game read a script the run wrote. S
 press of the run's is a stop, not a pass. What is not covered: after a step's own press its menu still counts as left
 when its words are gone on three agreeing reads, so a press the title never takes, followed by three reads in a row
 that lose the menu, passes it. For the team menu the class step then stops the run (the team menu's words are read
-again, the class menu's never); for the last menu nothing stops the run then, and the walk goes into the menu. The
-run's recording shows such a menu afterwards (in `m3o5`'s, CHOOSE TEAM can be read after the run), but no check reads
-it there yet.
+again, the class menu's never); for the last menu no step stops the run then, and the walk goes into the menu. Such a
+run is failed after it instead, by the check `menu` (`menu_in_play`): when the recording is judged, up to ten frames of
+the judged play (`MENU_PICTURES`; the middle of ten equal parts of it, and never closer together than
+`MENU_PICTURES_APART`, 7 s, so a shorter play gives fewer) are read for the words of every step that has `only_if` and
+`passed`, and one frame that reads a menu's words fails the run: the finding names the step, the frames' seconds and
+what the first one read, and that frame is kept in `pictures/`. `report.txt` has a line `menus:` with how many of the
+frames could be read. Ten, because one is not enough: of the frames of `m3o5`'s recording any single one loses the
+menu four times in ten, five frames 7 s apart lose it in all five from some seconds, and ten 7 s apart read it in at
+least one from each of the 107 seconds they can begin at. On `m3o5` itself the check reads CHOOSE TEAM in 8 of its 10
+frames (83 s to 316 s). On the 39 runs that passed and kept a recording (Black Ops 11, Call of Duty 4 7, Modern
+Warfare 3 15, World at War 6; 25 campaign runs among them, read for their title's match menus) it reads a menu's
+words in 0 of 374 frames, and 323 of the 374 could be read, 6 of 8 in the worst run. On the two end pictures of the
+226 gate runs that kept them it reads a menu's words in 0 of the 426 of the 213 that passed, in both of `m3o5`'s and
+in 0 of the 24 of the 12 other failed runs. A run of which no frame could be read fails too, as "not known": no
+recording above had fewer than 4 frames read, while both end pictures read as nothing in 5 of the 226 runs, which is
+why the check reads the recording and not those two. What it does not do: it reads after the run, so it stops
+nothing earlier and the walk is still written into the menu; a run with no recording of its play is judged as before
+and `menus:` says it was not read; and it is counted on no recording of Ghosts or Advanced Warfare (none is kept)
+and, for Modern Warfare 2, only on two failed runs (0 of 20 frames).
 A `passed` screen counts only when it stays on the next two reads (`wait_stable`). The `passed` phrase of a menu known
 by several words (`a|b|c`, any of them shows it) names each one: `!a&!b&!c`; `!a|b|c` reads "no a, or b, or c", which
 a read of the menu itself satisfies through `b`.
@@ -248,6 +264,7 @@ with what they were measured against.
 | `pop-in` | after the first 30 seconds of play, the renderer still stops to read new textures in more than half the seconds | a fresh install reads them in about a tenth |
 | `driver` | the run was not on the driver asked for (the Turnip the build carries, unless `--driver system`) | |
 | `no-level` | a scenario that names its level (Black Ops III's) has fewer `in play at` lines in the log than the level needs: a menu kept the script in the lobby, whose frames count as play | a fresh profile's Choose Specialist held a run for 190 s and `bo3-bots` passed it with "nothing found" |
+| `menu` | in a scenario whose menus are steps, one of up to ten frames of the judged play, at least 7 s apart, reads the words of a menu's step (above); also when none of the frames could be read | `m3o5`: CHOOSE TEAM in 8 of 10 frames of a run the steps had passed; 0 of 374 frames of 39 passed runs |
 
 Where a scenario says it rains (`bo3-soe`) a drop close to the camera is a bright
 bar for one frame, in neither neighbour: a patch brighter than the frames either side,

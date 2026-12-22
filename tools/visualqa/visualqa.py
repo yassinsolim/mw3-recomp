@@ -44,6 +44,18 @@ import screen  # noqa: E402
 MOST_PICTURES = 24
 PICTURE_WIDTH = 640
 
+# After a run whose menus are steps, pictures of its judged play are read for those menus' words
+# (`menu_in_play`): a menu that is on screen in play fails the run, whatever the steps took it for. This many
+# pictures at most, spread evenly over the play, and never closer together than this many seconds. Measured on
+# the recording of m3o5 (Flip 2, 21 December 2026: CHOOSE TEAM on screen for 170 s, one frame read each second):
+# the recognition reads the menu's words in 101 of the 170 frames and loses them in 69, six seconds in a row at
+# most. So one picture misses the menu four times in ten, and pictures less than 7 s apart can all fall into one
+# lost stretch: five pictures 7 s apart read the menu in none of the five from some seconds of that recording.
+# Ten pictures read it in at least one of the ten from every second they can begin at (7 s apart: at least 1 of
+# the ten from each of 107 seconds; 17 s apart, as a 170 s play spreads them: at least 4 from each of 17).
+MENU_PICTURES = 10
+MENU_PICTURES_APART = 7.0
+
 
 def say(text):
     print(text, flush=True)
@@ -93,10 +105,94 @@ def measured(source, mask, cache, times=None):
     return taken
 
 
+def menus_of(scenario):
+    """The menus a scenario's steps leave before its play: [(the step's name, the words that show the menu)]."""
+    return [(step.name, step.only_if) for step in scenario.steps if step.only_if and step.passed]
+
+
+def play_seconds(start, end):
+    """The seconds of a run at which its judged play (from `start` to `end`) is read for a menu: each in the
+    middle of an equal share of the play."""
+    span = end - start
+    if span <= 0:
+        return []
+    count = max(1, min(MENU_PICTURES, int(span // MENU_PICTURES_APART)))
+    return [start + (index + 0.5) * span / count for index in range(count)]
+
+
+def play_pictures(recordings, seconds):
+    """The frames of a run's recordings (file, seconds of the run at its start) shown at these seconds of the run:
+    [(the second of the run, the picture)]. A second that no recording holds gives none."""
+    taken, left = [], sorted(seconds)
+    for recording, offset in recordings:
+        inside = [second for second in left if second >= offset]
+        found = frames.frames_at(recording, [second - offset for second in inside]) if inside else []
+        taken += [(offset + frame.seconds, frame.picture) for frame in found]
+        left = inside[len(found):]
+    return taken
+
+
+def menu_in_play(pictures, menus, folder):
+    """Reads pictures of a run's judged play [(the second of the run, the picture)] for the words of its menus
+    (`menus_of`). Returns (the faults, {the id of a fault: the file of its picture}, what the report says of it).
+
+    A menu's words in any one picture are a fault: the steps can take a menu for gone that is not (after a step's
+    own press three reads without its words pass it), and the walk is then written into the menu and judged as
+    play. The reads lose a menu's words often (MENU_PICTURES), so a picture without them says little and several
+    are read. When not one picture gave words, whether a menu was up is not known, and that is a fault too: the
+    run read its menus with the same recognition, and a run that never played must not pass unread."""
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    read, wrong, seen = 0, "", {}
+    for seconds, picture in pictures:
+        file = folder / f"menu_{seconds:07.2f}s.png"
+        cv2.imwrite(str(file), picture)
+        try:
+            text = screen.normalise(screen.words_of(file))
+        except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+            text, wrong = "", str(error)
+        finally:
+            file.unlink(missing_ok=True)
+        if not text:
+            continue
+        read += 1
+        shown = [name for name, words in menus if screen.shows(text, words)]
+        if shown:
+            # The whole frame is kept: its words are what is looked at.
+            kept = file.with_suffix(".jpg")
+            cv2.imwrite(str(kept), picture, [cv2.IMWRITE_JPEG_QUALITY, 80])
+            for name in shown:
+                seen.setdefault(name, []).append((seconds, text, kept))
+    findings, files = [], {}
+    for name, words in menus:
+        hits = seen.get(name)
+        if not hits:
+            continue
+        seconds, text, kept = hits[0]
+        finding = detectors.Finding(
+            "menu", detectors.FAIL, seconds,
+            f"a menu was on screen in play: the words of the step \"{name}\" ({words}) were read in {len(hits)} of "
+            f"the {read} pictures of the play that could be read, at {', '.join(f'{at:.1f}' for at, *_ in hits)} s "
+            f"(it read at {seconds:.1f} s: {text[:160]})", count=len(hits))
+        findings.append(finding)
+        files[id(finding)] = kept
+    if not pictures:
+        return findings, files, "no picture of the judged play could be taken from a recording: not read for a menu"
+    if not read:
+        findings.append(detectors.Finding(
+            "menu", detectors.FAIL, pictures[0][0],
+            f"none of the {len(pictures)} pictures of the play could be read "
+            f"({wrong[:160] or 'the recognition gave no words'}): whether a menu was on screen in play is not known"))
+    said = f"{read} of {len(pictures)} pictures of the play ({pictures[0][0]:.0f} s to {pictures[-1][0]:.0f} s) could be read; "
+    return findings, files, said + (f"a menu's words in {len({kept for hits in seen.values() for *_, kept in hits})} of them"
+                                    if seen else "no menu's words in them")
+
+
 def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True, combat_from=None, play_from=0.0,
             expect_driver=None, thresholds=None, by_hand=False, over_at=None, rain=False, levels=0,
-            view_jumps=False, stopped=(), block_wall=False):
-    """Checks a run's recordings (file, seconds of the run at its start), frames and log; returns the report."""
+            view_jumps=False, stopped=(), block_wall=False, menus=()):
+    """Checks a run's recordings (file, seconds of the run at its start), frames and log; returns the report.
+    With `menus` (`menus_of`) pictures of the judged play are read for a menu's words too (`menu_in_play`)."""
     thresholds = thresholds or detectors.Thresholds()
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
@@ -147,6 +243,13 @@ def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True,
             "step", detectors.FAIL, 0.0,
             f"the menu script stopped at its step \"{name}\": the screen did not show \"{wanted}\" in {timeout:g} s "
             f"(it read: {text[:160]})"))
+    read_for_menus = None
+    if menus:
+        end = covered if over_at is None else min(over_at, covered)
+        found, kept, read_for_menus = menu_in_play(play_pictures(recordings, play_seconds(play_from, end)), menus,
+                                                    out / "pictures")
+        findings += found
+        pictures.update(kept)
     findings.sort(key=lambda finding: (finding.severity != detectors.FAIL, finding.seconds))
     report = {
         "verdict": detectors.verdict(findings),
@@ -155,6 +258,8 @@ def examine(recordings, out, log=None, dumps=None, mask="hud", assume_play=True,
         "recordings": [{"file": Path(recording).name, "offset": round(offset, 2)} for recording, offset in recordings],
         "play_from": play_from, "combat_from": combat_from,
     }
+    if read_for_menus:
+        report["menus"] = read_for_menus
     if log is not None:
         rates = [row.frames for row in log.seconds]
         report["log"] = {
@@ -174,6 +279,8 @@ def write_report(report, out, name):
     if facts:
         lines.append(f"  log: {facts['frames_a_second']} frames a second over {facts['seconds_in_play']} s of play, "
                      f"the longest frame {facts['longest_frame_ms']} ms, driver {facts['driver'] or 'not said'}")
+    if report.get("menus"):
+        lines.append(f"  menus: {report['menus']}")
     for finding in report["findings"]:
         where = f"  -> {finding['picture']}" if finding["picture"] else ""
         lines.append(f"  {finding['severity']:4s} {finding['check']:13s} {finding['seconds']:7.1f} s  {finding['text']}{where}")
@@ -445,7 +552,7 @@ def record_on_device(scenario, name, serial, arguments):
                          play_from=play_from, expect_driver=arguments.driver,
                          over_at=judged.over_at(log), rain=judged.rain, view_jumps=judged.view_jumps,
                          levels=0 if judged.level is None else judged.level + 1, stopped=stopped,
-                         block_wall=judged.block_wall)
+                         block_wall=judged.block_wall, menus=menus_of(scenario))
         if scenario.steps:
             (out / "steps.txt").write_text("\n".join(made) + "\n", encoding="utf-8")
             (out / "reads.txt").write_text(reads_text(target.reads), encoding="utf-8")

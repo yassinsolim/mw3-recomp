@@ -1508,10 +1508,6 @@ class MatchMenuTests:
         self.assertEqual(title.stage, "class")
 
     def test_a_title_that_takes_no_press_is_stopped_at_a_menu_and_never_walked_in(self):
-        if self.FIRST == "class":
-            # Not shown for a match's last menu: after its own press, three reads in a row without its words still
-            # pass it, and nothing stops the run then (its recording shows the menu afterwards; no check reads it).
-            self.skipTest("nothing stops the run at the last menu after its own press")
         clock = FakeClock()
 
         class Frozen(FakeTitle):
@@ -1529,12 +1525,75 @@ class MatchMenuTests:
 
         title = Frozen(clock, team_at=5.0, thaw_at=1e9, texts=self.TEXTS, first=self.FIRST)
         stopped, made = self.drive(title, clock)
+        if self.FIRST == "class":
+            # The title's one menu is the match's last. After its own press three reads in a row without its words
+            # pass it, so the steps do not stop the run and the walk is written into the menu. What fails the run
+            # is the check after it: the pictures of that "play" read as the menu, and the fault names the step.
+            self.assertEqual(stopped, [])
+            self.assertTrue(title.stick_in_menu)
+            found = self.read_after([title.text() for _ in range(visualqa.MENU_PICTURES)])
+            self.assertEqual([(finding.check, finding.severity) for finding in found], [("menu", detectors.FAIL)])
+            self.assertIn('"class select"', found[0].text)
+            return
         # The team menu's press is taken for made when three reads in a row lose the menu; the class menu is then
         # never read while the team menu is, so the run stops there and the walk is not written.
         self.assertFalse(title.stick_in_menu)
         self.assertEqual([name for name, *_ in stopped], ["never left class select"])
         self.assertEqual(title.stage, "team")
         self.assertNotIn("in the match", made)
+
+    def read_after(self, texts):
+        """The faults of the check after a run (`visualqa.menu_in_play`) for pictures of its play, 17 s apart,
+        that read as these texts."""
+        from unittest import mock
+
+        texts = list(texts)
+        with tempfile.TemporaryDirectory() as folder, mock.patch.object(screen, "words_of", lambda picture: texts.pop(0)):
+            pictures = [(70.0 + 17.0 * index, scene()) for index in range(len(texts))]
+            return visualqa.menu_in_play(pictures, visualqa.menus_of(scenarios.named(self.SCENARIO)), folder)[0]
+
+    def test_a_last_menu_that_takes_no_press_is_walked_in_and_fails_the_run_after_it(self):
+        clock = FakeClock()
+
+        class Stuck(FakeTitle):
+            """The class menu, the match's last, takes no press and stays up; its words are read on one read in
+            seven (m3o5's worst), so the three reads after its press lose it."""
+            reads_of_menu = 0
+
+            def text(self, device=None, folder=None):
+                text = super().text(device, folder)
+                if self.stage == "match":
+                    self.stage, text = "class", self.TEXT["class"]
+                if self.stage == "class":
+                    self.reads_of_menu += 1
+                    if self.reads_of_menu % 7 != 1:
+                        return "menu"
+                return text
+
+        title = Stuck(clock, team_at=5.0, thaw_at=0.0, texts=self.TEXTS, first=self.FIRST)
+        stopped, made = self.drive(title, clock)
+        # Not stopped by the steps: the menu's own press was made and three reads lost its words.
+        self.assertEqual(stopped, [])
+        self.assertIn("in the match", made)
+        self.assertTrue(title.stick_in_menu)
+        # The run's pictures are read afterwards, ten of them: the menu's words come back in one or two.
+        found = self.read_after([title.text() for _ in range(visualqa.MENU_PICTURES)])
+        self.assertEqual([(finding.check, finding.severity) for finding in found], [("menu", detectors.FAIL)])
+        self.assertIn('"class select"', found[0].text)
+
+    def test_what_a_match_reads_as_is_no_menu_after_the_run_and_what_a_menu_reads_as_is(self):
+        match = self.MATCH_READS or ((self.TEXTS or FakeTitle.TEXT)["match"],)
+        self.assertEqual(self.read_after(match), [])
+        texts = self.TEXTS or FakeTitle.TEXT
+        menus = {"class select": self.CLASS_READS or (texts["class"],)}
+        if self.FIRST == "team":
+            menus["team select"] = self.TEAM_READS or (texts["team"],)
+        for name, reads in menus.items():
+            # Each read of a menu alone among a match's reads fails the run, by the menu's step.
+            for text in reads:
+                found = self.read_after((*match[:3], text, *match[:3]))
+                self.assertEqual([finding.severity for finding in found], [detectors.FAIL], text)
+                self.assertIn(f'"{name}"', found[0].text, text)
 
     def test_a_second_press_does_not_pass_the_next_menu_while_the_first_is_still_read(self):
         if self.FIRST == "class":
@@ -1833,6 +1892,165 @@ class WawMatchMenus(MatchMenuTests, unittest.TestCase):
         "s menu sw w nw bot wren 150 30 bot vespe 8 08",
         "menu llcam respawn urrj j r special grenades x 3 as mask steady aim o oo o water cooler",
     )
+
+
+def recording_of(folder, pictures, name="recording.avi"):
+    """A recording of these pictures, a second each, as a file (the check after a run reads its frames from one)."""
+    path = Path(folder) / name
+    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 1.0, (WIDTH, HEIGHT))
+    for picture in pictures:
+        writer.write(picture)
+    writer.release()
+    return path
+
+
+class MenuInPlay(unittest.TestCase):
+    """The check after a run on its recording (`visualqa.examine` with a scenario's menus): frames of the judged
+    play are read for the menus' words. The recordings are drawn here, a frame a second: a flat bright picture
+    stands for a menu and a textured one for play, and the recognition is a reader that tells them by that."""
+    SCENARIO = "mw3-bots"
+    MENU = "CHOOSE TEAM SPETSNAZ DELTA AUTO ASSIGN END GAME"
+    PLAY = "Delta Force 20 TIC 99"
+
+    def setUp(self):
+        from unittest import mock
+
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.read = []
+        quiet = mock.patch.object(visualqa, "say", lambda text: None)
+        quiet.start()
+        self.addCleanup(quiet.stop)
+
+    def words(self, picture):
+        """The reader: the menu's words for a bright flat frame, a match's for any other."""
+        self.read.append(Path(picture).name)
+        return self.MENU if cv2.imread(str(picture)).mean() > 200 else self.PLAY
+
+    def examined(self, pictures, reader=None, menus=None, **arguments):
+        from unittest import mock
+
+        recording = recording_of(self.folder.name, pictures)
+        out = Path(self.folder.name) / "out"
+        with mock.patch.object(screen, "words_of", reader or self.words):
+            menus = visualqa.menus_of(scenarios.named(self.SCENARIO)) if menus is None else menus
+            report = visualqa.examine([(recording, 0.0)], out, menus=menus, **arguments)
+        return report, visualqa.write_report(report, out, "flip/mw3-bots")
+
+    @staticmethod
+    def menu_then_play(menu, play):
+        return [np.full((HEIGHT, WIDTH, 3), 235, np.uint8)] * menu + drifting(play)
+
+    @staticmethod
+    def faults(report):
+        return [finding for finding in report["findings"] if finding["check"] == "menu"]
+
+    def test_a_menu_read_in_the_play_fails_the_run_by_the_step_and_the_second_and_keeps_the_picture(self):
+        # The menu never left: the play judged from 30 s on is the menu.
+        report, text = self.examined(self.menu_then_play(120, 0), play_from=30.0)
+        (fault,) = self.faults(report)
+        self.assertEqual(report["verdict"], "FAIL")
+        self.assertEqual(fault["severity"], detectors.FAIL)
+        self.assertIn('the step "team select"', fault["text"])
+        # The recording's last frame is at 118 s. The first of the ten pictures of 88 s of play, each in the middle
+        # of its 8.8 s, is wanted at 34.4 s: the frame of 35 s.
+        self.assertEqual(fault["seconds"], 35.0)
+        self.assertIn("in 10 of the 10 pictures", fault["text"])
+        self.assertEqual(fault["count"], 10)
+        self.assertTrue(Path(fault["picture"]).is_file())
+        self.assertIn("menu", text)
+        self.assertIn(fault["picture"], text)
+
+    def test_the_same_recording_passes_when_its_menu_ends_before_the_play(self):
+        # 30 s of the menu, then the match: the menu's frames are before the play and are not read.
+        report, text = self.examined(self.menu_then_play(30, 90), play_from=30.0)
+        self.assertEqual(self.faults(report), [])
+        self.assertEqual(len(self.read), visualqa.MENU_PICTURES)
+        self.assertEqual(report["menus"], "10 of 10 pictures of the play (35 s to 114 s) could be read; no menu's words in them")
+        self.assertIn("  menus: 10 of 10 pictures of the play", text)
+        # And the menu's fault is what fails the recording above: with the menu still up at 30 s it is found.
+        self.read.clear()
+        report, _ = self.examined(self.menu_then_play(40, 80), play_from=30.0)
+        self.assertEqual([fault["seconds"] for fault in self.faults(report)], [35.0])
+        self.assertIn("in 1 of the 10 pictures", self.faults(report)[0]["text"])
+
+    def test_one_picture_that_reads_the_menu_among_lost_reads_fails_the_run(self):
+        # m3o5's losses: of the ten pictures of a menu five read as nothing, four fail in the recognition, one reads.
+        answers = ["", "", RuntimeError("the recognition failed"), "", self.MENU, RuntimeError("the recognition failed"),
+                   "", RuntimeError("the recognition failed"), "", RuntimeError("the recognition failed")]
+
+        def losing(picture):
+            answer = answers.pop(0)
+            if isinstance(answer, Exception):
+                raise answer
+            return answer
+
+        report, text = self.examined(self.menu_then_play(120, 0), reader=losing, play_from=30.0)
+        (fault,) = self.faults(report)
+        self.assertEqual(report["verdict"], "FAIL")
+        self.assertIn("in 1 of the 1 pictures of the play that could be read", fault["text"])
+        self.assertEqual(fault["seconds"], 70.0)
+        self.assertIn("1 of 10 pictures of the play", report["menus"])
+
+    def test_a_run_with_no_picture_that_could_be_read_fails_as_not_known(self):
+        for reader in (lambda picture: "", mock_failure):
+            with self.subTest(reader=reader.__name__):
+                report, text = self.examined(self.menu_then_play(0, 120), reader=reader, play_from=30.0)
+                (fault,) = self.faults(report)
+                self.assertEqual((report["verdict"], fault["severity"]), ("FAIL", detectors.FAIL))
+                self.assertIn("none of the 10 pictures of the play could be read", fault["text"])
+                self.assertIn("not known", fault["text"])
+                self.assertIn("0 of 10 pictures of the play", report["menus"])
+
+    def test_a_scenario_without_menu_steps_is_read_for_nothing(self):
+        self.assertEqual(visualqa.menus_of(scenarios.named("mw3-survival")), [])
+        self.assertEqual(visualqa.menus_of(scenarios.named("bo3-bots")), [])
+        report, text = self.examined(self.menu_then_play(120, 0), menus=[], play_from=30.0)
+        self.assertEqual(self.read, [])
+        self.assertEqual(self.faults(report), [])
+        self.assertNotIn("menus", report)
+        self.assertNotIn("menus:", text)
+
+    def test_a_run_with_no_recording_is_judged_as_before_and_the_report_says_it_was_not_read(self):
+        from unittest import mock
+
+        out = Path(self.folder.name) / "out"
+        with mock.patch.object(screen, "words_of", self.words):
+            report = visualqa.examine([], out, menus=visualqa.menus_of(scenarios.named(self.SCENARIO)), play_from=30.0)
+            bare = visualqa.examine([], out, play_from=30.0)
+        self.assertEqual(self.read, [])
+        self.assertEqual((report["verdict"], report["findings"]), (bare["verdict"], bare["findings"]))
+        self.assertEqual(report["verdict"], "PASS")
+        self.assertIn("no picture of the judged play", report["menus"])
+        self.assertIn("not read for a menu", visualqa.write_report(report, out, "flip/mw3-bots"))
+
+    def test_the_play_is_read_to_the_level_s_end_and_no_further(self):
+        # The match is over at 60 s and its results screen (bright, as a menu) follows: no picture is taken there.
+        report, _ = self.examined(drifting(60) + self.menu_then_play(60, 0), play_from=30.0, over_at=60.0)
+        self.assertEqual(self.faults(report), [])
+        self.assertIn("(34 s to 57 s)", report["menus"])
+
+    def test_the_pictures_are_ten_at_most_spread_over_the_play_and_never_closer_than_seven_seconds(self):
+        self.assertEqual(visualqa.play_seconds(70.0, 340.0), [83.5 + 27.0 * index for index in range(10)])
+        self.assertEqual(visualqa.play_seconds(70.0, 140.0), [73.5 + 7.0 * index for index in range(10)])
+        self.assertEqual(visualqa.play_seconds(70.0, 100.0), [73.75, 81.25, 88.75, 96.25])
+        self.assertEqual(visualqa.play_seconds(70.0, 74.0), [72.0])
+        self.assertEqual(visualqa.play_seconds(70.0, 70.0), [])
+        self.assertEqual(visualqa.play_seconds(70.0, -1.0), [])
+
+    def test_the_frames_of_a_second_segment_are_taken_by_the_run_s_seconds(self):
+        # Two segments as a phone writes them, the second begun 100 s into the run: a second of the run that the
+        # first holds comes from it and a later one from the second; one between the two and one past the end
+        # come from neither.
+        first = recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 10 + index, np.uint8) for index in range(100)], "a.avi")
+        second = recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 120 + index, np.uint8) for index in range(50)], "b.avi")
+        taken = visualqa.play_pictures([(first, 0.0), (second, 100.0)], [40.5, 99.5, 120.0, 151.0])
+        self.assertEqual([at for at, _ in taken], [41.0, 120.0])
+        self.assertEqual([round(float(picture.mean())) for _, picture in taken], [51, 140])
+
+
+def mock_failure(picture):
+    raise RuntimeError("reading the screen needs Windows' text recognition (ocr.ps1)")
 
 
 class ScreenPhrases(unittest.TestCase):

@@ -85,6 +85,29 @@ def video_frames(path):
     capture.release()
 
 
+def frames_at(path, seconds):
+    """The first frame of a recording shown at or after each of these seconds of it, in their order; a second
+    past the recording's end gives none. The frames between are passed over without being decoded."""
+    capture = cv2.VideoCapture(str(path))
+    if not capture.isOpened():
+        raise OSError(f"cannot read the recording {path}")
+    wanted, found, index = sorted(seconds), [], 0
+    rate = capture.get(cv2.CAP_PROP_FPS) or 60.0
+    while len(found) < len(wanted):
+        at = capture.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
+        if not capture.grab():
+            break
+        if index and at <= 0:
+            at = index / rate
+        if at >= wanted[len(found)]:
+            taken, picture = capture.retrieve()
+            if taken:
+                found.append(Frame(index, at, picture))
+        index += 1
+    capture.release()
+    return found
+
+
 _DUMP_NUMBER = re.compile(r"(\d+)(?=\D*$)")
 _FINISHED_FRAME = re.compile(r"^frame_\d+$")
 

@@ -68,10 +68,15 @@ def recognise(device, folder=None):
         raise RuntimeError("the phone gave no screenshot")
     picture.write_bytes(shot.stdout)
     try:
-        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
-                              capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+        return words_of(picture)
     finally:
         picture.unlink(missing_ok=True)
+
+
+def words_of(picture):
+    """The text of a picture (a file), by Windows' text recognition: a screenshot, or a frame of a recording."""
+    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
+                          capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
     if done.returncode:
         raise RuntimeError(f"reading the screen needs Windows' text recognition (ocr.ps1): {done.stderr.strip()[:300]}")
     return done.stdout.strip()
