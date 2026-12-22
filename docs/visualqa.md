@@ -164,14 +164,27 @@ the Flip 2).
 One read of a frame is not a verdict: the recognition loses a menu's words now and then, and on two of six Thor runs
 of `mw3-bots` (`mb-f1`, `mb-f3`, Thor120Sweep's gate) one read without the menu's words (a garbled or a transitional frame; the recordings show CHOOSE TEAM on screen) right after CHOOSE TEAM was taken for a screen already past it, nothing
 was pressed, and the walk's stick moved the cursor of the team menu for 20 s of what was judged as play (both runs
-PASSED; `steps.txt` lacked "team select" and "class select", the recordings showed the menu). A step with `only_if`
-and `passed` now takes its menu for gone only when three more reads, 0.7 s apart, do not show it either (`stays`);
-when the read after those shows the menu again it is pressed like any other (run `m3o5`: until then that read was
-tested for the next screen only and the run stopped with nothing pressed; five or more lost reads are not covered),
-and a `passed` screen counts only when it stays on the next two reads (`wait_stable`). An `only_if` of several words
-(`a|b|c`, a menu known by any of them) is gone only when none of them is on screen (`screen.absent`: `!a&!b&!c`;
-`!a|b|c` reads "no a, or b, or c", which three reads of the menu itself satisfy through `b`, so one read that lost all
-its words would have been confirmed as the menu gone).
+PASSED; `steps.txt` lacked "team select" and "class select", the recordings showed the menu). Words that are not read
+do not show a menu gone either, however many reads agree: in run `m3o5` CHOOSE TEAM was up for the whole run, four
+reads in a row after the wait's did not say so, and the frames of its recording, one a second, lose the menu's words in
+69 of 170, six in a row at most, with nothing in those reads that says what else is there. A step with `only_if` and
+`passed` that has not pressed its menu therefore reads the screen for its `passed_timeout` (`menu_or_next`, a read
+every 0.7 s): when the menu's words are read it is pressed like any other; when the next menu's words are read
+(`next_menu`: the class menu's, for the team menu) it is passed without a press; when neither is read in that time
+the run stops at the step under its `fail` name with the last read, and nothing more is sent, so it is never walked
+in. One menu is passed that no read showed: the menu before it was pressed twice (a press that falls in the
+first-visit hold is kept and made later, so the second can take the next menu) and the step's whole time of reads
+showed no menu's words at all; the walk then begins up to 30 s later than it did before. A match's last menu has no
+menu after it and nothing that stands for the match: the match's screen reads as noise, the log's `in play` lines come
+while the team menu is still up (27 `mw3-bots` runs that played and `m3o5` have them before the team menu's press),
+and an `input: live` line says only that the game read a script the run wrote. So a last menu that is gone with no
+press of the run's is a stop, not a pass. What is not covered: after a step's own press its menu still counts as left
+when its words are gone on three agreeing reads, so a press the title never takes, followed by three reads in a row
+that lose the menu, passes it. For the team menu the class step then stops the run (the team menu's words are read
+again, the class menu's never); for the last menu nothing does, and it needs a sign of play from the game.
+A `passed` screen counts only when it stays on the next two reads (`wait_stable`). The `passed` phrase of a menu known
+by several words (`a|b|c`, any of them shows it) names each one: `!a&!b&!c`; `!a|b|c` reads "no a, or b, or c", which
+a read of the menu itself satisfies through `b`.
 A menu that really was gone
 is listed in `steps.txt` as "team select (passed without a press)", so every PASS lists the same steps. The play
 window of a scenario whose menus are steps begins at the second the game read the live script of the step marked

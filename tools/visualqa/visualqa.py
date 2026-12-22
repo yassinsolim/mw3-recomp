@@ -220,12 +220,36 @@ def wait_stable(target, phrase, timeout):
             return False, text
 
 
+def menu_or_next(target, step, spare, earlier):
+    """What tells whether a menu step's menu is to be pressed, and the last text read: "menu" (its words are read),
+    "next" (the next menu's are: it is gone), or, when `passed_timeout` s of reads showed neither, "pressed" (a
+    press sent before can have taken it: `spare`, and no read showed `earlier`, the menus before it) or None.
+
+    Words that are not read are not a menu that is gone: in the recording of m3o5 (Flip 2, 21 December 2026) CHOOSE
+    TEAM is up for 170 s and the recognition loses its words in 69 of 170 frames a second apart, six in a row at
+    most, and no read says what else is there. So a menu the run has not pressed is passed only on the next menu's
+    words, and a run that reads neither stops at the step by name: it does not go on to walk in a menu."""
+    deadline = time.monotonic() + step.passed_timeout
+    while True:
+        text = screen.read(target)
+        if screen.shows(text, step.only_if):
+            return "menu", text
+        if step.next_menu and screen.shows(text, step.next_menu):
+            return "next", text
+        if earlier and screen.shows(text, earlier):
+            # A menu before this one is still up: no press took it, so none was left for this one.
+            spare = 0
+        if time.monotonic() >= deadline:
+            return ("pressed" if spare else None), text
+        time.sleep(0.7)
+
+
 def drive(scenario, target, clock, stopped, made, started, sends=None):
     """The menus of a scenario, step by step as the screen shows each one, then the walk of its level.
 
     A step that waits for a screen that does not come in its time stops the script: `stopped` gets its name and
     what the screen said (the run is then reported as failed at that step); `made` lists the steps made, in order
-    (a step whose menu was already gone on every read is listed as "<name> (passed without a press)", so a PASS
+    (a step whose menu was gone before it was pressed is listed as "<name> (passed without a press)", so a PASS
     has the same list whichever way the menus went), `started` the count of levels in play when the step that
     starts the level was made, and `sends` (when given) the name of the step of each live script written, in
     order: the game logs each one as `input: live at <second> s`."""
@@ -234,6 +258,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
         if sends is not None:
             sends.append(step.name)
 
+    # Presses sent to a menu beyond the one that took it: a press that fell in the title's hold is kept and made
+    # later, so a second press of one menu can take the next. Only such a press lets a menu that was never read be
+    # passed, and only when its step's whole time of reads showed no menu at all. `earlier`: the menus passed.
+    spare, earlier = 0, []
     for step in scenario.steps:
         if step.after and step.after not in made:
             continue
@@ -247,22 +275,26 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
             if step.passed:
                 # Sent, then the screen must show `passed` within `passed_timeout` s; a press that fell in the
                 # title's first-visit hold is kept and made when it ends, so the screen is given that long before
-                # the press is made again, at most `repeat` presses in all. A screen that is already past the
-                # step (`only_if` not shown at the start, and not on the next reads either) is not pressed, unless
-                # the read after those shows the menu again: then the reads had lost its words (m3o5, Flip 2, 21
-                # December 2026: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and the
-                # run ended there without a press) and it is pressed like any other. A menu
+                # the press is made again, at most `repeat` presses in all. A menu whose words are not read at the
+                # start is not taken for gone on that (`menu_or_next`): it is passed without a press when the next
+                # menu's words are read or a spare press can have taken it, pressed like any other when its words
+                # are read again (m3o5: CHOOSE TEAM was up the whole run, four reads in a row did not say so, and
+                # the run ended there without a press), and the run stops here when neither is read in time. A menu
                 # that is not left in time is the run's failure, named, whatever the scene was after it.
                 pressed, left, text = 0, None, ""
                 while pressed < max(step.repeat, 1):
                     if not pressed and step.only_if:
-                        text = screen.read(target)
-                        if not screen.shows(text, step.only_if) and stays(target, screen.absent(step.only_if), reads=3):
-                            text = screen.read(target)
-                            if not screen.shows(text, step.only_if):
-                                left = screen.shows(text, step.passed)
-                                made.append(f"{step.name} (passed without a press)")
-                                break
+                        seen, text = menu_or_next(target, step, spare, "|".join(earlier))
+                        if seen is None:
+                            unread = "|".join(filter(None, (step.only_if, step.next_menu)))
+                            stopped.append((label, unread, step.passed_timeout, screen.normalise(text)))
+                            return
+                        if seen != "menu":
+                            if seen == "pressed":
+                                spare -= 1
+                            left = screen.shows(text, step.passed)
+                            made.append(f"{step.name} (passed without a press)")
+                            break
                     if step.starts_level:
                         started.append(len(clock.plays))
                     if step.send:
@@ -273,6 +305,9 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                     left, text = wait_stable(target, step.passed, step.passed_timeout)
                     if left:
                         break
+                spare += max(pressed - 1, 0)
+                if step.only_if:
+                    earlier.append(step.only_if)
                 if not left:
                     stopped.append((label, step.passed, step.passed_timeout, screen.normalise(text)))
                     return

@@ -121,6 +121,10 @@ class Step:
     passed: str = ""
     passed_timeout: float = 30.0
     fail: str = ""
+    # The words of the menu that follows this one, when one does: read on the screen, they are the one thing that
+    # shows this menu gone without a press of the run's own. Empty for a match's last menu: the match's own screen
+    # reads as noise, and the game's log has no line that tells a menu from play.
+    next_menu: str = ""
 
 
 @dataclass
@@ -244,6 +248,10 @@ def _match_menus(team, klass, fire, bots=False, dialog=(), first_timeout=150):
     cursor on a wrong entry, or the screen a wrong entry goes back to). A menu is pressed only while the screen shows
     it; its press counts when the screen then shows the next menu, or none of the menus' and the dialog's words, on
     three agreeing reads (`wait_stable`); a menu that is still there after `repeat` presses fails the run by name.
+    Words that are not read never show a menu gone by themselves (the recognition loses a menu's words for reads in
+    a row while it is up): an unpressed menu is passed when the next menu's words are read (`next_menu`), or when a
+    press sent before can have taken it; otherwise it is read again for `passed_timeout` s, pressed if its words
+    come back, and the run stops by name if they do not (`visualqa.drive`).
     The walk is written once the match is on screen, `fire` s into it (None: the player never fires); `bots` adds the
     six bots 36 s after it began (a match that is empty for its first part); a title whose bots are in the match from
     its start has none."""
@@ -255,7 +263,8 @@ def _match_menus(team, klass, fire, bots=False, dialog=(), first_timeout=150):
         team_any = "|".join(team)
         team_gone = "&".join("!" + words for words in (*team, *dialog))
         steps = (Step("team select", "0:a", wait=team_any, timeout=first_timeout, settle=0, only_if=team_any, repeat=2,
-                      passed=f"{klass_any}|{team_gone}", passed_timeout=30, fail="never left team select"),)
+                      passed=f"{klass_any}|{team_gone}", passed_timeout=30, fail="never left team select",
+                      next_menu=klass_any),)
         class_wait, class_timeout = f"{klass_any}|{team_gone}", 30
     steps += (
         Step("class select", "0:a", wait=class_wait, timeout=class_timeout, settle=0, only_if=klass_any, repeat=2,

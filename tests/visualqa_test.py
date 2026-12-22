@@ -1132,11 +1132,97 @@ class MatchMenuTests:
         self.assertEqual(len(self.presses(title)), self.PRESSES)
         self.assertFalse(title.stick_in_menu)
 
+    def losing(self, clock, menu, count, since=2):
+        """A title whose `menu` stays up while the recognition loses its words: `count` reads of it in a row from its
+        read number `since` say only "menu" (None: every read from then on)."""
+        class Lost(FakeTitle):
+            reads_of_menu = 0
+
+            def text(self, device=None, folder=None):
+                text = super().text(device, folder)
+                if self.stage == menu:
+                    self.reads_of_menu += 1
+                    if self.reads_of_menu >= since and (count is None or self.reads_of_menu < since + count):
+                        return "menu"
+                return text
+
+        return Lost(clock, team_at=5.0, thaw_at=0.0, texts=self.TEXTS, first=self.FIRST)
+
+    def test_a_menu_that_five_or_eight_reads_lost_is_pressed_when_it_is_read_again(self):
+        # The first menu is up the whole time; the wait reads it, then 5 or 8 reads in a row do not. With 5 the run
+        # stopped at the class menu's step without a press (the title with no team menu walked in its class menu);
+        # with 8 both menus were listed as passed without a press and the walk was written into the menu, with no
+        # stop: a run that never played would have been judged as play.
+        for count in (5, 8):
+            with self.subTest(lost=count):
+                clock = FakeClock()
+                title = self.losing(clock, self.FIRST, count)
+                stopped, made = self.drive(title, clock)
+                self.assertFalse(title.stick_in_menu)
+                self.assertEqual(stopped, [])
+                self.assertEqual(made, list(self.MADE))
+                self.assertEqual(len(self.presses(title)), self.PRESSES)
+                self.assertEqual(title.stage, "match")
+
+    def test_a_menu_that_no_later_read_shows_stops_the_run_by_name_and_nothing_is_sent(self):
+        # The same menu, and no read after the wait's shows its words: nothing says it is gone, so the run stops
+        # at its step with what was read last. It is never walked in, and it is not a pass.
+        clock = FakeClock()
+        title = self.losing(clock, self.FIRST, None)
+        stopped, made = self.drive(title, clock)
+        self.assertFalse(title.stick_in_menu)
+        self.assertEqual([name for name, *_ in stopped], [self.FAIL])
+        self.assertEqual(stopped[0][3], "menu")
+        self.assertEqual(title.lines, [])
+        self.assertEqual(made, [])
+        self.assertEqual(title.stage, self.FIRST)
+
+    def test_the_press_of_one_menu_does_not_pass_the_next_that_no_read_shows(self):
+        # The class menu opens (the team menu's press took it) and its words are lost on every read but the first:
+        # the one press made was the team menu's, so the class menu is not taken for gone, and there is no walk.
+        clock = FakeClock()
+        title = self.losing(clock, "class", None)
+        stopped, made = self.drive(title, clock)
+        self.assertFalse(title.stick_in_menu)
+        self.assertEqual([name for name, *_ in stopped], ["never left class select"])
+        self.assertEqual(len(self.presses(title)), self.PRESSES - 1)
+        self.assertEqual(made, list(self.MADE[:self.PRESSES - 1]))
+        self.assertEqual(title.stage, "class")
+
+    def test_a_title_that_takes_no_press_is_stopped_at_a_menu_and_never_walked_in(self):
+        if self.FIRST == "class":
+            # Not shown for a match's last menu: after its own press, three reads in a row without its words still
+            # pass it, and nothing the run reads or the game logs says that play began.
+            self.skipTest("no sign of play exists for the last menu")
+        clock = FakeClock()
+
+        class Frozen(FakeTitle):
+            """The team menu stays up (the hold never ends: no press is made) and its words are read on one read
+            in seven, the worst the recording of m3o5 had (six frames in a row lost, a second apart)."""
+            reads_of_menu = 0
+
+            def text(self, device=None, folder=None):
+                text = super().text(device, folder)
+                if self.stage == self.first:
+                    self.reads_of_menu += 1
+                    if self.reads_of_menu % 7 != 1:
+                        return "menu"
+                return text
+
+        title = Frozen(clock, team_at=5.0, thaw_at=1e9, texts=self.TEXTS, first=self.FIRST)
+        stopped, made = self.drive(title, clock)
+        # The team menu's press is taken for made when three reads in a row lose the menu; the class menu is then
+        # never read while the team menu is, so the run stops there and the walk is not written.
+        self.assertFalse(title.stick_in_menu)
+        self.assertEqual([name for name, *_ in stopped], ["never left class select"])
+        self.assertEqual(title.stage, "team")
+        self.assertNotIn("in the match", made)
+
     def test_a_menu_that_is_really_gone_is_listed_as_passed_without_a_press(self):
         clock = FakeClock()
 
         class Goes(FakeTitle):
-            """The team menu is seen once (by the wait) and is gone on every read after: the title moved on by itself."""
+            """The first menu is seen once (by the wait) and is gone on every read after: the title moved on by itself."""
             seen = False
 
             def text(self, device=None, folder=None):
@@ -1150,6 +1236,13 @@ class MatchMenuTests:
 
         title = Goes(clock, team_at=5.0, thaw_at=0.0, texts=self.TEXTS, first=self.FIRST)
         stopped, made = self.drive(title, clock)
+        if self.FIRST == "class":
+            # A match's last menu has no menu after it, and nothing the run reads says "the match" (its screen reads
+            # as noise, the log's lines do not tell a menu from play). Gone with no press of the run's, it reads the
+            # same as a menu whose words are lost: the run stops at its step and does not walk.
+            self.assertEqual([name for name, *_ in stopped], [self.FAIL])
+            self.assertEqual(title.lines, [])
+            return
         self.assertEqual(stopped, [])
         self.assertEqual(made, [f"{self.STEP} (passed without a press)", *self.MADE[1:]])
         self.assertEqual(len(self.presses(title)), self.PRESSES - 1)
@@ -1407,16 +1500,16 @@ class ScreenPhrases(unittest.TestCase):
         self.assertTrue(screen.shows("CHOOSE CLASS GRENADIER", phrase))
 
     def test_a_menu_known_by_several_words_is_absent_only_when_all_of_them_are(self):
-        # `!a|b` is "no a, or b"; the step that takes a menu for gone needs "neither a nor b".
+        # `!a|b` is "no a, or b"; a menu's `passed` phrase needs "neither a nor b" (`scenarios._match_menus`).
         menu = "choose team opfor marines auto assign end game back"
         words = "choose team|auto assign|opfor marines"
+        gone = "!choose team&!auto assign&!opfor marines"
         self.assertTrue(screen.shows(menu, "!" + words))
-        self.assertEqual(screen.absent(words), "!choose team&!auto assign&!opfor marines")
-        self.assertFalse(screen.shows(menu, screen.absent(words)))
-        self.assertFalse(screen.shows("choose team", screen.absent(words)))
-        self.assertFalse(screen.shows("opfor marines", screen.absent(words)))
-        self.assertTrue(screen.shows("menu se s tied 0 0", screen.absent(words)))
-        self.assertTrue(screen.shows("", screen.absent(words)))
+        self.assertFalse(screen.shows(menu, gone))
+        self.assertFalse(screen.shows("choose team", gone))
+        self.assertFalse(screen.shows("opfor marines", gone))
+        self.assertTrue(screen.shows("menu se s tied 0 0", gone))
+        self.assertTrue(screen.shows("", gone))
 
 
 class ScreenText(unittest.TestCase):
