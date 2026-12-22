@@ -248,6 +248,71 @@ class PictureChecks(unittest.TestCase):
         pictures[40 + 40] = cv2.add(pictures[40 + 40], 12)
         self.assertEqual(self.found(pictures), [detectors.NOTE])
 
+    def test_a_frame_that_steps_away_and_back_inside_a_train_is_counted_like_a_state_of_one_frame(self):
+        # Seven bursts of three frames with five dark; in the middle of a dark state one frame is lighter by 15 (a
+        # flash of the whole scene that does not reach the lit side, so no state of its own). One is excused, and
+        # the note says so; two or more are not a train's, and each fails as it does alone.
+        def flashes(count, lit=(3,) * 7):
+            pictures = self.bursts(list(lit), [5] * 7)
+            for index in (50, 58, 66, 74, 82)[:count]:
+                pictures[index] = cv2.add(pictures[index], 15)
+            return pictures
+        self.assertEqual(self.found(flashes(1)), [detectors.NOTE])
+        self.assertIn("one frame that steps away and back inside", self.notes(flashes(1))[0])
+        self.assertEqual(self.found(flashes(2)), [detectors.FAIL] * 2)
+        self.assertEqual(self.found(flashes(5)), [detectors.FAIL] * 5)
+        self.assertEqual(self.notes(flashes(5)), [])
+        # One such frame and one state of one frame are two.
+        self.assertEqual(self.found(flashes(1, (3, 3, 3, 1, 3, 3, 3))), [detectors.FAIL] * 2)
+
+        # The same for a lit frame darker by 15 than the lit frames beside it (it stays lit).
+        def dips(count):
+            pictures = self.bursts([5] * 7, [3] * 7)
+            for index in (45, 53, 61, 69, 77)[:count]:
+                pictures[index] = cv2.subtract(pictures[index], (15, 15, 15, 0))
+            return pictures
+        self.assertEqual(self.found(dips(1)), [detectors.NOTE])
+        self.assertEqual(self.found(dips(2)), [detectors.FAIL] * 2)
+        self.assertEqual(self.found(dips(5)), [detectors.FAIL] * 5)
+
+    def test_a_lit_frame_brighter_than_the_lit_frames_beside_it_is_the_bursts_own_peak(self):
+        # Bursts of five frames whose middle frame is brighter by 15: the peak of a burst, in any number, and the
+        # note counts them.
+        pictures = self.bursts([5] * 7, [3] * 7)
+        for index in (45, 53, 61, 69, 77):
+            pictures[index] = cv2.add(pictures[index], 15)
+        self.assertEqual(self.found(pictures), [detectors.NOTE])
+        self.assertIn("5 lit frames brighter than the lit frames beside, not counted", self.notes(pictures)[0])
+        self.assertNotIn("steps away and back", self.notes(pictures)[0])
+
+    def test_a_one_frame_flash_at_a_cut_end_of_a_train_is_counted(self):
+        # The view is half lit (+24), one frame flashes (+40), then the view is at +17 and a train begins from
+        # there: the flash is at the train's first step and on the side of the split the view was on, so its
+        # state is cut. It is one frame that steps away and back all the same.
+        def led(lit):
+            pictures = self.bursts(lit, [3] * 6)
+            for index in range(39):
+                pictures[index] = cv2.add(pictures[index], 24)
+            pictures[39] = cv2.add(pictures[39], 40)
+            for index in range(40, 43):
+                pictures[index] = cv2.add(pictures[index], 17)
+            return pictures
+        self.assertEqual(self.found(led([3] * 6)), [detectors.NOTE])
+        self.assertIn("one frame that steps away and back inside", self.notes(led([3] * 6))[0])
+        # With one burst of one frame inside the train as well they are two.
+        self.assertEqual(self.found(led([3, 3, 1, 3, 3, 3])), [detectors.FAIL] * 2)
+        self.assertEqual(self.notes(led([3, 3, 1, 3, 3, 3])), [])
+
+    def test_a_small_patch_inside_a_train_is_judged_like_any_other(self):
+        # A wedge (a fifth of the frame) lit for one frame in a dark state of a train, in a calm scene: the train
+        # does not cover it.
+        pictures = self.bursts([3] * 7, [5] * 7)
+        pictures[50] = self.wedge(pictures[50])
+        self.assertEqual(self.found(pictures, "local-flicker"), [detectors.FAIL])
+        # The train's own state of one frame, the whole scene's step seen as a patch, is not a patch to judge.
+        self.assertEqual(self.found(self.bursts([3, 3, 3, 1, 3, 3, 3], [5] * 7), "local-flicker"), [])
+        self.assertEqual(self.found(self.bursts([3, 3, 3, 1, 3, 3, 3], [5] * 7)), [detectors.NOTE])
+
     def test_a_train_of_mostly_one_frame_states_is_a_fault(self):
         # Light for one frame, then more of it, in the numbers of lit frames of a burst each, dark for three or four
         # frames between: every pattern here has two or more states of one frame inside it.
@@ -266,6 +331,17 @@ class PictureChecks(unittest.TestCase):
         # The train's first and last bursts are in the median of the lit states: two of three of one frame.
         self.assertEqual(set(self.found(self.bursts([1, 3, 1], [3, 3, 3]))), {detectors.FAIL})
         self.assertEqual(self.found(self.bursts([1, 3, 2], [3, 3, 3])), [detectors.NOTE])
+
+        # The lit median decides where the count does not: the view stays half lit after the last burst, so the
+        # last burst's lit state is cut and is not counted; with bursts of three, one and one frames the count is
+        # one state of one frame, and the median of the lit states is one frame.
+        def stays_lit(lit):
+            pictures = self.bursts(lit, [3, 3, 3])
+            for index in range(40 + sum(lit) + 9, len(pictures)):
+                pictures[index] = cv2.add(pictures[index], 26)
+            return pictures
+        self.assertEqual(self.found(stays_lit([3, 1, 1])), [detectors.FAIL])
+        self.assertEqual(self.found(stays_lit([3, 3, 1])), [detectors.NOTE])
 
     def test_a_period_under_four_frames_is_no_train_though_the_median_states_are_long_enough(self):
         # Bursts of one, two and two frames with two dark between them: the median of each state is two, the period,
