@@ -182,7 +182,8 @@ press of the run's is a stop, not a pass. What is not covered: after a step's ow
 when its words are gone on three agreeing reads, so a press the title never takes, followed by three reads in a row
 that lose the menu, passes it. For the team menu the class step then stops the run (the team menu's words are read
 again, the class menu's never); for the last menu no step stops the run then, and the walk goes into the menu. Such a
-run is failed after it instead, by the check `menu` (`menu_in_play`): when the recording is judged, up to ten frames of
+run is failed after it instead, by the check `menu` (`menu_in_play`), which is made at the end of a phone run only:
+`analyse` on a kept recording does not read for a menu, and neither does a `windows` run. Up to ten frames of
 the judged play (`MENU_PICTURES`; the middle of ten equal parts of it, and never closer together than
 `MENU_PICTURES_APART`, 7 s, so a shorter play gives fewer) are read for the words of every step that has `only_if` and
 `passed`, and one frame that reads a menu's words fails the run: the finding names the step, the frames' seconds and
@@ -192,7 +193,9 @@ menu four times in ten, five frames 7 s apart lose it in all five from some seco
 least one from each of the 107 seconds they can begin at. On `m3o5` itself the check reads CHOOSE TEAM in 8 of its 10
 frames (83 s to 316 s). On the 39 runs that passed and kept a recording (Black Ops 11, Call of Duty 4 7, Modern
 Warfare 3 15, World at War 6; 25 campaign runs among them, read for their title's match menus) it reads a menu's
-words in 0 of 374 frames, and 323 of the 374 could be read, 6 of 8 in the worst run. On the two end pictures of the
+words in 0 of 374 frames, and 323 of the 374 could be read, 6 of 8 in the worst run. How many frames can be read is
+not repeatable: the same ten frames of a Black Ops match with bots (`b1b1`) gave 5 of 10 on one pass and 6 of 10 on
+the next, so these are the counts of one pass over the kept recordings on this PC. On the two end pictures of the
 226 gate runs that kept them it reads a menu's words in 0 of the 426 of the 213 that passed, in both of `m3o5`'s and
 in 0 of the 24 of the 12 other failed runs. A run of which no frame could be read fails too, as "not known": no
 recording above had fewer than 4 frames read, while both end pictures read as nothing in 5 of the 226 runs, which is

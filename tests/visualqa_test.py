@@ -2053,6 +2053,165 @@ def mock_failure(picture):
     raise RuntimeError("reading the screen needs Windows' text recognition (ocr.ps1)")
 
 
+class FakePhone:
+    """A phone that has a game's disc image and its pushed executables, for `visualqa.record_on_device`: nothing
+    is installed, started or recorded. Its screen and its live input are a title's (a FakeTitle, as the steps
+    are tested with); its recording is drawn pictures, a frame a second, the first `began` s into the run; its
+    game log is that of a run that ended, with an `input: live at` line for each live script the run wrote."""
+    NOUGHT = 5000.0               # the phone's time at the run's second nought
+
+    class Clock:
+        """What `device.Device.start` returns: a run whose log named its seconds and no level of its own."""
+        plays = []
+
+        def close(self):
+            pass
+
+        def nought(self):
+            return FakePhone.NOUGHT
+
+    def __init__(self, title, pictures, began):
+        self.title, self.pictures, self.began = title, pictures, began
+        self.asked = []           # what the run did with the phone, in order
+
+    def external(self, game):
+        return f"/sdcard/Android/data/com.{game}.recomp.vq/files"
+
+    def disc_image(self, game, names):
+        return "/sdcard/Download/disc.iso"
+
+    def has(self, path):
+        return True
+
+    def battery(self):
+        return 90, 30.0
+
+    def install(self, game, apks):
+        self.asked.append("install")
+
+    def provision(self, game, image, files, packages=False):
+        self.asked.append("provision")
+
+    def start(self, game, title, options):
+        self.asked.append("start")
+        return self.Clock()
+
+    def live(self, game, line):
+        self.title.live(game, line)
+
+    def record(self, seconds, folder, stem):
+        self.asked.append(f"record {seconds:g} s")
+        return [(recording_of(folder, self.pictures, f"{stem}_0.avi"), self.NOUGHT + self.began)]
+
+    def running(self, game):
+        return False
+
+    def stop(self, game):
+        self.asked.append("stop")
+
+    def pull_log(self, game, local):
+        self.asked.append("log")
+        sent = "".join(f"{at:9.3f} [i] input: live at {at:.2f} s\n" for at, line in self.title.lines)
+        rows = "".join(f"[i] report: second {second}: 60 frames, 60 on time, the longest 17 ms; a frame\n"
+                       for second in range(170))
+        Path(local).write_text("[i] stutters: in play at 2.000 s, watching\n" + sent + rows
+                               + "[i] report: 10200 frames in 170 s, 10200 of them of the world\n", encoding="utf-8")
+        return local
+
+    def remove(self, game):
+        self.asked.append("remove")
+
+
+class PhoneRun(unittest.TestCase):
+    """A scenario's run on a phone from its start to its report (`visualqa.record_on_device` and the check it
+    returns), with no phone (FakePhone): the steps of a match with bots pass its menus and write the walk, and
+    the run's recording is then read for those menus. The recording is of a moving view, a frame a second, the
+    lead before the play and the play; a menu is a flat bright panel over the moving view (`under_a_menu`), which
+    no check of the picture alone faults, and the recognition is a reader that tells a menu by the panel. The
+    thread the menus are driven in is a real one, waited for where it is started (the steps are over before the
+    recording is asked for), and the time of the steps is a FakeClock."""
+    SCENARIO = "mw3-bots"
+    LEAD = 10                     # seconds recorded before the play
+    PANEL = (slice(HEIGHT // 6, HEIGHT * 5 // 6), slice(WIDTH // 12, WIDTH * 5 // 12))
+
+    @classmethod
+    def under_a_menu(cls, pictures):
+        shown = [picture.copy() for picture in pictures]
+        for picture in shown:
+            picture[cls.PANEL] = 235
+        return shown
+
+    @classmethod
+    def words(cls, picture):
+        """The reader: a menu's words for a picture with the panel, a match's for one without."""
+        return MenuInPlay.MENU if cv2.imread(str(picture))[cls.PANEL].mean() > 200 else MenuInPlay.PLAY
+
+    def run_on_a_phone(self, menu_for):
+        """The run whose recording has a menu over its first `menu_for` seconds: (its report, the text of its
+        report file, the steps it made, what it did with the phone)."""
+        import argparse
+        import threading
+        import types
+        from unittest import mock
+
+        class Joined(threading.Thread):
+            def start(self):
+                super().start()
+                self.join(60)
+
+        scenario = scenarios.named(self.SCENARIO)
+        folder = tempfile.TemporaryDirectory()
+        self.addCleanup(folder.cleanup)
+        clock = FakeClock()
+        title = FakeTitle(clock, team_at=5.0, thaw_at=0.0)
+        # As long as the run asks for: from the lead before its play to two seconds after its end.
+        pictures = drifting(self.LEAD + scenario.seconds - int(scenario.play_from) + 2)
+        pictures = self.under_a_menu(pictures[:menu_for]) + pictures[menu_for:]
+        target = FakePhone(title, pictures, scenario.play_from - self.LEAD)
+        arguments = argparse.Namespace(
+            out=folder.name, suffix=".vq", owner_files=False, apks=".", battery_floor=20, dump_every=0,
+            frame_log=None, switch=[], lead=float(self.LEAD), driver=None, keep=False)
+        with mock.patch.object(visualqa.phone, "Device", lambda serial, suffix: target), \
+                mock.patch.object(visualqa, "threading", types.SimpleNamespace(Thread=Joined)), \
+                mock.patch.object(visualqa, "time", clock), mock.patch.object(screen, "time", clock), \
+                mock.patch.object(screen, "read", title.text), mock.patch.object(screen, "words_of", self.words), \
+                mock.patch.object(visualqa, "say", lambda text: None):
+            report = visualqa.record_on_device(scenario, "flip", "serial", arguments)()
+        out = Path(folder.name) / "flip" / scenario.name
+        return (report, (out / "report.txt").read_text(encoding="utf-8"),
+                (out / "steps.txt").read_text(encoding="utf-8").splitlines(), target.asked)
+
+    def test_a_menu_up_in_the_play_fails_the_run_though_its_steps_passed_and_no_other_check_found_a_fault(self):
+        # The menu never left (m3o5): the steps took it for gone and wrote the walk, and the recording shows it
+        # from its first frame to its last.
+        report, text, made, _ = self.run_on_a_phone(menu_for=10 ** 6)
+        self.assertEqual(made, list(MatchMenuTests.MADE))
+        self.assertEqual(report["verdict"], "FAIL")
+        # The menu's fault is the run's only one: without the read after the run it is a PASS.
+        (fault,) = report["findings"]
+        self.assertEqual((fault["check"], fault["severity"]), ("menu", detectors.FAIL))
+        self.assertIn('the step "team select"', fault["text"])
+        self.assertIn("in 10 of the 10 pictures", fault["text"])
+        # The play is judged from 70 s and the recording ends at 171 s: the first of its ten pictures is of 75 s.
+        self.assertEqual(fault["seconds"], 75.0)
+        self.assertTrue(Path(fault["picture"]).is_file())
+        self.assertTrue(text.startswith("FAIL  flip/mw3-bots\n"))
+        self.assertIn("  menus: 10 of 10 pictures of the play (75 s to 165 s) could be read; a menu's words in 10 of them",
+                      text)
+        self.assertIn(fault["picture"], text)
+
+    def test_a_run_whose_menus_left_before_its_play_passes_and_its_report_says_what_was_read(self):
+        # The same run with the menu up in the lead only, before the play: those frames are not read.
+        report, text, made, asked = self.run_on_a_phone(menu_for=self.LEAD)
+        self.assertEqual(made, list(MatchMenuTests.MADE))
+        self.assertEqual((report["verdict"], report["findings"]), ("PASS", []))
+        said = "10 of 10 pictures of the play (75 s to 165 s) could be read; no menu's words in them"
+        self.assertEqual(report.get("menus"), said)
+        self.assertIn(f"\n  menus: {said}\n", text)
+        # All of a run was made: recorded from the lead before the play, and the test app taken off the phone.
+        self.assertEqual(asked, ["install", "provision", "start", "record 112 s", "stop", "log", "remove"])
+
+
 class ScreenPhrases(unittest.TestCase):
     def test_and_binds_closer_than_or(self):
         menu = "CHOOSE TEAM SPETSNAZ DELTA END GAME"
