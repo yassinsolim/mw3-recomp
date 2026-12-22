@@ -3,12 +3,17 @@ Call of Duty: Black Ops III for Android v0.1.7
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
+- Setup names the title update it needs by its size (116,740,096 bytes) and says when the file you picked is an older one.
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
+- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows; not tried in this game.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
+- The performance counter can sit in six places.
+- Sound that will not start is tried again.
 
 Known issues
 - Full speed only on the AYN Thor (111 to 118 FPS) and Retroid Flip 2; a Mali-G57 runs 10 to 11 FPS in a Combine match.
+- Flickering lines and broken models were reported on Mali-G610 and G615 phones; none was tried here.
 - The zombies were played only to round 1 or 2, by a script.
-- On a small Mali the frame pass is off by default (not measured); MW2_MALI_FRAME_PASS=1 tries it.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 

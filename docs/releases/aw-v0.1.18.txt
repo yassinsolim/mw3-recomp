@@ -3,10 +3,16 @@ Call of Duty: Advanced Warfare for Android v0.1.18
 Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
 
 New
-- Screen: one control for the picture's shape and fit -- 16:9 or 4:3, fit to screen or fill it -- in Settings > Graphics and in the in-game menu. Titles without a 4:3 mode only get the two 16:9 stops. Nothing new is stored: old saves and downgrades still read.
-- On a small Mali (one or two shader cores, such as the Skyth K56): the frame draws without an unused depth/stencil surface. Measured in an ABBA run over the Seoul campaign on the K56: +6.1% frames a second (24.14 -> 25.61), the over-50 ms jank 34% -> 13.4% and the median frame 47.3 -> 33.8 ms. MW2_MALI_FRAME_PASS=0 restores the old layout.
+- The outline round tagged and highlighted figures is drawn again. Checked on a recording of the hostage breach (AYN Thor), not yet played through.
+- Faster on the one Mali phone tried, a Skyth K56 (Mali-G57): the Seoul drop went from 20.3 to 23.4 FPS. On a small Mali chip the resolution setting now shrinks the 3D scene too.
+- Gyroscope: up/down can be inverted apart from touch.
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), also in the in-game menu.
+- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
+- Options, off at first: swap A/B and X/Y, double-tap to sprint.
+- The performance counter can sit in six places.
 
 Known issues
+- Traffic: players reported that tagging a target does nothing; not yet checked in play.
 - On a Mali-G57 (Skyth K56) it runs at about 17 to 26 FPS.
 - No level was played to its end; sound was not judged by ear.
 - Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
