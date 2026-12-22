@@ -55,7 +55,18 @@ def absent(phrase):
 
 
 def read(device, folder=None):
-    """The text on the phone's screen now."""
+    """The text on the phone's screen now. A device that has a list `reads` gets (the time, the text) of each read
+    added to it: a run keeps what the recognition said (m3o5's reads that lost CHOOSE TEAM were not kept, so what
+    they said instead could not be looked at)."""
+    text = recognise(device, folder)
+    kept = getattr(device, "reads", None)
+    if kept is not None:
+        kept.append((time.monotonic(), text))
+    return text
+
+
+def recognise(device, folder=None):
+    """A picture of the phone's screen, read by Windows' text recognition."""
     folder = folder or tempfile.gettempdir()
     picture = Path(folder) / f"vq_screen_{os.getpid()}.png"
     shot = subprocess.run([device.adb_path, "-s", device.serial, "exec-out", "screencap", "-p"],
