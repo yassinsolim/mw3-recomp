@@ -47,25 +47,67 @@ def shows(text, phrase):
     return False
 
 
+class Note(str):
+    """What a device's list `reads` holds in place of a read's text for a line that is not a read: a read that
+    failed and why, a press that was sent."""
+
+
+def note(device, said):
+    """Adds (the time, a Note) to the list `reads` of a device that has one."""
+    kept = getattr(device, "reads", None)
+    if kept is not None:
+        kept.append((time.monotonic(), Note(said)))
+
+
 def read(device, folder=None):
     """The text on the phone's screen now. A device that has a list `reads` gets (the time, the text) of each read
     added to it: a run keeps what the recognition said (m3o5's reads that lost CHOOSE TEAM were not kept, so what
-    they said instead could not be looked at)."""
-    text = recognise(device, folder)
+    they said instead could not be looked at). A read that fails is raised as before and leaves a Note with its
+    time and the reason there (m3r3's reads end at 42.6 s with nothing after them: the read that failed and
+    stopped its menu script left no line)."""
+    try:
+        text = recognise(device, folder)
+    except (RuntimeError, OSError, subprocess.SubprocessError) as error:
+        note(device, f"not read: {error}")
+        raise
     kept = getattr(device, "reads", None)
     if kept is not None:
         kept.append((time.monotonic(), text))
     return text
 
 
+def _said(raw, most=200):
+    """The first part of what a call wrote, on one line."""
+    if isinstance(raw, bytes):
+        raw = raw.decode(errors="replace")
+    return " ".join((raw or "").split())[:most]
+
+
+def _no_screenshot(device, gave):
+    """The error of a screenshot call that gave no picture. adb's own text can name the phone by its serial (a
+    phone on Wi-Fi: its address), and the error goes into the run's report, so the serial is not said in it."""
+    return RuntimeError(f"the phone gave no screenshot: {gave}".replace(device.serial, "<serial>"))
+
+
 def recognise(device, folder=None):
-    """A picture of the phone's screen, read by Windows' text recognition."""
+    """A picture of the phone's screen, read by Windows' text recognition.
+
+    A call that gives no picture is a RuntimeError that says what it gave instead: the return code, how many bytes
+    of output (and how they begin: output that is not a picture may be a message), and the first part of its error
+    text; a call that does not end in its time is one too, and says that."""
     folder = folder or tempfile.gettempdir()
     picture = Path(folder) / f"vq_screen_{os.getpid()}.png"
-    shot = subprocess.run([device.adb_path, "-s", device.serial, "exec-out", "screencap", "-p"],
-                          capture_output=True, timeout=60, stdin=subprocess.DEVNULL)
+    try:
+        shot = subprocess.run([device.adb_path, "-s", device.serial, "exec-out", "screencap", "-p"],
+                              capture_output=True, timeout=60, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as error:
+        raise _no_screenshot(device, f"screencap did not end in {error.timeout:g} s, "
+                                     f"{len(error.stdout or b'')} bytes of output by then, "
+                                     f"error text: {_said(error.stderr) or 'none'}") from error
     if not shot.stdout.startswith(b"\x89PNG"):
-        raise RuntimeError("the phone gave no screenshot")
+        begins = f" beginning {shot.stdout[:40]!r}" if shot.stdout else ""
+        raise _no_screenshot(device, f"screencap returned {shot.returncode}, {len(shot.stdout)} bytes of output"
+                                     f"{begins}, error text: {_said(shot.stderr) or 'none'}")
     picture.write_bytes(shot.stdout)
     try:
         return words_of(picture)
@@ -75,8 +117,11 @@ def recognise(device, folder=None):
 
 def words_of(picture):
     """The text of a picture (a file), by Windows' text recognition: a screenshot, or a frame of a recording."""
-    done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
-                          capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+    try:
+        done = subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(_SCRIPT), str(picture)],
+                              capture_output=True, text=True, errors="replace", timeout=60, stdin=subprocess.DEVNULL)
+    except subprocess.TimeoutExpired as error:
+        raise RuntimeError(f"Windows' text recognition (ocr.ps1) did not end in {error.timeout:g} s") from error
     if done.returncode:
         raise RuntimeError(f"reading the screen needs Windows' text recognition (ocr.ps1): {done.stderr.strip()[:300]}")
     return done.stdout.strip()

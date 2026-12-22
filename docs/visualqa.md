@@ -119,8 +119,16 @@ either), sends its presses live, and lets the menu answer; `only_if` makes a ste
 profiles meet (Choose Specialist, the tutorial a profile that has not chosen one gets: RB, the left stick to
 the right, A, A; the screen decides, not the files of the profile). A wait that runs out fails the run at that
 step, with its name and what the screen read (`step`), and `steps.txt` of the run lists the steps made;
-`reads.txt` beside it has a line for each read of the screen (the seconds since the first read, then the words; it is
-whatever was on the screen, so it stays with the run's files and is not pasted into a PR, an issue or the CHANGELOG). The step
+`reads.txt` beside it has a line for each read of the screen (the seconds since the file's first line, then the words; it is
+whatever was on the screen, so it stays with the run's files and is not pasted into a PR, an issue or the CHANGELOG). Two
+kinds of line in it are not reads and begin `--`, which no read's words do: `-- sent for the step "<name>": <script>`
+when a step's live script had been written to the phone (its first 80 characters), so the reads have a place among
+the presses, and `-- not read: <reason>` for a read that failed, at the time it failed. The reason of a failed
+screenshot is what the call gave (`screencap returned <code>, <n> bytes of output, error text: <adb's own, 200
+characters at most, the phone's serial written as <serial>>`, or `screencap did not end in 60 s`), and the same
+reason is in the report's `step` finding.
+The first read that fails ends the menu script at that step: the seconds in the finding are those the step had run
+until then, not its time limit. The step
 that starts a level (`starts_level`) fixes which `in play at` of the log is the level's: the one after it (the
 zombies' title does not log its own lobby as one on a Flip 2, its opening film is skipped by a step that waits
 for "Press A to skip", and the run is judged from the level).

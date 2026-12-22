@@ -146,7 +146,12 @@ def menu_in_play(pictures, menus, folder):
     read, wrong, seen = 0, "", {}
     for seconds, picture in pictures:
         file = folder / f"menu_{seconds:07.2f}s.png"
-        cv2.imwrite(str(file), picture)
+        if not cv2.imwrite(str(file), picture):
+            # No file to read (cv2 writes none into a folder whose name it cannot take, and raises nothing): that
+            # is the reason said, not a picture the recognition found no words in.
+            file.unlink(missing_ok=True)
+            wrong = f"a picture of the play could not be written for the recognition: {file}"
+            continue
         try:
             text = screen.normalise(screen.words_of(file))
         except (RuntimeError, OSError, subprocess.SubprocessError) as error:
@@ -294,10 +299,13 @@ def write_report(report, out, name):
 
 
 def reads_text(reads):
-    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first one, then the
-    words as the checks compare them."""
+    """The reads of the screen a run made (`screen.read`), a line each: the seconds since the first line's, then
+    the words as the checks compare them. A line that is not a read (`screen.Note`: a read that failed and why, a
+    script that was sent) has `--` before its text, which no read's words begin with."""
     reads = list(reads)
-    return "".join(f"{at - reads[0][0]:7.1f} s  {screen.normalise(text)}\n" for at, text in reads)
+    return "".join(f"{at - reads[0][0]:7.1f} s  "
+                   f"{'-- ' + ' '.join(text.split()) if isinstance(text, screen.Note) else screen.normalise(text)}\n"
+                   for at, text in reads)
 
 
 # ---- runs on a phone
@@ -359,9 +367,11 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
     (a step whose menu was gone before it was pressed is listed as "<name> (passed without a press)", so a PASS
     has the same list whichever way the menus went), `started` the count of levels in play when the step that
     starts the level was made, and `sends` (when given) the name of the step of each live script written, in
-    order: the game logs each one as `input: live at <second> s`."""
+    order: the game logs each one as `input: live at <second> s`. A target that keeps its reads (`reads`) gets a
+    note of each script there too, when it had been written: the reads' times are placed among the presses by it."""
     def live(step, script):
         target.live(scenario.game, script)
+        screen.note(target, f"sent for the step \"{step.name}\": {script[:80]}")
         if sends is not None:
             sends.append(step.name)
 
@@ -370,6 +380,7 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
     # passed, and only when its step's whole time of reads showed no menu at all. `earlier`: the menus passed.
     spare, earlier = 0, []
     for step in scenario.steps:
+        began = time.monotonic()
         if step.after and step.after not in made:
             continue
         label = step.fail or step.name
@@ -435,7 +446,10 @@ def drive(scenario, target, clock, stopped, made, started, sends=None):
                 sent += 1
                 time.sleep(step.settle)
         except (RuntimeError, subprocess.TimeoutExpired) as error:
-            stopped.append((step.name, step.wait, step.timeout, f"the screen could not be read: {error}"))
+            # The first read that fails ends the script, so the time said is the step's until then, not its limit
+            # (m3r3's report said "in 150 s" of a step whose kept reads end at 42.6 s).
+            stopped.append((step.name, step.wait, round(time.monotonic() - began, 1),
+                            f"the screen could not be read: {error}"))
             return
     level = started[0] if started else scenario.level
     if level is not None and clock.wait_play(level + 1, scenario.seconds) is not None:
