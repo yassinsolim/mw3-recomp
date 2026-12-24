@@ -283,6 +283,18 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenDisc(const std::string& source, std:
     return volume;
 }
 
+namespace
+{
+    std::string Hex(const uint8_t* bytes, size_t size)
+    {
+        static constexpr char kDigits[] = "0123456789abcdef";
+        std::string out;
+        out.reserve(size * 2);
+        for (size_t i = 0; i < size; i++) { out += kDigits[bytes[i] >> 4]; out += kDigits[bytes[i] & 15]; }
+        return out;
+    }
+}
+
 std::shared_ptr<ReadVolume> ReadVolume::OpenPackage(const fs::path& file, std::string& error)
 {
     return OpenPackage(install::Utf8(file), 0, UINT64_MAX, error);
@@ -292,7 +304,14 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenPackage(const std::string& source, u
                                                     std::string& error)
 {
     std::shared_ptr<ReadVolume> volume(new ReadVolume);
-    if (!volume->OpenFile(source) || offset >= volume->size_) { error = "cannot be opened"; return nullptr; }
+    errno = 0;
+    if (!volume->OpenFile(source))
+    {
+        error = "cannot be opened";
+        error += errno ? std::string(" (") + std::strerror(errno) + ")" : " (it is empty)";
+        return nullptr;
+    }
+    if (offset >= volume->size_) { error = "cannot be opened (it ends before the package)"; return nullptr; }
     // From here every position is the package's own: a range past the
     // file's end is cut to it, and a package cut short says so below.
     volume->base_ = offset;
@@ -304,15 +323,20 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenPackage(const std::string& source, u
     // console-signed one keeps two and lays its blocks out differently.
     std::vector<uint8_t> headerBytes(kHeaderEnd);
     uint8_t* const header = headerBytes.data();
+    char text[256];
     if (volume->ReadAt(fd, 0, header, 0x1000) != 0x1000 ||
         (std::memcmp(header, "LIVE", 4) != 0 && std::memcmp(header, "PIRS", 4) != 0))
     {
-        error = "is not a downloaded content package (LIVE or PIRS)";
+        std::snprintf(text, sizeof text,
+                      "is not a downloaded content package (LIVE or PIRS): it begins with %02x%02x%02x%02x and is %llu bytes long",
+                      header[0], header[1], header[2], header[3], (unsigned long long)volume->size_);
+        error = text;
         return nullptr;
     }
     if (((Be32(header + 0x340) + 0xFFF) & 0xF000) >> 12 != 0xB)
     {
-        error = "is not a read-only package";
+        std::snprintf(text, sizeof text, "is not a read-only package: its header size is 0x%X", Be32(header + 0x340));
+        error = text;
         return nullptr;
     }
     // What a copy can do to a package is checked here, before the title is
@@ -330,14 +354,20 @@ std::shared_ptr<ReadVolume> ReadVolume::OpenPackage(const std::string& source, u
     const auto hash = install::crypto::Sha1(header + 0x344, kHeaderEnd - 0x344);
     if (std::memcmp(hash.data(), header + 0x32C, hash.size()) != 0)
     {
-        error = "is damaged: its header does not match its own checksum";
+        // Both hashes: a changed file gives the same two values each time, a
+        // failing read does not.
+        std::snprintf(text, sizeof text,
+                      "is damaged: its header does not match its own checksum (SHA-1 stored %s, computed %s, header size 0x%X, %llu bytes long)",
+                      Hex(header + 0x32C, hash.size()).c_str(), Hex(hash.data(), hash.size()).c_str(), Be32(header + 0x340),
+                      (unsigned long long)volume->size_);
+        error = text;
         return nullptr;
     }
     if (const uint32_t blocks = Be32(header + 0x395); blocks && BlockOffset(blocks - 1) + kBlock > volume->size_)
     {
-        char text[96];
-        std::snprintf(text, sizeof text, "is incomplete: %.1f of %.1f MB are there", volume->size_ / 1e6,
-                      (BlockOffset(blocks - 1) + kBlock) / 1e6);
+        std::snprintf(text, sizeof text, "is incomplete: %.1f of %.1f MB are there (%llu of %llu bytes)", volume->size_ / 1e6,
+                      (BlockOffset(blocks - 1) + kBlock) / 1e6, (unsigned long long)volume->size_,
+                      (unsigned long long)(BlockOffset(blocks - 1) + kBlock));
         error = text;
         return nullptr;
     }

@@ -581,6 +581,7 @@ class SettingsActivity : PadActivity() {
                 } catch (_: Throwable) {
                 }
             }
+            Dlc.clearLog(this)
             storage.text = getString(R.string.logs_cleared)
             refreshStorage(storage)
         }
@@ -1137,7 +1138,7 @@ class SettingsActivity : PadActivity() {
                     }
                 },
                 getString(R.string.view_log) to listOf(
-                    "game.log", "launcher.log", "last-crash-game.txt", "last-crash-launcher.txt",
+                    "game.log", "launcher.log", "last-crash-game.txt", "last-crash-launcher.txt", Dlc.LOG,
                 ).sumOf {
                     try {
                         java.io.File(filesDir, it).length()
