@@ -1537,9 +1537,7 @@ class MainActivity : PadActivity() {
                         val installed = installedVersionCode()
                         // Newest matching release only: older ones stay buried. One that is being fetched already
                         // is not offered again by itself (a launcher made again once the permission was given).
-                        if (code > installed && tag.isNotEmpty() && tag != prefs.seenUpdateTag &&
-                            (manual || prefs.pendingUpdate?.code != code)
-                        ) {
+                        if (UpdateOffer.offers(code, installed, tag, prefs.seenUpdateTag, prefs.pendingUpdate?.code, manual)) {
                             val page = release.optString("html_url")
                             val apk = (0 until assets.length())
                                 .map { assets.getJSONObject(it) }
