@@ -126,7 +126,8 @@
     <string name="dlc_cancelled">Stopped before it was finished.</string>
     <string name="dlc_remove">Remove</string>
     <string name="dlc_remove_ask">Remove this package from the phone (%1$.2f GB)? Your copy on the console is not touched.</string>
-    <string name="dlc_check_damaged">%1$s is damaged: copy it again from your console.</string>
+    <string name="dlc_check_damaged">%1$s is damaged: its header is not what its own checksum says (a copy that broke, or a file that was changed). If the same file is refused again, the file itself is at fault: make a new copy from your console.</string>
+    <string name="dlc_check_block_source">%1$s is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). It was not added. If the same file is refused again, the file itself is at fault: make a new copy from your console.</string>
     <string name="dlc_check_incomplete">%1$s is incomplete: copy it again from your console.</string>
     <string name="dlc_check_other_game">%1$s is for another game (%2$s), not this one.</string>
     <string name="dlc_check_other_kind">%1$s is not a map pack or title update of this game.</string>

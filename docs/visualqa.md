@@ -268,6 +268,7 @@ with what they were measured against.
 | check | fails when | measured |
 |---|---|---|
 | `flicker` | the whole frame's brightness steps 5 levels or more away from both neighbours for one frame, every region with it (the tenth that stepped least by 0.4 of the middle one's step); a `note`, not a failure, when it is one of a train of light alternating over the whole scene (below) | Advanced Warfare's gamma fault: 13.4 levels on each of 33 flashes, the least region 0.56 to 0.79 of the middle; with Brightness four steps down 0.4 levels; the largest clean step 2.4; a weapon's flash, sparks and explosions step 6 to 40 levels with the least region at 0.00 to 0.25; Black Ops' light alternating over the whole scene, 7 bursts in 0.6 to 0.7 s, whole-frame steps of 20 to 50 levels (a note) |
+| `solid-patch` | where the scenario is calm, or within 1 s of the log's "adaptive: the sun's shadows on" or "off", a patch of 0.6% of the frame or more turns pure black (no colour over 12 of 255) or pure white (none under 245) in one frame, stays so for three different frames or more and at most 0.5 s with its shape kept, and the picture is then what it was; elsewhere in a fight a `note` | World at War on Dome as the sun's shadows come on, two runs that passed before: sunlit ground white (1.3% of the frame, 6 different frames) and whole objects black (5.6%, 3 frames); more below |
 | `local-flicker` | where the scenario is calm, a patch at least 20 screen pixels thick and 0.4% of the frame (more in a turn: +12% of the share of the picture that is moving, measured between the two neighbours and against the frame before, whichever is larger) differs from both neighbours for one frame and is in neither of them at another place, and is not an upright band (at most 0.25 of the width, from the top of what is seen down 0.7 of the height or more, with 0.2 of the picture moving: a post passed too close to be in a neighbouring frame); once in a run | the sun shadow's wedge 3 to 29% of the frame; lit patches through a doorway 0.8 to 0.9% (65 in 9 s at one place, many 0.02 to 0.1 s apart: still failed); Dome's shadow lost for a frame in a turn 8.0% with 43% moving; Rust with half its draws missing for a frame 7.5%; clean play standing still at most 0.14%; a beam crossing a dark shed in a jump at 120 Hz 2.6% with 20% moving; Modern Warfare 2's hangar, a soft glow at a soldier in front of a vehicle, 0.7% for one frame at 204.37 s in one recording (the same line-up in a second recording shows none, and no repetition could be measured): failed, as a lone patch of 2.9% in that second recording (a camouflage net's texture on a crate stack, at 198.08 s) is |
 | `blocks` | eight or more squares of one size (26 to 38 px a side, as wide as high to within 3 px, the middle one filling 0.86 of the box round it) stand in rows and columns on one lattice, in three frames | the lattices of Call of Duty 4's Bog, Modern Warfare 3's Dome and Modern Warfare 2's S.S.D.D. on the phone's own driver: 9 to 59 blocks 30 to 36 px a side, regularity 0.94 to 1.00, filling 0.87 to 1.00 of their boxes (Dome's 0.86 or more in 436 of 477 frames); clean play at most 5 alike and not in rows; Solar's honeycomb wall and a grille's slots stand in rows and are 46 by 42 and 26 by 18, and the honeycomb from further off and a rack of pipes are a block's size and round, filling 0.81 to 0.85; a perforated screen on Riot, Rust's wire fence and Dome's window grilles are square and in rows, 16 to 22 px |
 | `black`, `white`, `uniform` | in play, 97% of the frame is black, or 60% white or nothing in it darker than level 150, or its spread is under 3 levels, for five seconds; black that lies wholly between 2 s before and 15 s after a level came into play (each `in play at` of the log) is that level's opening fade and only a `note` | a level's own fades are under five seconds (Black Tuesday's: four); Black Ops III's Shadows of Evil opens on 5.4 s of black from 1.0 s before its `in play at` |
@@ -288,6 +289,26 @@ at most 6% of the width and five times higher than wide, is a `note` from
 measured was 19 by 175 pixels of 480 by 270 (1.6% of the frame) with the view standing,
 and thin ones of 7 by 27 to 39 in the same second, in the pictures round it too. A broad,
 squat or darker patch on that map is judged as before.
+
+`solid-patch` (`tools/visualqa/solid.py`) is for what `local-flicker` cannot see, a fault
+that lasts longer than one frame. Both faults it was made on are World at War on the
+Flip 2, 22 and 23 December 2026, at the moment the sun's shadows come on. On 108 other
+recordings of the Flip 2 (about 836,000 frames of 19 scenarios) it fails none; the
+nearest was a dark gap behind a rock walked past, three frames with 0.29 of it moved.
+What it does not see:
+
+- a fault of two frames (a muzzle's flash is as long), or one that stays over 0.5 s;
+- what is black at another place in every frame because the view turns: in another run on
+  23 December a banner was missing for five frames and part of a floor for two as the
+  view turned, seen by eye, and the check says nothing;
+- a patch that comes or goes while more of its colour, a quarter of its size or more, stands within reach (72 by 40
+  pixels of the 480 by 270 picture): it is taken to have moved there;
+- a fault that is dark or pale and not pure black or white;
+- a patch whose surroundings change while it is there, by more than the view's turn.
+
+In a fight, away from a switch of the sun's shadows, it only says a `note`: there it
+finds explosions' white middles and rooms a muzzle's flash lights. Three frames is
+exactly what the black fault lasted, so there is no margin on that side.
 
 Where a scenario says its map has a wall built of blocks a block's size
 (`Context.block_wall`), a lattice the block check finds there is that wall when it

@@ -27,6 +27,7 @@
 #include <atomic>
 #include <cctype>
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -82,6 +83,57 @@ namespace
 #endif
     }
 
+    // The bytes of a mounted save package's files that the storage refused
+    // to write, until they are written again or cut off (UnmountDevice). By
+    // range rather than by file: a title that writes the same bytes again
+    // without starting the file from empty has a whole save, which must not
+    // be swapped for the older backup, and one that writes only part of
+    // them again does not.
+    struct FailedWrites
+    {
+        std::mutex lock;
+        std::map<fs::path, std::map<uint64_t, uint64_t>> ranges;   // file -> start -> end
+
+        void Note(const fs::path& p, uint64_t start, uint64_t end)
+        {
+            if (end <= start) end = start + 1;              // a refused empty write still counts
+            std::lock_guard g(lock);
+            auto& r = ranges[p];
+            Cut(r, start, end);
+            r[start] = end;
+        }
+        // Written as the title asked.
+        void Wrote(const fs::path& p, uint64_t start, uint64_t end)
+        {
+            std::lock_guard g(lock);
+            auto it = ranges.find(p);
+            if (it == ranges.end()) return;
+            Cut(it->second, start, end);
+            if (it->second.empty()) ranges.erase(it);
+        }
+        // The file ends at `size` now: what failed past it is gone.
+        void Truncated(const fs::path& p, uint64_t size)
+        {
+            Wrote(p, size, UINT64_MAX);
+        }
+        // Started again from empty.
+        void Forget(const fs::path& p) { std::lock_guard g(lock); ranges.erase(p); }
+        bool Any()                     { std::lock_guard g(lock); return !ranges.empty(); }
+
+    private:
+        static void Cut(std::map<uint64_t, uint64_t>& r, uint64_t start, uint64_t end)
+        {
+            std::map<uint64_t, uint64_t> kept;
+            for (const auto& [s, e] : r)
+            {
+                if (e <= start || s >= end) { kept[s] = e; continue; }
+                if (s < start) kept[s] = start;
+                if (e > end) kept[end] = e;
+            }
+            r.swap(kept);
+        }
+    };
+
     struct FileObject : Object
     {
         std::FILE* handle = nullptr;
@@ -90,6 +142,8 @@ namespace
         bool isDirectory = false;
         bool writable = false;
         bool deleteOnClose = false;
+        // The save package's record of failed writes, for a writable file.
+        std::shared_ptr<FailedWrites> failed;
         // Xenia exposes Harddisk0\\Partition0 as a zero-length NullDevice;
         // it has a handle but no host FILE* backing it.
         bool nullDevice = false;
@@ -282,6 +336,10 @@ namespace
         // file of the volume (MountContent).
         std::vector<std::shared_ptr<ReadVolume>> joined;
         std::string marker, markerIs;
+        // A save package's previous save, kept when the title had it emptied
+        // (MountDevice): empty for none.
+        fs::path backup;
+        std::shared_ptr<FailedWrites> failed;
     };
     std::mutex g_mountLock;
     std::map<std::string, Mount> g_mounts;
@@ -723,6 +781,12 @@ namespace
                 return X_STATUS_OBJECT_NAME_NOT_FOUND;
             }
             f->size = truncate ? 0 : fs::file_size(resolved, ec);
+            if (f->writable && at.failed)
+            {
+                f->failed = at.failed;
+                // Written again from empty: what it holds is this write's.
+                if (truncate) at.failed->Forget(resolved);
+            }
 #ifdef LANGUAGE_CHATTER_PACK
             attachEnglishChatter(*f);
 #endif
@@ -738,10 +802,13 @@ namespace
     }
 }
 
-void kernel::MountDevice(const std::string& name, const fs::path& root)
+void kernel::MountDevice(const std::string& name, const fs::path& root, const fs::path& backup)
 {
     std::lock_guard g(g_mountLock);
-    g_mounts[Lower(name)] = Mount{ root, nullptr, true };
+    Mount mount{ root, nullptr, true };
+    mount.backup = backup;
+    mount.failed = std::make_shared<FailedWrites>();
+    g_mounts[Lower(name)] = std::move(mount);
 }
 
 void kernel::MountVolume(const std::string& name, std::shared_ptr<ReadVolume> volume, const std::string& alsoAtRoot,
@@ -771,8 +838,46 @@ std::string kernel::LevelAsked()
 
 void kernel::UnmountDevice(const std::string& name)
 {
-    std::lock_guard g(g_mountLock);
-    g_mounts.erase(Lower(name));
+    Mount mount;
+    {
+        std::lock_guard g(g_mountLock);
+        auto it = g_mounts.find(Lower(name));
+        if (it == g_mounts.end()) return;
+        mount = std::move(it->second);
+        g_mounts.erase(it);
+    }
+
+    // A save the storage refused (a full phone) leaves a file the title
+    // cannot read back, and the save before it is the backup, which nothing
+    // else puts back for most titles (content.cpp, RotatePackage). The next
+    // save would then delete that backup and keep the broken package as the
+    // new one. So the package is the backup again, and what the failed write
+    // left is kept as "<name>.bad" (where save_mend.h keeps a broken one).
+    if (mount.backup.empty() || !mount.failed || !mount.failed->Any()) return;
+    std::error_code ec;
+    if (!fs::is_directory(mount.backup, ec)) return;
+    fs::path bad = mount.root;
+    bad += ".bad";
+    fs::remove_all(bad, ec);
+    ec.clear();
+    fs::rename(mount.root, bad, ec);
+    if (ec)
+    {
+        LOGW("content: a save write to %s failed and it cannot be moved aside (%s); %s stays",
+             mount.root.string().c_str(), ec.message().c_str(), mount.backup.string().c_str());
+        return;
+    }
+    fs::rename(mount.backup, mount.root, ec);
+    if (ec)
+    {
+        // Put the package back rather than leave no save under its name.
+        LOGW("content: cannot restore %s (%s)", mount.backup.string().c_str(), ec.message().c_str());
+        std::error_code undo;
+        fs::rename(bad, mount.root, undo);
+        return;
+    }
+    LOGW("content: a save write to %s failed; the previous save is back, the failed one is %s",
+         mount.root.filename().string().c_str(), bad.filename().string().c_str());
 }
 
 void kernel::ReportMissingFiles()
@@ -978,12 +1083,28 @@ PPC_FUNC(__imp__NtWriteFile)
     const int64_t offset = offsetPtr ? int64_t(uint64_t(*GuestPtr<be64>(offsetPtr))) : -1;
     if (offset >= 0) Seek(file->handle, offset);
     else std::fseek(file->handle, 0, SEEK_CUR);          // the same rule, the other way round
-    const size_t put = std::fwrite(guest::Base() + buffer, 1, length, file->handle);
-    std::fflush(file->handle);
+    const uint64_t start = Tell(file->handle);
+    size_t put = std::fwrite(guest::Base() + buffer, 1, length, file->handle);
+    // A small write only fills the C library's buffer, so fwrite counts all
+    // of it even on a full phone: the storage's refusal comes from the flush.
+    // Ignored, the title was told its save was written and the file was left
+    // short or empty.
+    if (std::fflush(file->handle) != 0)
+    {
+        const int error = errno;
+        put = 0;
+        std::clearerr(file->handle);
+        LOGK("write %s failed: %s", file->path.filename().string().c_str(), std::strerror(error));
+    }
     const uint64_t end = Tell(file->handle);
     if (end > file->size) file->size = end;
 
     const uint32_t status = (put == length) ? X_STATUS_SUCCESS : X_STATUS_UNSUCCESSFUL;
+    if (file->failed)
+    {
+        if (status != X_STATUS_SUCCESS) file->failed->Note(file->path, start, start + length);
+        else file->failed->Wrote(file->path, start, start + length);
+    }
     if (iosb) { iosb->status = status; iosb->information = uint32_t(put); }
     if (event) event->Set();
     if (TraceFiles())
@@ -1099,7 +1220,11 @@ PPC_FUNC(__imp__NtSetInformationFile)
         {
             const uint64_t end = *GuestPtr<be64>(buffer);
             std::fflush(file->handle);
-            if (ftruncate(fileno(file->handle), off_t(end)) == 0) file->size = end;
+            if (ftruncate(fileno(file->handle), off_t(end)) == 0)
+            {
+                file->size = end;
+                if (file->failed) file->failed->Truncated(file->path, end);
+            }
         }
         else if (infoClass == FileDispositionInformation)
         {

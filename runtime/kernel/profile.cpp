@@ -150,7 +150,7 @@ namespace
         std::error_code ec;
         const bool present = fs::exists(profile.file, ec);
 
-        // The copy WriteFileAtomically moved aside. Reaching it means the save
+        // The copy WriteFileAtomically kept aside. Reaching it means the save
         // that was replacing it did not finish, so it holds the newest whole
         // profile there is -- which is worth far more than starting the player
         // over on a fresh one.

@@ -47,6 +47,8 @@ add_executable(durable-test
     "${CMAKE_CURRENT_SOURCE_DIR}/durable_test.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(durable-test PRIVATE "${MW2_RUNTIME}")
+find_package(Threads REQUIRED)
+target_link_libraries(durable-test PRIVATE Threads::Threads)
 add_test(NAME durable COMMAND durable-test)
 
 # ---- a checkpoint's file waits for its save to be whole --------------------
@@ -776,6 +778,17 @@ add_executable(android-input-test
 target_include_directories(android-input-test PRIVATE "${MW2_RUNTIME}" "${MW2_RUNTIME}/android")
 target_compile_definitions(android-input-test PRIVATE MW2_ANDROID)
 add_test(NAME android-input COMMAND android-input-test)
+
+# The gyroscope's noise reaches no right stick, a hand's turn still does (runtime/android/input.cpp); once as a
+# title whose view is turned only by the stick, once as one that takes the turn as an angle as well.
+add_executable(gyro-noise-test "${CMAKE_CURRENT_SOURCE_DIR}/gyro_noise_test.cpp" "${MW2_RUNTIME}/android/input.cpp")
+target_include_directories(gyro-noise-test PRIVATE "${MW2_RUNTIME}" "${MW2_RUNTIME}/android")
+target_compile_definitions(gyro-noise-test PRIVATE MW2_ANDROID)
+add_test(NAME gyro-noise COMMAND gyro-noise-test)
+add_executable(gyro-noise-angle-test "${CMAKE_CURRENT_SOURCE_DIR}/gyro_noise_test.cpp" "${MW2_RUNTIME}/android/input.cpp")
+target_include_directories(gyro-noise-angle-test PRIVATE "${MW2_RUNTIME}" "${MW2_RUNTIME}/android")
+target_compile_definitions(gyro-noise-angle-test PRIVATE MW2_ANDROID GYRO_NOISE_ANGLE T_AimAssist_TurnByStick=1 T_AIM_TURN_OWED=1)
+add_test(NAME gyro-noise-angle COMMAND gyro-noise-angle-test)
 
 # ---- the DemonWare lobby stand-in ------------------------------------------
 # What MW3's multiplayer logs on to instead of its publisher's servers

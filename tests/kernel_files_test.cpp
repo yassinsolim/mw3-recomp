@@ -484,8 +484,132 @@ int main()
         // Open-only dispositions still do not create.
         assert(Create("cache0:\\absent.dat", GENERIC_WRITE, FILE_OPEN).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
         assert(Create("cache0:\\absent.dat", GENERIC_WRITE, FILE_OVERWRITE).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
+
+#ifdef __linux__
+        // A write the storage refuses is a failed write. A save is a few
+        // kilobytes, which the C library only buffers: the refusal (a full
+        // phone) comes from the flush, and the title was told its save was
+        // written while the file was left empty. /dev/full refuses every
+        // write with ENOSPC.
+        fs::create_symlink("/dev/full", saves / "profile" / "full.dat");
+        o = Create("cache0:\\profile\\full.dat", GENERIC_READ | GENERIC_WRITE, FILE_OPEN);
+        assert(o.status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        fs::remove(saves / "profile" / "full.dat");
+#endif
     }
     UnmountDevice("cache0");
+
+#ifdef __linux__
+    // ---- a save the storage refused leaves the one before it ---------------
+    // The title asked for the package emptied, so its previous save is the
+    // backup (content.cpp, RotatePackage). A write that fails leaves a file
+    // the title cannot read back; the package is the backup again when it is
+    // closed, and what the failed write left is kept as ".bad".
+    {
+        const fs::path package = saves / "slot", backup = saves / "slot.bak", bad = saves / "slot.bad";
+        const auto reset = [&]
+        {
+            for (const fs::path& p : { package, backup, bad }) fs::remove_all(p);
+            fs::create_directories(package);
+            fs::create_directories(backup);
+            std::ofstream(backup / "savegame.svg", std::ios::binary) << "whole";
+        };
+
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package, backup);
+        Opened o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(o.status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        // Never read /dev/full: it has no end.
+        assert(!fs::is_symlink(package / "savegame.svg") && Slurp(package / "savegame.svg") == "whole");
+        assert(!fs::exists(backup));
+        assert(fs::is_symlink(bad / "savegame.svg"));
+
+        // The title writes the file again in the same package and that write
+        // lands: the package is the new save.
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package, backup);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        fs::remove(package / "savegame.svg");
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "new save").status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // The title writes the same bytes again without starting the file
+        // from empty, and that write lands: the newer save must stay, not be
+        // swapped for the older backup when the package is closed.
+        const auto failThenReopen = [&]
+        {
+            reset();
+            fs::create_symlink("/dev/full", package / "savegame.svg");
+            MountDevice("save", package, backup);
+            Opened f = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+            assert(Write(f.handle, "savegame", 0).status != X_STATUS_SUCCESS);
+            CloseHandle(f.handle);
+            fs::remove(package / "savegame.svg");
+            std::ofstream(package / "savegame.svg", std::ios::binary) << "--------";
+            f = Create("save:\\savegame.svg", GENERIC_READ | GENERIC_WRITE, FILE_OPEN);
+            assert(f.status == X_STATUS_SUCCESS);
+            return f;
+        };
+        o = failThenReopen();
+        assert(Write(o.handle, "save", 0).status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "game", 4).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "savegame");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // Only part of what failed is written again: the save is still not
+        // whole, and the backup comes back.
+        o = failThenReopen();
+        assert(Write(o.handle, "save", 0).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "whole" && Slurp(bad / "savegame.svg") == "save----");
+
+        // Cut to nothing (SetEndOfFile) and written again in full: the new save.
+        o = failThenReopen();
+        SetInfo(o.handle, 20, 0);
+        assert(Write(o.handle, "new save", 0).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save" && !fs::exists(bad));
+
+        // A save that lands keeps the backup where it is.
+        reset();
+        MountDevice("save", package, backup);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_CREATE);
+        assert(Write(o.handle, "new save").status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // Without a backup (the first save, or a package opened to be added
+        // to) nothing is moved.
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(fs::is_symlink(package / "savegame.svg") && fs::exists(backup) && !fs::exists(bad));
+        for (const fs::path& p : { package, backup, bad }) fs::remove_all(p);
+    }
+#endif
     assert(Create("cache0:\\profile\\save.dat", GENERIC_READ, FILE_OPEN).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
 
     // ---- a downloadable content package, read where it lies ------------------
@@ -628,7 +752,27 @@ int main()
 
         // What is not such a package is refused, with the reason.
         { std::ofstream(base / "not-a-package", std::ios::binary) << Pattern(0x2000); }
-        assert(!ReadVolume::OpenPackage(base / "not-a-package", error) && !error.empty());
+        assert(!ReadVolume::OpenPackage(base / "not-a-package", error) &&
+               error.find("is not a downloaded content package (LIVE or PIRS): it begins with ") == 0);
+        assert(!ReadVolume::OpenPackage(base / "no-such-file", error) && error.find("cannot be opened (") == 0);
+        // A console-signed package's layout, by the size of its header.
+        {
+            std::string layout = package;
+            layout[0x342] = char(0x97);
+            layout[0x343] = 0x1A;
+            { std::ofstream(base / "two-tables", std::ios::binary) << layout; }
+            assert(!ReadVolume::OpenPackage(base / "two-tables", error) &&
+                   error == "is not a read-only package: its header size is 0x971A");
+        }
+        // Who may use the pack is no part of what the header's hash covers:
+        // a licence table another console wrote does not damage it.
+        {
+            std::string licensed = package;
+            for (size_t at = 0x22C; at < 0x32C; at++) licensed[at] = 0x5A;
+            { std::ofstream(base / "licensed", std::ios::binary) << licensed; }
+            error.clear();
+            assert(ReadVolume::OpenPackage(base / "licensed", error) && error.empty());
+        }
         // A copy that stopped part-way says how much of it is there, by the
         // block count in its header and not by whichever file ends first.
         std::string cut = package.substr(0, size_t(blockAt(0x40)));
@@ -644,6 +788,16 @@ int main()
             damaged[at] ^= 0x10;
             { std::ofstream(base / "damaged", std::ios::binary) << damaged; }
             assert(!ReadVolume::OpenPackage(base / "damaged", error) && error.find("is damaged") == 0);
+            // With the hash it stores and the one it has.
+            const auto hex = [](const uint8_t* bytes) {
+                std::string out;
+                char two[3];
+                for (size_t i = 0; i < 20; i++) { std::snprintf(two, sizeof two, "%02x", bytes[i]); out += two; }
+                return out;
+            };
+            const auto* raw = reinterpret_cast<const uint8_t*>(damaged.data());
+            const auto computed = install::crypto::Sha1(raw + 0x344, 0xB000 - 0x344);
+            assert(error.find("SHA-1 stored " + hex(raw + 0x32C) + ", computed " + hex(computed.data())) != std::string::npos);
         }
         // The newer of two copies of a pack is told by the version in the header.
         std::string newer = package;

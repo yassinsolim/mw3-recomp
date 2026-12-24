@@ -110,7 +110,8 @@
     <string name="dlc_cancelled">توقف قبل أن يكتمل.</string>
     <string name="dlc_remove">إزالة</string>
     <string name="dlc_remove_ask">هل تريد إزالة هذه الحزمة من الهاتف (%1$.2f GB)؟ لن تتأثر نسختك على الجهاز.</string>
-    <string name="dlc_check_damaged">الملف %1$s تالف: انسخه مجددًا من جهازك.</string>
+    <string name="dlc_check_damaged">الملف %1$s تالف: ترويسته لا تطابق المجموع الاختباري الخاص بها (نسخة تعطّلت أو ملف جرى تغييره). إذا رُفض الملف نفسه مرة أخرى فالخلل في الملف ذاته: أنشئ نسخة جديدة من جهازك.</string>
+    <string name="dlc_check_block_source">الملف %1$s تالف: كتلة منه لا تطابق قيمة التجزئة الخاصة بها (نسخة تعطّلت أو ملف جرى تغييره). لم تتم إضافته. إذا رُفض الملف نفسه مرة أخرى فالخلل في الملف ذاته: أنشئ نسخة جديدة من جهازك.</string>
     <string name="dlc_check_incomplete">الملف %1$s غير مكتمل: انسخه مجددًا من جهازك.</string>
     <string name="dlc_check_other_game">‏%1$s مخصص للعبة أخرى (%2$s)، وليس لهذه اللعبة.</string>
     <string name="dlc_check_other_kind">%1$s ليس حزمة خرائط أو تحديثًا لهذه اللعبة.</string>

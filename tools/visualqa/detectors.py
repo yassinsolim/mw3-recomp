@@ -5,7 +5,7 @@ what they were measured against. docs/visualqa.md has the labelled
 recordings and the precision and recall the numbers below gave on them
 (`visualqa.py calibrate` measures them again).
 """
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, replace
 
 import cv2
 import numpy as np
@@ -490,6 +490,35 @@ def local_flicker(m, context, t, whole_rows=(), trains=()):
     return findings
 
 
+# How long before and after the log's line that the renderer switched the sun's shadows a solid patch is that switch's:
+# the new pipelines are built within about 0.2 s of it, and a recording is placed in the run to some hundredths of a
+# second (one of the two faults read 0.02 s before its line).
+SUN_SWITCH_SECONDS = (0.2, 1.0)
+
+
+def solid_patches(m, context):
+    """Patches that were pure black or pure white for a few frames: a draw left out, or drawn with constants that are
+    not its own. What counts as one is in solid.py; here it is where the run was. In a fight an explosion's middle is
+    white and a muzzle's flash lights a dark room for as long, so there it is judged only where the sun's shadows have
+    just been switched, the moment both recorded faults are of."""
+    rows = [int(row) for row in np.flatnonzero(m.solid) if context.in_play(m.seconds[row])]
+    switches = context.log.sun_switches if context.log is not None else []
+    switched = [row for row in rows
+                if any(-SUN_SWITCH_SECONDS[0] <= context.run_seconds(m.seconds[row]) - at <= SUN_SWITCH_SECONDS[1]
+                       for at in switches)]
+
+    def describe(group, worst):
+        return (f"{len(group)} patch{'es' if len(group) > 1 else ''} solid for some frames and then the picture again, "
+                f"the largest {'white' if m.solid_lit[worst] else 'black'} for {m.solid_frames[worst]:.0f} frames, "
+                f"{m.solid[worst] * 100:.1f}% of the frame at {m.solid_x[worst]:.2f},{m.solid_y[worst]:.2f}")
+
+    findings = []
+    for group, where in ((switched, replace(context, combat_from=None)),
+                         ([row for row in rows if row not in switched], context)):
+        findings += _calm_and_combat("solid-patch", group, m, where, 1, lambda row: m.solid[row], describe)
+    return findings
+
+
 def _moves_with_the_picture(m, group, t):
     """Whether a run of lattice frames is a wall of the map: in most of its frames (a repeated frame of the
     recording says nothing) its blocks moved with what is round them since the frame before."""
@@ -759,6 +788,7 @@ def from_pictures(m, context, t):
     whole = whole_flicker(m, context, t, trains)
     findings = list(whole)
     findings += local_flicker(m, context, t, [finding.frame for finding in whole], trains)
+    findings += solid_patches(m, context)
     findings += blocks(m, context, t)
     findings += blank(m, context, t)
     findings += missing_geometry(m, context, t)
