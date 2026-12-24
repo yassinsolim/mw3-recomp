@@ -1484,6 +1484,8 @@ class MainActivity : PadActivity() {
         if (BuildConfig.UPDATE_REPO.isEmpty()) return
         thread(name = "update-check", isDaemon = true) {
             var offered = false
+            // The release list was fetched and read to its end (UpdateCheck).
+            var answered = false
             try {
                 val list = BuildConfig.UPDATE_API.ifEmpty {
                     "https://api.github.com/repos/${BuildConfig.UPDATE_REPO}/releases?per_page=10"
@@ -1553,10 +1555,11 @@ class MainActivity : PadActivity() {
                         }
                         break
                     }
+                    answered = true
                 }
             } catch (_: Throwable) {
             }
-            if (manual && !offered) {
+            if (UpdateCheck.said(manual, offered, answered) == UpdateCheck.Said.UP_TO_DATE) {
                 runOnUiThread {
                     PadScreens.dialog(this)
                         .setMessage(R.string.up_to_date)
