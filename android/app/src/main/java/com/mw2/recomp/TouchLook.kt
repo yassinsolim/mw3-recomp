@@ -115,8 +115,17 @@ class GyroLook {
      * [rotation] decides the second number only: the screen's left-to-right
      * axis is the phone's +X at ROTATION_0, -Y at ROTATION_90, -X at
      * ROTATION_180 and +Y at ROTATION_270.
+     *
+     * [bias], radians a second about the phone's X, Y and Z, is a gyroscope
+     * error the attitude turns with (GyroBias): the part of it about the
+     * vertical, which the sensor's fusion cannot see, is taken off the turn.
+     * [vertical] is then what the attitude turned about the vertical before
+     * that, for GyroBias to learn from.
      */
-    fun turn(x: Float, y: Float, z: Float, w: Float, nanos: Long, rotation: Int, out: FloatArray): Boolean {
+    fun turn(
+        x: Float, y: Float, z: Float, w: Float, nanos: Long, rotation: Int, out: FloatArray, bias: FloatArray? = null,
+    ): Boolean {
+        vertical = Float.NaN
         val length = sqrt(x * x + y * y + z * z + w * w)
         if (length < 0.5f) return false
         val qx = x / length
@@ -150,6 +159,21 @@ class GyroLook {
             worldW = -worldW
             localX = -localX
             localY = -localY
+        }
+        vertical = 2f * worldZ
+        verticalSeconds = seconds
+        if (bias != null) {
+            // The phone's up (the attitude takes the phone's axes to the
+            // world's, whose Z is up), and the error's turn about it over
+            // this sample: half its angle comes off the world's turn about
+            // the vertical, and off the phone's own turn along each axis.
+            val upX = 2f * (qx * qz - qw * qy)
+            val upY = 2f * (qy * qz + qw * qx)
+            val upZ = 1f - 2f * (qx * qx + qy * qy)
+            val half = 0.5f * (bias[0] * upX + bias[1] * upY + bias[2] * upZ) * seconds
+            worldZ -= half
+            localX -= half * upX
+            localY -= half * upY
         }
         // The screen's left-to-right axis among the phone's own. With the
         // display at ROTATION_90 the phone has been turned anticlockwise
@@ -187,6 +211,12 @@ class GyroLook {
         out[1] = down
         return true
     }
+
+    /** Radians the last attitude turned about the vertical (anticlockwise from above) as reported, over [verticalSeconds]; NaN when it was no turn. */
+    var vertical = Float.NaN
+        private set
+    var verticalSeconds = 0f
+        private set
 
     private companion object {
         const val DEGREES = 57.29578f
