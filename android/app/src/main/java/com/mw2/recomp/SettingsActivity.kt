@@ -38,8 +38,8 @@ class SettingsActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
 
-    /** Which server check of the performance reports' switch counts (PerfOptIn). */
-    private val perfOptIn = PerfOptIn()
+    /** Which server check of the performance reports' switch counts: one for the process, as a check outlives its screen (PerfOptIn). */
+    private val perfOptIn = PerfOptIn.process
 
     /** Whether the phone's graphics chip is a Mali, where the Resolution scale sizes the 3D scene (ResolutionScale). */
     private val onMali: Boolean by lazy { ResolutionScale.isMali(DeviceInfo.gpu(this)) }
