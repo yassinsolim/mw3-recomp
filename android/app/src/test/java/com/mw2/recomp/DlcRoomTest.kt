@@ -41,4 +41,16 @@ class DlcRoomTest {
         File(target.path + ".part").writeBytes(ByteArray(700))
         assertEquals(1700L, Dlc.room(1000, listOf(target, File(folder.root, "map_pack_1"))))
     }
+
+    @Test
+    fun aPackageOfUnknownSizeCountsWhatItsHeaderSays() {
+        // A folder from a provider that gives no size (0): the package's
+        // own header says how long it is, and that is what the copy writes.
+        assertEquals(1_500_000_000L, Dlc.needed(listOf(0L to 1_500_000_000L)))
+    }
+
+    @Test
+    fun theSizeTheProviderGaveIsKept() {
+        assertEquals(2300L, Dlc.needed(listOf(1000L to 900L, 1300L to 1300L)))
+    }
 }

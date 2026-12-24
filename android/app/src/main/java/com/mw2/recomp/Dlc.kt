@@ -439,7 +439,7 @@ object Dlc {
                 whole = { (verify(context, there, cancelled) == true).also { whole -> if (!whole) damaged.add(found.name.ifEmpty { source.name }) } },
             ) { check(there) }
         }
-        val total = wanted.sumOf { it.first.size }
+        val total = needed(wanted.map { (source, found) -> source.size to found.bytes })
         val room = room(folder.usableSpace, wanted.map { File(folder, safeName(it.first.name)) })
         if (total > room) {
             throw IOException(context.getString(R.string.dlc_no_room, total / 1e9, room / 1e9))
@@ -500,6 +500,14 @@ object Dlc {
      */
     fun room(free: Long, targets: List<File>): Long =
         free + targets.distinct().sumOf { File(it.path + ".part").let { partial -> if (partial.isFile) partial.length() else 0L } }
+
+    /**
+     * The bytes copies of packages need, from each one's size as its
+     * provider gave it and as its own header says: a provider that gives no
+     * size (0) would otherwise have its package counted as nothing, the
+     * check pass, and the drive fill part-way through the copies.
+     */
+    fun needed(sizes: List<Pair<Long, Long>>): Long = sizes.sumOf { (size, header) -> if (size > 0) size else header }
 
     /** A document's name as a file's: the console's names are letters and digits, and nothing else is let through as a path. */
     private fun safeName(name: String): String = name.substringAfterLast('/').substringAfterLast('\\').ifEmpty { "package" }
