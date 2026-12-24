@@ -484,6 +484,20 @@ int main()
         // Open-only dispositions still do not create.
         assert(Create("cache0:\\absent.dat", GENERIC_WRITE, FILE_OPEN).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
         assert(Create("cache0:\\absent.dat", GENERIC_WRITE, FILE_OVERWRITE).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
+
+#ifdef __linux__
+        // A write the storage refuses is a failed write. A save is a few
+        // kilobytes, which the C library only buffers: the refusal (a full
+        // phone) comes from the flush, and the title was told its save was
+        // written while the file was left empty. /dev/full refuses every
+        // write with ENOSPC.
+        fs::create_symlink("/dev/full", saves / "profile" / "full.dat");
+        o = Create("cache0:\\profile\\full.dat", GENERIC_READ | GENERIC_WRITE, FILE_OPEN);
+        assert(o.status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        fs::remove(saves / "profile" / "full.dat");
+#endif
     }
     UnmountDevice("cache0");
     assert(Create("cache0:\\profile\\save.dat", GENERIC_READ, FILE_OPEN).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
