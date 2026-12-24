@@ -125,6 +125,69 @@ class PictureChecks(unittest.TestCase):
         # A patch that lights a third of the frame moves its mean, and is still not the whole frame's flicker.
         self.assertNotIn("flicker", checks(pictures))
 
+    def solid(self, first, last, colour, at=(600, 200), grow=0, step=2, count=60):
+        """A sliding view with a block of one colour in frames `first` to `last`, that goes with the view (`step`
+        pixels a frame) and gets wider by `grow` pixels a frame."""
+        pictures = drifting(count)
+        for index in range(first, last + 1):
+            left = at[0] + step * index
+            pictures[index] = pictures[index].copy()
+            pictures[index][at[1]:at[1] + 120, left:left + 110 + grow * (index - first)] = colour
+        return pictures
+
+    def test_a_block_solid_black_or_white_for_some_frames(self):
+        # World at War on the Flip 2 as the sun's shadows come on: a wall's block black for 3 frames, the sunlit ground
+        # white for 6 different ones. Too long for the one-frame check, which passed both runs.
+        for frames_long, colour in ((3, (4, 2, 3)), (6, (250, 255, 252)), (12, (0, 0, 0))):
+            pictures = self.solid(20, 19 + frames_long, colour)
+            self.assertEqual(checks(pictures), {"solid-patch": detectors.FAIL})
+            self.assertEqual(checks(pictures, assume_play=False), {})
+        # The game at 30 frames a second, each of its frames recorded twice.
+        pictures = [picture for picture in self.solid(10, 13, (0, 0, 0), count=30) for _ in range(2)]
+        self.assertEqual(checks(pictures), {"solid-patch": detectors.FAIL})
+        # Another one near it that comes and goes first is not the end of it: the faulty one is still counted.
+        pictures = self.solid(20, 25, (0, 0, 0), at=(400, 200))
+        for index in (21, 22):
+            pictures[index] = pictures[index].copy()
+            pictures[index][200:320, 590 + 2 * index:700 + 2 * index] = 0
+        self.assertEqual(checks(pictures), {"solid-patch": detectors.FAIL})
+        # A little of it covered, and more of its colour near by: it has not moved there.
+        pictures = self.solid(20, 25, (0, 0, 0), at=(400, 200))
+        for index in (22, 23):
+            pictures[index] = pictures[index].copy()
+            pictures[index][200:220, 400 + 2 * index:430 + 2 * index] = 128
+            pictures[index][140:400, 525 + 2 * index:775 + 2 * index] = 0
+        # So much black at once is also a warning of the check for missing parts: that one is not asked about here.
+        self.assertEqual(checks(pictures).get("solid-patch"), detectors.FAIL)
+
+    def test_what_a_solid_patch_is_not(self):
+        # One frame of it is the one-frame check's, and is said once.
+        self.assertEqual(checks(self.solid(20, 20, (0, 0, 0))), {"local-flicker": detectors.FAIL})
+        # Two frames are a muzzle's flash as often as a fault.
+        self.assertNotIn("solid-patch", checks(self.solid(20, 21, (255, 255, 255))))
+        # What stays is a door that opened, or a lamp.
+        self.assertNotIn("solid-patch", checks(self.solid(20, 59, (0, 0, 0))))
+        self.assertNotIn("solid-patch", checks(self.solid(20, 55, (0, 0, 0))))
+        # A block of the scene's own brightness range is dark, not black.
+        self.assertNotIn("solid-patch", checks(self.solid(20, 24, (30, 30, 30))))
+        # One that narrows (a figure that turns, a gap that closes) changes its shape before it goes.
+        self.assertNotIn("solid-patch", checks(self.solid(20, 26, (0, 0, 0), grow=-14)))
+        # Another scene behind it when it goes: a cut, or something that crossed the view.
+        pictures = self.solid(20, 24, (0, 0, 0))
+        pictures[25:] = drifting(35, scene(9))
+        self.assertNotIn("solid-patch", checks(pictures))
+
+    def test_a_solid_patch_in_a_fight_is_judged_where_the_suns_shadows_switch(self):
+        # In a fight an explosion's middle is white for as long; at the switch it is the fault that was recorded.
+        pictures = self.solid(20, 24, (0, 0, 0))
+        self.assertEqual(checks(pictures, combat_from=0.0), {"solid-patch": detectors.NOTE})
+        line = "   {:.3f} [i] adaptive: the sun's shadows {}: the frames have room for them\n"
+        for at, word, severity in ((0.3, "on", detectors.FAIL), (0.3, "off", detectors.FAIL),
+                                   (0.6, "on", detectors.NOTE)):
+            log = gamelog.parse(line.format(at, word))
+            self.assertEqual(log.sun_switches, [at])
+            self.assertEqual(checks(pictures, combat_from=0.0, log=log), {"solid-patch": severity})
+
     def found(self, pictures, check="flicker", rate=60.0, **context):
         found = detectors.from_pictures(run_of(pictures, rate), detectors.Context(**context), detectors.Thresholds())
         return sorted(finding.severity for finding in found if finding.check == check)
