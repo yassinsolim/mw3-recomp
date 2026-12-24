@@ -1559,10 +1559,15 @@ class MainActivity : PadActivity() {
                 }
             } catch (_: Throwable) {
             }
-            if (UpdateCheck.said(manual, offered, answered) == UpdateCheck.Said.UP_TO_DATE) {
+            val said = when (UpdateCheck.said(manual, offered, answered)) {
+                UpdateCheck.Said.UP_TO_DATE -> R.string.up_to_date
+                UpdateCheck.Said.NOT_REACHED -> R.string.update_check_failed
+                UpdateCheck.Said.NOTHING -> null
+            }
+            if (said != null) {
                 runOnUiThread {
                     PadScreens.dialog(this)
-                        .setMessage(R.string.up_to_date)
+                        .setMessage(said)
                         .setPositiveButton(R.string.close, null)
                         .show()
                 }

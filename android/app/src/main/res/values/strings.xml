@@ -26,6 +26,7 @@
     <string name="check_updates">CHECK FOR UPDATES</string>
     <string name="quit_launcher">QUIT</string>
     <string name="up_to_date">This is the newest version.</string>
+    <string name="update_check_failed">The releases could not be reached, so it is not known whether a newer version is out. Check the connection and try again later.</string>
     <!-- The launcher's card before an entry is chosen: what the app is. -->
     <string name="detail_default_text">This app contains no game. It plays your own copy, built on this device from the disc you own. Tap an entry to open it.</string>
     <string name="launch_other">Launch %1$s</string>
