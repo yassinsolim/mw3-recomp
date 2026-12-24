@@ -682,7 +682,10 @@ namespace vk::renderer::detail
         // output state (renderer_draw.cpp). An object drawn the frame
         // before whose shaders change is drawn with the ones it had until
         // its new pipeline is built, rather than skipped: skipped, it was
-        // gone from the screen for those frames.
+        // gone from the screen for those frames. Where the title drew it
+        // merged with other surfaces the frame before, under other indices,
+        // the draw that shares the most of them stands in (`state`,
+        // `indices`, `indexBytes`; stand_in::Merged).
         //
         // With the shaders go the pixel constants, booleans and loop counts
         // the object was drawn with: where they lie in the arena (from its
@@ -718,6 +721,8 @@ namespace vk::renderer::detail
             // windows above were copied out of the arena into the frame's
             // `kept` and are offsets into it (stand_in_constants.h).
             bool pixelConstants = false, held = false;
+            uint64_t state = 0;                    // hash of the output state and the first vertex
+            uint32_t indices = 0, indexBytes = 0;  // where its indices are in the title's memory
         };
         struct DrawnFrame
         {

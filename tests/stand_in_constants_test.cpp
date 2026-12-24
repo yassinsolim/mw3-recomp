@@ -10,6 +10,9 @@
 // The arena here is a byte array in three slots; a draw writes its windows into
 // the slot it is made in, as the renderer's does, and a begin of a slot fills it
 // with what the new frame's draws would write.
+//
+// And which draw stands in for an object whose indices are new, the title having
+// merged it with other surfaces the frame before.
 #include "stand_in_constants.h"
 
 #include <cstdint>
@@ -42,6 +45,8 @@ namespace
         uint64_t slotBegin = 0;
         uint32_t pixelFloats = 0, booleans = 0, loops = 0;
         bool pixelConstants = false, held = false;
+        uint64_t state = 0;
+        uint32_t indices = 0, indexBytes = 0;
     };
 
     struct Frame
@@ -318,6 +323,31 @@ namespace
                   !Milestone(200) && Milestone(1000000),
               "the count is logged at powers of ten");
     }
+
+    void MergedSurfaces()
+    {
+        // World at War's Dome at the frames after the sun's shadows came on: the
+        // runs of indices of one material, in one output state.
+        const auto run = [](uint64_t state, uint32_t indices, uint32_t bytes) {
+            Draw draw;
+            draw.state = state;
+            draw.indices = indices;
+            draw.indexBytes = bytes;
+            return draw;
+        };
+        const std::vector<Draw> draws = { run(1, 0xA631A346, 0xC0), run(1, 0xA631ACBE, 0x90), run(1, 0xA631AD60, 0x9C),
+                                          run(2, 0xA631ACBE, 0x13E), run(1, 0xFFFFFFF0, 0x10), run(1, 0xA6320000, 0x40),
+                                          run(1, 0xA6320000, 0x40) };
+        Check(Merged(draws, 1, 0xA631A346, 0x48) == &draws[0], "part of a run: the run");
+        Check(Merged(draws, 1, 0xA631ACBE, 0x13E) == &draws[2], "two runs drawn as one: the one that shares the most");
+        Check(Merged(draws, 2, 0xA631A346, 0x48) == nullptr, "no run of another output state");
+        Check(Merged(draws, 1, 0xA631A406, 0x18) == nullptr, "a run that begins where another ends shares nothing");
+        Check(Merged(draws, 1, 0xA631A320, 0x26) == nullptr, "nor one that ends where it begins");
+        Check(Merged(draws, 1, 0xA6320010, 0x10) == &draws[6], "drawn twice: the last of them");
+        Check(Merged(draws, 1, 0xFFFFFFF8, 0x8) == &draws[4], "a run that ends where the addresses do");
+        Check(Merged(draws, 1, 0xA631A346, 0) == nullptr, "no indices");
+        Check(Merged(std::vector<Draw>(), 1, 0xA631A346, 0x48) == nullptr, "no frame before");
+    }
 }
 
 int main()
@@ -331,6 +361,7 @@ int main()
     StoreFull();
     EarlyBegins();
     Milestones();
+    MergedSurfaces();
     if (g_failures) { std::printf("%d checks failed\n", g_failures); return 1; }
     std::printf("stand-in constants: all checks passed\n");
     return 0;
