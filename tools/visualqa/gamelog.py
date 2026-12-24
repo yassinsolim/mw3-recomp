@@ -32,6 +32,8 @@ _ZOMBIES_STATS = "dw: kept stats_zm for"
 # A match's bots say when each of them spawns (runtime/bots.cpp, "bots: Bot Yarrow spawned (team 2)"):
 # GameLog.bots_from.
 _BOT_SPAWNED = re.compile(r"bots: Bot \S+ spawned\b")
+# The renderer's line where it switches the sun's shadows on or off by the load: GameLog.sun_switches.
+_SUN_SWITCHED = "adaptive: the sun's shadows o"
 
 
 @dataclass
@@ -97,6 +99,8 @@ class GameLog:
     # and two runs failed on a frame of 107.8 and 108.6 s (a killcam's first frame, a bot's rifle crossing
     # the edge of the view). None where the log has no such line.
     bots_from: float = None
+    # The seconds of the run the renderer switched the sun's shadows on or off in.
+    sun_switches: list = field(default_factory=list)
 
     def dump_seconds(self, number):
         """The second of the run a picture with this frame number was written in, between the lines the log has."""
@@ -144,6 +148,9 @@ def parse(text):
         if log.bots_from is None and _BOT_SPAWNED.search(line):
             said = _LINE_TIME.match(line)
             log.bots_from = float(said.group(1)) if said else heard
+        if _SUN_SWITCHED in line:
+            said = _LINE_TIME.match(line)
+            log.sun_switches.append(float(said.group(1)) if said else heard)
         if "report: second" in line:
             found = _SECOND.search(line)
             if found:
