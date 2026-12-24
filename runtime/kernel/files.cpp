@@ -978,8 +978,18 @@ PPC_FUNC(__imp__NtWriteFile)
     const int64_t offset = offsetPtr ? int64_t(uint64_t(*GuestPtr<be64>(offsetPtr))) : -1;
     if (offset >= 0) Seek(file->handle, offset);
     else std::fseek(file->handle, 0, SEEK_CUR);          // the same rule, the other way round
-    const size_t put = std::fwrite(guest::Base() + buffer, 1, length, file->handle);
-    std::fflush(file->handle);
+    size_t put = std::fwrite(guest::Base() + buffer, 1, length, file->handle);
+    // A small write only fills the C library's buffer, so fwrite counts all
+    // of it even on a full phone: the storage's refusal comes from the flush.
+    // Ignored, the title was told its save was written and the file was left
+    // short or empty.
+    if (std::fflush(file->handle) != 0)
+    {
+        const int error = errno;
+        put = 0;
+        std::clearerr(file->handle);
+        LOGK("write %s failed: %s", file->path.filename().string().c_str(), std::strerror(error));
+    }
     const uint64_t end = Tell(file->handle);
     if (end > file->size) file->size = end;
 
