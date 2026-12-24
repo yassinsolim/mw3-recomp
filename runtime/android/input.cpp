@@ -102,9 +102,40 @@ namespace
         int16_t x = 0, y = 0;           // to here
     } g_stick;
 
+    // The gyroscope's share of that stick. A phone lying still is not still
+    // to its sensor: on an AYN Thor on a table the view's turn by it was
+    // 0.0001 to 0.002 degrees a frame, its sign changing from frame to
+    // frame (GyroLook in the app already scales anything under a degree a
+    // second down towards nothing, so it is not more). Onto the stick every
+    // such amount became a push to the dead zone's edge, to one side and
+    // then the other, 2,400 to 3,000 times a minute: nothing for the view,
+    // which turns by what is beyond the dead zone, but a wobble for a scene
+    // that reads the stick itself. So the gyroscope reaches the stick only
+    // while its own rate, smoothed over a tenth of a second, is a hand's:
+    // until then its turns are held (and fade, so the noise does not add
+    // up), and given with the first frame that is. The angle it hands a
+    // title's view (mouse_look.h) is not held: there the noise is a turn of
+    // a few thousandths of a degree, as small as it is.
+    constexpr float kGyroMoving = 0.25f;    // degrees a second of the view's, smoothed: the phone is being turned,
+    constexpr float kGyroStill = 0.125f;    // and below this it is still again
+    constexpr float kGyroSmooth = 0.1f;     // seconds the rate is smoothed over
+    constexpr float kGyroRemembered = 1.0f; // and no more than this is remembered of it, so a quick turn's end is still in a fifth of a second
+    constexpr float kGyroFade = 0.25f;      // seconds what is held fades over while the phone is still
+    struct
+    {
+        float right = 0, down = 0;          // degrees since the last frame
+        float heldRight = 0, heldDown = 0;  // degrees held while still
+        float rateRight = 0, rateDown = 0;  // degrees a second, smoothed
+        bool moving = false;
+    } g_gyro;
+    // An owed stick (OwedStick) for less than this is none: a twentieth of a
+    // degree still to turn, which the vehicle turns on by anyway once let go,
+    // and what the gyroscope's noise taken back by the scene would ask for.
+    constexpr float kOwedLeast = 0.005f;
+
     // A turn in degrees, to the title's view where it is taking one and to
     // the stick where it is not, or where the stick is wanted as well.
-    void Turn(float right, float down, long long when)
+    void Turn(float right, float down, long long when, bool gyroscope = false)
     {
         static const bool trace = diag::Flag("MW2_TRACE_LOOK");
         if (trace) LOGI("look: turn %.4f %.4f made at %.2f ms", right, down, double(when) / 1e6);
@@ -116,8 +147,44 @@ namespace
 #endif
         }
         std::lock_guard lock(g_lookLock);
+        if (gyroscope)
+        {
+            g_gyro.right += right;
+            g_gyro.down += down;
+            return;
+        }
         g_stick.right += right;
         g_stick.down += down;
+    }
+
+    // The gyroscope's turns since the last frame, onto the stick's or held
+    // (g_gyro). `fresh`: the first frame, or the first after a pause, which
+    // starts from still. The caller holds g_lookLock.
+    void GyroFrame(float seconds, bool fresh)
+    {
+        const float right = g_gyro.right, down = g_gyro.down;
+        if (fresh) g_gyro = {};
+        g_gyro.right = g_gyro.down = 0;
+        const float smooth = 1.0f - std::exp(-seconds / kGyroSmooth);
+        g_gyro.rateRight += (right / seconds - g_gyro.rateRight) * smooth;
+        g_gyro.rateDown += (down / seconds - g_gyro.rateDown) * smooth;
+        const float rate = std::hypot(g_gyro.rateRight, g_gyro.rateDown);
+        g_gyro.moving = rate >= (g_gyro.moving ? kGyroStill : kGyroMoving);
+        if (rate > kGyroRemembered)
+        {
+            g_gyro.rateRight *= kGyroRemembered / rate;
+            g_gyro.rateDown *= kGyroRemembered / rate;
+        }
+        if (g_gyro.moving)
+        {
+            g_stick.right += g_gyro.heldRight + right;
+            g_stick.down += g_gyro.heldDown + down;
+            g_gyro.heldRight = g_gyro.heldDown = 0;
+            return;
+        }
+        const float fade = std::exp(-seconds / kGyroFade);
+        g_gyro.heldRight = g_gyro.heldRight * fade + right;
+        g_gyro.heldDown = g_gyro.heldDown * fade + down;
     }
 
     // The stick that turns the view by what is waiting, over the frame this
@@ -166,7 +233,9 @@ namespace
         }
         // The first read, or the first after a pause: the frame is not as
         // long as the pause was.
-        const float seconds = g_stick.reading && since < 0.25f ? since : 1.0f / 60.0f;
+        const bool fresh = !g_stick.reading || since >= 0.25f;
+        const float seconds = fresh ? 1.0f / 60.0f : since;
+        GyroFrame(seconds, fresh);
         g_stick.reading = true;
         g_stick.read = now;
         g_stick.turning = false;
@@ -179,7 +248,7 @@ namespace
         {
             g_stick.right = g_stick.down = 0;
             const float asked = std::hypot(owedX, owedY);
-            if (asked == 0.0f) return;
+            if (asked < kOwedLeast) return;
             const float stick =
                 (kDeadZone + (1.0f - kDeadZone - kDeadZoneTop) * std::min(asked, 1.0f)) * 32767.0f / asked;
             g_stick.x = int16_t(std::lround(owedX * stick));
@@ -260,7 +329,7 @@ void android::input::AddGyro(float right, float down, long long when)
         std::lock_guard lock(g_lookLock);
         if (g_gyroMode == 0 || (g_gyroMode == 2 && !g_aiming.load(std::memory_order_relaxed))) return;
     }
-    Turn(right, down, when);
+    Turn(right, down, when, true);
 }
 
 void android::input::ClearLook()
