@@ -94,11 +94,8 @@ class InstallActivity : PadActivity() {
     @Volatile
     private var running = false
 
-    @Volatile
-    private var copying = false
-
-    @Volatile
-    private var activeCopyStream: java.io.InputStream? = null
+    /** The cloud documents being copied in, each with its own go-ahead. */
+    private val imports = ImportJobs()
     private var tuDownloadId: Long = -1
     private var tuTarget: File? = null
 
@@ -185,14 +182,13 @@ class InstallActivity : PadActivity() {
                 tuTarget = null
                 progress.isIndeterminate = false
             }
-            copying = false
-            try { activeCopyStream?.close() } catch (_: Throwable) {}
+            imports.cancelAll()
             cancel.isEnabled = false
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!running && !copying) {
+                if (!running && !imports.busy) {
                     finish()
                     return
                 }
@@ -200,8 +196,7 @@ class InstallActivity : PadActivity() {
                     .setMessage(R.string.install_running_warning)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.close) { _, _ ->
-                        copying = false
-                        try { activeCopyStream?.close() } catch (_: Throwable) {}
+                        imports.cancelAll()
                         if (NativeBridge.isLoaded()) NativeBridge.nativeCancelInstall()
                     }
                     .show()
@@ -363,7 +358,7 @@ class InstallActivity : PadActivity() {
         }
         val destination = File(target, name)
         // What a copy the system ended mid-way left is space this one has.
-        if (!copying) ImportCopy.clearPartials(target)
+        if (!imports.busy) ImportCopy.clearPartials(target)
 
         val free = StatFs(target.absolutePath).availableBytes
         val room = ImportCopy.room(free, destination)
@@ -401,17 +396,17 @@ class InstallActivity : PadActivity() {
     }
 
     private fun copyIn(uri: Uri, destination: File, size: Long) {
-        copying = true
+        val job = imports.start()
         setBusy(true)
         progress.isIndeterminate = size <= 0
         thread(name = "import") {
             var failure: String? = null
             try {
                 val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("no stream")
-                activeCopyStream = input
+                job.stream = input
                 var shown = 0L
                 val result = input.use {
-                    ImportCopy.copy(it, destination, size, { copying }) { done ->
+                    ImportCopy.copy(it, destination, size, { job.going }) { done ->
                         if (done - shown > 8L * 1024 * 1024) {
                             shown = done
                             handler.post {
@@ -431,14 +426,17 @@ class InstallActivity : PadActivity() {
                     is ImportCopy.Result.Failed -> result.error.message ?: "copy failed"
                 }
             } catch (error: Throwable) {
-                failure = if (!copying) getString(R.string.install_cancelled) else (error.message ?: "copy failed")
+                failure = if (!job.going) getString(R.string.install_cancelled) else (error.message ?: "copy failed")
             } finally {
-                activeCopyStream = null
+                job.stream = null
             }
             handler.post {
-                copying = false
-                progress.isIndeterminate = false
-                setBusy(false)
+                imports.finish(job)
+                // Another document chosen with this one may still be copying.
+                if (!imports.busy) {
+                    progress.isIndeterminate = false
+                    setBusy(false)
+                }
                 if (failure == null) {
                     progressText.text = ""
                     useSource(destination.absolutePath)
@@ -863,8 +861,7 @@ class InstallActivity : PadActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
-        copying = false
-        try { activeCopyStream?.close() } catch (_: Throwable) {}
+        imports.cancelAll()
         try {
             unregisterReceiver(tuDownloadDone)
         } catch (_: Throwable) {
