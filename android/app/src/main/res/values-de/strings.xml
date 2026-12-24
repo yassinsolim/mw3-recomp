@@ -110,7 +110,8 @@
     <string name="dlc_cancelled">Vor dem Abschluss abgebrochen.</string>
     <string name="dlc_remove">Entfernen</string>
     <string name="dlc_remove_ask">Dieses Paket vom Handy entfernen (%1$.2f GB)? Deine Kopie auf der Konsole bleibt unberührt.</string>
-    <string name="dlc_check_damaged">%1$s ist beschädigt: Kopiere es erneut von deiner Konsole.</string>
+    <string name="dlc_check_damaged">%1$s ist beschädigt: Der Header stimmt nicht mit seiner eigenen Prüfsumme überein (eine Kopie ist kaputtgegangen oder die Datei wurde verändert). Wird dieselbe Datei erneut abgelehnt, liegt es an der Datei selbst: Erstelle eine neue Kopie von deiner Konsole.</string>
+    <string name="dlc_check_block_source">%1$s ist beschädigt: Ein Block davon stimmt nicht mit seiner Prüfsumme überein (eine Kopie ist kaputtgegangen oder die Datei wurde verändert). Die Datei wurde nicht hinzugefügt. Wird sie erneut abgelehnt, liegt es an der Datei selbst: Erstelle eine neue Kopie von deiner Konsole.</string>
     <string name="dlc_check_incomplete">%1$s ist unvollständig: Kopiere es erneut von deiner Konsole.</string>
     <string name="dlc_check_other_game">%1$s gehört zu einem anderen Spiel (%2$s), nicht zu diesem.</string>
     <string name="dlc_check_other_kind">%1$s ist kein Kartenpaket und kein Titel-Update dieses Spiels.</string>

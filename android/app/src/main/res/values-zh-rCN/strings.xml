@@ -110,7 +110,8 @@
     <string name="dlc_cancelled">未完成就停止了。</string>
     <string name="dlc_remove">移除</string>
     <string name="dlc_remove_ask">要从手机中移除此内容包（%1$.2f GB）吗？主机上的副本不受影响。</string>
-    <string name="dlc_check_damaged">%1$s 已损坏：请从主机重新复制。</string>
+    <string name="dlc_check_damaged">%1$s 已损坏：其文件头与自身的校验和不符（副本损坏，或文件被改动过）。如果同一文件再次被拒绝，则问题出在文件本身：请从主机重新制作一份副本。</string>
+    <string name="dlc_check_block_source">%1$s 已损坏：其中一个块与其哈希值不符（副本损坏，或文件被改动过）。该文件未添加。如果同一文件再次被拒绝，则问题出在文件本身：请从主机重新制作一份副本。</string>
     <string name="dlc_check_incomplete">%1$s 不完整：请从主机重新复制。</string>
     <string name="dlc_check_other_game">%1$s 属于另一款游戏（%2$s），不是这款。</string>
     <string name="dlc_check_other_kind">%1$s 不是本游戏的地图包或游戏更新。</string>
