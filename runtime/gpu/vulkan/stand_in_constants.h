@@ -157,4 +157,15 @@ namespace vk::stand_in
         }
         return found;
     }
+
+    // Whether an object with no draw of the very same indices the frame before
+    // may be stood in for by Merged's. The world's surfaces are merged runs both
+    // where they lay the depth down and where they are drawn in colour over a
+    // depth laid down before, testing it and writing none; neither is blended.
+    // Sprites and marks are, and take new places in one buffer every frame:
+    // another's indices there are not the same surface.
+    inline bool MayMerge(bool writesDepth, bool blended)
+    {
+        return writesDepth || !blended;
+    }
 }

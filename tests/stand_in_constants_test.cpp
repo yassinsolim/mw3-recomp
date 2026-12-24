@@ -348,6 +348,23 @@ namespace
         Check(Merged(draws, 1, 0xA631A346, 0) == nullptr, "no indices");
         Check(Merged(std::vector<Draw>(), 1, 0xA631A346, 0x48) == nullptr, "no frame before");
     }
+
+    void WhatMayMerge()
+    {
+        // Modern Warfare 2's S.S.D.D. on the Retroid Pocket Flip 2, the frame the
+        // sun's shadows came on: the world's surfaces are drawn in colour after
+        // the depth was laid down, so they test it and write none, and are not
+        // blended (1,200 of the frame before's 1,249 recorded draws). Seven runs
+        // that had changed were skipped, though a run of the frame before in the
+        // same state held all their indices, and stayed skipped: holes in the
+        // ground for 15 frames.
+        Check(MayMerge(false, false), "the world's colour after its depth: merged");
+        Check(MayMerge(true, false), "what writes the depth: merged, as before");
+        // Sprites and marks take new places in one buffer every frame: another
+        // sprite's indices are not this one's.
+        Check(!MayMerge(false, true), "a sprite or a mark: not merged");
+        Check(MayMerge(true, true), "blended and writing the depth: as before");
+    }
 }
 
 int main()
@@ -362,6 +379,7 @@ int main()
     EarlyBegins();
     Milestones();
     MergedSurfaces();
+    WhatMayMerge();
     if (g_failures) { std::printf("%d checks failed\n", g_failures); return 1; }
     std::printf("stand-in constants: all checks passed\n");
     return 0;
