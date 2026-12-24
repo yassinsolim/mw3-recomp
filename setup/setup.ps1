@@ -412,17 +412,30 @@ function Read-DiscXex($t) {
     }
 }
 
-# The Windows game's folder holds the disc's files once they are all copied.
-# Only its executable was looked for, to tell whether the copy was done.
+# Whether the Windows game's folder holds the disc's files. The copy goes in
+# the order of the files' names and the executable is among the first, so a copy
+# cut short (Ctrl+C, a full disk) had it: a run without -Iso took that for a
+# finished copy, asked for no image and built the game over a folder without its
+# zones, which the game reports as a dirty disc. A copy that did not finish is
+# marked in the Windows game's folder, beside game\ and not in it, until it has
+# (tests/setup_pc_copy_test.py); a folder from before the mark is taken for
+# finished when it has the executable, as it was.
 function Test-PcGameCopied {
+    if (Test-Path (Join-Path $PcFolder 'game-copy-unfinished.txt')) {
+        Warn 'the last run did not finish copying the game files from the disc image.'
+        return $false
+    }
     Test-Path (Join-Path $PcFolder 'game\default.xex')
 }
 
 # The disc's files, copied into the Windows game's folder (files already there
-# are skipped).
+# are skipped, a half-copied one is copied again).
 function Copy-PcGame($pcGame) {
+    $unfinished = Join-Path $PcFolder 'game-copy-unfinished.txt'
+    Set-Content -LiteralPath $unfinished -Value 'The copy of the game files from the disc image did not finish; setup.cmd -Iso <image> finishes it.'
     Step 'copy the game files from the disc image (read-only; about 7.4 GB)'
     Exec $Python @('tools/xdvdfs.py', $Iso, $pcGame) -Cwd $Repo -Log 'extract_pc_game.log' -Quiet
+    Remove-Item -LiteralPath $unfinished -Force
 }
 
 function Use-VsTools($vcvars) {
