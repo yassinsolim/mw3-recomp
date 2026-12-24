@@ -546,6 +546,47 @@ int main()
         assert(Slurp(package / "savegame.svg") == "new save");
         assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
 
+        // The title writes the same bytes again without starting the file
+        // from empty, and that write lands: the newer save must stay, not be
+        // swapped for the older backup when the package is closed.
+        const auto failThenReopen = [&]
+        {
+            reset();
+            fs::create_symlink("/dev/full", package / "savegame.svg");
+            MountDevice("save", package, backup);
+            Opened f = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+            assert(Write(f.handle, "savegame", 0).status != X_STATUS_SUCCESS);
+            CloseHandle(f.handle);
+            fs::remove(package / "savegame.svg");
+            std::ofstream(package / "savegame.svg", std::ios::binary) << "--------";
+            f = Create("save:\\savegame.svg", GENERIC_READ | GENERIC_WRITE, FILE_OPEN);
+            assert(f.status == X_STATUS_SUCCESS);
+            return f;
+        };
+        o = failThenReopen();
+        assert(Write(o.handle, "save", 0).status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "game", 4).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "savegame");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // Only part of what failed is written again: the save is still not
+        // whole, and the backup comes back.
+        o = failThenReopen();
+        assert(Write(o.handle, "save", 0).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "whole" && Slurp(bad / "savegame.svg") == "save----");
+
+        // Cut to nothing (SetEndOfFile) and written again in full: the new save.
+        o = failThenReopen();
+        SetInfo(o.handle, 20, 0);
+        assert(Write(o.handle, "new save", 0).status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save" && !fs::exists(bad));
+
         // A save that lands keeps the backup where it is.
         reset();
         MountDevice("save", package, backup);

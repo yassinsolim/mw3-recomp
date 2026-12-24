@@ -27,12 +27,12 @@
 #include <atomic>
 #include <cctype>
 #include <cerrno>
+#include <cstdint>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <map>
 #include <mutex>
-#include <set>
 #include <string>
 
 #include <unistd.h>
@@ -83,15 +83,55 @@ namespace
 #endif
     }
 
-    // The files of a mounted save package whose last write the storage
-    // refused, until each is written again from empty (UnmountDevice).
+    // The bytes of a mounted save package's files that the storage refused
+    // to write, until they are written again or cut off (UnmountDevice). By
+    // range rather than by file: a title that writes the same bytes again
+    // without starting the file from empty has a whole save, which must not
+    // be swapped for the older backup, and one that writes only part of
+    // them again does not.
     struct FailedWrites
     {
         std::mutex lock;
-        std::set<fs::path> paths;
-        void Note(const fs::path& p)   { std::lock_guard g(lock); paths.insert(p); }
-        void Forget(const fs::path& p) { std::lock_guard g(lock); paths.erase(p); }
-        bool Any()                     { std::lock_guard g(lock); return !paths.empty(); }
+        std::map<fs::path, std::map<uint64_t, uint64_t>> ranges;   // file -> start -> end
+
+        void Note(const fs::path& p, uint64_t start, uint64_t end)
+        {
+            if (end <= start) end = start + 1;              // a refused empty write still counts
+            std::lock_guard g(lock);
+            auto& r = ranges[p];
+            Cut(r, start, end);
+            r[start] = end;
+        }
+        // Written as the title asked.
+        void Wrote(const fs::path& p, uint64_t start, uint64_t end)
+        {
+            std::lock_guard g(lock);
+            auto it = ranges.find(p);
+            if (it == ranges.end()) return;
+            Cut(it->second, start, end);
+            if (it->second.empty()) ranges.erase(it);
+        }
+        // The file ends at `size` now: what failed past it is gone.
+        void Truncated(const fs::path& p, uint64_t size)
+        {
+            Wrote(p, size, UINT64_MAX);
+        }
+        // Started again from empty.
+        void Forget(const fs::path& p) { std::lock_guard g(lock); ranges.erase(p); }
+        bool Any()                     { std::lock_guard g(lock); return !ranges.empty(); }
+
+    private:
+        static void Cut(std::map<uint64_t, uint64_t>& r, uint64_t start, uint64_t end)
+        {
+            std::map<uint64_t, uint64_t> kept;
+            for (const auto& [s, e] : r)
+            {
+                if (e <= start || s >= end) { kept[s] = e; continue; }
+                if (s < start) kept[s] = start;
+                if (e > end) kept[end] = e;
+            }
+            r.swap(kept);
+        }
     };
 
     struct FileObject : Object
@@ -1043,6 +1083,7 @@ PPC_FUNC(__imp__NtWriteFile)
     const int64_t offset = offsetPtr ? int64_t(uint64_t(*GuestPtr<be64>(offsetPtr))) : -1;
     if (offset >= 0) Seek(file->handle, offset);
     else std::fseek(file->handle, 0, SEEK_CUR);          // the same rule, the other way round
+    const uint64_t start = Tell(file->handle);
     size_t put = std::fwrite(guest::Base() + buffer, 1, length, file->handle);
     // A small write only fills the C library's buffer, so fwrite counts all
     // of it even on a full phone: the storage's refusal comes from the flush.
@@ -1059,7 +1100,11 @@ PPC_FUNC(__imp__NtWriteFile)
     if (end > file->size) file->size = end;
 
     const uint32_t status = (put == length) ? X_STATUS_SUCCESS : X_STATUS_UNSUCCESSFUL;
-    if (status != X_STATUS_SUCCESS && file->failed) file->failed->Note(file->path);
+    if (file->failed)
+    {
+        if (status != X_STATUS_SUCCESS) file->failed->Note(file->path, start, start + length);
+        else file->failed->Wrote(file->path, start, start + length);
+    }
     if (iosb) { iosb->status = status; iosb->information = uint32_t(put); }
     if (event) event->Set();
     if (TraceFiles())
@@ -1175,7 +1220,11 @@ PPC_FUNC(__imp__NtSetInformationFile)
         {
             const uint64_t end = *GuestPtr<be64>(buffer);
             std::fflush(file->handle);
-            if (ftruncate(fileno(file->handle), off_t(end)) == 0) file->size = end;
+            if (ftruncate(fileno(file->handle), off_t(end)) == 0)
+            {
+                file->size = end;
+                if (file->failed) file->failed->Truncated(file->path, end);
+            }
         }
         else if (infoClass == FileDispositionInformation)
         {
