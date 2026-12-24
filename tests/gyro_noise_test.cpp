@@ -7,7 +7,7 @@
 // Ghosts' campaign: "rx 10 ry -6561", "rx -6 ry 6635"). Here:
 //   * that Thor's own turns, from its log (gyro_noise_thor.inc), move the stick at no read;
 //   * nor does a sensor's noise as its datasheet gives it, with a bias, through the app's taper (GyroLook), at
-//     sensitivity 1 and 2;
+//     sensitivity 1, 2 and 4 (the app's highest);
 //   * a slow deliberate turn (a degree a second, noise and all) moves the stick within a few frames, the right
 //     way at every read after, and a quick one at once and further;
 //   * when the turn ends the stick is back at rest within a third of a second, and stays there;
@@ -176,7 +176,7 @@ namespace
 #ifndef GYRO_NOISE_ANGLE
     void TestDatasheetNoise()
     {
-        for (float sensitivity : { 1.0f, 2.0f })
+        for (float sensitivity : { 1.0f, 2.0f, 4.0f })
         {
             Settle();
             Phone phone = Still(sensitivity);
