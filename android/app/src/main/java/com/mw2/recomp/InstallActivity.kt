@@ -94,11 +94,8 @@ class InstallActivity : PadActivity() {
     @Volatile
     private var running = false
 
-    @Volatile
-    private var copying = false
-
-    @Volatile
-    private var activeCopyStream: java.io.InputStream? = null
+    /** The cloud documents being copied in, each with its own go-ahead. */
+    private val imports = ImportJobs()
     private var tuDownloadId: Long = -1
     private var tuTarget: File? = null
 
@@ -185,14 +182,13 @@ class InstallActivity : PadActivity() {
                 tuTarget = null
                 progress.isIndeterminate = false
             }
-            copying = false
-            try { activeCopyStream?.close() } catch (_: Throwable) {}
+            imports.cancelAll()
             cancel.isEnabled = false
         }
 
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
-                if (!running && !copying) {
+                if (!running && !imports.busy) {
                     finish()
                     return
                 }
@@ -200,8 +196,7 @@ class InstallActivity : PadActivity() {
                     .setMessage(R.string.install_running_warning)
                     .setNegativeButton(R.string.cancel, null)
                     .setPositiveButton(R.string.close) { _, _ ->
-                        copying = false
-                        try { activeCopyStream?.close() } catch (_: Throwable) {}
+                        imports.cancelAll()
                         if (NativeBridge.isLoaded()) NativeBridge.nativeCancelInstall()
                     }
                     .show()
@@ -309,7 +304,9 @@ class InstallActivity : PadActivity() {
         linkMode.isEnabled = !extracted
         modeNote.visibility = if (extracted) View.VISIBLE else View.GONE
         if (extracted || prefs.installByCopy) copyMode.isChecked = true else linkMode.isChecked = true
-        begin.isEnabled = NativeBridge.isLoaded() && (source.isNotEmpty() || installDisc.isNotEmpty())
+        // Not while a disc chosen with this one is still being copied in, nor while an install runs.
+        begin.isEnabled = NativeBridge.isLoaded() && (source.isNotEmpty() || installDisc.isNotEmpty()) &&
+            !imports.busy && !running
     }
 
     /** One of Advanced Warfare's two discs as the source's box names it. */
@@ -362,8 +359,11 @@ class InstallActivity : PadActivity() {
             return
         }
         val destination = File(target, name)
+        // What a copy the system ended mid-way left is space this one has.
+        if (!imports.busy) ImportCopy.clearPartials(target)
 
         val free = StatFs(target.absolutePath).availableBytes
+        val room = ImportCopy.room(free, destination)
         val needed = size
         val message = if (size > 0) {
             getString(
@@ -380,7 +380,7 @@ class InstallActivity : PadActivity() {
             .setMessage(message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.import_file) { _, _ ->
-                if (needed > 0 && free < needed) {
+                if (needed > 0 && room < needed) {
                     PadScreens.dialog(this)
                         .setMessage(
                             getString(
@@ -398,55 +398,47 @@ class InstallActivity : PadActivity() {
     }
 
     private fun copyIn(uri: Uri, destination: File, size: Long) {
-        copying = true
+        val job = imports.start()
         setBusy(true)
         progress.isIndeterminate = size <= 0
         thread(name = "import") {
             var failure: String? = null
-            var copied = 0L
             try {
-                contentResolver.openInputStream(uri).use { input ->
-                    if (input == null) throw IllegalStateException("no stream")
-                    activeCopyStream = input
-                    destination.outputStream().use { output ->
-                        val buffer = ByteArray(1 shl 20)
-                        var shown = 0L
-                        while (copying) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            copied += read
-                            if (copied - shown > 8L * 1024 * 1024) {
-                                shown = copied
-                                val done = copied
-                                handler.post {
-                                    if (size > 0) progress.progress = ((done * 1000) / size).toInt()
-                                    progressText.text = getString(
-                                        R.string.copying,
-                                        android.text.format.Formatter.formatFileSize(this, done),
-                                    )
-                                }
+                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("no stream")
+                job.stream = input
+                var shown = 0L
+                val result = input.use {
+                    ImportCopy.copy(it, destination, size, { job.going }) { done ->
+                        if (done - shown > 8L * 1024 * 1024) {
+                            shown = done
+                            handler.post {
+                                if (size > 0) progress.progress = ((done * 1000) / size).toInt()
+                                progressText.text = getString(
+                                    R.string.copying,
+                                    android.text.format.Formatter.formatFileSize(this, done),
+                                )
                             }
                         }
                     }
                 }
-                if (!copying) {
-                    destination.delete()
-                    failure = getString(R.string.install_cancelled)
-                } else if (size > 0 && copied < size) {
-                    destination.delete()
-                    failure = "Incomplete copy: expected $size bytes, got $copied bytes"
+                failure = when (result) {
+                    is ImportCopy.Result.Done -> null
+                    is ImportCopy.Result.Cancelled -> getString(R.string.install_cancelled)
+                    is ImportCopy.Result.Short -> "Incomplete copy: expected ${result.expected} bytes, got ${result.copied} bytes"
+                    is ImportCopy.Result.Failed -> result.error.message ?: "copy failed"
                 }
             } catch (error: Throwable) {
-                destination.delete()
-                failure = if (!copying) getString(R.string.install_cancelled) else (error.message ?: "copy failed")
+                failure = if (!job.going) getString(R.string.install_cancelled) else (error.message ?: "copy failed")
             } finally {
-                activeCopyStream = null
+                job.stream = null
             }
             handler.post {
-                copying = false
-                progress.isIndeterminate = false
-                setBusy(false)
+                imports.finish(job)
+                // Another document chosen with this one may still be copying.
+                if (!imports.busy) {
+                    progress.isIndeterminate = false
+                    setBusy(false)
+                }
                 if (failure == null) {
                     progressText.text = ""
                     useSource(destination.absolutePath)
@@ -871,8 +863,7 @@ class InstallActivity : PadActivity() {
     override fun onDestroy() {
         super.onDestroy()
         handler.removeCallbacksAndMessages(null)
-        copying = false
-        try { activeCopyStream?.close() } catch (_: Throwable) {}
+        imports.cancelAll()
         try {
             unregisterReceiver(tuDownloadDone)
         } catch (_: Throwable) {

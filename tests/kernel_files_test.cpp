@@ -628,7 +628,27 @@ int main()
 
         // What is not such a package is refused, with the reason.
         { std::ofstream(base / "not-a-package", std::ios::binary) << Pattern(0x2000); }
-        assert(!ReadVolume::OpenPackage(base / "not-a-package", error) && !error.empty());
+        assert(!ReadVolume::OpenPackage(base / "not-a-package", error) &&
+               error.find("is not a downloaded content package (LIVE or PIRS): it begins with ") == 0);
+        assert(!ReadVolume::OpenPackage(base / "no-such-file", error) && error.find("cannot be opened (") == 0);
+        // A console-signed package's layout, by the size of its header.
+        {
+            std::string layout = package;
+            layout[0x342] = char(0x97);
+            layout[0x343] = 0x1A;
+            { std::ofstream(base / "two-tables", std::ios::binary) << layout; }
+            assert(!ReadVolume::OpenPackage(base / "two-tables", error) &&
+                   error == "is not a read-only package: its header size is 0x971A");
+        }
+        // Who may use the pack is no part of what the header's hash covers:
+        // a licence table another console wrote does not damage it.
+        {
+            std::string licensed = package;
+            for (size_t at = 0x22C; at < 0x32C; at++) licensed[at] = 0x5A;
+            { std::ofstream(base / "licensed", std::ios::binary) << licensed; }
+            error.clear();
+            assert(ReadVolume::OpenPackage(base / "licensed", error) && error.empty());
+        }
         // A copy that stopped part-way says how much of it is there, by the
         // block count in its header and not by whichever file ends first.
         std::string cut = package.substr(0, size_t(blockAt(0x40)));
@@ -644,6 +664,16 @@ int main()
             damaged[at] ^= 0x10;
             { std::ofstream(base / "damaged", std::ios::binary) << damaged; }
             assert(!ReadVolume::OpenPackage(base / "damaged", error) && error.find("is damaged") == 0);
+            // With the hash it stores and the one it has.
+            const auto hex = [](const uint8_t* bytes) {
+                std::string out;
+                char two[3];
+                for (size_t i = 0; i < 20; i++) { std::snprintf(two, sizeof two, "%02x", bytes[i]); out += two; }
+                return out;
+            };
+            const auto* raw = reinterpret_cast<const uint8_t*>(damaged.data());
+            const auto computed = install::crypto::Sha1(raw + 0x344, 0xB000 - 0x344);
+            assert(error.find("SHA-1 stored " + hex(raw + 0x32C) + ", computed " + hex(computed.data())) != std::string::npos);
         }
         // The newer of two copies of a pack is told by the version in the header.
         std::string newer = package;

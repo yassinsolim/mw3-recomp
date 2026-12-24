@@ -176,11 +176,12 @@ object LogSummary {
     /**
      * What Share sends, and enough on its own for a bug report: the app and
      * the device, how the system says the last runs ended (with a native
-     * crash's backtrace), each process's log, the crash files, what the app
-     * was in the middle of, and this session's lines.
+     * crash's backtrace), what Add DLC refused and why (Dlc.LOG), each
+     * process's log, the crash files, what the app was in the middle of, and
+     * this session's lines.
      *
      * It is shared as a file (LogShare.kt). Each part has a share of at
-     * most 220,000 characters together, so no part can push another out and
+     * most 228,000 characters together, so no part can push another out and
      * the file stays one any app takes: the ends of the logs are the parts
      * anyone reads. A custom driver's own error file takes the last of it
      * where there is one ([driverErrors]).
@@ -197,6 +198,7 @@ object LogSummary {
             Triple("game.log", 70_000, kGameHead), Triple("launcher.log", 40_000, kLauncherHead),
             Triple("last-crash-game.txt", 8_000, 0), Triple("last-crash-launcher.txt", 8_000, 0),
             Triple("boot-trail-game.txt", 3_000, 0), Triple("boot-trail-launcher.txt", 3_000, 0),
+            Triple(Dlc.LOG, Dlc.LOG_MOST, 0),
         ))
         {
             val file = File(context.filesDir, name)
