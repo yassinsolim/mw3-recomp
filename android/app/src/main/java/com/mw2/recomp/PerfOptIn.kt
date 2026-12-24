@@ -14,12 +14,20 @@ package com.mw2.recomp
 class PerfOptIn {
     enum class Verdict { ENABLE, REFUSE, IGNORE }
 
+    private var standing = 0
+
     /** The player turned the switch on: the check this starts is the only one whose answer counts. */
-    fun begin(): Int = 0
+    fun begin(): Int = ++standing
 
     /** The player turned the switch off: no check under way counts any more. */
-    fun cancel() {}
+    fun cancel() {
+        standing++
+    }
 
     /** What to do with the answer of the check [ticket] ([begin]'s) got: [answers] says whether the server answered. */
-    fun settle(ticket: Int, answers: Boolean): Verdict = if (answers) Verdict.ENABLE else Verdict.REFUSE
+    fun settle(ticket: Int, answers: Boolean): Verdict = when {
+        ticket != standing -> Verdict.IGNORE
+        answers -> Verdict.ENABLE
+        else -> Verdict.REFUSE
+    }
 }
