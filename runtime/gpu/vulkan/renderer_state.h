@@ -1095,6 +1095,10 @@ namespace vk::renderer::detail
             // Ahead::unrecorded.
             std::unordered_set<PipelineKey, WordsHash> unrecorded;
             uint64_t asked = 0, used = 0;
+            // What the last summary line said, at which frame, and whether
+            // all asked for were built at the last frame they were near.
+            uint64_t saidAsked = 0, saidUsed = 0, saidAt = 0;
+            bool wasReady = true;
         };
         ShadowTwins shadowTwins;
         // Draws that found their slot's share of the arena full and were

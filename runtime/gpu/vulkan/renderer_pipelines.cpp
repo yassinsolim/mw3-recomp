@@ -1483,10 +1483,32 @@ namespace vk::renderer::detail
         warmup::g_knownQueue.clear();
     }
 
+    // The summary of the shadows' pipelines, said while the run goes on: a
+    // run ended by stopping the app never reaches Shutdown's report.
+    void SayShadowTwins(const char* when)
+    {
+        State::ShadowTwins& run = g.shadowTwins;
+        size_t pairs;
+        {
+            std::lock_guard lock(twins::g_lock);
+            pairs = twins::g_twins.Pairs();
+        }
+        LOGI("renderer: the sun's shadows (%s): %llu pipelines asked for before they came on, %u built, %llu of them"
+             " drawn with since, %u still building; the title's zones named %zu pairs of programs they change", when,
+             (unsigned long long)run.asked, twins::g_built.load(std::memory_order_relaxed),
+             (unsigned long long)run.used, twins::g_pending.load(std::memory_order_relaxed), pairs);
+        run.saidAsked = run.asked;
+        run.saidUsed = run.used;
+        run.saidAt = g.frames;
+    }
+
     void PrepareShadows()
     {
-        if (!adaptive::ShadowsNear()) return;
         State::ShadowTwins& run = g.shadowTwins;
+        // Once a minute at most, when something changed since the last line.
+        if (run.asked && (run.asked != run.saidAsked || run.used != run.saidUsed) && g.frames - run.saidAt >= 3600)
+            SayShadowTwins("so far");
+        if (!adaptive::ShadowsNear()) return;
         if (const uint32_t pairs = twins::g_pairs.load(std::memory_order_acquire); pairs != run.pairs)
         {
             run.pairs = pairs;
@@ -1539,7 +1561,10 @@ namespace vk::renderer::detail
                          std::chrono::steady_clock::now() - start).count());
             }
         }
-        adaptive::ShadowsReady(!twins::g_pending.load(std::memory_order_acquire));
+        const bool ready = !twins::g_pending.load(std::memory_order_acquire);
+        if (ready && !run.wasReady && run.asked) SayShadowTwins("all built");
+        run.wasReady = ready;
+        adaptive::ShadowsReady(ready);
     }
 
     void StopShadowTwins()
@@ -2110,14 +2135,7 @@ namespace vk::renderer::detail
              (unsigned long long)g.standInsGone, (unsigned long long)g.standInsKeptWindows,
              (unsigned long long)(g.standInsKeptBytes >> 10), (unsigned long long)g.standInsKeptLost,
              (unsigned long long)g.framesWithManySlots, (unsigned long long)g.frames);
-        if (g.shadowTwins.asked)
-        {
-            std::lock_guard lock(twins::g_lock);
-            LOGI("renderer: the sun's shadows: %llu pipelines asked for before they came on, %u built, %llu of them"
-                 " drawn with since; the title's zones named %zu pairs of programs they change",
-                 (unsigned long long)g.shadowTwins.asked, twins::g_built.load(std::memory_order_relaxed),
-                 (unsigned long long)g.shadowTwins.used, twins::g_twins.Pairs());
-        }
+        if (g.shadowTwins.asked) SayShadowTwins("at the end");
         {
             // The cost split: the driver's part of a pipeline, and of the
             // shaders before it (their translation is this runtime's).
