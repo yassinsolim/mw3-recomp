@@ -26,6 +26,7 @@ object ImportCopy {
      * called only when no copy of this process is running.
      */
     fun clearPartials(folder: File) {
+        folder.listFiles()?.filter { it.isFile && it.name.endsWith(PARTIAL) }?.forEach { it.delete() }
     }
 
     /**
@@ -34,7 +35,11 @@ object ImportCopy {
      * half-written beside it, so that space is its too.
      */
     fun room(free: Long, destination: File): Long {
-        return free
+        var room = free
+        if (destination.isFile) room += destination.length()
+        val partial = partial(destination)
+        if (partial.isFile) room += partial.length()
+        return room
     }
 
     sealed class Result {
@@ -50,7 +55,7 @@ object ImportCopy {
      * far. Nothing is left under either name unless the result is [Result.Done].
      */
     fun copy(input: InputStream, destination: File, size: Long, keepGoing: () -> Boolean, progress: (Long) -> Unit = {}): Result {
-        val partial = destination
+        val partial = partial(destination)
         var copied = 0L
         try {
             partial.outputStream().use { output ->
@@ -74,6 +79,11 @@ object ImportCopy {
         if (size > 0 && copied < size) {
             partial.delete()
             return Result.Short(size, copied)
+        }
+        destination.delete()
+        if (!partial.renameTo(destination)) {
+            partial.delete()
+            return Result.Failed(java.io.IOException("could not rename ${partial.name}"))
         }
         return Result.Done
     }

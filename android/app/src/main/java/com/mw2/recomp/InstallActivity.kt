@@ -362,8 +362,11 @@ class InstallActivity : PadActivity() {
             return
         }
         val destination = File(target, name)
+        // What a copy the system ended mid-way left is space this one has.
+        if (!copying) ImportCopy.clearPartials(target)
 
         val free = StatFs(target.absolutePath).availableBytes
+        val room = ImportCopy.room(free, destination)
         val needed = size
         val message = if (size > 0) {
             getString(
@@ -380,7 +383,7 @@ class InstallActivity : PadActivity() {
             .setMessage(message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.import_file) { _, _ ->
-                if (needed > 0 && free < needed) {
+                if (needed > 0 && room < needed) {
                     PadScreens.dialog(this)
                         .setMessage(
                             getString(
@@ -403,42 +406,31 @@ class InstallActivity : PadActivity() {
         progress.isIndeterminate = size <= 0
         thread(name = "import") {
             var failure: String? = null
-            var copied = 0L
             try {
-                contentResolver.openInputStream(uri).use { input ->
-                    if (input == null) throw IllegalStateException("no stream")
-                    activeCopyStream = input
-                    destination.outputStream().use { output ->
-                        val buffer = ByteArray(1 shl 20)
-                        var shown = 0L
-                        while (copying) {
-                            val read = input.read(buffer)
-                            if (read <= 0) break
-                            output.write(buffer, 0, read)
-                            copied += read
-                            if (copied - shown > 8L * 1024 * 1024) {
-                                shown = copied
-                                val done = copied
-                                handler.post {
-                                    if (size > 0) progress.progress = ((done * 1000) / size).toInt()
-                                    progressText.text = getString(
-                                        R.string.copying,
-                                        android.text.format.Formatter.formatFileSize(this, done),
-                                    )
-                                }
+                val input = contentResolver.openInputStream(uri) ?: throw IllegalStateException("no stream")
+                activeCopyStream = input
+                var shown = 0L
+                val result = input.use {
+                    ImportCopy.copy(it, destination, size, { copying }) { done ->
+                        if (done - shown > 8L * 1024 * 1024) {
+                            shown = done
+                            handler.post {
+                                if (size > 0) progress.progress = ((done * 1000) / size).toInt()
+                                progressText.text = getString(
+                                    R.string.copying,
+                                    android.text.format.Formatter.formatFileSize(this, done),
+                                )
                             }
                         }
                     }
                 }
-                if (!copying) {
-                    destination.delete()
-                    failure = getString(R.string.install_cancelled)
-                } else if (size > 0 && copied < size) {
-                    destination.delete()
-                    failure = "Incomplete copy: expected $size bytes, got $copied bytes"
+                failure = when (result) {
+                    is ImportCopy.Result.Done -> null
+                    is ImportCopy.Result.Cancelled -> getString(R.string.install_cancelled)
+                    is ImportCopy.Result.Short -> "Incomplete copy: expected ${result.expected} bytes, got ${result.copied} bytes"
+                    is ImportCopy.Result.Failed -> result.error.message ?: "copy failed"
                 }
             } catch (error: Throwable) {
-                destination.delete()
                 failure = if (!copying) getString(R.string.install_cancelled) else (error.message ?: "copy failed")
             } finally {
                 activeCopyStream = null
