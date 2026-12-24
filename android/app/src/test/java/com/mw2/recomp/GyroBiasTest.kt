@@ -165,6 +165,62 @@ class GyroBiasTest {
         assertFalse(replay.bias.known)
     }
 
+    @Test
+    fun aSteadySlowTiltIsNotLearnt() {
+        // Leaning back by 0.4 degrees a second, smoothly: less than 0.3 degrees between two half seconds, so only the
+        // stillness's own gravity tells it from an error (review, 24 Dec: it was learnt as 0.4 about the phone's X).
+        val b = floatArrayOf(0.2f / DEGREES, -0.1f / DEGREES, 0.3f / DEGREES)
+        val replay = Replay()
+        replay.feed(tilting(b, 0.4f / DEGREES, 20f))
+        assertFalse(replay.bias.known)
+    }
+
+    @Test
+    fun aRestoredErrorGivesWayToThisSessionsStillness() {
+        // Kept from a session that learnt it wrong (warmer, or from a turn), as trusted as it gets: 1 degree a second off
+        // about Z.
+        val truth = Replay().apply { feed(still()) }.bias
+        val replay = Replay()
+        replay.bias.restore(truth.bias[0], truth.bias[1], truth.bias[2] + 1f / DEGREES, 1f, 60f)
+        replay.feed(still())
+        // 40 seconds on the table: it counted as 3 of them (it counted as 60, and was still 0.6 off, before).
+        assertEquals(truth.bias[2] * DEGREES, replay.bias.bias[2] * DEGREES, 0.1f)
+    }
+
+    @Test
+    fun aBracedSlowPanIsTheKnownLimit() {
+        // A hand that wavers less than a table's gyroscope allows, panning at an even 1 degree a second: no motion
+        // sensor tells that from an error. It is learnt, and 30 seconds on the table take most of it back off.
+        val b = floatArrayOf(0.86f / DEGREES, -0.44f / DEGREES, 0.53f / DEGREES)
+        val braced = Phone(b, tilt = 0f, pan = { 1f / DEGREES }, tremor = 0.1f / DEGREES)
+        val replay = Replay()
+        replay.feed(braced.run(4f))
+        assertTrue(replay.bias.known)
+        assertEquals(1.53f, replay.bias.bias[2] * DEGREES, 0.1f)
+        replay.feed(still(), offsetMicros = 10_000_000L)
+        assertEquals(0.53f, replay.bias.bias[2] * DEGREES, 0.15f)
+    }
+
+    /** Lying flat, then leaning back about the phone's X at [rate] radians a second, smoothly; its rotation vector follows. */
+    private fun tilting(bias: FloatArray, rate: Float, seconds: Float): List<Sample> {
+        val random = Random(11)
+        val out = ArrayList<Sample>()
+        val noise = 0.05f / DEGREES
+        for (i in 0..(seconds * 200).toInt()) {
+            val micros = i * 5_000L
+            val angle = rate * i / 200f
+            val up = floatArrayOf(0f, sin(angle), cos(angle))
+            out += Sample(4, micros, floatArrayOf(
+                bias[0] + rate + random.nextGaussian().toFloat() * noise,
+                bias[1] + random.nextGaussian().toFloat() * noise,
+                bias[2] + random.nextGaussian().toFloat() * noise,
+            ))
+            out += Sample(1, micros, FloatArray(3) { 9.81f * up[it] + random.nextGaussian().toFloat() * 0.007f })
+            out += Sample(15, micros, floatArrayOf(sin(angle / 2), 0f, 0f, cos(angle / 2)))
+        }
+        return out
+    }
+
     /**
      * A made-up phone: tilted [tilt] degrees about its X, turning about the vertical at [pan] (radians a second, at
      * a second), its gyroscope reading [bias] too, with [tremor] of hand shake (standard deviation, radians a second)

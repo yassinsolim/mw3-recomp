@@ -16,7 +16,8 @@ import kotlin.math.sqrt
  * So the error is learnt as the gyroscope's own three numbers, from the gyroscope itself, and only while the phone is
  * clearly still: in every half second the gyroscope wavers less than [GYRO_WOBBLE] (0.05 a second on the table; a
  * hand, even one holding as still as it can, wavers several times that), the accelerometer less than [ACCEL_WOBBLE]
- * (0.007 on the table) and points the same way within [TILT] of the half second before, the turn it reads is below
+ * (0.007 on the table) and points the same way within 0.3 degrees of the half second before and of the
+ * stillness so far, the turn it reads is below
  * [MAX_BIAS], and each half second's mean is within [STEADY] of the mean so far (an error is constant; a hand's slow
  * turn is not). [FIRST_STILL] seconds of that learn it the first time, [STILL] after that, and a longer stillness keeps
  * refining it. What it learns of the vertical then follows the phone's tilt: the vertical is a different mix of the
@@ -68,18 +69,24 @@ class GyroBias {
     private val lastUp = FloatArray(3)
     private var haveLastUp = false
 
-    /** Puts back what an earlier session learnt. */
+    /**
+     * Puts back what an earlier session learnt. It counts for no more than [FIRST_STILL] seconds of stillness, however
+     * long it was learnt over: the phone may be warmer or colder now, and the value may have been learnt from a turn
+     * no sensor could tell from stillness, so this session's own stillness soon outweighs it.
+     */
+    @Synchronized
     fun restore(x: Float, y: Float, z: Float, follows: Float, seconds: Float) {
         if (!(abs(x) < MAX_BIAS && abs(y) < MAX_BIAS && abs(z) < MAX_BIAS) || !(follows in 0f..1f) || !(seconds > 0f)) return
         bias[0] = x
         bias[1] = y
         bias[2] = z
         this.follows = follows
-        this.seconds = seconds.coerceAtMost(TRUSTED)
+        this.seconds = seconds.coerceAtMost(FIRST_STILL)
         known = true
     }
 
     /** The error to take off the rotation vector's turn: the gyroscope's, as far as the rotation vector turns with it. */
+    @Synchronized
     fun correction(out: FloatArray) {
         val share = if (known) follows else 0f
         out[0] = bias[0] * share
@@ -88,6 +95,7 @@ class GyroBias {
     }
 
     /** One gyroscope sample, radians a second, at [nanos]. */
+    @Synchronized
     fun gyro(x: Float, y: Float, z: Float, nanos: Long) {
         close(nanos)
         gyroSum[0] += x.toDouble(); gyroSum[1] += y.toDouble(); gyroSum[2] += z.toDouble()
@@ -96,6 +104,7 @@ class GyroBias {
     }
 
     /** One accelerometer sample, metres a second squared, at [nanos]. */
+    @Synchronized
     fun accel(x: Float, y: Float, z: Float, nanos: Long) {
         close(nanos)
         accelSum[0] += x.toDouble(); accelSum[1] += y.toDouble(); accelSum[2] += z.toDouble()
@@ -104,6 +113,7 @@ class GyroBias {
     }
 
     /** What the rotation vector turned about the vertical (radians, anticlockwise from above) over [seconds], as it reported it. */
+    @Synchronized
     fun vertical(radians: Float, seconds: Float, nanos: Long) {
         close(nanos)
         verticalSum += radians
@@ -111,11 +121,19 @@ class GyroBias {
     }
 
     /** Starts over (the sensors stopped): a stillness is not carried across a gap. */
+    @Synchronized
     fun pause() {
         windowStart = 0L
         clearWindow()
         breakRun()
     }
+
+    /**
+     * What has been learnt, to keep: x, y, z, [follows] and [seconds], or null when nothing is [known]. Read in one
+     * go, so a sensor thread that is starting again cannot change it halfway.
+     */
+    @Synchronized
+    fun snapshot(): FloatArray? = if (known) floatArrayOf(bias[0], bias[1], bias[2], follows, seconds) else null
 
     private fun close(nanos: Long) {
         if (windowStart == 0L || nanos < windowStart) {
@@ -165,6 +183,13 @@ class GyroBias {
         }
         up.copyInto(lastUp)
         haveLastUp = true
+        // And within [TILT] of the stillness's own gravity: a steady slow tilt moves less than that between two half
+        // seconds (up to 0.6 degrees a second) but not over the seconds a lesson takes. On a table it moves 0.02.
+        if (still && runWindows > 0) {
+            val runGravity = sqrt(runAccel[0] * runAccel[0] + runAccel[1] * runAccel[1] + runAccel[2] * runAccel[2])
+            val dot = (up[0] * runAccel[0] + up[1] * runAccel[1] + up[2] * runAccel[2]) / runGravity
+            if (dot < COS_TILT) still = false
+        }
         if (still && runWindows > 0) {
             for (i in 0..2) {
                 if (abs(gyroMean[i] - runGyro[i] / runWindows) > STEADY) still = false

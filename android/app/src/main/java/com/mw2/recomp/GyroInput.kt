@@ -165,13 +165,14 @@ class GyroInput(context: Context) : SensorEventListener {
 
     /** Keeps what was learnt for the next session (on the gyroscope's thread, as it was learnt). */
     private fun save() {
+        // A new gyro thread may already be feeding the same GyroBias (paused and resumed at once): it locks itself.
         bias.pause()
         val name = gyroscope?.name ?: return
-        if (!bias.known) return
+        val learnt = bias.snapshot() ?: return
         stored.edit()
             .putString(KEY_SENSOR, name)
-            .putFloat(KEY_X, bias.bias[0]).putFloat(KEY_Y, bias.bias[1]).putFloat(KEY_Z, bias.bias[2])
-            .putFloat(KEY_FOLLOWS, bias.follows).putFloat(KEY_SECONDS, bias.seconds)
+            .putFloat(KEY_X, learnt[0]).putFloat(KEY_Y, learnt[1]).putFloat(KEY_Z, learnt[2])
+            .putFloat(KEY_FOLLOWS, learnt[3]).putFloat(KEY_SECONDS, learnt[4])
             .apply()
     }
 
