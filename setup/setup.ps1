@@ -388,6 +388,30 @@ function Test-Xex($python, $t) {
 }
 
 # MSVC/Windows SDK include and library paths, for this process only.
+# The title's executable, read out of the disc image into the disc's folder
+# when it is not there yet. One there that this port refuses is read out of
+# the image again when an image is given: left as it was, another disc's (an
+# image given by mistake, Advanced Warfare's install disc) or a copy cut short
+# was refused by every later run, the right image or not, until the player
+# deleted it; setup.sh deletes one it refuses (tests/setup_xex_reread_test.py).
+function Read-DiscXex($t) {
+    $xex = Join-Path $Repo "$Disc/$($t.Xex).xex"
+    if ($Iso -and (Test-Path $xex)) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $refused = try { Test-Xex $Python $t | Out-Null; $false } catch { $true }
+        $ErrorActionPreference = $old
+        if ($refused) {
+            Note "$($t.Xex).xex in $Disc\ is not a build this port supports: reading it again from the disc image."
+            Remove-Item -Force $xex
+        }
+    }
+    if (-not (Test-Path $xex)) {
+        Step "extract $($t.Xex).xex from the disc image (read-only)"
+        Exec $Python @('tools/xdvdfs.py', $Iso, $Disc, "$($t.Xex).xex") -Cwd $Repo -Log "extract_$($t.Xex).log" -Quiet
+        if (-not (Test-Path $xex)) { throw "$($t.Xex).xex is not on that disc image: is it $GameName for the Xbox 360?" }
+    }
+}
+
 function Use-VsTools($vcvars) {
     cmd /c "`"$vcvars`" >nul 2>&1 && set" | ForEach-Object {
         if ($_ -match '^(INCLUDE|LIB|LIBPATH|PATH)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
@@ -864,12 +888,7 @@ foreach ($key in @($Keys)) {
     $t = $Titles[$key]
     # One an update makes is made in step 4, with the recompiler's patcher.
     if ($t.Folder) { continue }
-    $xexRel = "$Disc/$($t.Xex).xex"
-    if (-not (Test-Path (Join-Path $Repo $xexRel))) {
-        Step "extract $($t.Xex).xex from the disc image (read-only)"
-        Exec $Python @('tools/xdvdfs.py', $Iso, $Disc, "$($t.Xex).xex") -Cwd $Repo -Log "extract_$($t.Xex).log" -Quiet
-        if (-not (Test-Path (Join-Path $Repo $xexRel))) { throw "$($t.Xex).xex is not on that disc image: is it $GameName for the Xbox 360?" }
-    }
+    Read-DiscXex $t
     try { Test-Xex $Python $t }
     catch {
         if ($Keys.Count -gt 1) {
