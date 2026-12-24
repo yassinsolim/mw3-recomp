@@ -10,9 +10,18 @@ package com.mw2.recomp
  * not. The answer of a check the player has not left standing -- they turned
  * the switch off meanwhile ([cancel]) or on again (a newer [begin]) -- is
  * [Verdict.IGNORE]: it must not switch reports on after the player said no.
+ *
+ * Settings screens share one count, [process]: a check outlives the screen
+ * that started it (rotated, or left and opened again), and the switch turned
+ * off on the new screen must stop the old screen's answer too.
  */
 class PerfOptIn {
     enum class Verdict { ENABLE, REFUSE, IGNORE }
+
+    companion object {
+        /** The one count of this process, used by every Settings screen (on the main thread). */
+        val process = PerfOptIn()
+    }
 
     private var standing = 0
 
