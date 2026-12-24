@@ -139,7 +139,10 @@ namespace kernel
     // API, so XAM and the file layer have to share one table of device roots.
     // A package here is a directory under SaveRoot(); nothing writes the console's
     // STFS container format.
-    void MountDevice(const std::string& name, const std::filesystem::path& root);
+    // `backup` is the package's previous save when the title asked for it
+    // emptied and it was kept (content.cpp, RotatePackage): empty for none.
+    void MountDevice(const std::string& name, const std::filesystem::path& root,
+                     const std::filesystem::path& backup = {});
     // A read-only volume as a drive: a downloadable content package, read
     // where it lies (volume.h).
     // `alsoAtRoot` names a folder of it whose files are found at the drive's

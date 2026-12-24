@@ -106,8 +106,11 @@ namespace
     // T_SAVE_FILE_NAME in title.h: World at War's), a package the title cannot
     // read is put right as it is mounted, and the backup takes its place when
     // it is whole (MendSave). Elsewhere recovery is renaming "<name>.bak" back
-    // over "<name>".
-    void RotatePackage(const fs::path& package)
+    // over "<name>", which a save write the storage refused does when the
+    // package is closed (files.cpp, UnmountDevice).
+    //
+    // Returns the backup, or nothing when there is none.
+    fs::path RotatePackage(const fs::path& package)
     {
         std::error_code ec;
         fs::path backup = package;
@@ -120,7 +123,7 @@ namespace
         {
             LOGK("content: kept the previous %s as %s", package.filename().string().c_str(),
                  backup.filename().string().c_str());
-            return;
+            return backup;
         }
 
         // Could not move it aside, and the title still needs the name empty.
@@ -128,6 +131,7 @@ namespace
              package.string().c_str(), ec.message().c_str());
         ec.clear();
         fs::remove_all(package, ec);
+        return {};
     }
 
 #ifdef T_SAVE_FILE_NAME
@@ -899,13 +903,14 @@ PPC_FUNC(__imp__XamContentCreateEx)
     case kOpenAlways:
     default:            break;
     }
-    if (!result && clear && existed) RotatePackage(package);
+    fs::path backup;
+    if (!result && clear && existed) backup = RotatePackage(package);
     if (!result && !fs::create_directories(package, ec) && !fs::is_directory(package, ec))
         result = X_ERROR_PATH_NOT_FOUND;
 
     if (!result)
     {
-        MountDevice(drive, package);
+        MountDevice(drive, package, backup);
         LOGK("content: mounted %s: on %s (device %u, type %u, %s)", drive.c_str(),
              package.string().c_str(), device, type,
              !existed ? "new" : clear ? "emptied" : "existing");

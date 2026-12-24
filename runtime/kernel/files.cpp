@@ -282,6 +282,9 @@ namespace
         // file of the volume (MountContent).
         std::vector<std::shared_ptr<ReadVolume>> joined;
         std::string marker, markerIs;
+        // A save package's previous save, kept when the title had it emptied
+        // (MountDevice): empty for none.
+        fs::path backup;
     };
     std::mutex g_mountLock;
     std::map<std::string, Mount> g_mounts;
@@ -738,10 +741,12 @@ namespace
     }
 }
 
-void kernel::MountDevice(const std::string& name, const fs::path& root)
+void kernel::MountDevice(const std::string& name, const fs::path& root, const fs::path& backup)
 {
     std::lock_guard g(g_mountLock);
-    g_mounts[Lower(name)] = Mount{ root, nullptr, true };
+    Mount mount{ root, nullptr, true };
+    mount.backup = backup;
+    g_mounts[Lower(name)] = std::move(mount);
 }
 
 void kernel::MountVolume(const std::string& name, std::shared_ptr<ReadVolume> volume, const std::string& alsoAtRoot,

@@ -500,6 +500,75 @@ int main()
 #endif
     }
     UnmountDevice("cache0");
+
+#ifdef __linux__
+    // ---- a save the storage refused leaves the one before it ---------------
+    // The title asked for the package emptied, so its previous save is the
+    // backup (content.cpp, RotatePackage). A write that fails leaves a file
+    // the title cannot read back; the package is the backup again when it is
+    // closed, and what the failed write left is kept as ".bad".
+    {
+        const fs::path package = saves / "slot", backup = saves / "slot.bak", bad = saves / "slot.bad";
+        const auto reset = [&]
+        {
+            for (const fs::path& p : { package, backup, bad }) fs::remove_all(p);
+            fs::create_directories(package);
+            fs::create_directories(backup);
+            std::ofstream(backup / "savegame.svg", std::ios::binary) << "whole";
+        };
+
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package, backup);
+        Opened o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(o.status == X_STATUS_SUCCESS);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        // Never read /dev/full: it has no end.
+        assert(!fs::is_symlink(package / "savegame.svg") && Slurp(package / "savegame.svg") == "whole");
+        assert(!fs::exists(backup));
+        assert(fs::is_symlink(bad / "savegame.svg"));
+
+        // The title writes the file again in the same package and that write
+        // lands: the package is the new save.
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package, backup);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        fs::remove(package / "savegame.svg");
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "new save").status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // A save that lands keeps the backup where it is.
+        reset();
+        MountDevice("save", package, backup);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_CREATE);
+        assert(Write(o.handle, "new save").status == X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(Slurp(package / "savegame.svg") == "new save");
+        assert(Slurp(backup / "savegame.svg") == "whole" && !fs::exists(bad));
+
+        // Without a backup (the first save, or a package opened to be added
+        // to) nothing is moved.
+        reset();
+        fs::create_symlink("/dev/full", package / "savegame.svg");
+        MountDevice("save", package);
+        o = Create("save:\\savegame.svg", GENERIC_WRITE, FILE_OVERWRITE_IF);
+        assert(Write(o.handle, "savegame").status != X_STATUS_SUCCESS);
+        CloseHandle(o.handle);
+        UnmountDevice("save");
+        assert(fs::is_symlink(package / "savegame.svg") && fs::exists(backup) && !fs::exists(bad));
+        for (const fs::path& p : { package, backup, bad }) fs::remove_all(p);
+    }
+#endif
     assert(Create("cache0:\\profile\\save.dat", GENERIC_READ, FILE_OPEN).status == X_STATUS_OBJECT_NAME_NOT_FOUND);
 
     // ---- a downloadable content package, read where it lies ------------------
