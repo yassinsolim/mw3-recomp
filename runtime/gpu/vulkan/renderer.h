@@ -59,6 +59,20 @@ namespace vk::renderer
     // Whether the renderer has said yet if this run uses a list: not before
     // Initialise, when LoadsWanted answers as if it did. Any thread.
     bool LoadsDecided();
+    // A shader's microcode as the command stream loads it, and its name.
+    struct Microcode
+    {
+        uint64_t name = 0;   // ShaderHash
+        const uint32_t* code = nullptr;
+        size_t words = 0;
+    };
+    // The title draws a surface with the second pair of programs once the
+    // sun casts shadows, where it drew it with the first (shadow_twins.h):
+    // the pipelines are built before the shadows come on. False where that
+    // was known, or is no change. Any thread, before Initialise too; copies
+    // the microcode of the second pair.
+    bool ShadowTwin(const Microcode& vertex, const Microcode& pixel,
+                    const Microcode& shadowedVertex, const Microcode& shadowedPixel);
     // Gives back the shaders PrepareShader made that no draw has taken, and
     // the memory the driver holds for each: after the first minute of a
     // level's play where MW2_PREPARED_RELEASE_SECONDS asks, and when Android

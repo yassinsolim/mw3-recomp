@@ -869,6 +869,7 @@ void vk::renderer::Shutdown()
     // commands may still be with the recorder thread.
     vk::record::Stop();
     StopKnown();
+    StopShadowTwins();
     StopWarmupScheduler();
     ReportKnown();
     vkDeviceWaitIdle(g.device);
@@ -900,6 +901,7 @@ void vk::renderer::Shutdown()
     g.lastPipeline = VK_NULL_HANDLE;
     for (State::RecentPipeline& recent : g.recentPipelines) recent = {};
     g.awaited = {};
+    g.shadowTwins = {};
     for (State::DrawnFrame& frame : g.drawn) frame = {};
     g.shaders.clear();
     g.readBackSlots.clear();

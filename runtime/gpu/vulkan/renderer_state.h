@@ -1079,6 +1079,28 @@ namespace vk::renderer::detail
             uint64_t draws = 0, asked = 0, used = 0, unforeseen = 0, helped = 0;
         };
         Ahead ahead;
+        // The pipelines the sun's shadows will draw with, built before they
+        // come on (PrepareShadows). The consumer's alone.
+        struct ShadowTwins
+        {
+            // The pipelines this run has drawn with, in the order it came to
+            // them, how many of them have been looked at, and how many pairs
+            // of programs were known then: a level that brings more of them
+            // has all looked at again.
+            std::unordered_set<PipelineKey, WordsHash> seen;
+            std::vector<Recorded> drawn;
+            size_t next = 0;
+            uint32_t pairs = 0;
+            // Those asked of the warm-up that no draw has asked for yet, as
+            // Ahead::unrecorded.
+            std::unordered_set<PipelineKey, WordsHash> unrecorded;
+            uint64_t asked = 0, used = 0;
+            // What the last summary line said, at which frame, and whether
+            // all asked for were built at the last frame they were near.
+            uint64_t saidAsked = 0, saidUsed = 0, saidAt = 0;
+            bool wasReady = true;
+        };
+        ShadowTwins shadowTwins;
         // Draws that found their slot's share of the arena full and were
         // made in the next slot's instead (vk::renderer::Draw).
         uint64_t arenaSpills = 0;
@@ -1705,6 +1727,13 @@ namespace vk::renderer::detail
     void StartKnown();
     void StopKnown();
     void ReportKnown();
+    // Once a frame, on the consumer: while the sun's shadows are off and
+    // likely to come on (adaptive::ShadowsNear), the pipelines they will draw
+    // this run's surfaces with go to the warm-up, and the shadows are told
+    // whether they are there (adaptive::ShadowsReady). And nothing more
+    // asked of the warm-up before its threads stop.
+    void PrepareShadows();
+    void StopShadowTwins();
     // Called by renderer_frame after each vkQueueSubmit so the warmup worker
     // can throttle pipeline compilation during active rendering.
     void NoteRenderSubmit();

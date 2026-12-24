@@ -1677,6 +1677,11 @@
 #define T_JOB_QUEUE_COUNT      27u
 #define T_JOB_QUEUE_BYTES      128u
 #define T_JOB_QUEUE_READY      16u
+// The zone loader's routine that reads a technique set with everything it
+// names (runtime/waw_shadow_techniques.cpp), and the word it keeps the set's
+// address in: the set's name, 12 bytes with it, then 51 techniques.
+#define T_DB_LoadTechniqueSet    821D8598
+#define T_DB_TechniqueSetRecord  0x82745FF4u
 
 #elif defined(WAW_TITLE)
 
@@ -1867,6 +1872,9 @@
 #define T_UI_OpDvarBool           8224B948
 #define T_Dvar_GetIntByName       82275618   // (name) -> value
 #define T_DATA_MissionUnlockName  0x82032CD8u
+// The multiplayer's 821D8598 and its word: the same routine, the same layout.
+#define T_DB_LoadTechniqueSet    82149AE0
+#define T_DB_TechniqueSetRecord  0x8251E77Cu
 
 #elif defined(BO1_TITLE) && defined(BO1_TITLE_MP)
 

@@ -2079,6 +2079,17 @@ before has nothing to stand in for it: it is skipped until its pipeline is
 built, and is black where nothing is drawn behind it. On the Flip 2 that was
 seen for 2 to 5 frames as the view turned while the sun's shadows came on.
 
+Most of those are not left to that in World at War. A material's technique set
+names what it is drawn with under the sun's shadows next to what it is drawn
+with without them, and the zone loader's hook (`runtime/waw_shadow_techniques.cpp`)
+hands both to the renderer. The shadows come on after 30 calm seconds
+(`runtime/adaptive.h`); from the sixth on, the shadowed pipeline of every one
+the run has drawn with is asked of the warm-up's threads (`PrepareShadows`),
+and the shadows wait for them, up to a minute longer. A material that had not
+been drawn yet when they came on is still skipped until it is built, as one new
+to the run is with no switch. Shadows the player or `MW2_SHADOWS=1` puts on do
+not wait.
+
 The consumer builds none of the others itself. It did once a draw had been
 skipped for 20 frames, one pipeline a frame, behind a single worker
 compiling the same ones: a first visit's hundreds were then 25 to 35 ms of

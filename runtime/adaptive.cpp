@@ -85,6 +85,8 @@ namespace
     double g_chipSeconds = 0, g_processorSeconds = 0;
     // Read by the title's thread at every present, and by the app's.
     std::atomic<bool> g_shadows{ false }, g_shadowsFollow{ true };
+    // The shadows are near (Governor::ShadowsNear), and the renderer has what they draw with (ShadowsReady).
+    std::atomic<bool> g_shadowsNear{ false }, g_shadowsReady{ true };
     std::atomic<uint32_t> g_scenePercent{ 100 };
     // The rate the display is asked for (Governor::Display); 0 before the
     // first frame. Read by the surface's vote and the app.
@@ -297,6 +299,7 @@ void adaptive::Frame(bool world, const Scene& scene)
     if (play)
     {
         window.fps = double(w.intervals) / playSeconds;
+        window.shadowsReady = g_shadowsReady.load(std::memory_order_relaxed);
         if (busy) window.gpuMs = w.busyAtFullNs / 1e6 / double(w.frames);
         // Its work alone: waiting for the chip, the display or the recorder
         // is time another rate would not need.
@@ -384,6 +387,7 @@ void adaptive::Frame(bool world, const Scene& scene)
             g_changes.push_back({ at, what });
             g_shadows.store(g_governor.Shadows(), std::memory_order_relaxed);
         }
+        g_shadowsNear.store(g_governor.ShadowsNear(), std::memory_order_relaxed);
         if (play && g_playSeconds - g_said >= kSayEvery)
         {
             g_said = g_playSeconds;
@@ -419,6 +423,9 @@ bool adaptive::GiveUpShadows()
                           "the sun's shadows off: the graphics chip is late" });
     return true;
 }
+
+bool adaptive::ShadowsNear() { return g_shadowsNear.load(std::memory_order_relaxed); }
+void adaptive::ShadowsReady(bool ready) { g_shadowsReady.store(ready, std::memory_order_relaxed); }
 
 void adaptive::PlayerSetLimit(uint32_t limit)
 {

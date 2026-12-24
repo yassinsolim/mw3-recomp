@@ -5,9 +5,11 @@
 #include "shader_build.h"
 #include "miss_budget.h"
 #include "parallel_pipelines.h"
+#include "shadow_twins.h"
 #include "superseded_records.h"
 #include "warmup_progress.h"
 #include "../internal.h"
+#include "../../adaptive.h"
 #include "../../diagnostics.h"
 #include "../../frame_rate.h"
 #include "../../file_commit.h"
@@ -789,6 +791,35 @@ namespace vk::renderer::detail
         }
     }
 
+    // What the sun's shadows draw a surface with, by what it is drawn with
+    // without them (shadow_twins.h), and the shadowed programs' microcode:
+    // the title's loader says both (vk::renderer::ShadowTwin), and
+    // PrepareShadows and the warm-up's threads use them.
+    namespace twins
+    {
+        std::mutex g_lock;
+        vk::shadow_twins::Twins g_twins;
+        std::unordered_map<uint64_t, known::Program> g_programs;   // by name
+        // Asked of the warm-up and not yet settled, and the ones it built.
+        std::atomic<uint32_t> g_pending{ 0 }, g_built{ 0 };
+        // The pairs known: more of them have PrepareShadows look again.
+        std::atomic<uint32_t> g_pairs{ 0 };
+
+        // A shadowed program by its name, built if no draw has come to it;
+        // null if it cannot be. A warm-up thread's to call.
+        const Shader* Made(uint64_t name)
+        {
+            known::Program program;
+            {
+                std::lock_guard lock(g_lock);
+                const auto found = g_programs.find(name);
+                if (found == g_programs.end()) return nullptr;
+                program = found->second;
+            }
+            return ShaderAhead(program.type, name, program.code->data(), program.code->size());
+        }
+    }
+
     namespace warmup
     {
         struct QueueItem
@@ -796,6 +827,8 @@ namespace vk::renderer::detail
             Recorded recorded;
             // A draw is standing still for it (WaitForMissedPipeline).
             bool urgent = false;
+            // The sun's shadows wait for it (PrepareShadows).
+            bool twin = false;
         };
 
         std::mutex g_warmupMutex;
@@ -812,12 +845,15 @@ namespace vk::renderer::detail
         // a second), what is left at the first frame is then what play
         // comes to last.
         std::set<uint32_t> g_knownQueue;
+        // What the sun's shadows are to draw with (PrepareShadows): before a
+        // previous run's, since they wait for it.
+        std::deque<QueueItem> g_twinQueue;
         // The pipelines draws are being skipped for (PipelineWhenReady), in
         // the order they were first asked for.
         std::deque<QueueItem> g_demandQueue;
-        // Something for the warm-up, of the list's or a previous run's. Under
-        // g_warmupMutex.
-        bool WarmupWaiting() { return !g_knownQueue.empty() || !g_warmupQueue.empty(); }
+        // Something for the warm-up, of the list's, the shadows' or a
+        // previous run's. Under g_warmupMutex.
+        bool WarmupWaiting() { return !g_knownQueue.empty() || !g_twinQueue.empty() || !g_warmupQueue.empty(); }
         // When the renderer's thread last put a pipeline it stands still for at
         // the front of the demand queue (WaitForMissedPipeline), in
         // microseconds of the steady clock; 0 before the first.
@@ -1011,6 +1047,8 @@ namespace vk::renderer::detail
             // title has loaded and no draw has been made with: they are
             // built here, from what its loader handed over.
             if (!vertex && warming && known::Made(key.vertexShader) && known::Made(key.pixelShader)) loaded();
+            // And one the sun's shadows are to draw with, the same way.
+            if (!vertex && warming && twins::Made(key.vertexShader) && twins::Made(key.pixelShader)) loaded();
             // Asked for again by the draw on every frame it is skipped:
             // said once per pipeline, and for at most 256 of them.
             static SaidOnce<PipelineKey, WordsHash> s_unloaded(256);
@@ -1122,6 +1160,11 @@ namespace vk::renderer::detail
                             item = { known::RecordedOf(known::g_list[*g_knownQueue.begin()]) };
                             g_knownQueue.erase(g_knownQueue.begin());
                         }
+                        else if (!g_twinQueue.empty())
+                        {
+                            item = g_twinQueue.front();
+                            g_twinQueue.pop_front();
+                        }
                         else
                         {
                             item = g_warmupQueue.front();
@@ -1141,6 +1184,11 @@ namespace vk::renderer::detail
                 }
 
                 const Taken taken = BuildTaken(item, warming, slot);
+                if (item.twin)
+                {
+                    if (taken.made) twins::g_built.fetch_add(1, std::memory_order_relaxed);
+                    twins::g_pending.fetch_sub(1, std::memory_order_release);
+                }
                 if (!taken.made) continue;
                 const uint32_t tookMs = taken.tookMs;
                 g_statCompleted.fetch_add(1, std::memory_order_relaxed);
@@ -1202,6 +1250,10 @@ namespace vk::renderer::detail
                         sleepMs = 10;
                         g_sprinted.fetch_add(1, std::memory_order_relaxed);
                     }
+                    // One the shadows wait for: they are near because the
+                    // chip and the renderer's thread have near half their
+                    // time to spare, so the thread works half of its.
+                    else if (item.twin) sleepMs = std::max(20, int(tookMs));
                     else sleepMs = 200 + int(tookMs / 2);
                 }
                 else
@@ -1431,6 +1483,100 @@ namespace vk::renderer::detail
         warmup::g_knownQueue.clear();
     }
 
+    // The summary of the shadows' pipelines, said while the run goes on: a
+    // run ended by stopping the app never reaches Shutdown's report.
+    void SayShadowTwins(const char* when)
+    {
+        State::ShadowTwins& run = g.shadowTwins;
+        size_t pairs;
+        {
+            std::lock_guard lock(twins::g_lock);
+            pairs = twins::g_twins.Pairs();
+        }
+        LOGI("renderer: the sun's shadows (%s): %llu pipelines asked for before they came on, %u built, %llu of them"
+             " drawn with since, %u still building; the title's zones named %zu pairs of programs they change", when,
+             (unsigned long long)run.asked, twins::g_built.load(std::memory_order_relaxed),
+             (unsigned long long)run.used, twins::g_pending.load(std::memory_order_relaxed), pairs);
+        run.saidAsked = run.asked;
+        run.saidUsed = run.used;
+        run.saidAt = g.frames;
+    }
+
+    void PrepareShadows()
+    {
+        State::ShadowTwins& run = g.shadowTwins;
+        // Once a minute at most, when something changed since the last line.
+        if (run.asked && (run.asked != run.saidAsked || run.used != run.saidUsed) && g.frames - run.saidAt >= 3600)
+            SayShadowTwins("so far");
+        if (!adaptive::ShadowsNear()) return;
+        if (const uint32_t pairs = twins::g_pairs.load(std::memory_order_acquire); pairs != run.pairs)
+        {
+            run.pairs = pairs;
+            run.next = 0;
+        }
+        if (run.next < run.drawn.size())
+        {
+            const auto start = std::chrono::steady_clock::now();
+            std::vector<Recorded> wanted;
+            const size_t from = run.next;
+            {
+                std::lock_guard lock(twins::g_lock);
+                for (; run.next < run.drawn.size(); run.next++)
+                {
+                    Recorded recorded = run.drawn[run.next];
+                    for (const vk::shadow_twins::Programs& twin :
+                         twins::g_twins.Of({ recorded.vertexShader, recorded.pixelShader }))
+                    {
+                        recorded.vertexShader = twin.vertex;
+                        recorded.pixelShader = twin.pixel;
+                        wanted.push_back(recorded);
+                    }
+                }
+            }
+            {
+                std::lock_guard lock(g_pipelinesMutex);
+                std::erase_if(wanted, [&](const Recorded& recorded) {
+                    const PipelineKey key = KeyOf(recorded);
+                    return g.pipelines.contains(key) || !run.unrecorded.insert(key).second;
+                });
+            }
+            if (!wanted.empty())
+            {
+                run.asked += wanted.size();
+                twins::g_pending.fetch_add(uint32_t(wanted.size()), std::memory_order_relaxed);
+                {
+                    std::lock_guard lock(warmup::g_warmupMutex);
+                    for (const Recorded& recorded : wanted)
+                    {
+                        warmup::g_progress.Expect();
+                        warmup::g_twinQueue.push_back({ .recorded = recorded, .twin = true });
+                    }
+                }
+                warmup::g_statQueued.fetch_add(uint32_t(wanted.size()), std::memory_order_relaxed);
+                StartWarmupScheduler();
+                warmup::g_warmupCv.notify_all();
+                LOGI("renderer: the sun's shadows are near: %zu pipelines they draw with asked for, from %zu drawn"
+                     " without them (%lld us)", wanted.size(), run.next - from,
+                     (long long)std::chrono::duration_cast<std::chrono::microseconds>(
+                         std::chrono::steady_clock::now() - start).count());
+            }
+        }
+        const bool ready = !twins::g_pending.load(std::memory_order_acquire);
+        if (ready && !run.wasReady && run.asked) SayShadowTwins("all built");
+        run.wasReady = ready;
+        adaptive::ShadowsReady(ready);
+    }
+
+    void StopShadowTwins()
+    {
+        // As StopKnown: what was asked for and not begun is finished unbuilt.
+        std::lock_guard lock(warmup::g_warmupMutex);
+        const uint32_t left = uint32_t(warmup::g_twinQueue.size());
+        warmup::g_progress.Finish(left);
+        twins::g_pending.fetch_sub(left, std::memory_order_relaxed);
+        warmup::g_twinQueue.clear();
+    }
+
     // A line of the log about where the renderer's memory is, at the end of a run: the shaders it holds, the ones the
     // workers made at load that no draw has taken (renderer_libraries.cpp), and the texture cache's blocks. The
     // graphics chip's own memory by use is what a census of the process's mappings gives (the frame arena, the
@@ -1649,6 +1795,13 @@ namespace vk::renderer::detail
                 g.ahead.used++;
                 record();
             }
+            // Nor had a draw asked for one built for the shadows.
+            if (!g.shadowTwins.unrecorded.empty() && g.shadowTwins.unrecorded.erase(key))
+            {
+                g.shadowTwins.used++;
+                record();
+            }
+            if (adaptive::On() && g.shadowTwins.seen.insert(key).second) g.shadowTwins.drawn.push_back(recorded);
             if (there)
             {
                 g.lastPipelineKey = key;
@@ -1982,6 +2135,7 @@ namespace vk::renderer::detail
              (unsigned long long)g.standInsGone, (unsigned long long)g.standInsKeptWindows,
              (unsigned long long)(g.standInsKeptBytes >> 10), (unsigned long long)g.standInsKeptLost,
              (unsigned long long)g.framesWithManySlots, (unsigned long long)g.frames);
+        if (g.shadowTwins.asked) SayShadowTwins("at the end");
         {
             // The cost split: the driver's part of a pipeline, and of the
             // shaders before it (their translation is this runtime's).
@@ -2467,6 +2621,25 @@ bool vk::renderer::LoadedShader(bool pixel, const uint32_t* code, size_t words)
     // list (shader_preload.cpp, vk::known::ToWorkers).
     if (!names) kept::g_unnamed[pixel].fetch_add(1, std::memory_order_relaxed);
     return names != 0;
+}
+
+bool vk::renderer::ShadowTwin(const Microcode& vertex, const Microcode& pixel,
+                              const Microcode& shadowedVertex, const Microcode& shadowedPixel)
+{
+    namespace twins = detail::twins;
+    std::lock_guard lock(twins::g_lock);
+    if (!twins::g_twins.Add({ vertex.name, pixel.name }, { shadowedVertex.name, shadowedPixel.name })) return false;
+    const auto keep = [](const Microcode& program, shader::Type type) {
+        const auto [kept, fresh] = twins::g_programs.try_emplace(program.name);
+        if (!fresh) return;
+        kept->second.type = type;
+        kept->second.code =
+            std::make_shared<const std::vector<uint32_t>>(program.code, program.code + program.words);
+    };
+    keep(shadowedVertex, shader::Type::Vertex);
+    keep(shadowedPixel, shader::Type::Pixel);
+    twins::g_pairs.store(uint32_t(twins::g_twins.Pairs()), std::memory_order_release);
+    return true;
 }
 
 void vk::renderer::PipelineWork(uint32_t& asked, uint32_t& built, uint64_t& longestBuildingMs)

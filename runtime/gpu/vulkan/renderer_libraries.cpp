@@ -503,5 +503,6 @@ void vk::renderer::ReleasePrepared(const char*) {}
 bool vk::renderer::LoadedShader(bool, const uint32_t*, size_t) { return false; }
 bool vk::renderer::LoadsWanted(bool) { return false; }
 bool vk::renderer::LoadsDecided() { return true; }
+bool vk::renderer::ShadowTwin(const Microcode&, const Microcode&, const Microcode&, const Microcode&) { return false; }
 
 #endif  // MW2_HAVE_VULKAN
