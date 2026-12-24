@@ -1,5 +1,6 @@
 package com.mw2.recomp
 
+import java.io.File
 import java.io.InputStream
 import java.util.concurrent.CopyOnWriteArrayList
 
@@ -11,7 +12,14 @@ import java.util.concurrent.CopyOnWriteArrayList
  * stays busy while any copy runs.
  */
 class ImportJobs {
-    class Job {
+    class Job(
+        /** The document's size, 0 when the provider did not say. */
+        val size: Long = 0,
+    ) {
+        /** The bytes written so far. */
+        @Volatile
+        var copied = 0L
+
         @Volatile
         var going = true
             private set
@@ -31,7 +39,19 @@ class ImportJobs {
     /** Whether any copy is running. */
     val busy: Boolean get() = jobs.isNotEmpty()
 
-    fun start(): Job = Job().also { jobs += it }
+    fun start(size: Long = 0): Job = Job(size).also { jobs += it }
+
+    /**
+     * The space a new copy to [destination] has, with [free] bytes free on
+     * the drive: what the copies already running still have to write is not
+     * its to take. Without this both discs chosen together were each
+     * measured against the whole free space, both started, and the drive
+     * filled part-way through gigabytes of copying.
+     */
+    fun room(free: Long, destination: File): Long = ImportCopy.room(free, destination) - owed()
+
+    /** The bytes the running copies of known size have still to write. */
+    private fun owed(): Long = jobs.sumOf { if (it.size > 0) maxOf(0L, it.size - it.copied) else 0L }
 
     fun finish(job: Job) {
         jobs -= job

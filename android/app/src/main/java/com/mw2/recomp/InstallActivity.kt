@@ -363,7 +363,6 @@ class InstallActivity : PadActivity() {
         if (!imports.busy) ImportCopy.clearPartials(target)
 
         val free = StatFs(target.absolutePath).availableBytes
-        val room = ImportCopy.room(free, destination)
         val needed = size
         val message = if (size > 0) {
             getString(
@@ -380,12 +379,15 @@ class InstallActivity : PadActivity() {
             .setMessage(message)
             .setNegativeButton(R.string.cancel, null)
             .setPositiveButton(R.string.import_file) { _, _ ->
-                if (needed > 0 && room < needed) {
+                // Measured when the player says yes: another document chosen
+                // with this one may have started copying since.
+                val freeNow = StatFs(target.absolutePath).availableBytes
+                if (needed > 0 && imports.room(freeNow, destination) < needed) {
                     PadScreens.dialog(this)
                         .setMessage(
                             getString(
                                 R.string.no_space,
-                                android.text.format.Formatter.formatFileSize(this, free),
+                                android.text.format.Formatter.formatFileSize(this, freeNow),
                             )
                         )
                         .setPositiveButton(R.string.close, null)
@@ -398,7 +400,7 @@ class InstallActivity : PadActivity() {
     }
 
     private fun copyIn(uri: Uri, destination: File, size: Long) {
-        val job = imports.start()
+        val job = imports.start(size)
         setBusy(true)
         progress.isIndeterminate = size <= 0
         thread(name = "import") {
@@ -409,6 +411,7 @@ class InstallActivity : PadActivity() {
                 var shown = 0L
                 val result = input.use {
                     ImportCopy.copy(it, destination, size, { job.going }) { done ->
+                        job.copied = done
                         if (done - shown > 8L * 1024 * 1024) {
                             shown = done
                             handler.post {
