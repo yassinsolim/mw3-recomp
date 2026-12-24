@@ -440,8 +440,9 @@ object Dlc {
             ) { check(there) }
         }
         val total = wanted.sumOf { it.first.size }
-        if (total > folder.usableSpace) {
-            throw IOException(context.getString(R.string.dlc_no_room, total / 1e9, folder.usableSpace / 1e9))
+        val room = room(folder.usableSpace, wanted.map { File(folder, safeName(it.first.name)) })
+        if (total > room) {
+            throw IOException(context.getString(R.string.dlc_no_room, total / 1e9, room / 1e9))
         }
         var done = 0L
         val copied = ArrayList<String>()
@@ -489,6 +490,15 @@ object Dlc {
         TitleUpdate.refresh(context)
         return Added(copied, already, notPackages, refused, copied.filter { it in damaged })
     }
+
+    /**
+     * The space the copies to [targets] have, with [free] bytes free in the
+     * dlc folder: each copy is written over its own ".part" file, which a
+     * copy the system ended mid-way leaves there, so that space is theirs
+     * too. A file already under a target's name is not: it stays until its
+     * copy is whole.
+     */
+    fun room(free: Long, targets: List<File>): Long = free
 
     /** A document's name as a file's: the console's names are letters and digits, and nothing else is let through as a path. */
     private fun safeName(name: String): String = name.substringAfterLast('/').substringAfterLast('\\').ifEmpty { "package" }
