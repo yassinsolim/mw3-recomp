@@ -4,6 +4,9 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **A cloud disc image whose copy into the app was cut off no longer blocks the next try (all titles; found by reading the code, not from a player's report).** A disc image that is only a stream (Drive and the like) is copied into the app's `import` folder before it is set up. The copy was written under its own name, so when the system ended the app mid-copy a partly written disc of several gigabytes stayed there, and the next try's space check counted it as used. The copy now goes to `import/.partial/` and takes its name only when it is whole, in one rename that replaces a file already of that name (that file is kept if the copy breaks). The next import removes what an ended copy left there, unless a copy of the app is still running, and the space check counts that leftover as free. A second copy to the same name while one runs is refused. A part-written disc left under its own name by an earlier version is not told from a whole one and stays until an install succeeds.
+  Tested: `ImportCopyTest` (9 host tests). Not tested: a phone, an ended process.
+
 - **The log now says more when a game-folder run ends on "dirty disc" (all titles; diagnostic only, from a player's Seatown report; the player's cause is not found).** A read from the game folder that fails with a storage error was taken for the end of the file and left no line. It now logs the file, the place and the error (four lines a run at most), a read a signal interrupted is taken up again, and the game's own dirty disc screen lists the loader's last three reads of fastfiles and `imagefile*.pak`, which helps tell damaged data from a cut or failed read.
   Tested: `tests/kernel_files_test.cpp` on a Linux PC (a read answering EIO logs both lines; all three reads of the list are written when they differ only in numbers). Not tested: the interrupted-read retry, an Android build, a phone run.
 
