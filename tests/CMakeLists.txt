@@ -47,6 +47,8 @@ add_executable(durable-test
     "${CMAKE_CURRENT_SOURCE_DIR}/durable_test.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(durable-test PRIVATE "${MW2_RUNTIME}")
+find_package(Threads REQUIRED)
+target_link_libraries(durable-test PRIVATE Threads::Threads)
 add_test(NAME durable COMMAND durable-test)
 
 # ---- a checkpoint's file waits for its save to be whole --------------------
