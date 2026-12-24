@@ -33,4 +33,12 @@ class DlcRoomTest {
     fun theFreeSpaceAloneWhenNothingWasLeft() {
         assertEquals(1000L, Dlc.room(1000, listOf(File(folder.root, "a"), File(folder.root, "b"))))
     }
+
+    @Test
+    fun aPartialIsCountedOnceForTwoSourcesOfOneName() {
+        // Two chosen files of one name are copied one after the other over the same ".part".
+        val target = File(folder.root, "map_pack_1")
+        File(target.path + ".part").writeBytes(ByteArray(700))
+        assertEquals(1700L, Dlc.room(1000, listOf(target, File(folder.root, "map_pack_1"))))
+    }
 }

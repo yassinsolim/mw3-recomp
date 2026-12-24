@@ -495,11 +495,11 @@ object Dlc {
      * The space the copies to [targets] have, with [free] bytes free in the
      * dlc folder: each copy is written over its own ".part" file, which a
      * copy the system ended mid-way leaves there, so that space is theirs
-     * too. A file already under a target's name is not: it stays until its
-     * copy is whole.
+     * too, once for each name. A file already under a target's name is not:
+     * it stays until its copy is whole.
      */
     fun room(free: Long, targets: List<File>): Long =
-        free + targets.sumOf { File(it.path + ".part").let { partial -> if (partial.isFile) partial.length() else 0L } }
+        free + targets.distinct().sumOf { File(it.path + ".part").let { partial -> if (partial.isFile) partial.length() else 0L } }
 
     /** A document's name as a file's: the console's names are letters and digits, and nothing else is let through as a path. */
     private fun safeName(name: String): String = name.substringAfterLast('/').substringAfterLast('\\').ifEmpty { "package" }
