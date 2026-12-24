@@ -1526,7 +1526,7 @@ clipboard for a chat. The file is what a bug report's form takes as an
 attachment; as text it was more than an issue holds (65,536 characters).
 **Report a problem** opens that form with the game, the app's version and the
 device filled in. The text is enough for a bug report (`LogSummary.kt`,
-`DeviceInfo.kt`), 200,000 characters at most:
+`DeviceInfo.kt`), 228,000 characters at most:
 
 - `===== report =====`: the app and its version, the phone, its chip, its
   memory, the GPU with its driver's version (asked of OpenGL ES in the
@@ -1542,8 +1542,10 @@ device filled in. The text is enough for a bug report (`LogSummary.kt`,
   The app's own ends are not memory kills: `:game` and `:drivertest` are ended with `Process.killProcess`, which Android records as "killed by a
   signal, signal 9", and three players' logs (C0127, C0130, C0132) were read as the system killing the game. The app writes a line before each such
   end (`SelfEnds.kt`, `files/self-ends.txt`), and the record then reads "ended by the app itself (the player quit the game)".
-- `game.log` and `launcher.log` (their ends), the last crash files, and what
-  each process was in the middle of (`boot-trail-*.txt`).
+- `game.log` and `launcher.log` (their ends), the last crash files, what
+  each process was in the middle of (`boot-trail-*.txt`), and which map packs
+  were refused and by which check (`dlc.log`, [dlc.md](dlc.md)). **Clear
+  logs** in Settings empties `dlc.log` with the logs and the crash files.
 
 `game.log` has a `step:` line before each part of start-up that can end the
 process without a word: `game-code`, `start`, `image`, `online`,

@@ -110,7 +110,8 @@
     <string name="dlc_cancelled">Bitmeden durduruldu.</string>
     <string name="dlc_remove">Kaldır</string>
     <string name="dlc_remove_ask">Bu paket telefondan kaldırılsın mı (%1$.2f GB)? Konsoldaki kopyana dokunulmaz.</string>
-    <string name="dlc_check_damaged">%1$s hasarlı: konsolundan yeniden kopyala.</string>
+    <string name="dlc_check_damaged">%1$s hasarlı: üst bilgisi kendi sağlama toplamıyla uyuşmuyor (kopya bozulmuş ya da dosya değiştirilmiş). Aynı dosya yeniden reddedilirse sorun dosyanın kendisindedir: konsolundan yeni bir kopya al.</string>
+    <string name="dlc_check_block_source">%1$s hasarlı: bir bloğu karma değeriyle (hash) uyuşmuyor (kopya bozulmuş ya da dosya değiştirilmiş). Eklenmedi. Aynı dosya yeniden reddedilirse sorun dosyanın kendisindedir: konsolundan yeni bir kopya al.</string>
     <string name="dlc_check_incomplete">%1$s eksik: konsolundan yeniden kopyala.</string>
     <string name="dlc_check_other_game">%1$s bu oyuna değil, başka bir oyuna (%2$s) ait.</string>
     <string name="dlc_check_other_kind">%1$s bu oyunun bir harita paketi ya da oyun güncellemesi değil.</string>
