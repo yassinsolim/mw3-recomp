@@ -419,6 +419,25 @@ int main()
         assert(o.status == X_STATUS_SUCCESS && o.handle && o.information == FILE_OPENED);
         Transfer t = Read(o.handle, 64);               // completes with nothing, not EOF
         assert(t.status == X_STATUS_SUCCESS && t.information == 0);
+        // The same read with an event, as an overlapped ReadFile passes one: the
+        // read is over, so the event is set, as it is for any other file. A title
+        // that waits on it after the call returns must not wait forever.
+        for (const bool routine : { false, true })
+        {
+            auto event = std::make_shared<Event>();
+            const uint32_t eventHandle = InsertHandle(event);
+            PPCContext ctx = Ctx();
+            ctx.r3.u64 = o.handle;
+            ctx.r4.u64 = eventHandle;
+            ctx.r5.u64 = routine ? 0x82000000u : 0;    // a completion routine: the APC path
+            ctx.r7.u64 = kIosb;
+            ctx.r8.u64 = kBuffer;
+            ctx.r9.u64 = 64;
+            __imp__NtReadFile(ctx, guest::Base());
+            assert(uint32_t(*GuestPtr<be32>(kIosb)) == X_STATUS_SUCCESS);
+            assert(event->signalled);
+            CloseHandle(eventHandle);
+        }
         t = Write(o.handle, "data");
         assert(t.status == ACCESS_DENIED && t.information == 0);
         CloseHandle(o.handle);
