@@ -108,17 +108,19 @@ bool kernel::WriteFileAtomically(const fs::path& path, const void* bytes, size_t
         return false;
     }
 
-    // The previous contents move aside rather than being overwritten. That
-    // leaves no instant without a whole file: until the rename below lands the
-    // backup is the good copy, and a reader that finds the real name missing or
-    // unreadable falls back to it (LoadLocked in profile.cpp).
+    // The previous contents are copied aside, and the new file then takes the
+    // name in one rename, which replaces what was there. So there is no instant
+    // without a whole file under the name: moving the old one aside first left
+    // the name empty until the second rename, and a process taken away there
+    // left no file, which every reader but profile.cpp's (LoadLocked, which
+    // falls back to the backup) took for a player with none, and the next
+    // write then turned the backup into the empty start. The copy is only the
+    // fallback for a file that turns out unreadable.
     const bool had = fs::exists(path, ec);
     ec.clear();
     if (had)
     {
-        fs::remove(backup, ec);
-        ec.clear();
-        fs::rename(path, backup, ec);
+        fs::copy_file(path, backup, fs::copy_options::overwrite_existing, ec);
         if (ec)
         {
             LOGW("save: cannot keep a backup of %s (%s)", path.string().c_str(),
@@ -130,11 +132,10 @@ bool kernel::WriteFileAtomically(const fs::path& path, const void* bytes, size_t
     fs::rename(temporary, path, ec);
     if (ec)
     {
+        // The old one is still under its own name.
         LOGE("save: cannot put %s in place (%s)", path.string().c_str(), ec.message().c_str());
-        // Leave the old one under its own name rather than nothing at all.
-        std::error_code restore;
-        if (had && fs::exists(backup, restore)) fs::rename(backup, path, restore);
-        fs::remove(temporary, restore);
+        std::error_code remove;
+        fs::remove(temporary, remove);
         return false;
     }
 
