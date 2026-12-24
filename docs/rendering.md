@@ -2065,6 +2065,20 @@ fresh `aw-shadows` runs: no part of the weapon skipped and none black or
 cyan in the frame strips around each change, at 117.8 to 118.4 frames a
 second (v0.1.15: 117.6) in the four without the window's 250 ms stalls.
 
+World at War, as every title of the engine, draws the surfaces of the world in
+view that share a material as one, over the run of indices they lie in, and the
+run changes as the view moves. An object of the frame before is then there
+under other indices: with the exact ones asked for, each run that changed while
+a new set of shaders was compiling was skipped, and stayed skipped, for it was
+then not in the next frame's record either. So where no draw has the same
+indices, the one of the same output state and first vertex that shares the most
+of them stands in (`stand_in::Merged`): surfaces two runs share are the same in
+the same material. Only for what writes the depth; sprites and marks take new
+places in one buffer every frame. A surface that was not in view the frame
+before has nothing to stand in for it: it is skipped until its pipeline is
+built, and is black where nothing is drawn behind it. On the Flip 2 that was
+seen for 2 to 5 frames as the view turned while the sun's shadows came on.
+
 The consumer builds none of the others itself. It did once a draw had been
 skipped for 20 frames, one pipeline a frame, behind a single worker
 compiling the same ones: a first visit's hundreds were then 25 to 35 ms of

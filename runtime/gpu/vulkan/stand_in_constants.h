@@ -133,4 +133,28 @@ namespace vk::stand_in
     {
         return (draw.held ? store.data() : arena) + at;
     }
+
+    // The draw of the frame before that shares the most of an object's indices,
+    // where none has the very same ones: of the same output state and first
+    // vertex (`state`), its `indexBytes` bytes of indices from `indices`
+    // overlapping `bytes` from `from`; the last of those that share the most, or
+    // null. The title draws the world's surfaces in view that share a material as
+    // one, over the run of indices they lie in, so the run changes as the view
+    // moves; indices two such runs share are the same surface in the same material.
+    template <class Draw>
+    const Draw* Merged(const std::vector<Draw>& draws, uint64_t state, uint32_t from, uint32_t bytes)
+    {
+        const Draw* found = nullptr;
+        uint64_t most = 1;
+        for (const Draw& draw : draws)
+        {
+            if (draw.state != state) continue;
+            const uint64_t first = std::max(from, draw.indices);
+            const uint64_t end = std::min(uint64_t(from) + bytes, uint64_t(draw.indices) + draw.indexBytes);
+            if (end < first + most) continue;
+            most = end - first;
+            found = &draw;
+        }
+        return found;
+    }
 }

@@ -1657,19 +1657,23 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
     if (AsyncPipelines() && !noColour && !(vertex->library && pixel->library))
     {
         const bool object = call.indexed && depthState.ZEnable();
-        uint64_t drawnId = 0;
+        uint64_t drawnId = 0, drawnState = 0;
+        const uint32_t indexBytes = call.indexCount * (call.index32 ? 4 : 2);
         if (object)
         {
             // An object is its indices and, where one index buffer draws
-            // several from different first vertices, its offset.
-            const uint64_t words[] = {
-                (uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32) ^
-                    uint64_t(uint32_t(indexOffset)) * 0x9E3779B97F4A7C15ull,
+            // several from different first vertices, its offset; its output
+            // state and that offset are also kept apart from the indices
+            // (stand_in::Merged).
+            const uint64_t state[] = {
+                uint64_t(uint32_t(indexOffset)) | uint64_t(call.index32) << 32,
                 uint64_t(key.colourFormat) | uint64_t(key.depthFormat) << 32,
                 uint64_t(key.blendControl) | uint64_t(key.colourMask) << 32 | uint64_t(key.topology) << 36 |
                     uint64_t(key.samples) << 48,
                 uint64_t(key.depthControl) | uint64_t(key.modeCntl) << 32 };
-            for (const uint64_t word : words) drawnId = (drawnId ^ word) * 0x9E3779B97F4A7C15ull;
+            for (const uint64_t word : state) drawnState = (drawnState ^ word) * 0x9E3779B97F4A7C15ull;
+            drawnId = (drawnState ^ (uint64_t(call.indexAddress) | uint64_t(call.indexCount) << 32)) *
+                      0x9E3779B97F4A7C15ull;
         }
         if (g.missShare)
         {
@@ -1704,7 +1708,14 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             }
             // Only now is the frame before looked into: a draw with a
             // stand-in does not wait for its own pipeline, any other may.
-            const State::Drawn* const before = object ? DrawnBefore(drawnId) : nullptr;
+            const State::Drawn* before = object ? DrawnBefore(drawnId) : nullptr;
+            // The title draws the world's surfaces in view that share a
+            // material as one, over the run of indices they lie in: as the
+            // view moves the run is another, and the object is in the frame
+            // before under other indices. Of what writes the depth only:
+            // sprites and marks take new places in one buffer every frame.
+            if (object && !before && depthState.ZWrite())
+                before = stand_in::Merged(g.drawn[g.drawnNow ^ 1].draws, drawnState, call.indexAddress, indexBytes);
             const bool onScreen = before && (before->vertex != vertex || before->pixel != pixel);
             // A draw whose constants are in neither the arena nor the kept
             // windows (the store was full) is not stood in for: it takes the
@@ -1819,7 +1830,7 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
                                   g.arenaBase + constants.booleans, g.arenaBase + constants.loops, sampled,
                                   now.fetchWords,
                                   pixel->translation.constantsRead || pixel->translation.addressedConstants,
-                                  false });
+                                  false, drawnState, call.indexAddress, indexBytes });
             for (uint32_t bits = sampled; bits; bits &= bits - 1, now.fetchWords += 6)
                 std::memcpy(now.fetches.data() + now.fetchWords, &fetches[std::countr_zero(bits) * 6], 6 * 4);
         }
