@@ -304,7 +304,9 @@ class InstallActivity : PadActivity() {
         linkMode.isEnabled = !extracted
         modeNote.visibility = if (extracted) View.VISIBLE else View.GONE
         if (extracted || prefs.installByCopy) copyMode.isChecked = true else linkMode.isChecked = true
-        begin.isEnabled = NativeBridge.isLoaded() && (source.isNotEmpty() || installDisc.isNotEmpty())
+        // Not while a disc chosen with this one is still being copied in, nor while an install runs.
+        begin.isEnabled = NativeBridge.isLoaded() && (source.isNotEmpty() || installDisc.isNotEmpty()) &&
+            !imports.busy && !running
     }
 
     /** One of Advanced Warfare's two discs as the source's box names it. */
