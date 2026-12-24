@@ -959,10 +959,13 @@ PPC_FUNC(__imp__NtReadFile)
     {
         std::lock_guard g(file->lock);
         // The Xbox cache/config placeholder is a zero-length NullDevice: reads
-        // complete successfully without transferring bytes (not EOF).
+        // complete successfully without transferring bytes (not EOF). Done is
+        // done: the event the call reset above is set, or a title waiting on
+        // its overlapped read waits forever.
         if (file->nullDevice)
         {
             if (iosb) { iosb->status = X_STATUS_SUCCESS; iosb->information = 0; }
+            if (event) event->Set();
             return;
         }
         // Into a buffer of our own and copied across, not read straight into
