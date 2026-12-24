@@ -47,6 +47,9 @@ namespace adaptive
         // leaves even pacing off.
         uint32_t intervals = 0, twoBlanks = 0, threePlus = 0;
         double refreshHz = 0;
+        // The pipelines the shadows would draw the scene with are built
+        // (ShadowsReady): true where nobody builds them ahead.
+        bool shadowsReady = true;
     };
 
     // What a window's frames waited for: nothing (they came at the rate the
@@ -115,6 +118,9 @@ namespace adaptive
         uint32_t Fastest() const { return m_fastest; }
         // Whether the sun casts shadows, where that is the runtime's choice.
         bool Shadows() const { return m_shadowsOn; }
+        // Whether they may come on before long: a while of the calm they
+        // need is behind the run.
+        bool ShadowsNear() const { return m_shadowsCalm >= kShadowsNear; }
         bool RateFollows() const { return m_rate; }
         // Why the last change was made, for the log.
         const std::string& Why() const { return m_why; }
@@ -158,6 +164,14 @@ namespace adaptive
         // the seconds before a change that did not hold is tried again,
         // doubled each time up to the most.
         static constexpr double kShadowsCalm = 30, kUpCalm = 30, kRetry = 60, kMostRetry = 960;
+        // From this many of those seconds on, the pipelines the shadows need
+        // are built (ShadowsNear), and the shadows wait up to this much
+        // longer than the calm for them: every lit surface changes its
+        // programs in the frame they come on, and one whose pipeline is not
+        // there is left out of the picture until it is. No longer than that,
+        // or a level that shows something new all the time would never have
+        // them.
+        static constexpr double kShadowsNear = 6, kShadowsBuilding = 60;
         // The shares of a frame's period the chip and the renderer's thread
         // may take for the shadows to be tried (they cost a fifth to a third
         // of both), and of the faster rate's period for that rate.
@@ -292,6 +306,12 @@ namespace adaptive
     // The scene's stepper is about to draw it smaller; true when the shadows
     // went instead, and the scene waits for what that gives.
     bool GiveUpShadows();
+    // The shadows are likely to come on soon: the renderer builds what they
+    // draw with now. Any thread.
+    bool ShadowsNear();
+    // Whether all of it is built: the shadows wait for it, within reason
+    // (Governor::kShadowsBuilding). Any thread.
+    void ShadowsReady(bool ready);
     // The player gave the limit a value in the game's menu (0: the runtime's
     // again), or chose the shadows (`follow` false) or left them to the
     // runtime again.

@@ -649,6 +649,7 @@ namespace vk::renderer::detail
         LogFrame(worldDrawn);
         NoteFrame(worldDrawn);
         SceneFrame(worldDrawn);
+        PrepareShadows();
         adaptive::Frame(worldDrawn, SceneNow());
         SetCutsceneActive(!worldDrawn);
         if (worldDrawn)

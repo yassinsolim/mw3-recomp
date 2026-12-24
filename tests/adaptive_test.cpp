@@ -85,6 +85,27 @@ int main()
         Check(Run(governor, Window(60, 6.0, 5.0), 34) && governor.Shadows(), "and then gives them");
     }
     {
+        // The pipelines the shadows need are not there yet (Measured::shadowsReady).
+        adaptive::Measured building = Window(60, 6.0, 5.0);
+        building.shadowsReady = false;
+        Governor governor;
+        governor.Start({ 60, 30 }, true, true);
+        Run(governor, building, 4);
+        Check(!governor.ShadowsNear(), "four seconds of room: nothing is built for the shadows yet");
+        governor.Feed(building);
+        Check(governor.ShadowsNear(), "six are enough to build for them");
+        Check(!Run(governor, building, 40) && !governor.Shadows(), "past thirty the shadows wait for what is not built");
+        Check(governor.Feed(Window(60, 6.0, 5.0)) && governor.Shadows(), "and come on once it is");
+        Check(!governor.ShadowsNear(), "nothing is built for shadows that are on");
+        Run(governor, Window(45, 15.0, 5.0), 4);
+        Check(!governor.Shadows() && !governor.ShadowsNear(), "nor in the wait after they went off");
+
+        Governor never;
+        never.Start({ 60, 30 }, true, true);
+        Check(!Run(never, building, 88) && !never.Shadows(), "88 seconds: still waiting");
+        Check(never.Feed(building) && never.Shadows(), "after ninety they come on without");
+    }
+    {
         Governor governor;
         governor.Start({ 60 }, false, true);
         Check(!Run(governor, Window(60, 12.0, 5.0), 60) && !governor.Shadows(),

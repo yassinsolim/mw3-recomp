@@ -249,7 +249,7 @@ bool adaptive::Governor::Feed(const Measured& window)
         HasRoom(window, periodMs, kShadowsGpu, kShadowsRenderer))
     {
         m_shadowsCalm += seconds;
-        if (m_shadowsCalm < kShadowsCalm) return false;
+        if (m_shadowsCalm < kShadowsCalm + (window.shadowsReady ? 0 : kShadowsBuilding)) return false;
         m_shadowsOn = true;
         m_sinceShadows = 0;
         m_shadowsCalm = 0;

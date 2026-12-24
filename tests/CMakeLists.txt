@@ -548,6 +548,14 @@ add_executable(superseded-records-test "${CMAKE_CURRENT_SOURCE_DIR}/superseded_r
 target_include_directories(superseded-records-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME superseded-records COMMAND superseded-records-test)
 
+# ---- the programs the sun's shadows draw with, by the ones without them ----
+# The pipelines are built before the shadows come on, from what the title's
+# loader says of each material: a pair is counted once, one the shadows do not
+# change is none, and a pair two materials share has both their shadowed ones.
+add_executable(shadow-twins-test "${CMAKE_CURRENT_SOURCE_DIR}/shadow_twins_test.cpp")
+target_include_directories(shadow-twins-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME shadow-twins COMMAND shadow-twins-test)
+
 # ---- a recorded command stream is played only when it is whole -------------
 # The replay executes a recording's records as it reads them; a file whose
 # run ended before the recording did stops short. Its records must chain from
