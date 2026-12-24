@@ -120,8 +120,16 @@ object Dlc {
     /** How many files that are none of this game's packages one Add DLC writes a line of: a console's whole folder has hundreds. */
     private const val OTHERS_MOST = 10
 
-    /** Lines written once a run: the screens ask what is wrong again every second or two. */
+    /** Lines [logOnce] has seen this run: the screens ask what is wrong again every second or two. */
     private val logged = HashSet<String>()
+
+    /** Empties the record (Settings > Clear logs); what is still wrong in the folder is written down again when it is next looked at. */
+    fun clearLog(context: Context) {
+        synchronized(logged) {
+            logged.clear()
+            File(context.filesDir, LOG).delete()
+        }
+    }
 
     private fun log(context: Context, line: String) = synchronized(logged) {
         try {
@@ -133,8 +141,13 @@ object Dlc {
         }
     }
 
-    private fun logOnce(context: Context, line: String) {
-        if (synchronized(logged) { logged.add(line) }) log(context, line)
+    /**
+     * [log], for what a file in the folder is found to be at every start of
+     * the app and of the game: not again while the record still has the line,
+     * or a few starts would push what Add DLC wrote out of a share.
+     */
+    private fun logOnce(context: Context, line: String) = synchronized(logged) {
+        if (logged.add(line) && " dlc: $line\n" !in File(context.filesDir, LOG).readTextTail(3 * LOG_MOST)) log(context, line)
     }
 
     /** The names a console gives its packages: a hash with its end, or a title update's. */

@@ -452,8 +452,10 @@ with the first one's place and both its hashes, or the lengths, or the error of
 a file that could not be read. The same two hashes for two players' copies of
 a pack mean the same changed file; different ones each time mean a read or a
 copy that fails. A file is named by its package's title or by the name a
-console gives it, never by its folder or another name. The game's own log says
-the same of a header it refuses at its start (`content: … is damaged: …`).
+console gives it, never by its folder or another name. A file that stays in the
+folder has one line there, not one for each start, and **Clear logs** empties
+it. The game's own log says the same of a header it refuses at its start
+(`content: … is damaged: …`).
 
 **A pack's file name does not matter, and every one is listed.** The title
 lists a package as an `XCONTENT_DATA` record whose file name is 42 bytes with

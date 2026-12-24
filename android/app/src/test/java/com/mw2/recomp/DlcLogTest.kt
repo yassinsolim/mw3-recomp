@@ -38,7 +38,7 @@ class DlcLogTest {
     @Before
     fun anEmptyFolder() {
         Prefs(context).gameDirectory = File(temporary.root, "game").path
-        File(context.filesDir, Dlc.LOG).delete()
+        Dlc.clearLog(context)
     }
 
     private fun put(data: ByteArray, at: Int, value: Int) {
@@ -119,5 +119,34 @@ class DlcLogTest {
         add(vengeance, changed(0x420))
         val shared = LogSummary.whole(context, "")
         assertTrue("===== dlc.log =====" in shared && "check failed: header hash" in shared)
+    }
+
+    @Test
+    fun aFileInTheFolderIsWrittenDownOnceAndAgainAfterClearLogs() {
+        val file = File(Dlc.folder(context).apply { mkdirs() }, vengeance)
+        file.writeBytes(changed(0x420))
+        fun lines() = log().lines().count { "in the dlc folder, refused" in it }
+        assertTrue(Dlc.describe(context), "refused: 1 (why is in dlc.log)" in Dlc.describe(context))
+        Dlc.refused(context)
+        assertEquals(log(), 1, lines())
+        // Another start of the app: the record has the line, the process does not know it.
+        val kept = log()
+        Dlc.clearLog(context)
+        assertEquals("", log())
+        File(context.filesDir, Dlc.LOG).writeText(kept)
+        Dlc.describe(context)
+        assertEquals(kept, log())
+        Dlc.clearLog(context)
+        Dlc.describe(context)
+        assertEquals(log(), 1, lines())
+    }
+
+    @Test
+    fun theLogIsCutBackAndKeepsItsNewestLines() {
+        repeat(80) { add(vengeance, changed(0x420)) }
+        val file = File(context.filesDir, Dlc.LOG)
+        assertTrue("${file.length()}", file.length() in Dlc.LOG_MOST / 2..2L * Dlc.LOG_MOST + 1_000)
+        assertTrue(log(), log().lines().dropLast(1).all { " dlc: add: " in it })
+        assertTrue(log(), log().trimEnd().endsWith("1 refused, 0 no packages"))
     }
 }
