@@ -145,6 +145,20 @@ class PictureChecks(unittest.TestCase):
         # The game at 30 frames a second, each of its frames recorded twice.
         pictures = [picture for picture in self.solid(10, 13, (0, 0, 0), count=30) for _ in range(2)]
         self.assertEqual(checks(pictures), {"solid-patch": detectors.FAIL})
+        # Another one near it that comes and goes first is not the end of it: the faulty one is still counted.
+        pictures = self.solid(20, 25, (0, 0, 0), at=(400, 200))
+        for index in (21, 22):
+            pictures[index] = pictures[index].copy()
+            pictures[index][200:320, 590 + 2 * index:700 + 2 * index] = 0
+        self.assertEqual(checks(pictures), {"solid-patch": detectors.FAIL})
+        # A little of it covered, and more of its colour near by: it has not moved there.
+        pictures = self.solid(20, 25, (0, 0, 0), at=(400, 200))
+        for index in (22, 23):
+            pictures[index] = pictures[index].copy()
+            pictures[index][200:220, 400 + 2 * index:430 + 2 * index] = 128
+            pictures[index][140:400, 525 + 2 * index:775 + 2 * index] = 0
+        # So much black at once is also a warning of the check for missing parts: that one is not asked about here.
+        self.assertEqual(checks(pictures).get("solid-patch"), detectors.FAIL)
 
     def test_what_a_solid_patch_is_not(self):
         # One frame of it is the one-frame check's, and is said once.

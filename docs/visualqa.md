@@ -301,6 +301,8 @@ What it does not see:
 - what is black at another place in every frame because the view turns: in another run on
   23 December a banner was missing for five frames and part of a floor for two as the
   view turned, seen by eye, and the check says nothing;
+- a patch that comes or goes while more of its colour, a quarter of its size or more, stands within reach (72 by 40
+  pixels of the 480 by 270 picture): it is taken to have moved there;
 - a fault that is dark or pale and not pure black or white;
 - a patch whose surroundings change while it is there, by more than the view's turn.
 

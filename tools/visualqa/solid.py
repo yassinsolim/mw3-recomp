@@ -63,16 +63,22 @@ class Patch:
     mask: np.ndarray     # its pixels in the box
     before: np.ndarray   # the picture of the frame before it came
     facts: dict = None
+    at: tuple = (0, 0)   # how far from its box it was in the frame last read, across and down
 
 
-def _shift_share(patch, solid):
-    """The largest share of the patch (a mask in its box) that `solid` covers at one shift within reach."""
+def _shift_share(patch, solid, last=(0, 0)):
+    """The largest share of the patch (a mask in its box) that `solid` covers at one shift within reach, and the
+    shift nearest `last` at which the patch is still there: covered steadily, or failing that as much as anywhere."""
     (left, top, wide, high), mask = patch
     across, down = SOLID_REACH
     around = cv2.copyMakeBorder(solid.astype(np.float32), down, down, across, across, cv2.BORDER_CONSTANT, value=0)
     around = around[top:top + high + 2 * down, left:left + wide + 2 * across]
     covered = cv2.matchTemplate(around, mask.astype(np.float32), cv2.TM_CCORR)
-    return float(covered.max()) / float(mask.sum())
+    most = float(covered.max())
+    # Counts of pixels, with the transform's rounding. A little more of the colour elsewhere is not the patch moving.
+    rows, columns = np.nonzero(covered >= min(most, SOLID_STEADY * float(mask.sum())) - 0.5)
+    nearest = np.argmin((columns - across - last[0]) ** 2 + (rows - down - last[1]) ** 2)
+    return most / float(mask.sum()), (int(columns[nearest]) - across, int(rows[nearest]) - down)
 
 
 def _came(before, after, grey_before, grey_after, seen):
@@ -92,7 +98,7 @@ def _came(before, after, grey_before, grey_after, seen):
         mask = labels[place] == index
         if float(np.abs(grey_after[place] - grey_before[place])[mask].mean()) < SOLID_STEP:
             continue
-        found.append((share, box, mask, _shift_share((box, mask), before)))
+        found.append((share, box, mask, _shift_share((box, mask), before)[0]))
     return found
 
 
@@ -107,10 +113,15 @@ def _alike(before, after, box):
     return float(cv2.matchTemplate(around, before[y0:y1, x0:x1], cv2.TM_CCOEFF_NORMED).max())
 
 
-def _near(one, other):
-    """Whether two boxes are within reach of each other."""
-    return all(one[axis] - SOLID_REACH[axis] < other[axis] + other[axis + 2]
-               and other[axis] - SOLID_REACH[axis] < one[axis] + one[axis + 2] for axis in (0, 1))
+def _covered(patch, box, mask):
+    """The share of the patch, where it was in the frame last read, that the pixels of `mask` in `box` cover."""
+    left, top = patch.box[0] + patch.at[0], patch.box[1] + patch.at[1]
+    x0, y0 = max(left, box[0]), max(top, box[1])
+    x1, y1 = min(left + patch.box[2], box[0] + box[2]), min(top + patch.box[3], box[1] + box[3])
+    if x0 >= x1 or y0 >= y1:
+        return 0.0
+    both = patch.mask[y0 - top:y1 - top, x0 - left:x1 - left] & mask[y0 - box[1]:y1 - box[1], x0 - box[0]:x1 - box[0]]
+    return float(both.sum()) / float(patch.mask.sum())
 
 
 class SolidPatches:
@@ -130,9 +141,10 @@ class SolidPatches:
             self.open = [patch for patch in self.open if seconds - patch.seconds <= SOLID_SECONDS]
             come = []
             for lit in (False, True):
-                for share, box, _, moved in _came(solid[lit], solid_before[lit], grey, grey_before, self.seen):
-                    for patch in [one for one in self.open if one.lit == lit and _near(one.box, box)]:
-                        if share < 0.4 * patch.share:
+                for share, box, mask, moved in _came(solid[lit], solid_before[lit], grey, grey_before, self.seen):
+                    for patch in [one for one in self.open if one.lit == lit]:
+                        # What went is this patch only where it was: another of its colour near by may go first.
+                        if _covered(patch, box, mask) < 0.4:
                             continue
                         facts = dict(patch.facts, gone_moved=moved, gone=share,
                                      alike=_alike(patch.before, grey, patch.box), frames=self.number - patch.number)
@@ -142,7 +154,7 @@ class SolidPatches:
                     come.append(Patch(row, seconds, self.number, lit, share, box, mask, grey_before,
                                            {"moved": moved, "steady": 1.0}))
             for patch in self.open:
-                held = _shift_share((patch.box, patch.mask), solid[patch.lit])
+                held, patch.at = _shift_share((patch.box, patch.mask), solid[patch.lit], patch.at)
                 patch.facts["steady"] = min(patch.facts["steady"], held)
             self.open += come
         self.last = solid, grey
