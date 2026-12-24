@@ -115,16 +115,25 @@ bool kernel::WriteFileAtomically(const fs::path& path, const void* bytes, size_t
     // left no file, which every reader but profile.cpp's (LoadLocked, which
     // falls back to the backup) took for a player with none, and the next
     // write then turned the backup into the empty start. The copy is only the
-    // fallback for a file that turns out unreadable.
+    // fallback for a file that turns out unreadable, so it is whole too: made
+    // under a name of its own and renamed over the last one. Copied in place,
+    // a full phone or a process taken away part-way left it short, and short
+    // is what a reader falling back to it would have read as a whole file.
+    // When it cannot be made the last backup stays as it was.
     const bool had = fs::exists(path, ec);
     ec.clear();
     if (had)
     {
-        fs::copy_file(path, backup, fs::copy_options::overwrite_existing, ec);
+        fs::path copying = backup;
+        copying += ".tmp";
+        fs::copy_file(path, copying, fs::copy_options::overwrite_existing, ec);
+        if (!ec) fs::rename(copying, backup, ec);
         if (ec)
         {
             LOGW("save: cannot keep a backup of %s (%s)", path.string().c_str(),
                  ec.message().c_str());
+            std::error_code remove;
+            fs::remove(copying, remove);
             ec.clear();
         }
     }

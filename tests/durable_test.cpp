@@ -178,6 +178,39 @@ namespace
         Check(missing.load() == 0, "the name was missing " + std::to_string(missing.load()) + " times while it was replaced");
     }
 
+    // The backup is the fallback for a file that turns out unreadable, so it
+    // is whole at every instant as well: copied in place, a reader (or a
+    // process taken away part-way, or a full phone) found it short.
+    void TheBackupIsNeverShort(const fs::path& dir)
+    {
+        const fs::path path = dir / "stats", backup = dir / "stats.bak";
+        const auto first = Pattern(256 * 1024, 0x61), second = Pattern(256 * 1024, 0x62);
+        kernel::WriteFileAtomically(path, first.data(), first.size());
+        kernel::WriteFileAtomically(path, second.data(), second.size());
+
+        std::atomic<bool> done{ false };
+        std::atomic<int> torn{ 0 };
+        std::thread reader([&]
+        {
+            while (!done.load())
+            {
+                std::error_code ec;
+                const auto size = fs::file_size(backup, ec);
+                if (ec || size != first.size()) torn++;
+            }
+        });
+        for (int i = 0; i < 200; i++)
+        {
+            const auto& bytes = (i & 1) ? first : second;
+            kernel::WriteFileAtomically(path, bytes.data(), bytes.size());
+        }
+        done = true;
+        reader.join();
+        Check(torn.load() == 0, "the backup was short or missing " + std::to_string(torn.load()) + " times while it was replaced");
+        const auto kept = Read(backup);
+        Check(kept == first || kept == second, "and it is a whole earlier file");
+    }
+
     void SyncStreamReportsHonestly()
     {
         Check(!kernel::SyncStream(nullptr), "syncing nothing fails rather than claiming success");
@@ -201,6 +234,7 @@ int main()
     SizesRoundTripExactly(dir);
     TheDirectoryIsCreatedIfMissing(dir);
     TheNameIsNeverMissing(dir);
+    TheBackupIsNeverShort(dir);
     SyncStreamReportsHonestly();
 
     fs::remove_all(dir, ec);
