@@ -431,9 +431,9 @@ file and not by the game:
 | not a package at all, or a console-signed one (a save, a profile) | no `LIVE` or `PIRS`, or two hash tables a group | everywhere | skipped; in the app's list "… is not a package from a console's hard disk." |
 | another game's | the title id in the header | Add DLC, setup, the game's start | "… is for another game (415608CB), not this one." |
 | another kind of content (an avatar item, a theme) | the content type | Add DLC, the game's start | "… is not a map pack or title update of this game." |
-| a damaged header | the package's SHA-1 of its header (`0x32C`, over everything from the content type on) | Add DLC, setup, the game's start | "… is damaged: copy it again from your console." |
-| a damaged block | the SHA-1 of every 4 KB block, kept in the hash table before each group of 170 | Add DLC as it copies, setup as it lists (18 s for the owner's 10 GB) | the same; the copy is not kept |
-| a damaged block in a copy that is already in the folder (the header is whole, the length is right, a block of it broke: a card that failed, a file changed by hand) | the same hashes, read to the file's end in the background (`Dlc.verify` over `PackageCheck.wholeFile`, cached per path, length and modification time; 2.2 s for the 2 GB Revolution pack and 0.15 s for Nuketown 2025 on the AYN Thor, each read said in the build report as `dlc: <file>, <bytes> bytes, <verdict>, read in <ms> ms`) | the DLC screen, a few seconds after it opens; Add DLC, before it keeps a file of the right length | "… is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). Add it again from your console: the damaged copy is replaced." Add DLC copies the pack again over it and says "Replaced a damaged copy of: …"; the screen says "Checked: every block of every package here is what its hash says." when all are whole |
+| a damaged header | the package's SHA-1 of its header (`0x32C`, over everything from the content type on; who may use the pack, the licence table at `0x22C`, is before that and no part of it) | Add DLC, setup, the game's start | "… is damaged: its header is not what its own checksum says (a copy that broke, or a file that was changed). If the same file is refused again, the file itself is at fault: make a new copy from your console." |
+| a damaged block | the SHA-1 of every 4 KB block, kept in the hash table before each group of 170 | Add DLC as it copies, setup as it lists (18 s for the owner's 10 GB) | "… is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). It was not added. If the same file is refused again, the file itself is at fault: make a new copy from your console." |
+| a damaged block in a copy that is already in the folder (the header is whole, the length is right, a block of it broke: a card that failed, a file changed by hand) | the same hashes, read to the file's end in the background (`Dlc.verify` over `PackageCheck.readBlocks`, cached per path, length and modification time; 2.2 s for the 2 GB Revolution pack and 0.15 s for Nuketown 2025 on the AYN Thor, each read said in `dlc.log`, below) | the DLC screen, a few seconds after it opens; Add DLC, before it keeps a file of the right length | "… is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). Add it again from your console: the damaged copy is replaced." Add DLC copies the pack again over it and says "Replaced a damaged copy of: …"; the screen says "Checked: every block of every package here is what its hash says." when all are whole |
 | a copy that stopped part-way | the block count in the header (`0x395`) against the file's length | Add DLC, setup, the game's start | "… is incomplete: copy it again from your console." |
 | the same pack twice | two packages with one marker | Add DLC's list, the game's start | "… is here twice; the newer copy is used." |
 | no title update | no package of type `000B0000` | Add DLC, setup | the map packs are listed and the multiplayer stays the disc's; Add DLC and setup say which folder to copy |
@@ -443,6 +443,17 @@ file and not by the game:
 | a title update that does not fit the disc | the executable it makes, by its SHA-256 | the game's start, the build on the phone | the next update is tried; with none that fits, "No title update in the dlc folder fits this disc …" |
 | a Compatibility Pack missing | the markers present | Add DLC, the launcher | "Still missing: Compatibility Pack 3" (as before) |
 | a pack whose header and blocks are whole that the runtime still cannot open | the file table and each file's chain of blocks, walked as `ReadVolume::OpenPackage` walks them (`StfsPackage.unreadable`) | Add DLC, setup, the launcher's count, the log's `map packs:` line | "Compatibility Pack 2 is listed but could not be used: its file table cannot be read" (or "… <file> ends past the end of the package"). The pack counts as missing until it is copied again |
+
+**What was refused, and by which check, is in `dlc.log`** (the app's own files
+folder; the last 8,000 bytes of it are a part of Settings > Log > Share). A
+refusal says the check that failed and its values: the stored and the computed
+SHA-1 of the header, or the number of blocks that are not what their hash says
+with the first one's place and both its hashes, or the lengths, or the error of
+a file that could not be read. The same two hashes for two players' copies of
+a pack mean the same changed file; different ones each time mean a read or a
+copy that fails. A file is named by its package's title or by the name a
+console gives it, never by its folder or another name. The game's own log says
+the same of a header it refuses at its start (`content: … is damaged: …`).
 
 **A pack's file name does not matter, and every one is listed.** The title
 lists a package as an `XCONTENT_DATA` record whose file name is 42 bytes with

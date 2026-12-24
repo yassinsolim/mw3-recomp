@@ -110,7 +110,8 @@
     <string name="dlc_cancelled">Se detuvo antes de terminar.</string>
     <string name="dlc_remove">Quitar</string>
     <string name="dlc_remove_ask">¿Quitar este paquete del teléfono (%1$.2f GB)? Tu copia de la consola no se toca.</string>
-    <string name="dlc_check_damaged">%1$s está dañado: vuelve a copiarlo desde tu consola.</string>
+    <string name="dlc_check_damaged">%1$s está dañado: su cabecera no coincide con su propia suma de comprobación (una copia que se rompió, o un archivo que se modificó). Si el mismo archivo se rechaza otra vez, el problema está en el propio archivo: haz una copia nueva desde tu consola.</string>
+    <string name="dlc_check_block_source">%1$s está dañado: un bloque no coincide con su hash (una copia que se rompió, o un archivo que se modificó). No se ha añadido. Si el mismo archivo se rechaza otra vez, el problema está en el propio archivo: haz una copia nueva desde tu consola.</string>
     <string name="dlc_check_incomplete">%1$s está incompleto: vuelve a copiarlo desde tu consola.</string>
     <string name="dlc_check_other_game">%1$s es de otro juego (%2$s), no de este.</string>
     <string name="dlc_check_other_kind">%1$s no es un paquete de mapas ni una actualización de este juego.</string>
