@@ -217,10 +217,14 @@ class GyroBias {
         seconds = minOf(TRUSTED, if (known) seconds + taught else taught)
         known = true
         learnt = true
-        // How much the rotation vector turned about the vertical, against what the error turns it by there.
+        // How much the rotation vector turned about the vertical, against what the learnt error would turn it by there:
+        // so what is taken off is what this stillness saw it turn by. Judged against the stillness's own mean instead,
+        // an error the gyroscope has lost (the system calibrated it, or a saved value is stale) left [follows] where it
+        // was, and the learnt value, which this stillness only slowly wears down, went on being taken off a rotation
+        // vector that no longer turned.
         val runGravity = sqrt(runAccel[0] * runAccel[0] + runAccel[1] * runAccel[1] + runAccel[2] * runAccel[2])
         if (runGravity > 0 && runVerticalSeconds > 0) {
-            val alongUp = (mean[0] * runAccel[0] + mean[1] * runAccel[1] + mean[2] * runAccel[2]) / runGravity
+            val alongUp = (bias[0] * runAccel[0] + bias[1] * runAccel[1] + bias[2] * runAccel[2]) / runGravity
             if (abs(alongUp) > MIN_ALONG_UP) {
                 follows = (runVertical / runVerticalSeconds / alongUp).toFloat().coerceIn(0f, 1f)
             }

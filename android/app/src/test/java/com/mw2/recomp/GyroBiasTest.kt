@@ -201,6 +201,31 @@ class GyroBiasTest {
         assertEquals(0.53f, replay.bias.bias[2] * DEGREES, 0.15f)
     }
 
+    @Test
+    fun aSavedErrorTheGyroscopeNoLongerHasIsNotTakenOff() {
+        // Saved in a session before the phone's system calibrated its gyroscope; now it reads nothing lying still and
+        // its rotation vector does not turn. 10 seconds on the table must stop the correction, or the view turns by
+        // itself in the hand, where the still-taper does not hide it (review, 26 Dec: 0.11 degrees a second left).
+        val replay = Replay()
+        replay.bias.restore(0f, 0f, 0.5f / DEGREES, 1f, 60f)
+        replay.feed(Phone(FloatArray(3), tilt = 0f).run(10f))
+        val correction = FloatArray(3).also { replay.bias.correction(it) }
+        assertEquals(0f, correction[2] * DEGREES, 0.05f)
+    }
+
+    @Test
+    fun anErrorTheSystemTakesOutLaterInTheSessionStopsBeingTakenOff() {
+        // Learnt in the first stillness, then the system's own calibration takes the error out of the gyroscope and of
+        // the rotation vector: 20 seconds still after that must leave no correction (review, 26 Dec: 0.11 left).
+        val b = floatArrayOf(0.3f / DEGREES, -0.2f / DEGREES, 0.5f / DEGREES)
+        val replay = Replay()
+        replay.feed(Phone(b, tilt = 0f).run(6f))
+        assertEquals(1f, replay.bias.follows, 0.15f)
+        replay.feed(Phone(FloatArray(3), tilt = 0f).run(20f), offsetMicros = 6_500_000L)
+        val correction = FloatArray(3).also { replay.bias.correction(it) }
+        assertEquals(0f, correction[2] * DEGREES, 0.05f)
+    }
+
     /** Lying flat, then leaning back about the phone's X at [rate] radians a second, smoothly; its rotation vector follows. */
     private fun tilting(bias: FloatArray, rate: Float, seconds: Float): List<Sample> {
         val random = Random(11)
