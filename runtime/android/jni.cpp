@@ -35,6 +35,7 @@
 #include "../frame_rate.h"
 #include "../live_options.h"
 #include "../online/service.h"
+#include "../online/social_client.h"
 #include "../kernel/kernel.h"
 #include "../title.h"
 #include "../title_pulse.h"
@@ -794,6 +795,97 @@ MW2_NATIVE(jboolean, nativeLanJoinPeer)(JNIEnv*, jobject, jlong id)
 {
     if (auto* service = online::Started()) return service->JoinPeer(uint64_t(id)) ? JNI_TRUE : JNI_FALSE;
     return JNI_FALSE;
+}
+
+// ---- friends and parties ---------------------------------------------------
+//
+// SocialClient.kt's side of online/social_client.h. Text goes across as
+// UTF-8 bytes and not as Java strings: names and what a friend is playing
+// come from other players, and NewStringUTF ends the process over characters
+// that its own form of UTF-8 has not.
+
+static jbyteArray ToBytes(JNIEnv* env, const std::string& text)
+{
+    jbyteArray bytes = env->NewByteArray(jsize(text.size()));
+    if (bytes) env->SetByteArrayRegion(bytes, 0, jsize(text.size()), reinterpret_cast<const jbyte*>(text.data()));
+    return bytes;
+}
+
+static std::string FromBytes(JNIEnv* env, jbyteArray bytes)
+{
+    if (!bytes) return {};
+    std::string text(size_t(env->GetArrayLength(bytes)), '\0');
+    env->GetByteArrayRegion(bytes, 0, jsize(text.size()), reinterpret_cast<jbyte*>(text.data()));
+    return text;
+}
+
+MW2_NATIVE(void, nativeSocialConnecting)(JNIEnv* env, jobject, jbyteArray why)
+{
+    online::social::Get().Connecting(FromBytes(env, why));
+}
+
+MW2_NATIVE(void, nativeSocialOff)(JNIEnv*, jobject) { online::social::Get().Off(); }
+
+MW2_NATIVE(jboolean, nativeSocialHeard)(JNIEnv* env, jobject, jbyteArray message)
+{
+    return online::social::Get().Heard(FromBytes(env, message)) ? JNI_TRUE : JNI_FALSE;
+}
+
+MW2_NATIVE(void, nativeSocialAnswered)(JNIEnv* env, jobject, jint id, jint status, jbyteArray body)
+{
+    online::social::Get().Answered(uint32_t(id), int(status), FromBytes(env, body));
+}
+
+// What is to be sent: its number, method, path and body with a tab between,
+// or null when the wait ends with nothing.
+MW2_NATIVE(jbyteArray, nativeSocialTake)(JNIEnv* env, jobject, jint waitMs)
+{
+    const auto request = online::social::Get().Take(std::chrono::milliseconds(std::max(int(waitMs), 0)));
+    if (!request) return nullptr;
+    return ToBytes(env, std::to_string(request->id) + '\t' + request->method + '\t' + request->path + '\t' + request->body);
+}
+
+MW2_NATIVE(void, nativeSocialWake)(JNIEnv*, jobject) { online::social::Get().Wake(); }
+
+MW2_NATIVE(jboolean, nativeSocialDo)(JNIEnv* env, jobject, jstring verb, jbyteArray argument)
+{
+    return online::social::Get().Do(ToString(env, verb), FromBytes(env, argument)) ? JNI_TRUE : JNI_FALSE;
+}
+
+MW2_NATIVE(jbyteArray, nativeSocialSnapshot)(JNIEnv* env, jobject)
+{
+    return ToBytes(env, online::social::Get().Snapshot());
+}
+
+MW2_NATIVE(jlong, nativeSocialVersion)(JNIEnv*, jobject) { return jlong(online::social::Get().Version()); }
+
+// News for the player, once each: Notice::Kind's place, the invitation's id
+// and who it is about with a tab between, or null.
+MW2_NATIVE(jbyteArray, nativeSocialNotice)(JNIEnv* env, jobject)
+{
+    online::social::Notice notice;
+    if (!online::social::Get().NextNotice(notice)) return nullptr;
+    return ToBytes(env, std::to_string(int(notice.kind)) + '\t' + notice.what + '\t' + notice.who);
+}
+
+// A private lobby's code (online/lobby_code.h): "" from a service that has none.
+MW2_NATIVE(jstring, nativeLobbyCode)(JNIEnv* env, jobject, jboolean renew)
+{
+    auto* service = online::Started();
+    return FromString(env, service ? service->LobbyCode(renew == JNI_TRUE) : std::string());
+}
+
+MW2_NATIVE(jboolean, nativeJoinLobbyCode)(JNIEnv* env, jobject, jstring code)
+{
+    auto* service = online::Started();
+    return service && service->JoinCode(ToString(env, code)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// online::CodeSearch's place.
+MW2_NATIVE(jint, nativeLobbyCodeState)(JNIEnv*, jobject)
+{
+    auto* service = online::Started();
+    return service ? jint(service->CodeState()) : 0;
 }
 
 // ---- installing ------------------------------------------------------------

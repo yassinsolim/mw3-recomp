@@ -543,7 +543,26 @@ PPC_FUNC(__imp__NetDll_XNetServerToInAddr)
              lobby ? "the DemonWare lobby" : "refused");
     ctx.r3.u64 = lobby ? 0 : X_WSAENETDOWN;
 }
-PPC_FUNC(__imp__NetDll_XNetXnAddrToMachineId) { ctx.r3.u64 = X_WSAENETDOWN; }
+
+// (xnet, const XNADDR*, ULONGLONG* id): the number Live knows a console by,
+// its top byte FA. Only Live gives one out, so it is the copy's number on the
+// relay, and an address without one has none. Titles that ask and do without
+// the answer keep being refused (T_MACHINE_ID, title.h).
+PPC_FUNC(__imp__NetDll_XNetXnAddrToMachineId)
+{
+#ifdef T_MACHINE_ID
+    auto* addr = GuestPtr<const XNADDR>(ctx.r4.u32);
+    auto* out = GuestPtr<be64>(ctx.r5.u32);
+    uint64_t peer = 0;
+    if (online::Live() && addr && out && ReadPeer(*addr, peer) && peer)
+    {
+        *out = 0xFA00000000000000ull | (peer & 0x00FFFFFFFFFFFFFFull);
+        ctx.r3.u64 = 0;
+        return;
+    }
+#endif
+    ctx.r3.u64 = X_WSAENETDOWN;
+}
 
 // (xnet, flags, event, XNQOS** out). Signed in to Live, the title measures its
 // line to Live's own service once it is told the connection is up; there is no

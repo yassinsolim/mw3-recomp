@@ -1,0 +1,61 @@
+// What Find Match offers Black Ops II on a relay, in the title's playlist
+// format (docs/relay.md, "Playlists"). Written for this project: the maps and
+// the script game types are the disc's own names, nothing else is the
+// publisher's. Raise `version` when the file changes.
+version 1
+
+gametype tdm
+name english "Team Deathmatch"
+script tdm
+teambased
+
+gametype ffa
+name english "Free-for-all"
+script dm
+
+category player
+name english "Player Match"
+description english "Team Deathmatch and Free-for-all on the disc's maps."
+filter playermatch
+
+playlist 1
+categories player
+name english "Team Deathmatch"
+description english "Two teams, most kills wins."
+minparty 1
+maxparty 6
+mp_carrier,tdm,1
+mp_dockside,tdm,1
+mp_drone,tdm,1
+mp_express,tdm,1
+mp_hijacked,tdm,1
+mp_la,tdm,1
+mp_meltdown,tdm,1
+mp_nightclub,tdm,1
+mp_overflow,tdm,1
+mp_raid,tdm,1
+mp_slums,tdm,1
+mp_socotra,tdm,1
+mp_turbine,tdm,1
+mp_village,tdm,1
+
+playlist 2
+categories player
+name english "Free-for-all"
+description english "Every player for themselves."
+minparty 1
+maxparty 8
+mp_carrier,ffa,1
+mp_dockside,ffa,1
+mp_drone,ffa,1
+mp_express,ffa,1
+mp_hijacked,ffa,1
+mp_la,ffa,1
+mp_meltdown,ffa,1
+mp_nightclub,ffa,1
+mp_overflow,ffa,1
+mp_raid,ffa,1
+mp_slums,ffa,1
+mp_socotra,ffa,1
+mp_turbine,ffa,1
+mp_village,ffa,1

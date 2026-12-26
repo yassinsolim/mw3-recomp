@@ -92,6 +92,7 @@ namespace online
         uint64_t id = 0;
         std::string name;
         bool withYou = false;          // already in this player's party or game
+        bool known = false;            // a friend of the player's, not just someone here
         std::string elsewhere;         // why they cannot join: "On another release"; empty if they can
         std::vector<uint8_t> avatar;   // RGBA, avatarSide pixels square; may be empty
         uint32_t avatarSide = 0;
@@ -102,6 +103,16 @@ namespace online
         std::vector<Friend> playing;   // by name
         int online = 0, offline = 0;   // the other friends, not running it
         bool strangers = false;        // not friends of an account: whoever the service hears, with no others to count
+    };
+
+    // The search for the lobby whose code the player typed (Service::JoinCode).
+    enum class CodeSearch : uint8_t
+    {
+        Idle,
+        Looking,
+        Found,          // the title is being taken there
+        NotFound,       // nobody here has it, or is in a lobby
+        OtherRelease,   // its host runs another release of this game's build
     };
 
     class Service
@@ -168,6 +179,15 @@ namespace online
         // needed): system-link sessions through the `connect` line, Live ones
         // through the invitation path. False when no such peer is heard.
         virtual bool JoinPeer(uint64_t id) { (void)id; return false; }
+
+        // Optional: a private lobby by its code (lobby_code.h). The code others
+        // join this player's party or lobby by, made when first asked for and
+        // again with `renew`; it stands for whatever the player hosts at the
+        // time. Empty from a service that has none.
+        virtual std::string LobbyCode(bool renew) { (void)renew; return {}; }
+        // Looks for the lobby with this code. False when it is no code.
+        virtual bool JoinCode(const std::string& typed) { (void)typed; return false; }
+        virtual CodeSearch CodeState() { return CodeSearch::Idle; }
 
         // Optional: who can be invited, for the friends screen (friends.h):
         // an account's friends, or the players heard where there is no

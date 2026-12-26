@@ -43,8 +43,11 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         val label: String
     }
 
-    /** A line that does something when taken: opens a page, or closes the menu and acts. */
-    class Entry(override val label: String, val run: () -> Unit) : Row
+    /**
+     * A line that does something when taken: opens a page, or closes the menu
+     * and acts. [value] is what the line has to say now, at its end.
+     */
+    class Entry(override val label: String, val value: String = "", val run: () -> Unit) : Row
 
     /**
      * A setting with a few values in a row. [set] is given the new value's
@@ -150,6 +153,14 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
     val isOpen: Boolean
         get() = scrim.parent != null
 
+    /** The page shown, or null while the menu is shut. */
+    val current: Page?
+        get() = page
+
+    /** A finger is on a row. */
+    val isPressed: Boolean
+        get() = rowViews.any { it.isPressed }
+
     fun open(first: Page) {
         under.clear()
         if (!isOpen) {
@@ -178,9 +189,18 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         show(next, 0)
     }
 
-    /** The page shown, made again: a row's choice changed what the others say. The row chosen stays chosen. */
+    /**
+     * The page shown, made again: a row's choice changed what the others say.
+     * The row chosen stays chosen, also where rows came or went above it. A
+     * list the player has scrolled away from it by touch stays where it is.
+     */
     fun replace(next: Page) {
-        if (isOpen) show(next, selected)
+        if (!isOpen) return
+        val chosen = page?.rows?.getOrNull(selected)?.label
+        val at = if (next.rows.getOrNull(selected)?.label == chosen) selected else next.rows.indexOfFirst { it.label == chosen }
+        val line = rowViews.getOrNull(selected)
+        val seen = line != null && line.bottom > scroll.scrollY && line.top < scroll.scrollY + scroll.height
+        show(next, if (at >= 0) at else selected, seen)
     }
 
     fun close() {
@@ -198,7 +218,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
     }
 
     @SuppressLint("SetTextI18n")
-    private fun show(next: Page, select: Int) {
+    private fun show(next: Page, select: Int, inSight: Boolean = true) {
         page = next
         heading.text = next.title
         note.text = next.note
@@ -229,6 +249,15 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
                 },
                 LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f),
             )
+            if (row is Entry && row.value.isNotEmpty()) line.addView(
+                TextView(context).apply {
+                    text = row.value
+                    setTextColor(faint)
+                    textSize = 13f
+                    gravity = Gravity.END
+                },
+                LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f).apply { marginStart = dp(8); marginEnd = dp(6) },
+            )
             if (row is Choice) {
                 line.addView(arrow("◀") { select(at); step(row, -1) })
                 val value = TextView(context).apply {
@@ -246,7 +275,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
             rowViews.add(line)
             list.addView(line, LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
         }
-        select(select)
+        select(select, inSight)
     }
 
     /**
@@ -317,7 +346,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         valueViews[row]?.text = row.values.getOrElse(row.index) { "" }
     }
 
-    private fun select(at: Int) {
+    private fun select(at: Int, inSight: Boolean = true) {
         val rows = page?.rows ?: return
         if (rows.isEmpty()) return
         selected = at.coerceIn(0, rows.lastIndex)
@@ -328,6 +357,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
                 setStroke(dp(1), accent)
             }
         }
+        if (!inSight) return
         // Kept in sight on a page longer than the screen.
         val line = rowViews[selected]
         scroll.post {

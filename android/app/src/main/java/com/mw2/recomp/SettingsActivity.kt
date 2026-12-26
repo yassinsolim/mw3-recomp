@@ -403,6 +403,14 @@ class SettingsActivity : PadActivity() {
             val relayAddress: EditText = findViewById(R.id.relay_address)
             relayAddress.setText(prefs.relayAddress)
             relayAddress.doAfterTextChanged { prefs.relayAddress = it.toString() }
+            switch(R.id.social, prefs.social) { prefs.social = it }
+            val socialAddress: EditText = findViewById(R.id.social_address)
+            socialAddress.setText(prefs.socialAddress)
+            socialAddress.hint = Prefs.DEFAULT_SOCIAL_ADDRESS
+            socialAddress.doAfterTextChanged {
+                prefs.socialAddress = it.toString()
+                socialAddress.error = if (SocialClient.address(it.toString()) == null) getString(R.string.social_address_wrong) else null
+            }
             if (Title.isMw3) {
                 findViewById<android.view.View>(R.id.live_sign_in_group).visibility = android.view.View.VISIBLE
                 switch(R.id.live_sign_in, prefs.liveSignIn) { prefs.liveSignIn = it }

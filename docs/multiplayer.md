@@ -120,6 +120,7 @@ sockets, ports -- and asks the service only for what a service does:
 | `Send`, `Broadcast`, `Receive` | unreliable datagrams, addressed by the title's own port numbers; broadcast reaches everyone who could join, never self |
 | `Advertise`, `NextJoin` | optional: system-link invitations as the title's `connect` console line |
 | `Friends`, `InviteFriend` | optional: who the friends screen lists (an account's friends, or the players heard where there is no account) and the invitation of the one chosen |
+| `LobbyCode`, `JoinCode`, `CodeState` | optional: a private lobby by a short code ([Friends and parties](#private-lobby-codes)); lan and server |
 | `Lobbies`, `SetJoinable`, `NextInvite` | optional: Xbox LIVE parties and private matches |
 | `Matchmaking`, `List`, `Search`, `SearchResults` | optional: Find Game |
 | `TitleFile` | optional: a file of the title's every player must share (the playlists) |
@@ -1518,6 +1519,102 @@ and the AYN Thor; a pass is both players in the match. Nobody scored.
 Not done: a match to its end, System Link between two machines, private
 matches, two phones.
 
+
+## Black Ops II online (26 December 2026)
+
+The disc's multiplayer executable (`bo2mp`), which is Zombies too, goes online
+through a relay (`MW2_NETWORK=server`); the relay itself needs no change. The
+campaign has no online play.
+
+- **Logon.** As Black Ops, to the publisher's DemonWare lobby, on port 1022,
+  then one archive: `online_tu0_mp_<language>.wad`, or `online_tu0_zm_...` in
+  Zombies (`T_DW_WAD`, `online/demonware.cpp`). It holds the playlists, and in
+  the multiplayer the league rules, without which its menus stay shut. The
+  title hangs up when the network cannot tell it its console's number
+  (`T_MACHINE_ID`, `NetDll_XNetXnAddrToMachineId`).
+- **Find Match** asks the publisher's servers, not Live, for lobbies: the
+  session service Black Ops III uses, in an older form (service 21,
+  `T_DW_SESSIONS`), which the stand-in answers from what the relay lists.
+- **Playlists.** The multiplayer is offered the relay's list or the build's
+  (`relay/playlists_bo2.info`); Zombies always has the build's
+  (`relay/playlists_bo2_zm.info`), since a relay holds one list a title. Each
+  mode in Zombies has to belong to a map group (`supercategories`), or Public
+  Match stops in the menu's script.
+
+Seen on one Windows PC, two copies through a relay on the same machine; a pass
+is both players in the match.
+
+| Mode | Seen | Evidence |
+|---|---|---|
+| Find Match, Team Deathmatch | found, joined, both spawned on Meltdown, walked and fired; the host moved to the other copy in the lobby. The run ended before the match | `bo2-mp-match-copy1.png`, `bo2-mp-match-copy2.png` |
+| Zombies, Public Match, TranZit | found, joined, played to its end (both died in round 1), scoreboard with both, stats saved, back in the lobby | `bo2-zm-match-copy1.png`, `bo2-zm-match-copy2.png` |
+
+Not done: a multiplayer match to its end, custom games and System Link online,
+League Play, title update 18's build online, the public relay, a phone.
+
+
+## Friends and parties
+
+One friends list, one party and one set of invitations across all the games,
+kept by a server of its own (`mw2-social`) beside the relay. The relay does not
+change and knows nothing of it: the friends server only passes on the 60-byte
+session of a lobby, and the game joins it over the relay as it joins an
+accepted Xbox LIVE invitation. No match traffic goes through it.
+
+**Where it runs.** In the Android apps, while Settings, Network is on Online.
+It is on unless **Friends and parties** there is off. The address is
+`https://mw3.yassin.app/social` unless another is given under it; one a player
+types has to be `https`. Windows, Linux and the Switch have no transport for it
+yet and play as before; the private lobby codes below are in their library but
+have no screen there.
+
+**In the menu over the game**, *Friends and parties*:
+
+| | |
+|---|---|
+| friend code | the player's own; a friend adds him by it. Requests are accepted, declined, or taken back; a friend can be removed or blocked |
+| what friends do | offline, online, or the game with the map or mode, in a lobby or in a match; only friends and the members of one's party see it |
+| **Join game** | into the friend's lobby, one tap. Shown when he has one open in this game and this release |
+| party | up to eight friends; the leader invites, removes and hands over the lead. When he opens a lobby the others are taken there, except one who is in a match; *Follow the leader* turns that off for a member |
+| invitations | to a game or to a party, kept ten minutes. None is ever accepted by itself |
+
+**Who a player is.** An ECDSA P-256 key made on the phone the first time and
+kept in the app's own storage, which other apps cannot read, and out of
+backups. It is not encrypted there. This project's other games on the phone,
+signed with the same certificate, are given it, so all are one player
+(`SocialKeyProvider.kt`). The server keeps the public half. Signing in is a
+challenge signed for the server's host name, so a signature given to one server
+is of no use at another (`SocialIdentity.kt`). There is no password, and no way
+to get a lost key back.
+
+**When the server is not there** (not deployed, unreachable, busy, or it
+refuses the app) the page says so and the game is not touched: no call of the
+title waits for the server, and the relay, the friends the game itself lists
+and System Link are as they were. The app tries again after a second or a few,
+then more slowly, up to a minute between tries (`SocialClient.kt`). While the
+game is away and not kept for others it is not connected.
+
+**How it is built.** The rules and the state are one C++ object with no network
+in it, `runtime/online/social_client.h`; the platform hands it what arrived and
+sends what it asks for (Android's is `SocialClient.kt` over OkHttp).
+`service.cpp` gives it the lobby the title made joinable, whether a session was
+started and which map was asked for, and takes from it the next session to join,
+which goes the way of an accepted invitation (`kernel::AcceptInvite`). A lobby
+is only ever joined when its title and its release's number are this copy's.
+
+Limits: a session's lobby is reached through the relay the players share, so
+both must use the same one, and the server cannot tell. A player who joined
+somebody else's lobby shows as in the menus until the match starts. A run that
+never made a session (a campaign) counts as playing from its first level on,
+also after the player has gone back to its menu.
+
+### Private lobby codes
+
+*Private lobby code* works with no friends server, on a relay or a WiFi
+network: the host opens a private match or a party lobby, reads out
+`XXXX-XXXX`, and another player of the same game and release types it. The code
+never travels: the question and the answer each carry a proof made with it
+(`lobby_code.h`). *Make a new code* ends the old one. Not on Steam.
 
 ## Switches
 

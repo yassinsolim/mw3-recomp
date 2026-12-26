@@ -3,6 +3,7 @@
 #include "background_start.h"
 #include "copy_lock.h"
 #include "lookup.h"
+#include "social_client.h"
 #include "transport.h"
 #include "../console.h"
 #include "../diagnostics.h"
@@ -421,6 +422,12 @@ uint32_t online::TitleId() { return T_TITLE_ID; }
 
 uint32_t online::NetworkVersion() { return (uint32_t(version::Network()) << 16) | T_PROTOCOL_LOW; }
 
+online::social::Client& online::social::Get()
+{
+    static Client client(TitleId(), NetworkVersion());
+    return client;
+}
+
 bool online::Trace()
 {
     static const bool trace = env::Flag("MW2_TRACE_NET");
@@ -478,6 +485,9 @@ void online::Frame()
     if (!service) return;
     kernel::FinishSearches();
     kernel::AnswerQos();
+    // Where this player's friends see him: asked once a second or so.
+    if (static uint32_t frames = 0; ++frames % 64 == 0 && social::Get().On())
+        social::Get().SetPlaying(kernel::Playing(), kernel::LevelAsked());
     if (Trace())
     {
         // That the title's main thread still runs, as when the app is behind

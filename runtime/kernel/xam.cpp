@@ -659,10 +659,10 @@ namespace
                 for (const auto& [id, value] : g_searchedNumbers) listing.numbers.push_back({ id, value });
             }
         }
-#if !defined(AW_TITLE_MP) && !defined(BO3_TITLE)
-        // Advanced Warfare and Black Ops III list their sessions with their
-        // publisher's servers, whose stand-in tells the service
-        // (online/demonware.cpp).
+#if !defined(AW_TITLE_MP) && !defined(BO3_TITLE) && !defined(T_DW_SESSIONS)
+        // Advanced Warfare, Black Ops III and a title that defines
+        // T_DW_SESSIONS list their sessions with their publisher's servers,
+        // whose stand-in tells the service (online/demonware.cpp).
         service->List(best ? &listing : nullptr);
 #endif
         service->InGame(playing);
@@ -1937,4 +1937,15 @@ void kernel::RepublishSessions()
     PublishHosted();
     PublishListing();
     PublishJoinable();
+}
+
+bool kernel::Playing()
+{
+    {
+        std::lock_guard g(g_sessionLock);
+        for (const auto& [object, s] : g_sessions)
+            if (s.on) return true;
+        if (g_sessionsMade) return false;
+    }
+    return !LevelAsked().empty();
 }

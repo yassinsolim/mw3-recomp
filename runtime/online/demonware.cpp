@@ -42,6 +42,7 @@
 #include "playlists_data.h"   // generated: the playlists this release was built with
 
 #include <algorithm>
+#include <array>
 #include <atomic>
 #include <cstdint>
 #include <cstdio>
@@ -608,33 +609,41 @@ namespace
     // and language and ending in .wad (the only archive it asks for), and
     // says that its server is not available when it does not come.
     // Big-endian: the magic, a time, how many files and the fast file of the
-    // day's version (none: 0), then for each file 32 bytes of name, its size
-    // as stored, its size, and where it starts; each a zlib stream, into
-    // 0x40000 bytes. The whole archive must fit 0x10000 bytes. The title
-    // looks in it for its contracts, its playlists, a message of the day and
-    // a news line. Its menu waits for the first two and says the same "not
-    // available" with either missing; the other two it does without. There
-    // are no contracts here, so that file is a comment. The campaign
-    // executable's archive (for Zombies) has the playlists alone: title.h
-    // names what each executable reads.
+    // day's version (none: 0, or the title's own T_DW_WAD_VERSION), then for
+    // each file 32 bytes of name, its size as stored, its size, and where it
+    // starts; each a zlib stream, into 0x40000 bytes. The whole archive must
+    // fit 0x10000 bytes. The title looks in it for its contracts, its
+    // playlists, a message of the day and a news line. Its menu waits for the
+    // first two and says the same "not available" with either missing; the
+    // other two it does without. There are no contracts here, so that file is
+    // a comment. The campaign executable's archive (for Zombies) has the
+    // playlists alone: title.h names what each executable reads. Black Ops
+    // II's one executable for its multiplayer and Zombies reads the playlists
+    // under the name of the mode it is in, and also wants its league rules
+    // (T_DW_WAD_LEAGUES). The Zombies list is always this release's: a relay
+    // has one file for a title, its multiplayer's.
     bool OnlineWad(const Bytes& text, Bytes& file)
     {
         constexpr size_t kHeader = 16, kEntry = 44, kName = 32, kLargest = 0x10000, kBlock = 0xFFFF;
         constexpr size_t kStream = 2 + 5 + 4;
+        struct Entry { char name[kName]; Bytes text; };
+        [[maybe_unused]] const auto bytes = [](std::string_view each) { return Bytes(each.begin(), each.end()); };
+        const Entry entries[] = {
 #if defined(T_DW_WAD_CONTRACTS)
-        constexpr size_t kFiles = 2;
-        constexpr char kNames[kFiles][kName] = { T_DW_WAD_CONTRACTS, T_DW_WAD_PLAYLISTS };
-        constexpr std::string_view kContracts = "// No contracts are offered here.\n";
-        const Bytes texts[kFiles] = { Bytes(kContracts.begin(), kContracts.end()), text };
-#else
-        constexpr size_t kFiles = 1;
-        constexpr char kNames[kFiles][kName] = { T_DW_WAD_PLAYLISTS };
-        constexpr std::string_view kContracts;
-        const Bytes texts[kFiles] = { text };
+            { T_DW_WAD_CONTRACTS, bytes("// No contracts are offered here.\n") },
 #endif
-        size_t at = kHeader + kFiles * kEntry;
-        if (text.empty() || text.size() > kBlock || at + kFiles * kStream + kContracts.size() + text.size() > kLargest)
-            return false;
+#if defined(T_DW_WAD_LEAGUES)
+            { T_DW_WAD_LEAGUES, bytes(T_DW_WAD_LEAGUES_TEXT) },
+#endif
+            { T_DW_WAD_PLAYLISTS, text },
+#if defined(T_DW_WAD_PLAYLISTS_ZOMBIES)
+            { T_DW_WAD_PLAYLISTS_ZOMBIES, Bytes(kPlaylistsZombies, kPlaylistsZombies + kPlaylistsZombiesSize) },
+#endif
+        };
+        constexpr size_t kFiles = std::size(entries);
+        size_t at = kHeader + kFiles * kEntry, whole = at + kFiles * kStream;
+        for (const Entry& each : entries) whole += each.text.size();
+        if (text.empty() || text.size() > kBlock || whole > kLargest) return false;
         const auto big32 = [&](size_t value)
         {
             for (int shift = 24; shift >= 0; shift -= 8) file.push_back(uint8_t(value >> shift));
@@ -643,16 +652,20 @@ namespace
         big32(0x543377AB);
         big32(uint32_t(std::time(nullptr)));
         big32(kFiles);
+#if defined(T_DW_WAD_VERSION)
+        big32(T_DW_WAD_VERSION);
+#else
         big32(0);
-        for (size_t index = 0; index < kFiles; index++)
+#endif
+        for (const Entry& each : entries)
         {
-            file.insert(file.end(), kNames[index], kNames[index] + kName);
-            big32(kStream + texts[index].size());
-            big32(texts[index].size());
+            file.insert(file.end(), each.name, each.name + kName);
+            big32(kStream + each.text.size());
+            big32(each.text.size());
             big32(at);
-            at += kStream + texts[index].size();
+            at += kStream + each.text.size();
         }
-        for (const Bytes& each : texts) AppendStored(file, each);
+        for (const Entry& each : entries) AppendStored(file, each.text);
         return true;
     }
 #endif
@@ -1109,7 +1122,7 @@ namespace
         default: break;
         }
     }
-#elif defined(BO3_TITLE)
+#elif defined(BO3_TITLE) || defined(T_DW_SESSIONS)
     // ---- matchmaking (service 21) ------------------------------------------
     //
     // Black Ops III finds its public matches here too, with the older
@@ -1143,12 +1156,26 @@ namespace
     // (XNetQosListen, kernel/net.cpp; twelve bytes, behind a byte for their
     // number), which the title asks of every session found before it joins
     // one.
+    //
+    // A title that defines T_DW_SESSIONS (title.h) has the same session with
+    // its own port (that define) and without what follows the four later
+    // words. Every host sends those four alike; they are carried, and what
+    // it offers to a probe is not: the title's probe asks the host itself
+    // (T_QOS_DATA, kernel/net.cpp).
     constexpr size_t kXnAddrSize = 36, kAddressSize = kXnAddrSize + 6, kSessionIdSize = 8, kKeySize = 16;
-    constexpr size_t kSigned = 8, kLater = 4, kUnsigned = 2;
+    constexpr size_t kSigned = 8, kLater = 4;
     constexpr size_t kFirstNamed = 1, kNamed = 6, kRoom = 7;   // among the eight signed words
-    constexpr uint16_t kTitlePort = 1002;
     constexpr size_t kMostFound = 50;   // what the title asks for at most
     constexpr size_t kOfferRoom = 4 * kLater - 1;
+#if defined(T_DW_SESSIONS)
+    constexpr uint16_t kTitlePort = T_DW_SESSIONS;
+    constexpr size_t kUnsigned = 0;
+    constexpr bool kHostNamed = false;
+#else
+    constexpr uint16_t kTitlePort = 1002;
+    constexpr size_t kUnsigned = 2;
+    constexpr bool kHostNamed = true;
+#endif
     static_assert(kSessionIdSize + kKeySize + 4 * (2 + 1) + 1 + kOfferRoom + 8 <= online::kSessionInfoSize);
 
     struct MatchSession
@@ -1156,7 +1183,8 @@ namespace
         uint8_t address[kAddressSize]{};
         uint32_t gameType = 0, maxPlayers = 0, numPlayers = 0;
         uint8_t id[kSessionIdSize]{}, key[kKeySize]{};   // the id as the console has it
-        uint32_t words[kSigned]{}, real = 0, later[kLater]{}, counts[kUnsigned]{};
+        uint32_t words[kSigned]{}, real = 0, later[kLater]{};
+        std::array<uint32_t, kUnsigned> counts{};
         uint64_t host = 0;
 
         void ReadTitlePart(Reader& in)
@@ -1168,7 +1196,7 @@ namespace
             real = in.Float32Bits();
             for (uint32_t& word : later) word = in.Int32Bits();
             for (uint32_t& word : counts) word = in.UInt32();
-            host = in.UInt64();
+            if (kHostNamed) host = in.UInt64();
             if (keyBytes.size() == kKeySize) std::memcpy(key, keyBytes.data(), kKeySize);
         }
         // (address, game type, slots, the title's part), as the host sends it.
@@ -1198,7 +1226,7 @@ namespace
             to.Float32Bits(real);
             for (const uint32_t word : later) to.Int32Bits(word);
             for (const uint32_t word : counts) to.UInt32(word);
-            to.UInt64(host);
+            if (kHostNamed) to.UInt64(host);
         }
     };
 
@@ -1227,15 +1255,19 @@ namespace
         carry(session->words[0]);
         carry(session->gameType);
         carry(session->real);
-        const std::vector<uint8_t> offer = kernel::SessionOffer();
-        if (offer.size() <= kOfferRoom)
+        if (kHostNamed)
         {
-            at[0] = uint8_t(offer.size());
-            std::memcpy(at + 1, offer.data(), offer.size());
+            const std::vector<uint8_t> offer = kernel::SessionOffer();
+            if (offer.size() <= kOfferRoom)
+            {
+                at[0] = uint8_t(offer.size());
+                std::memcpy(at + 1, offer.data(), offer.size());
+            }
+            else LOGW("dw: the session offers %zu bytes to a probe, more than a listing carries", offer.size());
+            at += 1 + kOfferRoom;
+            for (int shift = 0; shift < 64; shift += 8) *at++ = uint8_t(session->host >> shift);
         }
-        else LOGW("dw: the session offers %zu bytes to a probe, more than a listing carries", offer.size());
-        at += 1 + kOfferRoom;
-        for (int shift = 0; shift < 64; shift += 8) *at++ = uint8_t(session->host >> shift);
+        else for (const uint32_t word : session->later) carry(word);
         const uint32_t room = std::min(session->words[kRoom], session->maxPlayers);
         listing.openPublic = room;
         listing.filledPublic = session->maxPlayers - room;
@@ -1317,11 +1349,17 @@ namespace
             session.words[0] = carried();
             session.gameType = carried();
             session.real = carried();
-            const uint8_t* offer = at + 1;
-            const size_t offerSize = std::min(size_t(at[0]), kOfferRoom);
-            at += 1 + kOfferRoom;
-            session.host = 0;
-            for (int shift = 0; shift < 64; shift += 8) session.host |= uint64_t(*at++) << shift;
+            const uint8_t* offer = nullptr;
+            size_t offerSize = 0;
+            if (kHostNamed)
+            {
+                offer = at + 1;
+                offerSize = std::min(size_t(at[0]), kOfferRoom);
+                at += 1 + kOfferRoom;
+                session.host = 0;
+                for (int shift = 0; shift < 64; shift += 8) session.host |= uint64_t(*at++) << shift;
+            }
+            else for (uint32_t& word : session.later) word = carried();
             session.words[kRoom] = one.openPublic;
             session.maxPlayers = one.openPublic + one.filledPublic;
             session.numPlayers = one.filledPublic;
@@ -1360,7 +1398,7 @@ namespace
 #if defined(AW_TITLE_MP)
         case kMatchService: MatchMaking(task, in, answer); break;
 #endif
-#if defined(BO3_TITLE)
+#if defined(BO3_TITLE) || defined(T_DW_SESSIONS)
         case 21: MatchMaking(task, in, answer); break;
 #endif
 #if defined(BO3_TITLE)

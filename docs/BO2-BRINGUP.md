@@ -228,6 +228,8 @@ settle it: the surround's draw (its texture and blend) and the markers' draw (th
   (the Android flavour does); why the screen is not shown is not known and was not chased.
 - Without a network the multiplayer's front end shows a notice that the server is not available (the Xbox LIVE entry and
   the title's own check at start); Local and System Link are the offline entries.
+  Through a relay both modes play online since 26 December 2026
+  ([multiplayer.md](multiplayer.md#black-ops-ii-online-26-december-2026)).
 
 ## The DLC packs without the title update (item 4)
 

@@ -24,6 +24,7 @@ time and are not stored here.
 | [FidelityFX Super Resolution 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) by Advanced Micro Devices: its RCAS sharpening filter, written out as GLSL | `runtime/gpu/vulkan/shaders/sharpen.frag` (and its SPIR-V in `sharpen_shaders.inc`) | MIT (in the file) |
 | [libadrenotools](https://github.com/bylaws/libadrenotools) | fetched into `third_party/libadrenotools/` | BSD-2-Clause |
 | Mesa Turnip driver | fetched, see below | MIT; the Adreno 8xx build GPL-3.0 |
+| [OkHttp](https://github.com/square/okhttp) 4.12.0 and [Okio](https://github.com/square/okio): the friends server's requests and WebSocket in the Android apps | fetched by Gradle | Apache-2.0 |
 
 ## Mesa Turnip (Vulkan driver for Qualcomm Adreno)
 

@@ -17,7 +17,14 @@
 // relay everyone is strangers too, so there it goes only to the players this
 // copy invited, one by one: nobody else on the relay learns of a private
 // match or has what it takes to join it.
+//
+// Two more ways in, with no list of strangers to choose from: a lobby's code
+// (lobby_code.h), asked of everyone here and answered by the one copy that has
+// it, and the friends server's friends (social_client.h), who stand first on
+// the friends screen and are invited through it.
 #include "copy_lock.h"
+#include "lobby_code.h"
+#include "social_client.h"
 #include "transport.h"
 #include "../kernel/kernel.h"
 #include "../env.h"
@@ -98,6 +105,38 @@ namespace
     constexpr auto kPeerGoneAfter = std::chrono::seconds(10);
     constexpr size_t kMostPeers = 256;
 
+    // "Who has this code?", to everyone, and the host's answer to the one who
+    // asked. Each holds a proof of the code over the bytes before it; the
+    // question's also over the asker's own id where the relay gives him one, so
+    // that a question overheard and repeated by another is answered to nobody.
+    constexpr size_t kNonce = 16;
+    struct Knock
+    {
+        uint32_t magic;
+        uint32_t instance;
+        uint8_t nonce[kNonce];
+        online::lobby::Proof proof;
+    };
+    struct Answer
+    {
+        uint32_t magic;
+        uint32_t instance;
+        uint64_t account;      // big-endian
+        uint32_t network;      // big-endian: NetworkVersion()
+        uint32_t pad;
+        uint8_t nonce[kNonce];
+        char name[32];
+        uint8_t session[online::kSessionInfoSize];
+        uint8_t pad2[4];
+        online::lobby::Proof proof;
+    };
+    static_assert(sizeof(Knock) == 56 && sizeof(Answer) == 168);
+    constexpr uint32_t kKnockMagic = Magic('K'), kAnswerMagic = Magic('A');
+    constexpr auto kKnockEvery = std::chrono::seconds(1);
+    constexpr auto kKnockFor = std::chrono::seconds(15);
+    // Questions weighed a second: more than a relay's players ask, and no way to guess.
+    constexpr int kMostKnocks = 32;
+
     class Players final : public online::Service
     {
     public:
@@ -170,6 +209,8 @@ namespace
         {
             std::lock_guard g(lock_);
             hasJoinable_ = joinable != nullptr;
+            // A session on the local network means nothing to a friend elsewhere.
+            online::social::Get().SetJoinable(transport_->Public() ? joinable : nullptr);
             if (joinable) joinable_ = *joinable;
             AnnounceLocked();
         }
@@ -180,6 +221,16 @@ namespace
             Drain();
             const auto now = std::chrono::steady_clock::now();
             if (now - announced_ >= kAnnounceEvery) AnnounceLocked();
+            KnockLocked(now);
+            if (online::Invite wanted; online::social::Get().NextJoin(wanted))
+            {
+                // The title is told the host's own number where the relay has said it.
+                uint64_t host = 0;
+                if (kernel::XnAddrPeer(wanted.session + 8, host))
+                    if (const auto it = peers_.find(host); it != peers_.end()) wanted.inviter = it->second.account;
+                LOGI("online: %s joins a friend's session at %012llx", transport_->Name(), static_cast<unsigned long long>(host));
+                invites_.push_back(wanted);
+            }
             if (!join_.empty())
             {
                 const auto it = std::find_if(peers_.begin(), peers_.end(), [&](const auto& entry) {
@@ -223,8 +274,26 @@ namespace
             Drain();
             ForgetGoneLocked();
             std::vector<online::Friend> playing;
+            // The friends server's friends in this game stand first, by name.
+            std::vector<online::Friend> friends;
+            std::set<uint64_t> known;   // the peers they are here
+            std::vector<online::social::Player> social;
+            online::social::Get().Friends(social);
+            for (const online::social::Player& player : social)
+            {
+                if (!player.doing || player.doing->title != online::TitleId()) continue;
+                online::Friend one;
+                one.id = player.user.xuid;
+                one.name = player.user.name;
+                one.known = true;
+                if (player.doing->network != online::NetworkVersion()) one.elsewhere = "On another release";
+                if (uint64_t peer = 0; player.doing->joinable && kernel::XnAddrPeer(player.doing->session.data() + 8, peer))
+                    known.insert(peer);
+                friends.push_back(std::move(one));
+            }
             for (const auto& [id, peer] : peers_)
             {
+                if (known.count(id)) continue;
                 online::Friend one;
                 one.id = id;
                 one.name = peer.name;
@@ -241,11 +310,14 @@ namespace
                 }
                 playing.push_back(std::move(one));
             }
-            std::sort(playing.begin(), playing.end(), [](const online::Friend& a, const online::Friend& b) {
+            const auto byName = [](const online::Friend& a, const online::Friend& b) {
                 return a.name != b.name ? a.name < b.name : a.id < b.id;
-            });
+            };
+            std::sort(friends.begin(), friends.end(), byName);
+            std::sort(playing.begin(), playing.end(), byName);
+            playing.insert(playing.begin(), std::make_move_iterator(friends.begin()), std::make_move_iterator(friends.end()));
             const auto same = [](const online::Friend& a, const online::Friend& b) {
-                return a.id == b.id && a.name == b.name;
+                return a.id == b.id && a.name == b.name && a.elsewhere == b.elsewhere;
             };
             if (!friends_.version ||
                 !std::equal(playing.begin(), playing.end(), friends_.playing.begin(), friends_.playing.end(), same))
@@ -262,6 +334,7 @@ namespace
         {
             std::lock_guard g(lock_);
             if (!hasJoinable_) { LOGW("online: nothing to invite anyone to yet"); return false; }
+            if (online::social::Client::IsXuid(id)) return online::social::Get().InviteToGame(id);
             const auto it = peers_.find(id);
             if (it == peers_.end()) return false;
             LOGI("online: %s invites %s at %012llx", transport_->Name(), it->second.name.c_str(),
@@ -314,7 +387,103 @@ namespace
             return true;
         }
 
+        std::string LobbyCode(bool renew) override
+        {
+            {
+                std::lock_guard g(lock_);
+                if (!code_.empty() && !renew) return code_;
+            }
+            // The stretching is a few milliseconds the title's packets need not wait for.
+            const std::string code = online::lobby::NewCode();
+            const online::lobby::Key key = online::lobby::KeyOf(code);
+            std::lock_guard g(lock_);
+            code_ = code;
+            codeKey_ = key;
+            return code_;
+        }
+
+        bool JoinCode(const std::string& typed) override
+        {
+            const std::string code = online::lobby::Read(typed);
+            if (code.empty()) return false;
+            const online::lobby::Key key = online::lobby::KeyOf(code);
+            std::random_device random;
+            std::lock_guard g(lock_);
+            if (code == code_) return false;   // his own
+            wantKey_ = key;
+            for (uint8_t& byte : wantNonce_) byte = uint8_t(random());
+            wantUntil_ = std::chrono::steady_clock::now() + kKnockFor;
+            knocked_ = {};
+            search_ = online::CodeSearch::Looking;
+            return true;
+        }
+
+        online::CodeSearch CodeState() override
+        {
+            std::lock_guard g(lock_);
+            return search_;
+        }
+
     private:
+        // Asks who has the code the player typed, every second until answered.
+        void KnockLocked(std::chrono::steady_clock::time_point now)
+        {
+            if (search_ != online::CodeSearch::Looking) return;
+            if (now >= wantUntil_) { search_ = online::CodeSearch::NotFound; return; }
+            if (now - knocked_ < kKnockEvery) return;
+            knocked_ = now;
+            Knock knock{};
+            knock.magic = BigEndian32(kKnockMagic);
+            knock.instance = instance_;
+            std::memcpy(knock.nonce, wantNonce_, sizeof knock.nonce);
+            knock.proof = KnockProof(wantKey_, knock, transport_->Public() ? transport_->LocalId() : 0);
+            transport_->SendAll(&knock, sizeof knock);
+        }
+
+        static online::lobby::Proof KnockProof(const online::lobby::Key& key, const Knock& knock, uint64_t from)
+        {
+            const uint64_t id = BigEndian64(from);
+            return online::lobby::Prove(key, { { &knock, offsetof(Knock, proof) }, { &id, sizeof id } });
+        }
+
+        void HeardKnock(uint64_t from, const Knock& knock)
+        {
+            if (knock.instance == instance_ || code_.empty() || !hasJoinable_) return;
+            const auto now = std::chrono::steady_clock::now();
+            if (now - weighedSince_ >= std::chrono::seconds(1)) { weighedSince_ = now; weighed_ = 0; }
+            if (++weighed_ > kMostKnocks) return;
+            if (!online::lobby::Same(knock.proof, KnockProof(codeKey_, knock, transport_->Public() ? from : 0))) return;
+            LOGI("online: %012llx has this lobby's code", static_cast<unsigned long long>(from));
+            Answer answer{};
+            answer.magic = BigEndian32(kAnswerMagic);
+            answer.instance = instance_;
+            answer.account = BigEndian64(Account());
+            answer.network = BigEndian32(online::NetworkVersion());
+            std::memcpy(answer.nonce, knock.nonce, sizeof answer.nonce);
+            std::snprintf(answer.name, sizeof answer.name, "%s", name_.c_str());
+            std::memcpy(answer.session, joinable_.session, sizeof answer.session);
+            answer.proof = online::lobby::Prove(codeKey_, { { &answer, offsetof(Answer, proof) } });
+            transport_->SendTo(from, &answer, sizeof answer);
+        }
+
+        void HeardAnswer(uint64_t from, const Answer& answer)
+        {
+            if (search_ != online::CodeSearch::Looking || std::memcmp(answer.nonce, wantNonce_, sizeof answer.nonce) != 0 ||
+                !online::lobby::Same(answer.proof, online::lobby::Prove(wantKey_, { { &answer, offsetof(Answer, proof) } })))
+                return;
+            if (BigEndian32(answer.network) != online::NetworkVersion())
+            {
+                search_ = online::CodeSearch::OtherRelease;
+                return;
+            }
+            search_ = online::CodeSearch::Found;
+            LOGI("online: the lobby with that code is at %012llx", static_cast<unsigned long long>(from));
+            online::Invite invite;
+            invite.inviter = BigEndian64(answer.account);
+            std::memcpy(invite.session, answer.session, sizeof invite.session);
+            invites_.push_back(invite);
+        }
+
         void ForgetGoneLocked()
         {
             const auto now = std::chrono::steady_clock::now();
@@ -435,6 +604,20 @@ namespace
                     Heard(from, presence);
                     continue;
                 }
+                if (BigEndian32(magic) == kKnockMagic && size_t(got) == sizeof(Knock))
+                {
+                    Knock knock;
+                    std::memcpy(&knock, packet.data(), sizeof knock);
+                    HeardKnock(from, knock);
+                    continue;
+                }
+                if (BigEndian32(magic) == kAnswerMagic && size_t(got) == sizeof(Answer))
+                {
+                    Answer answer;
+                    std::memcpy(&answer, packet.data(), sizeof answer);
+                    HeardAnswer(from, answer);
+                    continue;
+                }
                 Frame frame;
                 if (size_t(got) < sizeof frame) continue;
                 std::memcpy(&frame, packet.data(), sizeof frame);
@@ -478,6 +661,15 @@ namespace
         std::string join_;                     // MW2_LAN_JOIN, until joined
         bool accept_ = false;                  // MW2_LAN_ACCEPT
         std::deque<online::Invite> invites_;
+
+        std::string code_;                     // this copy's lobby's, once asked for
+        online::lobby::Key codeKey_{};
+        std::chrono::steady_clock::time_point weighedSince_{};
+        int weighed_ = 0;
+        online::CodeSearch search_ = online::CodeSearch::Idle;   // for the code this player typed
+        online::lobby::Key wantKey_{};
+        uint8_t wantNonce_[kNonce]{};
+        std::chrono::steady_clock::time_point wantUntil_{}, knocked_{};
     };
 }
 

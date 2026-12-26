@@ -1135,6 +1135,44 @@
                         android:layout_height="wrap_content"
                         android:text="@string/relay_address_hint" />
 
+                    <androidx.appcompat.widget.SwitchCompat
+                        android:id="@+id/social"
+                        style="@style/SettingSwitch"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/social_title" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/social_hint" />
+
+                    <TextView
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/social_address" />
+
+                    <EditText
+                        android:id="@+id/social_address"
+                        android:background="@drawable/bg_field"
+                        android:padding="12dp"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:importantForAutofill="no"
+                        android:inputType="textUri"
+                        android:maxLength="128"
+                        android:singleLine="true"
+                        android:textColor="#E2E8F0"
+                        android:textColorHint="#64748B" />
+
+                    <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/social_address_hint" />
+
                     <LinearLayout
                         android:id="@+id/live_sign_in_group"
                         android:layout_width="match_parent"

@@ -1173,6 +1173,7 @@ class GameActivity : PadActivity(), NativeListener {
             return
         }
         started = true
+        startSocial()
         // How to open the menu, change settings and quit, until the player
         // has asked not to be told again.
         help.openUnlessSeen()
@@ -1191,6 +1192,7 @@ class GameActivity : PadActivity(), NativeListener {
         // A title with the runtime's field of view has it from the start
         // (applyOptions).
         if (!fovIsRuntimes) handler.postDelayed({ if (started) applyFov() }, 2500)
+        if (socialPages != null) handler.postDelayed(socialTick, SOCIAL_TICK_MS)
     }
 
     // ---- the screen ---------------------------------------------------------
@@ -1878,6 +1880,10 @@ class GameActivity : PadActivity(), NativeListener {
             (hasNetwork && (prefs.liveSignIn || prefs.networkBackend == "server"))) {
             rows.add(GameMenu.Entry(getString(R.string.invite_players)) { menu.close(); inviteNetworkPlayer() })
             rows.add(GameMenu.Entry(getString(R.string.join_game)) { menu.close(); pickNetworkPeer() })
+            socialPages?.let { pages ->
+                if (social != null) rows.add(GameMenu.Entry(getString(R.string.social_title)) { pages.open() })
+                else rows.add(GameMenu.Entry(getString(R.string.lobby_code)) { pages.openLobby() })
+            }
         }
         // Modern Warfare 2's stat cheats write that game's stats file
         // (MpCheatsData's offsets); every other title's is laid out
@@ -2316,6 +2322,74 @@ class GameActivity : PadActivity(), NativeListener {
     private fun setBotCount(count: Int) {
         prefs.botCount = count
         NativeBridge.nativeRunConsoleCommand("bots $count")
+    }
+
+    // ---- friends and parties ----------------------------------------------------
+
+    /** Makes the friends server's connection; null while it is off, or the game plays without a server. */
+    private var newSocial: (() -> SocialClient)? = null
+
+    /** The connection, while somebody sees the game or it is kept for others. */
+    private var social: SocialClient? = null
+
+    /** What the menu shows of it, and the private lobby's code, which needs no friends server. */
+    private var socialPages: SocialPages? = null
+
+    private val socialTick = object : Runnable {
+        override fun run() {
+            socialPages?.tick()
+            handler.postDelayed(this, SOCIAL_TICK_MS)
+        }
+    }
+
+    private fun startSocial() {
+        if (!hasNetwork || prefs.networkBackend == "none") return
+        socialPages = SocialPages(this, menu, NativeSocialGame, ::askCode) {
+            android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show()
+        }
+        if (!prefs.social || prefs.networkBackend != "server") return
+        val server = SocialClient.address(prefs.socialAddress) ?: return
+        val app = applicationContext
+        // A game that never answers is asked three times, and then not waited for.
+        var asked = 0
+        val identity = {
+            SocialIdentity.load(SocialKeyProvider.keyFile(app)) { SocialKeyProvider.fromSibling(app, patient = ++asked <= 3) }
+        }
+        newSocial = {
+            SocialClient(server, identity, prefs.playerName, prefs.playerNameChosen, NativeSocialCore, after = lastSocial)
+        }
+        connectSocial(true)
+    }
+
+    /** A game nobody sees and nobody waits for is not online: its friends are not told it is, and the phone can sleep. */
+    private fun connectSocial(wanted: Boolean) {
+        val make = newSocial ?: return
+        if (wanted == (social != null)) return
+        social?.stop()
+        social = if (wanted) make().also { it.start(); lastSocial = it } else null
+    }
+
+    /** The player types a friend's or a lobby's code; the menu stays under the question. */
+    private fun askCode(title: Int, message: Int, typed: (String) -> Unit) {
+        val code = EditText(this).apply {
+            isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS or
+                android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
+            filters = arrayOf(android.text.InputFilter.LengthFilter(20))
+        }
+        val margin = (20 * resources.displayMetrics.density).toInt()
+        val frame = FrameLayout(this).apply {
+            setPadding(margin, margin / 4, margin, 0)
+            addView(code)
+        }
+        PadScreens.dialog(this)
+            .setTitle(title)
+            .setMessage(message)
+            .setView(frame)
+            .setPositiveButton(android.R.string.ok) { _, _ -> code.text.toString().trim().let { if (it.isNotEmpty()) typed(it) } }
+            .setNegativeButton(R.string.cancel, null)
+            .setOnDismissListener { goFullscreen() }
+            .show()
     }
 
     // The title lobby's "Invite friends" for the network: the players this
@@ -2865,6 +2939,8 @@ class GameActivity : PadActivity(), NativeListener {
         // onCreate posted it too, before the first onResume: one chain.
         handler.removeCallbacks(statsTick)
         handler.post(statsTick)
+        handler.removeCallbacks(socialTick)
+        if (socialPages != null) handler.post(socialTick)
     }
 
     /** Nobody sees the game: nothing is presented, and the pad lets go. */
@@ -2879,6 +2955,7 @@ class GameActivity : PadActivity(), NativeListener {
         handler.removeCallbacks(rumbleTick)
         try { vibrator?.cancel() } catch (_: Throwable) {}
         handler.removeCallbacks(statsTick)
+        handler.removeCallbacks(socialTick)
     }
 
     /**
@@ -2895,6 +2972,7 @@ class GameActivity : PadActivity(), NativeListener {
         val plan = AwayNotice.plan(shown, awayState[0], awayState[1], awayState[2])
         AwayKeep.apply(this, plan)
         if (plan.recheckMs > 0) handler.postDelayed(awayTick, plan.recheckMs)
+        connectSocial(shown || awayState[0] == AwayNotice.KEPT)
     }
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
@@ -2932,6 +3010,7 @@ class GameActivity : PadActivity(), NativeListener {
         AwayKeep.release()
         pads.stopListening()
         NativeBridge.listener = null
+        connectSocial(false)
         if (started && !isChangingConfigurations) {
             // The activity is going for good: the run goes with it.
             GameService.stop(this)
@@ -3082,6 +3161,12 @@ class GameActivity : PadActivity(), NativeListener {
          */
         private const val NO_FRAME_MS = 30_000L
         private const val NO_FRAME_PREWARM_MS = 600_000L
+
+        /** How often the menu's friends page and the news are looked at. */
+        private const val SOCIAL_TICK_MS = 1_000L
+
+        /** The run's last connection to the friends server, which the next one waits for; it may be an earlier activity's. */
+        private var lastSocial: SocialClient? = null
 
         /**
          * Started by the launcher once the files are in place; `then` runs

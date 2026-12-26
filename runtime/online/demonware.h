@@ -44,6 +44,8 @@ namespace online::demonware
     constexpr uint16_t kLobbyPort = 1027;
 #elif defined(BO3_TITLE)
     constexpr uint16_t kLobbyPort = 1029;
+#elif defined(BO2_TITLE)
+    constexpr uint16_t kLobbyPort = 1022;
 #else
     constexpr uint16_t kLobbyPort = 1020;
 #endif

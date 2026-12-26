@@ -57,6 +57,10 @@
         <package android:name="${gamePackage}" />
         <!-- The compiler and the recompiler, for building the game code here (Toolchain.kt). -->
         <package android:name="${toolchainPackage}" />
+        <!-- This project's other games, whose player's key a new one takes over (SocialKeyProvider.kt). -->
+        <intent>
+            <action android:name="com.mw2.recomp.SOCIAL_KEY" />
+        </intent>
     </queries>
 
     <application
@@ -291,6 +295,20 @@
             <meta-data
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/log_paths" />
+        </provider>
+
+        <!-- The player's key for this project's other games on the device,
+             so that all have one name and one list of friends. Exported, as
+             they are other apps: it answers only one signed as this one is
+             (SocialKeyProvider.kt). -->
+        <provider
+            android:name=".SocialKeyProvider"
+            android:authorities="${applicationId}.social"
+            android:exported="true"
+            tools:ignore="ExportedContentProvider">
+            <intent-filter>
+                <action android:name="com.mw2.recomp.SOCIAL_KEY" />
+            </intent-filter>
         </provider>
     </application>
 </manifest>

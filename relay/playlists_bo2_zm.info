@@ -1,0 +1,159 @@
+// What the online menu offers Black Ops II's Zombies, in the title's playlist
+// format (docs/relay.md, "Playlists"). Its multiplayer executable runs both
+// modes and passes over no block of the other's, unlike Black Ops', so Zombies
+// has this file and the multiplayer playlists_bo2.info. Zombies picks a map on
+// the globe, then a place on it, then a game: a supercategory is a map, a
+// category is a place, and both are named as the disc names them ("_solo" for
+// Solo Play, which the menu takes off again). A category holds a playlist's
+// only place and has to come after its supercategory. A map's line has one
+// field more than the multiplayer's: map, game type, place, weight. Written for
+// this project: the map, the script game types and the places are the disc's
+// own names. Raise `version` when the file changes.
+version 2
+
+gametype zclassic
+name english "TranZit"
+script zclassic
+
+gametype zstandard
+name english "Survival"
+script zstandard
+
+gametype zgrief
+name english "Grief"
+script zgrief
+teambased
+
+supercategory zm_transit
+name english "Green Run"
+description english "A bus depot, a farm and a town after the end of the world."
+filter playermatch
+
+supercategory zm_transit_solo
+name english "Green Run"
+description english "A bus depot, a farm and a town after the end of the world."
+filter solomatch
+
+category transit
+supercategories zm_transit
+name english "Bus Depot"
+description english "Bus Depot, on Green Run."
+filter playermatch
+
+category farm
+supercategories zm_transit
+name english "Farm"
+description english "Farm, on Green Run."
+filter playermatch
+
+category town
+supercategories zm_transit
+name english "Town"
+description english "Town, on Green Run."
+filter playermatch
+
+category transit_solo
+supercategories zm_transit_solo
+name english "Bus Depot"
+description english "Bus Depot, on Green Run."
+filter solomatch
+
+category farm_solo
+supercategories zm_transit_solo
+name english "Farm"
+description english "Farm, on Green Run."
+filter solomatch
+
+category town_solo
+supercategories zm_transit_solo
+name english "Town"
+description english "Town, on Green Run."
+filter solomatch
+
+playlist 1
+categories transit
+name english "TranZit"
+description english "Ride the bus through Green Run with up to four players."
+minparty 1
+maxparty 4
+zm_transit,zclassic,transit,1
+
+playlist 2
+categories transit
+name english "Survival"
+description english "Hold one place with up to four players."
+minparty 1
+maxparty 4
+zm_transit,zstandard,transit,1
+
+playlist 3
+categories transit
+name english "Grief"
+description english "Two teams of up to four; one survives."
+minparty 1
+maxparty 4
+zm_transit,zgrief,transit,1
+
+playlist 4
+categories farm
+name english "Survival"
+description english "Hold one place with up to four players."
+minparty 1
+maxparty 4
+zm_transit,zstandard,farm,1
+
+playlist 5
+categories farm
+name english "Grief"
+description english "Two teams of up to four; one survives."
+minparty 1
+maxparty 4
+zm_transit,zgrief,farm,1
+
+playlist 6
+categories town
+name english "Survival"
+description english "Hold one place with up to four players."
+minparty 1
+maxparty 4
+zm_transit,zstandard,town,1
+
+playlist 7
+categories town
+name english "Grief"
+description english "Two teams of up to four; one survives."
+minparty 1
+maxparty 4
+zm_transit,zgrief,town,1
+
+playlist 8
+categories transit_solo
+name english "TranZit"
+description english "Ride the bus through Green Run alone."
+minparty 1
+maxparty 1
+zm_transit,zclassic,transit,1
+
+playlist 9
+categories transit_solo
+name english "Survival"
+description english "Hold one place alone."
+minparty 1
+maxparty 1
+zm_transit,zstandard,transit,1
+
+playlist 10
+categories farm_solo
+name english "Survival"
+description english "Hold one place alone."
+minparty 1
+maxparty 1
+zm_transit,zstandard,farm,1
+
+playlist 11
+categories town_solo
+name english "Survival"
+description english "Hold one place alone."
+minparty 1
+maxparty 1
+zm_transit,zstandard,town,1

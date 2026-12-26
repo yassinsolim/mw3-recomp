@@ -585,12 +585,14 @@ namespace
     }
 
     // The level being played, as the title last asked for one: every one of
-    // these games asks for "<level>_load" while a level loads and for
+    // these games but one asks for "<level>_load" while a level loads and for
     // nothing else by such a name -- a fastfile with the picture shown
     // meanwhile, or the campaign's briefing film. Advanced Warfare asks for
     // its title update's ("patch_<level>_load.ff") after the level's own,
     // and a localised one lies in the language's folder under the
     // language's three letters ("english\eng_<level>_load.ff").
+    // Black Ops II's multiplayer asks for the level's pictures instead
+    // ("mp_meltdown.ipak"); its other image packs begin with neither prefix.
     std::mutex g_levelLock;
     std::string g_level;
 
@@ -598,6 +600,15 @@ namespace
     {
         const size_t folder = relative.find_last_of("\\/");
         std::string name = Lower(folder == std::string::npos ? relative : relative.substr(folder + 1));
+#if defined(BO2_TITLE)
+        // Zombies also asks for its map's parts (zm_transit_common,
+        // zm_transit_gump_busstation): the map is the name without them.
+        if ((name.starts_with("mp_") || name.starts_with("zm_")) && name.ends_with(".ipak"))
+        {
+            if (name.ends_with("_common.ipak") || name.find("_gump_") != std::string::npos) return;
+            name.replace(name.size() - 5, 5, "_load.ff");
+        }
+#endif
         const size_t dot = name.rfind('.');
         if (dot == std::string::npos || (name.compare(dot, std::string::npos, ".ff") != 0 &&
                                          name.compare(dot, std::string::npos, ".bik") != 0))
