@@ -1712,9 +1712,10 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
             // The title draws the world's surfaces in view that share a
             // material as one, over the run of indices they lie in: as the
             // view moves the run is another, and the object is in the frame
-            // before under other indices. Of what writes the depth only:
-            // sprites and marks take new places in one buffer every frame.
-            if (object && !before && depthState.ZWrite())
+            // before under other indices. Not of what is blended: sprites and
+            // marks take new places in one buffer every frame (MayMerge).
+            if (object && !before &&
+                stand_in::MayMerge(depthState.ZWrite(), !gpu::BlendControl{ key.blendControl }.IsPassThrough()))
                 before = stand_in::Merged(g.drawn[g.drawnNow ^ 1].draws, drawnState, call.indexAddress, indexBytes);
             const bool onScreen = before && (before->vertex != vertex || before->pixel != pixel);
             // A draw whose constants are in neither the arena nor the kept

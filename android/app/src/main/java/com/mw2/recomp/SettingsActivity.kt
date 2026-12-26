@@ -38,6 +38,9 @@ class SettingsActivity : PadActivity() {
 
     private lateinit var prefs: Prefs
 
+    /** Which server check of the performance reports' switch counts: one for the process, as a check outlives its screen (PerfOptIn). */
+    private val perfOptIn = PerfOptIn.process
+
     /** Whether the phone's graphics chip is a Mali, where the Resolution scale sizes the 3D scene (ResolutionScale). */
     private val onMali: Boolean by lazy { ResolutionScale.isMali(DeviceInfo.gpu(this)) }
 
@@ -352,16 +355,25 @@ class SettingsActivity : PadActivity() {
             findViewById<TextView>(R.id.perf_hint).text = getString(R.string.perf_reports_hint, PerfReports.privacyPage)
             val perfSwitch: SwitchCompat = findViewById(R.id.perf_reports)
             switch(R.id.perf_reports, PerfReports.chosen(this)) { on ->
-                if (!on) PerfReports.choose(this, false)
+                if (!on) {
+                    perfOptIn.cancel()
+                    PerfReports.choose(this, false)
+                }
                 // Turned on only where there is somewhere to send them: a
                 // queue that waits for a server that is not there is no use.
-                else kotlin.concurrent.thread(name = "perf-health", isDaemon = true) {
-                    val answers = PerfReports.serverAnswers(applicationContext, fresh = true)
-                    runOnUiThread {
-                        if (answers) PerfReports.choose(this, true)
-                        else {
-                            perfSwitch.isChecked = false
-                            android.widget.Toast.makeText(this, R.string.perf_no_server, android.widget.Toast.LENGTH_LONG).show()
+                else {
+                    val check = perfOptIn.begin()
+                    kotlin.concurrent.thread(name = "perf-health", isDaemon = true) {
+                        val answers = PerfReports.serverAnswers(applicationContext, fresh = true)
+                        runOnUiThread {
+                            when (perfOptIn.settle(check, answers)) {
+                                PerfOptIn.Verdict.ENABLE -> PerfReports.choose(this, true)
+                                PerfOptIn.Verdict.IGNORE -> Unit
+                                PerfOptIn.Verdict.REFUSE -> {
+                                    perfSwitch.isChecked = false
+                                    android.widget.Toast.makeText(this, R.string.perf_no_server, android.widget.Toast.LENGTH_LONG).show()
+                                }
+                            }
                         }
                     }
                 }

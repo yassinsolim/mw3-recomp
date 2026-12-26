@@ -388,6 +388,56 @@ function Test-Xex($python, $t) {
 }
 
 # MSVC/Windows SDK include and library paths, for this process only.
+# The title's executable, read out of the disc image into the disc's folder
+# when it is not there yet. One there that this port refuses is read out of
+# the image again when an image is given: left as it was, another disc's (an
+# image given by mistake, Advanced Warfare's install disc) or a copy cut short
+# was refused by every later run, the right image or not, until the player
+# deleted it; setup.sh deletes one it refuses (tests/setup_xex_reread_test.py).
+function Read-DiscXex($t) {
+    $xex = Join-Path $Repo "$Disc/$($t.Xex).xex"
+    if ($Iso -and (Test-Path $xex)) {
+        $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
+        $refused = try { Test-Xex $Python $t | Out-Null; $false } catch { $true }
+        $ErrorActionPreference = $old
+        if ($refused) {
+            Note "$($t.Xex).xex in $Disc\ is not a build this port supports: reading it again from the disc image."
+            Remove-Item -Force $xex
+        }
+    }
+    if (-not (Test-Path $xex)) {
+        Step "extract $($t.Xex).xex from the disc image (read-only)"
+        Exec $Python @('tools/xdvdfs.py', $Iso, $Disc, "$($t.Xex).xex") -Cwd $Repo -Log "extract_$($t.Xex).log" -Quiet
+        if (-not (Test-Path $xex)) { throw "$($t.Xex).xex is not on that disc image: is it $GameName for the Xbox 360?" }
+    }
+}
+
+# Whether the Windows game's folder holds the disc's files. The copy goes in
+# the order of the files' names and the executable is among the first, so a copy
+# cut short (Ctrl+C, a full disk) had it: a run without -Iso took that for a
+# finished copy, asked for no image and built the game over a folder without its
+# zones, which the game reports as a dirty disc. A copy that did not finish is
+# marked in the Windows game's folder, beside game\ and not in it, until it has
+# (tests/setup_pc_copy_test.py); a folder from before the mark is taken for
+# finished when it has the executable, as it was.
+function Test-PcGameCopied {
+    if (Test-Path (Join-Path $PcFolder 'game-copy-unfinished.txt')) {
+        Warn 'the last run did not finish copying the game files from the disc image.'
+        return $false
+    }
+    Test-Path (Join-Path $PcFolder 'game\default.xex')
+}
+
+# The disc's files, copied into the Windows game's folder (files already there
+# are skipped, a half-copied one is copied again).
+function Copy-PcGame($pcGame) {
+    $unfinished = Join-Path $PcFolder 'game-copy-unfinished.txt'
+    Set-Content -LiteralPath $unfinished -Value 'The copy of the game files from the disc image did not finish; setup.cmd -Iso <image> finishes it.'
+    Step 'copy the game files from the disc image (read-only; about 7.4 GB)'
+    Exec $Python @('tools/xdvdfs.py', $Iso, $pcGame) -Cwd $Repo -Log 'extract_pc_game.log' -Quiet
+    Remove-Item -LiteralPath $unfinished -Force
+}
+
 function Use-VsTools($vcvars) {
     cmd /c "`"$vcvars`" >nul 2>&1 && set" | ForEach-Object {
         if ($_ -match '^(INCLUDE|LIB|LIBPATH|PATH)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
@@ -738,7 +788,7 @@ if ($Dlc -and $Aw -and 'mp' -in $PcKeys) { $PcKeys = @($PcKeys) + 'mp17' }
 # Each game's Windows game has a folder of its own: the disc's files are copied
 # into its game\, and two games' discs there would mix.
 $PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Ghosts) { 'pc-ghosts' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
-$needIso = ($ForPc -and -not (Test-Path (Join-Path $PcFolder 'game\default.xex'))) -or
+$needIso = ($ForPc -and -not (Test-PcGameCopied)) -or
            @($Keys | Where-Object { -not $Titles[$_].Folder -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
     if ($Iso) { Warn "no file at $Iso" }
@@ -864,12 +914,7 @@ foreach ($key in @($Keys)) {
     $t = $Titles[$key]
     # One an update makes is made in step 4, with the recompiler's patcher.
     if ($t.Folder) { continue }
-    $xexRel = "$Disc/$($t.Xex).xex"
-    if (-not (Test-Path (Join-Path $Repo $xexRel))) {
-        Step "extract $($t.Xex).xex from the disc image (read-only)"
-        Exec $Python @('tools/xdvdfs.py', $Iso, $Disc, "$($t.Xex).xex") -Cwd $Repo -Log "extract_$($t.Xex).log" -Quiet
-        if (-not (Test-Path (Join-Path $Repo $xexRel))) { throw "$($t.Xex).xex is not on that disc image: is it $GameName for the Xbox 360?" }
-    }
+    Read-DiscXex $t
     try { Test-Xex $Python $t }
     catch {
         if ($Keys.Count -gt 1) {
@@ -1243,10 +1288,7 @@ if ($ForPc) {
     New-Item -ItemType Directory -Force $pcGame | Out-Null
     # The whole disc, about 7.4 GB: the multiplayer picks its own maps, and a
     # missing zone reads as a dirty disc. Files already there are skipped.
-    if ($Iso) {
-        Step 'copy the game files from the disc image (read-only; about 7.4 GB)'
-        Exec $Python @('tools/xdvdfs.py', $Iso, $pcGame) -Cwd $Repo -Log 'extract_pc_game.log' -Quiet
-    }
+    if ($Iso) { Copy-PcGame $pcGame }
     if ($Aw -and (Test-Path $LanguageFolder)) {
         Step 'copy the install disc''s language folders into the game folder'
         Copy-Item (Join-Path $LanguageFolder '*') $pcGame -Recurse -Force

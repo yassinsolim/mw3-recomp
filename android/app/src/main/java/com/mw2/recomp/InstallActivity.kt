@@ -647,7 +647,10 @@ class InstallActivity : PadActivity() {
             installedDone(target)
         } else {
             // An image refused for what is in it is compared with the supported disc, which says whether the disc is the cause (WrongDisc).
-            val said = if (failedImage.isEmpty() || isFolder(failedImage)) getString(R.string.install_failed, error) else {
+            // CANCEL is no failure and the disc is not at fault: its sentence says what is kept, and nothing is compared.
+            val said = if (InstallError.isCancelled(error) || failedImage.isEmpty() || isFolder(failedImage)) {
+                InstallError.said(error, { getString(R.string.install_cancelled) }, { getString(R.string.install_failed, it) })
+            } else {
                 DiscHash.start(this, rejected = failedImage)
                 WrongDisc.explain(this, listOf(failedImage), getString(R.string.install_failed, error))
             }

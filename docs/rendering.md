@@ -2073,8 +2073,12 @@ a new set of shaders was compiling was skipped, and stayed skipped, for it was
 then not in the next frame's record either. So where no draw has the same
 indices, the one of the same output state and first vertex that shares the most
 of them stands in (`stand_in::Merged`): surfaces two runs share are the same in
-the same material. Only for what writes the depth; sprites and marks take new
-places in one buffer every frame. A surface that was not in view the frame
+the same material. Not for what is blended (`stand_in::MayMerge`): sprites and
+marks take new places in one buffer every frame. What is not blended is merged
+whether or not it writes the depth: Modern Warfare 2 draws the world in colour
+over a depth it laid down before, testing that depth and writing none, and with
+the depth writers only its changed runs were skipped there and stayed skipped,
+black holes in the ground for about 15 frames after the shadows came on. A surface that was not in view the frame
 before has nothing to stand in for it: it is skipped until its pipeline is
 built, and is black where nothing is drawn behind it. On the Flip 2 that was
 seen for 2 to 5 frames as the view turned while the sun's shadows came on.
