@@ -18,17 +18,24 @@
 //     length no message has and an encrypted message end the connection; a
 //     task whose parameters are cut short or name a path is refused, and
 //     neither reads past what was sent nor writes outside the folder.
+//   * Black Ops' (T_DW_WAD): the one archive its online menu waits for, by the
+//     format the title reads it in, with the files each executable wants.
+//   * Matchmaking of a title that has it in the lobby (T_DW_SESSIONS): the
+//     session a host creates is listed with the numbers a search compares,
+//     and a search gives it back as the host sent it.
 //
 // Synthetic data only; it writes under a temporary directory of its own.
 #include "online/demonware.h"
 #include "online/service.h"
 #include "playlists_data.h"
+#include "title.h"
 
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <iterator>
+#include <map>
 #include <string>
 #include <vector>
 
@@ -38,17 +45,16 @@ using Bytes = std::vector<uint8_t>;
 #if defined(BO3_TITLE)
 constexpr char kSocialFile[] = "social.cfg", kPlaylistsFile[] = "playlists.aggr";
 constexpr char kOtherSocialFile[] = "social_tu20.cfg", kOtherPlaylistsFile[] = "playlists_tu20.aggr";
-constexpr char kTestDirectory[] = "mw2-demonware-bo3-test";
 constexpr size_t kAggregateVersion = 1;
 #elif defined(AW_TITLE_TU17)
 constexpr char kSocialFile[] = "social_tu20.cfg", kPlaylistsFile[] = "playlists_tu20.aggr";
 constexpr char kOtherSocialFile[] = "social.cfg", kOtherPlaylistsFile[] = "playlists.aggr";
-constexpr char kTestDirectory[] = "mw2-demonware-aw17-test";
 constexpr size_t kAggregateVersion = 2;   // the first word of its playlists_tu20.aggr
+#elif defined(T_DW_WAD)
+constexpr char kSocialFile[] = "online_mp_english.wad";   // the one file of the publisher's it asks for
 #else
 constexpr char kSocialFile[] = "social.cfg", kPlaylistsFile[] = "playlists.aggr";
 constexpr char kOtherSocialFile[] = "social_tu20.cfg", kOtherPlaylistsFile[] = "playlists_tu20.aggr";
-constexpr char kTestDirectory[] = "mw2-demonware-test";
 constexpr size_t kAggregateVersion = 1;
 #endif
 
@@ -83,6 +89,31 @@ namespace
             out.assign(playlists.begin(), playlists.end());
             return true;
         }
+        bool Matchmaking() override { return true; }
+        void List(const online::SessionListing* listing) override
+        {
+            listed = listing != nullptr;
+            if (listing) lobby = *listing;
+        }
+        uint32_t Search(const online::SessionSearch& search) override
+        {
+            sought = search;
+            return 1;
+        }
+        bool SearchResults(uint32_t, std::vector<online::SessionFound>& out) override
+        {
+            if (!answered) return false;
+            out.assign(listed ? 1 : 0, {});
+            if (!listed) return true;
+            out[0].host = 2;
+            std::memcpy(out[0].session, lobby.session, sizeof lobby.session);
+            out[0].openPublic = lobby.openPublic;
+            out[0].filledPublic = lobby.filledPublic;
+            return true;
+        }
+        bool listed = false, answered = true;
+        online::SessionListing lobby;
+        online::SessionSearch sought;
         std::string playlists;
     };
     Relay* g_relay = nullptr;
@@ -90,7 +121,7 @@ namespace
 
 online::Service* online::Get() { return g_relay; }
 bool online::Live() { return true; }
-#if defined(AW_TITLE_MP) || defined(BO3_TITLE)
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE) || defined(T_DW_SESSIONS)
 #include "kernel/kernel.h"
 // Advanced Warfare's matchmaking asks the kernel for the console's address,
 // marks a found host's with the peer it came from and keeps the sessions'
@@ -99,6 +130,9 @@ void kernel::TitleXnAddr(void* out36) { std::memset(out36, 0, 36); }
 void kernel::SetXnAddrPeer(void*, uint64_t) {}
 void kernel::NoteSessionLag(const void*, uint32_t, const uint8_t*, size_t) {}
 void kernel::ForgetSessionLags() {}
+#endif
+#if defined(T_DW_SESSIONS)
+std::vector<uint8_t> kernel::SessionOffer() { return {}; }
 #endif
 #if defined(BO3_TITLE)
 #include "kernel/volume.h"
@@ -353,6 +387,194 @@ namespace
         return at + 4 == size && ((uint32_t(p[at]) << 24) | (p[at + 1] << 16) | (p[at + 2] << 8) | p[at + 3]) == ((b << 16) | a);
     }
 
+#if defined(T_DW_WAD)
+    uint32_t Big32(const uint8_t* p)
+    {
+        return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
+    }
+
+    // The archive, file by file, by the rules of the title's own reader
+    // (demonware.cpp, OnlineWad): empty when it breaks one.
+    std::map<std::string, std::string> Archive(const Reply& reply, uint32_t version)
+    {
+        if (!reply.whole || reply.error || reply.results != 1 || reply.objects.size() < 6 + 16 || reply.objects[0] != 19) return {};
+        const uint8_t* file = reply.objects.data() + 6;
+        const size_t size = Little32(reply.objects.data() + 2);
+        if (size + 6 != reply.objects.size() || size > 0x10000) return {};
+        const size_t files = Big32(file + 8);
+        if (Big32(file) != 0x543377AB || Big32(file + 12) != version || size < 16 + 44 * files) return {};
+        std::map<std::string, std::string> all;
+        for (size_t i = 0; i < files; i++)
+        {
+            const uint8_t* entry = file + 16 + 44 * i;
+            const size_t stored = Big32(entry + 32), plain = Big32(entry + 36), at = Big32(entry + 40);
+            Bytes text;
+            if (entry[31] || at < 16 + 44 * files || at + stored > size || plain > 0x40000 ||
+                !Inflate(file + at, stored, text) || text.size() != plain)
+                return {};
+            all[reinterpret_cast<const char*>(entry)] = std::string(text.begin(), text.end());
+        }
+        return all;
+    }
+
+    void TestArchive(const fs::path& files)
+    {
+#if defined(T_DW_WAD_VERSION)
+        constexpr uint32_t version = T_DW_WAD_VERSION;
+#else
+        constexpr uint32_t version = 0;
+#endif
+        auto lobby = LoggedOn(files);
+        Bytes name;
+        String(name, "online_mp_english.wad");
+        auto archive = Archive(Ask(*lobby, 10, 7, name), version);
+        const std::string built(reinterpret_cast<const char*>(kPlaylists), kPlaylistsSize);
+        Check(archive[T_DW_WAD_PLAYLISTS] == built, "the archive has the build's playlists");
+        size_t wanted = 1;
+#if defined(T_DW_WAD_CONTRACTS)
+        wanted++;
+        Check(!archive[T_DW_WAD_CONTRACTS].empty(), "and the contracts, which the menu waits for");
+#endif
+#if defined(T_DW_WAD_LEAGUES)
+        wanted++;
+        Check(archive[T_DW_WAD_LEAGUES].starts_with("{"), "and the league rules");
+#endif
+#if defined(T_DW_WAD_PLAYLISTS_ZOMBIES)
+        wanted++;
+        const std::string zombies(reinterpret_cast<const char*>(kPlaylistsZombies), kPlaylistsZombiesSize);
+        Check(archive[T_DW_WAD_PLAYLISTS_ZOMBIES] == zombies, "and the other mode's playlists");
+#endif
+        Check(archive.size() == wanted, "and nothing else");
+
+        Relay relay;
+        relay.playlists = "version 7\nplaylist 1\n";
+        g_relay = &relay;
+        archive = Archive(Ask(*lobby, 10, 7, name), version);
+        Check(archive[T_DW_WAD_PLAYLISTS] == relay.playlists, "a relay's playlists come first");
+#if defined(T_DW_WAD_PLAYLISTS_ZOMBIES)
+        Check(archive[T_DW_WAD_PLAYLISTS_ZOMBIES] == zombies, "and are the multiplayer's alone");
+#endif
+        relay.playlists.assign(0x10000, 'x');
+        const Reply reply = Ask(*lobby, 10, 7, name);
+        Check(reply.whole && reply.error == 1000, "playlists the title has no room for are not served");
+        g_relay = nullptr;
+
+        for (const char* other : { "social.cfg", "playlists.aggr", "motd-english.txt" })
+        {
+            name.clear();
+            String(name, other);
+            Check(Ask(*lobby, 10, 7, name).error == 1000, std::string(other) + " is \"no such file\"");
+        }
+    }
+#endif
+
+#if defined(T_DW_SESSIONS)
+    void Int32(Bytes& to, uint32_t value) { to.push_back(7); Little(to, value, 4); }
+    void UInt32(Bytes& to, uint32_t value) { to.push_back(8); Little(to, value, 4); }
+    void Float32(Bytes& to, uint32_t bits) { to.push_back(13); Little(to, bits, 4); }
+
+    constexpr uint8_t kSession[8] = { 0x82, 0xE1, 0x62, 0xCA, 0x08, 0x46, 0x74, 0xE4 };
+
+    // A host's session as the title sends it (seen, 26 December 2026): `room`
+    // is what is left in the lobby.
+    void MatchSession(Bytes& to, uint32_t room)
+    {
+        Bytes address(36, 0);
+        address.insert(address.end(), { 0xE8, 0x03, 0, 0, 0, 0 });
+        Blob(to, address);
+        UInt32(to, 0);
+        UInt32(to, 18);
+        uint64_t number = 0;
+        for (const uint8_t byte : kSession) number = number << 8 | byte;
+        UInt64(to, number);
+        Blob(to, Bytes(16, 0x5A));
+        for (const uint32_t word : { 1000u, 1u, 0x807u, 2u, 1u, 1u, 0u, room }) Int32(to, word);
+        Float32(to, 0);
+        for (const uint32_t word : { 0x1505u, 0x1505u, 0x1505u, 0u }) Int32(to, word);
+    }
+    Bytes Query(uint32_t playlist)
+    {
+        Bytes query;
+        for (const uint32_t word : { 2u, 0u, 50u }) UInt32(query, word);
+        for (const uint32_t word : { playlist, 0x807u, 2u, 1u, 1u, 0u, 1u }) Int32(query, word);
+        Float32(query, 0);
+        Float32(query, 0x3F800000);
+        for (const uint32_t word : { 0x1505u, 0x1505u, 0x1505u, 0u }) Int32(query, word);
+        for (const uint32_t bits : { 0x3F800000u, 0x3F800000u, 0x3F800000u, 0u }) Float32(query, bits);
+        return query;
+    }
+
+    void TestMatches(const fs::path& files)
+    {
+        Relay relay;
+        g_relay = &relay;
+        auto lobby = LoggedOn(files);
+        Reply reply = Ask(*lobby, 21, 5, Query(1));
+        Check(reply.whole && !reply.error && reply.results == 0, "with no lobby to find a search finds none");
+
+        Bytes create;
+        MatchSession(create, 18);
+        reply = Ask(*lobby, 21, 1, create);
+        const Bytes id(kSession, kSession + sizeof kSession);
+        Bytes named;
+        Blob(named, id);
+        Check(reply.whole && !reply.error && reply.results == 1 && reply.objects == named, "a created session is known by the console's id");
+        Check(relay.listed && relay.lobby.openPublic == 18 && relay.lobby.filledPublic == 0 &&
+                  !std::memcmp(relay.lobby.session, kSession, sizeof kSession), "and is listed, empty");
+
+        Bytes update = named;
+        UInt32(update, 1);
+        MatchSession(update, 17);
+        reply = Ask(*lobby, 21, 12, update);
+        Check(reply.whole && !reply.error && relay.lobby.openPublic == 17 && relay.lobby.filledPublic == 1, "an update changes its room");
+        const auto listed = [&](uint32_t id)
+        {
+            for (const auto& number : relay.lobby.numbers)
+                if (number.id == id) return number.value;
+            return ~0u;
+        };
+        const auto finds = [&](uint32_t playlist)
+        {
+            Ask(*lobby, 21, 5, Query(playlist));
+            for (const auto& want : relay.sought.wants)
+                if (listed(want.id) != want.value) return false;
+            return !relay.sought.wants.empty();
+        };
+        Check(finds(1) && relay.sought.room == 1 && relay.sought.most == 50, "a search for its playlist compares equal in every number");
+        Check(!finds(2), "one for another playlist does not");
+
+        reply = Ask(*lobby, 21, 5, Query(1));
+        Bytes found;
+        {
+            Bytes address(36, 0);
+            address.insert(address.end(), { 0xE8, 0x03, 0, 0, 0, 0 });
+            Blob(found, address);
+            Blob(found, id);
+            for (const uint32_t word : { 0u, 18u, 1u }) UInt32(found, word);
+            Bytes whole;
+            MatchSession(whole, 17);
+            // From the session's number on it is what the host sent: past
+            // the address (6 + 42 bytes) and the two numbers after it.
+            found.insert(found.end(), whole.begin() + 48 + 10, whole.end());
+        }
+        Check(reply.whole && !reply.error && reply.results == 1 && reply.objects == found, "a found session is the host's own");
+
+        // The reply waits for the service, and nothing overtakes it.
+        relay.answered = false;
+        Check(!Ask(*lobby, 21, 5, Query(1)).whole, "a search is answered when the service is");
+        relay.answered = true;
+        Bytes stream = Drain(*lobby);
+        Check(TakeReply(stream).results == 1, "and then with what it found");
+
+        reply = Ask(*lobby, 21, 1, Bytes(create.begin(), create.end() - 9));
+        Check(reply.whole && reply.error, "a session cut short is refused");
+        reply = Ask(*lobby, 21, 3, named);
+        Check(reply.whole && !reply.error && !relay.listed, "a deleted session is listed no more");
+        g_relay = nullptr;
+    }
+#endif
+
+#if !defined(T_DW_WAD)
     // The text inside a playlists.aggr reply; empty when it is not one.
     std::string Playlists(const Reply& reply)
     {
@@ -434,6 +656,7 @@ namespace
         Check(reply.whole && reply.error == 0 && reply.results == 1 && reply.objects.size() == 5 && reply.objects[0] == 8,
               "the time is one number");
     }
+#endif
 
     void TestStrangeBytes(const fs::path& files)
     {
@@ -483,9 +706,10 @@ namespace
     }
 }
 
-int main()
+int main(int, char** argv)
 {
-    const fs::path root = fs::temp_directory_path() / kTestDirectory;
+    // One folder per title's build of this test: they run side by side.
+    const fs::path root = fs::temp_directory_path() / fs::path(argv[0]).stem();
     std::error_code ec;
     fs::remove_all(root, ec);
     const fs::path files = root / "online" / "user";
@@ -499,7 +723,14 @@ int main()
 #else
     TestStream(files);
     TestPlayerFiles(files);
+#if defined(T_DW_WAD)
+    TestArchive(files);
+#else
     TestPublisherFiles(files);
+#endif
+#if defined(T_DW_SESSIONS)
+    TestMatches(files);
+#endif
     fs::remove_all(root, ec);
     TestStrangeBytes(files);
     fs::remove_all(root, ec);

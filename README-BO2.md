@@ -182,8 +182,10 @@ This is a first release. What is **not** right, or has not been shown:
   Best looking), too slow to play. Other Mali phones are untried: anything
   slower than a
   Snapdragon 865 may run slowly or not start.
-- **No online play.** The game's online menus connect to nothing: there is
-  no relay for this game. System Link with a second player was not tried.
+- **Online play was seen on a PC only.** Two copies met through a relay
+  (**Settings**, **Network**, **Online**) in the multiplayer's Find Match and
+  in Zombies' Public Match, never on a phone. Custom games online, League
+  Play and System Link with a second player were not tried.
 - **No level was played from start to finish.** Only the first campaign
   level's opening, one multiplayer map and TranZit's first rounds were
   played; most of the game was never opened.

@@ -215,6 +215,41 @@ object NativeBridge {
     /** Join a heard peer now, by its id. False when no such peer is heard. */
     external fun nativeLanJoinPeer(id: Long): Boolean
 
+    // ---- friends and parties (SocialClient.kt) ----------------------------
+    // Text is UTF-8 bytes: other players' names hold what a JNI string may not.
+
+    external fun nativeSocialConnecting(why: ByteArray)
+    external fun nativeSocialOff()
+
+    /** A message of the friends server's. False when it is not one: the connection is then started again. */
+    external fun nativeSocialHeard(message: ByteArray): Boolean
+
+    /** The answer to the request [id]; [status] 0 when none came. */
+    external fun nativeSocialAnswered(id: Int, status: Int, body: ByteArray)
+
+    /** Waits up to [waitMs] for a request to carry: "id, method, path, body" with tabs between, or null. */
+    external fun nativeSocialTake(waitMs: Int): ByteArray?
+    external fun nativeSocialWake()
+
+    /** What the player asks for (Client::Do in social_client.h). False when it cannot be asked for now. */
+    external fun nativeSocialDo(verb: String, argument: ByteArray): Boolean
+
+    /** Friends, requests, the party and invitations, as JSON. */
+    external fun nativeSocialSnapshot(): ByteArray
+    external fun nativeSocialVersion(): Long
+
+    /** The next piece of news: its kind, an invitation's id and the player, with tabs between, or null. */
+    external fun nativeSocialNotice(): ByteArray?
+
+    /** The code friends join this player's lobby by; "" where the network has none. */
+    external fun nativeLobbyCode(renew: Boolean): String
+
+    /** Look for the lobby with this code. False when it is no code. */
+    external fun nativeJoinLobbyCode(code: String): Boolean
+
+    /** How that search goes: CodeSearch's place in online/service.h. */
+    external fun nativeLobbyCodeState(): Int
+
     // ---- the graphics driver ----------------------------------------------
 
     /** An unpacked driver folder and the library inside it, or "" for the system's. */

@@ -1118,11 +1118,14 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.7.0")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.documentfile:documentfile:1.0.1")
+    // The friends server's WebSocket and requests (SocialClient.kt): Android has no WebSocket of its own.
+    implementation("com.squareup.okhttp3:okhttp:4.12.0")
     // Tombstone.kt's reading of the system's crash record, on the build
     // machine: `gradlew :app:testMw2Tu0DebugUnitTest`.
     testImplementation("junit:junit:4.13.2")
     // DriverCatalog reads JSON, and Android's own org.json is a stub on the build machine.
     testImplementation("org.json:json:20180813")
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.12.0")
     // AchievementToastTest draws the popup with Android's own text layout and
     // bitmaps, which the build machine has only through Robolectric's native
     // graphics mode.

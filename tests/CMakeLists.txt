@@ -877,6 +877,42 @@ target_include_directories(demonware-bo3-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_
 target_compile_definitions(demonware-bo3-test PRIVATE BO3_TITLE=1)
 add_test(NAME demonware-bo3 COMMAND demonware-bo3-test)
 
+# As Ghosts builds it, which shares Advanced Warfare's code.
+add_executable(demonware-ghosts-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-ghosts-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-ghosts-test PRIVATE MW3_TITLE=1 AW_TITLE=1 GHOSTS_TITLE=1 AW_TITLE_MP=1 GHOSTS_TITLE_MP=1)
+add_test(NAME demonware-ghosts COMMAND demonware-ghosts-test)
+
+# As Black Ops' two executables build it: the archive each one's online menu
+# waits for, with that executable's files in it.
+add_executable(demonware-bo1-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-bo1-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-bo1-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
+add_test(NAME demonware-bo1 COMMAND demonware-bo1-test)
+add_executable(demonware-bo1-zombies-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-bo1-zombies-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-bo1-zombies-test PRIVATE MW3_TITLE=1 BO1_TITLE=1)
+add_test(NAME demonware-bo1-zombies COMMAND demonware-bo1-zombies-test)
+
+# As Black Ops II's multiplayer builds it: both modes' playlists and the
+# league rules in the archive, and its public matches in the lobby.
+add_executable(demonware-bo2-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
+    "${MW2_RUNTIME}/online/demonware.cpp"
+    "${MW2_RUNTIME}/kernel/durable.cpp")
+target_include_directories(demonware-bo2-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_compile_definitions(demonware-bo2-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1 BO1_TITLE_MP=1 BO2_TITLE_MP=1)
+add_test(NAME demonware-bo2 COMMAND demonware-bo2-test)
+
 # ---- the pipeline cache between runs ---------------------------------------
 # Whether the driver's pipeline cache is kept for the next run, by GPU and Mali
 # driver release, and that a blob read back reaches the driver only when its
@@ -1034,6 +1070,36 @@ add_executable(known-address-test
     "${CMAKE_CURRENT_SOURCE_DIR}/known_address_test.cpp")
 target_include_directories(known-address-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME known-address COMMAND known-address-test)
+
+# ---- friends, parties and lobby codes ----------------------------------------
+# The friends server's client (runtime/online/social_client.cpp) without a
+# server: every message and answer it knows, what it asks and when, and that a
+# dropped connection or bytes that are not the protocol leave nothing behind.
+# And a private lobby's code (lobby_code.cpp), asked and answered between
+# copies (players.cpp) over a relay in the test's memory, where a stranger
+# listens, repeats and changes what he hears.
+add_executable(social-client-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/social_client_test.cpp"
+    "${MW2_RUNTIME}/online/social_client.cpp")
+target_include_directories(social-client-test PRIVATE "${MW2_RUNTIME}")
+target_link_libraries(social-client-test PRIVATE Threads::Threads)
+add_test(NAME social-client COMMAND social-client-test)
+set_tests_properties(social-client PROPERTIES TIMEOUT 60)
+add_executable(lobby-code-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/lobby_code_test.cpp"
+    "${MW2_RUNTIME}/online/lobby_code.cpp"
+    "${MW2_RUNTIME}/online/players.cpp"
+    "${MW2_RUNTIME}/online/social_client.cpp"
+    "${MW2_RUNTIME}/kernel/sha.cpp")
+target_include_directories(lobby-code-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
+target_link_libraries(lobby-code-test PRIVATE Threads::Threads)
+add_test(NAME lobby-code COMMAND lobby-code-test)
+set_tests_properties(lobby-code PROPERTIES TIMEOUT 60)
+# The client as a process the Android app's test of a real server talks to
+# (SocialServerTest.kt); it is no test by itself.
+add_executable(social-host "${CMAKE_CURRENT_SOURCE_DIR}/social_host.cpp" "${MW2_RUNTIME}/online/social_client.cpp")
+target_include_directories(social-host PRIVATE "${MW2_RUNTIME}")
+target_link_libraries(social-host PRIVATE Threads::Threads)
 
 # ---- whose a slot is, in a match with bots ----------------------------------
 # The test the title's own kick is overruled by (runtime/bot_slot.h, bots.cpp):

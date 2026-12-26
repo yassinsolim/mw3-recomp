@@ -168,6 +168,7 @@ bool friends::Picture(uint32_t windowHeight, screen::Image& image)
         const std::string status = one.withYou                  ? "In your game"
                                    : !one.elsewhere.empty()     ? one.elsewhere + ": cannot join"
                                    : g_invited.contains(one.id) ? "Invited"
+                                   : one.known                  ? "Friend"
                                                                 : "";
         sheet.Text(Font::Small, 77, top + 26, one.withYou || g_invited.contains(one.id) ? screen::kAmber : screen::kDim,
                    status);

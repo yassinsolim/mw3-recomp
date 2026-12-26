@@ -4277,6 +4277,34 @@
 #define T_TITLE_ID             0x415608C3u
 #define T_NET_TAG              "BO2"
 #define T_NET_NAME             "bo2recomp"
+#if defined(BO2_TITLE_MP)
+// Its multiplayer executable (Zombies too) goes online as Black Ops does: a
+// logon to the publisher's lobby, then one archive (online_tu0_mp_<language>
+// .wad, or _zm_ in Zombies) with the playlists of the mode in it. It opens its
+// online menus when a mask of sixteen conditions is met (825019C8: 0x9BEE in
+// the multiplayer, 0x11EE in Zombies): the multiplayer's has its league rules
+// among them and neither has contracts. The rules are JSON, taken when they
+// have a version, a division and a league (82365208).
+#define T_DW_LOBBY 1
+#define T_DW_WAD 1
+#define T_DW_WAD_PLAYLISTS "playlists_mp.info"
+#define T_DW_WAD_PLAYLISTS_ZOMBIES "playlists_zm.info"
+#define T_DW_WAD_LEAGUES "leagues.info"
+#define T_DW_WAD_LEAGUES_TEXT "{\"version\":1,\"divisions\":[{\"id\":1}],\"leagues\":[{\"id\":1}]}"
+// The archive's header has the version of the day's fast file it goes with.
+// The title takes a smaller or equal one (82533DD0) and counts the file it
+// could not have, as there is none here, as -1.
+#define T_DW_WAD_VERSION 0xFFFFFFFFu
+// Logged on, it reports its console to the lobby (bdAntiCheat, 82746740) and
+// hangs up if the network can't tell it the console's number.
+#define T_MACHINE_ID 1
+// Find Match asks the publisher's servers for lobbies, not the console's Live:
+// the older session service as Black Ops III has it, in which a host's
+// address ends in this title's port. A host found is asked for what it
+// offers before it is joined, as Black Ops' (above).
+#define T_DW_SESSIONS 1000
+#define T_QOS_DATA 1
+#endif
 #elif defined(BO3_TITLE)
 #define T_TITLE_ID             0x4156091Du
 #define T_NET_TAG              "BO3"

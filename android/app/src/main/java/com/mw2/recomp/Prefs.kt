@@ -1254,6 +1254,10 @@ class Prefs(context: Context) {
         get() = store.getString(KEY_PLAYER_NAME, "").orEmpty().trim().ifEmpty { defaultPlayerName }
         set(value) = store.edit().putString(KEY_PLAYER_NAME, value.trim().take(MAX_PLAYER_NAME)).apply()
 
+    /** Whether [playerName] is one the player chose, and not the device's own. */
+    val playerNameChosen: Boolean
+        get() = playerName != defaultPlayerName
+
     /**
      * The device's model and four characters of the number Android keeps for
      * this app on this device (it outlives an update, and differs between two
@@ -1348,6 +1352,20 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_VOICE_PTT, true)
         set(value) = store.edit().putBoolean(KEY_VOICE_PTT, value).apply()
 
+    /**
+     * Friends and parties across the games (SocialClient.kt), while the
+     * multiplayer plays through a server. Off: the app never asks the
+     * friends server for anything.
+     */
+    var social: Boolean
+        get() = store.getBoolean(KEY_SOCIAL, true)
+        set(value) = store.edit().putBoolean(KEY_SOCIAL, value).apply()
+
+    /** The friends server's address as typed (SocialClient.address reads it); empty is the project's own. */
+    var socialAddress: String
+        get() = store.getString(KEY_SOCIAL_ADDRESS, "") ?: ""
+        set(value) = store.edit().putString(KEY_SOCIAL_ADDRESS, value.trim()).apply()
+
     /** What the runtime is given as MW2_NETWORK (NetworkSwitches.backend). */
     val networkBackend: String
         get() = NetworkSwitches.backend(networkMode, relayAddress)
@@ -1359,6 +1377,8 @@ class Prefs(context: Context) {
          * runs it (docs/relay.md); a player may point Online at another.
          */
         const val DEFAULT_RELAY_ADDRESS = "mw3.yassin.app:3074"
+        /** The friends server every copy starts with, which runs beside that relay. */
+        const val DEFAULT_SOCIAL_ADDRESS = "https://mw3.yassin.app/social"
         const val NETWORK_ONLINE = "online"
         const val NETWORK_LAN = "lan"
         const val NETWORK_OFF = "off"
@@ -1369,6 +1389,8 @@ class Prefs(context: Context) {
         private const val KEY_RELAY_ADDRESS = "relayAddress"
         private const val KEY_RELAY_KNOWN_ADDRESS = "relayKnownAddress"
         private const val KEY_LIVE_SIGN_IN = "liveSignIn"
+        private const val KEY_SOCIAL = "social"
+        private const val KEY_SOCIAL_ADDRESS = "socialAddress"
         private const val KEY_FPS_LIMIT = "fpsLimit"
         private const val KEY_SUN_SHADOWS = "sunShadows"
         private const val KEY_SMALL_GPU = "smallGpu"
