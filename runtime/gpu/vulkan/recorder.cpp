@@ -37,6 +37,11 @@
 
 #include <atomic>
 #include <thread>
+#if defined(__linux__)
+#include <linux/futex.h>
+#include <sys/syscall.h>
+#include <unistd.h>
+#endif
 
 // The spin hint: pause on x86, yield on arm64. Both tell the core that this
 // loop is waiting for another one, which on a phone's shared cluster is the
@@ -107,6 +112,20 @@ namespace
     // alone (vk::record::Redirect).
     VkCommandBuffer redirectFrom = VK_NULL_HANDLE, redirectTo = VK_NULL_HANDLE;
 
+    // The recorder's sleep, until `wakes` is no longer `seen`. On Linux and
+    // Android the system call itself: libc++'s atomic wait asks for the time
+    // and yields for a while before it sleeps, and the recorder sleeps about
+    // six times a frame.
+    void Sleep(uint32_t seen)
+    {
+#if defined(__linux__)
+        static_assert(sizeof q.wakes == sizeof(uint32_t) && std::atomic<uint32_t>::is_always_lock_free);
+        syscall(SYS_futex, &q.wakes, FUTEX_WAIT_PRIVATE, seen, nullptr, nullptr, 0);
+#else
+        q.wakes.wait(seen, std::memory_order_seq_cst);
+#endif
+    }
+
     void Run()
     {
         crash::RegisterThread("recorder");
@@ -126,15 +145,15 @@ namespace
                 q.calls.store(calls, std::memory_order_relaxed);
                 // Asleep before looking once more; the producer publishes before
                 // it looks at this, so one of the two sees the other. It waits
-                // on `wakes`, not on `written`: a wait on `written` spins first,
-                // and returned at the next call queued.
+                // on `wakes`, not on `written`, which would return at the next
+                // call queued. An early return only looks again.
                 const uint32_t seen = q.wakes.load(std::memory_order_seq_cst);
                 q.sleptAt.store(at, std::memory_order_relaxed);
                 q.recorderAsleep.store(true, std::memory_order_seq_cst);
                 if (!due(q.written.load(std::memory_order_seq_cst)))
                 {
                     q.sleeps.fetch_add(1, std::memory_order_relaxed);
-                    q.wakes.wait(seen, std::memory_order_seq_cst);
+                    Sleep(seen);
                 }
                 q.recorderAsleep.store(false, std::memory_order_relaxed);
                 continue;
@@ -166,7 +185,11 @@ namespace
     void Ring()
     {
         q.wakes.fetch_add(1, std::memory_order_seq_cst);
+#if defined(__linux__)
+        syscall(SYS_futex, &q.wakes, FUTEX_WAKE_PRIVATE, 1, nullptr, nullptr, 0);
+#else
         q.wakes.notify_one();
+#endif
     }
 
     // Everything published so far is due now, and a sleeping recorder is woken

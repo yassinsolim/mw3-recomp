@@ -827,14 +827,19 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
             // compiler, and a pixel program fetches two to six of the
             // record's: on a K56 (Mali-G57 MC1) Advanced Warfare's two
             // passes over the frame's surface took 8.1 and 4.8 ms a frame
-            // with the fetches and 3.7 and 3.4 with the block. A Mali's
-            // default, measured on that one; MW2_PIXEL_RECORD_BLOCK=0 is the
+            // with the fetches and 3.7 and 3.4 with the block. On an Adreno
+            // 650 under Turnip, which has no subgroup ballot in the fragment
+            // stage and so has this form, the same recorded frames took 6.08
+            // ms of GPU a frame for 7.33 in Call of Duty 4's The Bog and
+            // 10.66 for 11.52 in Modern Warfare 3. The default on those two,
+            // measured on one of each; MW2_PIXEL_RECORD_BLOCK=0 is the
             // fetches again, =1 the block on another chip that has the form
-            // (under Turnip that takes MW2_PIXEL_RECORDS=pixel as well).
+            // (a Turnip with the ballot reads a record once a subgroup, and
+            // has it only with MW2_PIXEL_RECORDS=pixel).
             // The rule is record_block::On.
             g.pixelRecordBlock =
                 record_block::On(g.pixelTexels && g.uniformPixelConstants && !g.subgroupPixelRecords,
-                                 record_block::Asked(), physicalProperties.vendorID);
+                                 record_block::Asked(), physicalProperties.vendorID, turnip);
             if (g.pixelRecordBlock)
                 LOGI("vulkan: pixel shaders read their record's texels from a uniform block, bound at a draw's"
                      " record where the draw's pixel shader would read another from it (MW2_PIXEL_RECORD_BLOCK=0"

@@ -1383,7 +1383,11 @@ submission or a hand-off, when a thread waits for it, and after a millisecond
 in which the consumer had nothing to read. Calls come every couple of
 microseconds and the recorder is faster than that, so a recorder that spun
 until the next one never slept, and held a core; one that waited on the queue
-position itself woke at every call, because the wait spins first.
+position itself woke at every call, because the wait spins first. On Linux and
+Android the sleep and the wake are the futex system calls themselves
+(`Sleep` and `Ring` in `recorder.cpp`): libc++'s atomic wait asks for the time
+and yields for a while before it sleeps, at every one of the few sleeps a
+frame has.
 
 Draws are made in runs. On the Adreno 740 the GPU pays about 5 us for every
 hardware draw whatever its size, and each entry of a
