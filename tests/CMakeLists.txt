@@ -623,8 +623,8 @@ add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
 # MW2_PIXEL_RECORD_BLOCK: a pixel program's record texels from a uniform block
 # bound at the draw's record; no fetch of the arena is left in that form, and
 # every other form and the option off are the modules they were. Also the two
-# rules of record_block.h: which devices have the block (a Mali unasked, the
-# switch either way) and which draws bind it again.
+# rules of record_block.h: which devices have the block (a Mali and a Turnip
+# unasked, the switch either way) and which draws bind it again.
 add_executable(pixel-record-block-test
     "${CMAKE_CURRENT_SOURCE_DIR}/pixel_record_block_test.cpp"
     "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"

@@ -170,9 +170,9 @@ namespace vk::pipeline
     // has such views.
     bool     PixelTexels();
     // Whether the pixel shaders read their record's texels from a uniform
-    // block bound at a draw's record (bindings::kPixelRecord): a Mali's
-    // default, and as MW2_PIXEL_RECORD_BLOCK says; only with the uniform
-    // pixel constants, the pixel texels and a record a pixel.
+    // block bound at a draw's record (bindings::kPixelRecord): the default on a
+    // Mali and under Turnip, and as MW2_PIXEL_RECORD_BLOCK says; only with the
+    // uniform pixel constants, the pixel texels and a record a pixel.
     bool     PixelRecordBlock();
     // Whether vertex shaders turn a position with a NaN in it into one far
     // outside the clip volume (shader::Translate's finitePosition): by
