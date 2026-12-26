@@ -25,11 +25,24 @@ import kotlin.math.sqrt
  * 200 a second is the most an app is given without a permission, and at the
  * usual "game" rate of 50 a turn would reach the view up to a frame later
  * than it does.
+ *
+ * The gyroscope and the accelerometer are read beside it, on the same
+ * thread, only to learn the gyroscope's constant error while the phone lies
+ * still (GyroBias): the rotation vector turns with that error about the
+ * vertical, and on a phone whose system does not take it out (the Retroid
+ * Pocket Flip 2) the view turned by itself. What is learnt is kept for the
+ * next session, in a file of its own; it is not a setting.
  */
 class GyroInput(context: Context) : SensorEventListener {
 
     private val sensors = context.getSystemService(Context.SENSOR_SERVICE) as SensorManager
     private val sensor: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GAME_ROTATION_VECTOR)
+    // The system's calibrated gyroscope, not the uncalibrated one: whatever error the system takes out is not learnt again.
+    private val gyroscope: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_GYROSCOPE)
+    private val accelerometer: Sensor? = sensors.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)
+    private val stored = context.applicationContext.getSharedPreferences(BIAS_FILE, Context.MODE_PRIVATE)
+    private val bias = GyroBias()
+    private val correction = FloatArray(3)
     // The display the game is on, whose rotation turns the picture: not the
     // default display when the game has been moved to a handheld's second
     // screen (the AYN Thor has two).
@@ -38,6 +51,16 @@ class GyroInput(context: Context) : SensorEventListener {
             ?: (context.getSystemService(Context.DISPLAY_SERVICE) as DisplayManager).getDisplay(Display.DEFAULT_DISPLAY)
 
     private val look = GyroLook()
+
+    init {
+        val name = gyroscope?.name
+        if (name != null && stored.getString(KEY_SENSOR, null) == name) {
+            bias.restore(
+                stored.getFloat(KEY_X, 0f), stored.getFloat(KEY_Y, 0f), stored.getFloat(KEY_Z, 0f),
+                stored.getFloat(KEY_FOLLOWS, 0f), stored.getFloat(KEY_SECONDS, 0f),
+            )
+        }
+    }
     private val turn = FloatArray(2)
     private var thread: HandlerThread? = null
     /** The gyro thread's, while listening: where a fed attitude (DebugGyro) is handled, as the sensor's own samples are. */
@@ -67,12 +90,21 @@ class GyroInput(context: Context) : SensorEventListener {
             val onThread = Handler(started.looper)
             handler = onThread
             sensors.registerListener(this, sensor, PERIOD_MICROS, onThread)
+            if (gyroscope != null && accelerometer != null) {
+                sensors.registerListener(this, gyroscope, PERIOD_MICROS, onThread)
+                sensors.registerListener(this, accelerometer, ACCEL_PERIOD_MICROS, onThread)
+            }
             live = this
         } else {
             sensors.unregisterListener(this)
-            thread?.quitSafely()
+            val stopped = thread
             thread = null
             handler = null
+            // What the thread learnt, once it has handled what it was handed.
+            if (stopped != null) {
+                Handler(stopped.looper).post { save() }
+                stopped.quitSafely()
+            }
             look.reset()
             if (live === this) live = null
         }
@@ -81,6 +113,10 @@ class GyroInput(context: Context) : SensorEventListener {
     override fun onSensorChanged(event: SensorEvent) {
         val values = event.values
         if (values.size < 3) return
+        when (event.sensor.type) {
+            Sensor.TYPE_GYROSCOPE -> return bias.gyro(values[0], values[1], values[2], event.timestamp)
+            Sensor.TYPE_ACCELEROMETER -> return bias.accel(values[0], values[1], values[2], event.timestamp)
+        }
         // The screen turns with the phone between the two landscapes; asked
         // twice a second, not at every sample.
         if (event.timestamp - rotationReadNanos > 500_000_000L || rotationReadNanos == 0L) {
@@ -98,7 +134,10 @@ class GyroInput(context: Context) : SensorEventListener {
 
     /** One attitude of the phone (as the sensor reports it, at [nanos]) turned into the view's turn, with the switches and the sensitivity. */
     private fun attitude(x: Float, y: Float, z: Float, w: Float, nanos: Long) {
-        if (look.turn(x, y, z, w, nanos, rotation, turn)) {
+        bias.correction(correction)
+        val turned = look.turn(x, y, z, w, nanos, rotation, turn, correction)
+        if (!look.vertical.isNaN()) bias.vertical(look.vertical, look.verticalSeconds, nanos)
+        if (turned) {
             val flip = invert
             NativeBridge.nativeGyroDelta(
                 flip.right(turn[0]) * sensitivity, flip.down(turn[1]) * sensitivity, System.nanoTime(),
@@ -116,6 +155,7 @@ class GyroInput(context: Context) : SensorEventListener {
     internal fun feed(x: Float, y: Float, z: Float, w: Float, nanos: Long) {
         sensors.unregisterListener(this)
         handler?.post {
+            bias.pause()
             rotation = display?.rotation ?: 0
             attitude(x, y, z, w, nanos)
         }
@@ -123,8 +163,29 @@ class GyroInput(context: Context) : SensorEventListener {
 
     override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
 
+    /** Keeps what was learnt for the next session (on the gyroscope's thread, as it was learnt). */
+    private fun save() {
+        // A new gyro thread may already be feeding the same GyroBias (paused and resumed at once): it locks itself.
+        bias.pause()
+        val name = gyroscope?.name ?: return
+        val learnt = bias.snapshot() ?: return
+        stored.edit()
+            .putString(KEY_SENSOR, name)
+            .putFloat(KEY_X, learnt[0]).putFloat(KEY_Y, learnt[1]).putFloat(KEY_Z, learnt[2])
+            .putFloat(KEY_FOLLOWS, learnt[3]).putFloat(KEY_SECONDS, learnt[4])
+            .apply()
+    }
+
     companion object {
         private const val PERIOD_MICROS = 5_000
+        private const val ACCEL_PERIOD_MICROS = 20_000
+        private const val BIAS_FILE = "gyro_bias"
+        private const val KEY_SENSOR = "sensor"
+        private const val KEY_X = "x"
+        private const val KEY_Y = "y"
+        private const val KEY_Z = "z"
+        private const val KEY_FOLLOWS = "follows"
+        private const val KEY_SECONDS = "seconds"
 
         /** The one that is listening, for a debug build's DebugGyro; nothing of a release build reads it. */
         @Volatile

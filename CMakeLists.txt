@@ -195,6 +195,15 @@ if(BUILD_TESTING)
             target_compile_options(ppc_extra_instructions_general_test PRIVATE -march=x86-64-v2)
         endif()
         add_test(NAME ppc_extra_instructions_general_test COMMAND ppc_extra_instructions_general_test)
+        # The native bodies of the titles' leaf routines (runtime/native_routines.h) against what the
+        # recompiled ones made of the same synthetic input.
+        add_executable(native_routines_test tests/native_routines_test.cpp)
+        target_include_directories(native_routines_test PRIVATE
+            "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/XenonRecomp/thirdparty/simde")
+        if(CMAKE_SYSTEM_PROCESSOR MATCHES "x86_64|AMD64")
+            target_compile_options(native_routines_test PRIVATE -march=x86-64-v2)
+        endif()
+        add_test(NAME native_routines_test COMMAND native_routines_test)
     endif()
     if(WIN32)
         # As tests/CMakeLists.txt links its checks: no C++ runtime beside the

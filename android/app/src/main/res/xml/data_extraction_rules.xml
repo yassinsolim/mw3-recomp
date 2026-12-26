@@ -9,6 +9,8 @@
         <exclude domain="external" />
     </cloud-backup>
     <device-transfer>
+        <!-- One gyroscope's own error (GyroInput, GyroBias): another phone's gyroscope, even one of the same name, has another. -->
+        <exclude domain="sharedpref" path="gyro_bias.xml" />
         <exclude domain="root" />
         <exclude domain="file" />
         <exclude domain="external" />

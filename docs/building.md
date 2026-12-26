@@ -435,6 +435,7 @@ A diagnostics build links winpthreads statically, for `clock_gettime`.
 | `image_move.cpp` | the image pool's block copy, which the console makes with a memory-export draw |
 | `shader_preload.cpp` | hands shaders loaded with a level to the renderer to compile |
 | `engine.h`, `engine_log.cpp`, `predicate_waits.cpp`, `console.cpp`, `console_queue.cpp` | hooks into the engine: print and error paths, spin waits, the console command buffer and the commands waiting for it (apart from the title, so the input test links it) |
+| `native_routines.h`, `native_routines.cpp` | native bodies for a few of the titles' hottest leaf routines (memcpy, skinning, the equaliser), the same to the bit as the recompiled ones; `MW2_NATIVE_ROUTINES=0` runs those |
 | `player.cpp` | the headless walker and route recorder |
 | `field_of_view.cpp` | `MW2_FOV`: scales the view angle the title computes |
 | `shadow_resolution.cpp`, `shadow_resolution.h` | which depth surface the title made for its shadow maps, for `MW2_SHADOW_SCALE` |
