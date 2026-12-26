@@ -1,6 +1,8 @@
 package com.mw2.recomp
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.security.KeyFactory
 import java.security.KeyPairGenerator
 import java.security.MessageDigest
@@ -55,9 +57,14 @@ class SocialIdentity private constructor(private val key: PrivateKey, private va
             val whole = File(file.path + ".new")
             whole.writeBytes(bytes)
             // What could not be read may still be somebody: put aside, not written over.
-            if (file.isFile) file.renameTo(File(file.path + ".unreadable"))
-            check(whole.renameTo(file)) { "the player's key could not be kept" }
+            if (file.isFile) replace(file, File(file.path + ".unreadable"))
+            replace(whole, file)
             return checkNotNull(read(bytes))
+        }
+
+        /** All or nothing, and it throws: [File.renameTo] only returns false, and on Windows replaces nothing. */
+        private fun replace(from: File, to: File) {
+            Files.move(from.toPath(), to.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
         }
 
         /** Null for what is no key of ours. */

@@ -94,7 +94,8 @@ namespace online::social
     // News for the player, once each.
     struct Notice
     {
-        enum class Kind : uint8_t { FriendRequest, FriendAdded, GameInvite, PartyInvite, PartyKicked, Following, Failed } kind;
+        // The place of each is SocialPages.sayNews's.
+        enum class Kind : uint8_t { FriendRequest, FriendAdded, GameInvite, PartyInvite, PartyKicked, Following, Failed, FriendAsked } kind;
         std::string who;    // the player it is about, or the server's error code
         std::string what;   // the invitation's id
     };

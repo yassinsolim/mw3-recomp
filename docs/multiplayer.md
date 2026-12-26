@@ -1549,8 +1549,12 @@ is both players in the match.
 | Find Match, Team Deathmatch | found, joined, both spawned on Meltdown, walked and fired; the host moved to the other copy in the lobby. The run ended before the match | `bo2-mp-match-copy1.png`, `bo2-mp-match-copy2.png` |
 | Zombies, Public Match, TranZit | found, joined, played to its end (both died in round 1), scoreboard with both, stats saved, back in the lobby | `bo2-zm-match-copy1.png`, `bo2-zm-match-copy2.png` |
 
-Not done: a multiplayer match to its end, custom games and System Link online,
-League Play, title update 18's build online, the public relay, a phone.
+On a Retroid Pocket Flip 2, through the public relay: the logon, the online
+lobby (NAT open) and a custom game on Aftermath, one player, spawned.
+
+Not done: a multiplayer match to its end, a custom game with two players and
+System Link online, League Play, title update 18's build online, two players
+over the public relay, Zombies on a phone.
 
 
 ## Friends and parties

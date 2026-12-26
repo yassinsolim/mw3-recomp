@@ -375,8 +375,11 @@ void Client::Answered(uint32_t id, int status, std::string_view body)
     {
     case What::Ask:
         // To a player who had asked too it says "friends", and friend_added comes.
-        if (User other; in["status"].Text() == "sent" && Read(in["player"], other) && !Find(outgoing_, other.xuid))
-            outgoing_.push_back(std::move(other));
+        if (User other; in["status"].Text() == "sent" && Read(in["player"], other))
+        {
+            Say(Notice::Kind::FriendAsked, other.name);
+            if (!Find(outgoing_, other.xuid)) outgoing_.push_back(std::move(other));
+        }
         break;
     case What::Accept:   // friend_added comes to both
         break;

@@ -243,10 +243,16 @@ namespace
                     join_.clear();
                 }
             }
-            if (invites_.empty()) return false;
-            out = invites_.front();
-            invites_.pop_front();
-            return true;
+            while (!invites_.empty())
+            {
+                out = invites_.front();
+                invites_.pop_front();
+                // Another player's bytes. Asked to join a host that is no copy of the
+                // game, CoD4 tries again for ever over a black screen.
+                if (uint64_t host = 0; kernel::XnAddrPeer(out.session + 8, host)) return true;
+                LOGW("online: a lobby was shared without its host's address; not joining it");
+            }
+            return false;
         }
 
         bool Matchmaking() override { return transport_->Matchmaking(); }

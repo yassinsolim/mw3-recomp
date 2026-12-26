@@ -53,7 +53,16 @@ class SocialPages(
     /** How a page shown is made (null: what it was about is gone) and what it was made from. */
     private class Made(val make: () -> GameMenu.Page?, val from: Pair<Long, Int>)
 
+    private companion object {
+        // CodeSearch in runtime/online/service.h.
+        const val LOOKING = 1
+        const val FOUND = 2
+    }
+
     private val made = IdentityHashMap<GameMenu.Page, Made>()
+
+    /** A lobby is looked for by the code typed; found, the game needs the screen. */
+    private var seeking = false
 
     fun open() = push(::friendsPage)
 
@@ -63,6 +72,13 @@ class SocialPages(
     /** Once a second while the game runs: the news, and the page shown when it is one of these and has changed. */
     fun tick() {
         while (true) sayNews(game.notice() ?: break)
+        if (seeking && game.lobbySearch() != LOOKING) {
+            seeking = false
+            if (game.lobbySearch() == FOUND) {
+                menu.close()
+                say(text(R.string.lobby_code_found))
+            }
+        }
         val shown = menu.current
         if (shown == null) {
             made.clear()
@@ -118,7 +134,7 @@ class SocialPages(
         rows += GameMenu.Entry(text(R.string.social_party), all.optJSONObject("party")?.let { size(it) }.orEmpty()) { push(::partyPage) }
         rows += GameMenu.Entry(text(R.string.lobby_code)) { push(::lobbyPage) }
         rows += GameMenu.Entry(text(R.string.social_add)) {
-            ask(R.string.social_add, R.string.social_add_ask) { code -> act("add", code, text(R.string.social_asked)) }
+            ask(R.string.social_add, R.string.social_add_ask) { code -> act("add", code) }
         }
         for (one in all.getJSONArray("friends").objects()) {
             val xuid = one.getString("xuid")
@@ -236,7 +252,7 @@ class SocialPages(
         val name = one.getString("name")
         val rows = mutableListOf<GameMenu.Row>(GameMenu.Info(doing(one), one.optString("where")))
         if (all.getJSONArray("friends").with(xuid) == null && all.getJSONArray("outgoing").with(xuid) == null)
-            rows += GameMenu.Entry(text(R.string.social_add)) { act("add", one.getString("code"), text(R.string.social_asked)) }
+            rows += GameMenu.Entry(text(R.string.social_add)) { act("add", one.getString("code")) }
         if (party.getBoolean("leading")) {
             rows += GameMenu.Entry(text(R.string.social_promote)) { act("promote", xuid) }
             rows += GameMenu.Entry(text(R.string.social_kick)) { sure(R.string.social_kick, name) { act("kick", xuid) } }
@@ -265,7 +281,8 @@ class SocialPages(
             GameMenu.Info(text(R.string.lobby_code_yours), trailing = code),
             GameMenu.Entry(text(R.string.lobby_code_join)) {
                 ask(R.string.lobby_code_join, R.string.lobby_code_ask) { typed ->
-                    if (!game.joinLobby(typed)) say(text(R.string.lobby_code_wrong))
+                    seeking = game.joinLobby(typed)
+                    if (!seeking) say(text(R.string.lobby_code_wrong))
                 }
             },
             GameMenu.Entry(text(R.string.lobby_code_new)) {
@@ -274,8 +291,7 @@ class SocialPages(
             },
         )
         val search = when (game.lobbySearch()) {
-            1 -> R.string.lobby_code_looking
-            2 -> R.string.lobby_code_found
+            LOOKING -> R.string.lobby_code_looking
             3 -> R.string.lobby_code_not_found
             4 -> R.string.social_other_release
             else -> 0
@@ -349,6 +365,7 @@ class SocialPages(
                 3 -> text(R.string.social_invites_party, who)
                 4 -> text(R.string.social_kicked)
                 5 -> text(R.string.social_following, who)
+                7 -> text(R.string.social_asked)
                 else -> text(
                     when (who) {
                         "no_answer" -> R.string.social_unreachable

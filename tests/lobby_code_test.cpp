@@ -254,6 +254,21 @@ namespace
         Check(!joiner->NextInvite(invite) && joiner->CodeState() == online::CodeSearch::OtherRelease, "another release's lobby is said to be one");
     }
 
+    // What a stranger or a friend shares is his word: the title only gets a session it can go to.
+    void NoHostAddress()
+    {
+        Relay relay;
+        auto host = Copy(relay, 0xA1, "Host");
+        auto joiner = Copy(relay, 0xC3, "Joiner");
+        const online::Joinable nowhere = Lobby(0x5C, 0);
+        host->SetJoinable(&nowhere);
+        joiner->JoinCode(host->LobbyCode(false));
+        online::Invite invite;
+        bool led = false;
+        for (int i = 0; i < 3; i++) { led |= joiner->NextInvite(invite); host->NextInvite(invite); }
+        Check(!led && joiner->CodeState() == online::CodeSearch::Found, "a lobby with no host's address is not joined");
+    }
+
     void SocialFriends()
     {
         Relay relay;
@@ -296,6 +311,7 @@ int main()
     Codes();
     Joining();
     OtherRelease();
+    NoHostAddress();
     SocialFriends();
     std::printf("lobby code: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures ? 1 : 0;

@@ -179,8 +179,10 @@ namespace
         Check(client.AddFriend("abcd efg2"), "a code as it is typed");
         auto asked = Asked(client);
         Check(Is(asked, "POST", "/v1/friends/request") && asked->body == R"({"code":"abcd efg2"})", "a friend is asked by code");
+        Notice early;
+        Check(!client.NextNotice(early), "nothing is said to be sent before the server has it");
         client.Answered(asked->id, 200, "{\"status\":\"sent\",\"player\":{" + User(kAda, "Ada") + "}}");
-        Check(Shown(client).Count("outgoing") == 1, "the request waits");
+        Check(Shown(client).Count("outgoing") == 1 && LastNotice(client, Notice::Kind::FriendAsked) == "Ada", "the request waits, and is said to be sent");
         Check(client.Heard("{\"type\":\"friend_added\",\"friend\":" + Player(kAda, "Ada") + "}"), "she accepts");
         Check(Shown(client).Count("outgoing") == 0 && Shown(client).Count("friends") == 1, "a friend, and no request");
         Check(LastNotice(client, Notice::Kind::FriendAdded) == "Ada", "the player is told");

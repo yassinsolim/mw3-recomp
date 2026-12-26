@@ -170,7 +170,10 @@ class SocialPagesTest {
         pages.open()
         press(R.string.social_add)
         assertEquals(listOf("add" to "CCCC-DDDD"), game.acts)
-        assertEquals(listOf(text(R.string.social_asked)), said)
+        assertEquals("it is on its way, no more", emptyList<String>(), said)
+        game.news += "6\t\tnot_found"
+        pages.tick()
+        assertEquals("a wrong code was never sent", listOf(text(R.string.social_no_such_player)), said)
         said.clear()
         game.accepts = false
         press(R.string.social_add)
@@ -255,8 +258,27 @@ class SocialPagesTest {
     }
 
     @Test
+    fun aLobbyFoundByItsCodeGetsTheScreen() {
+        typed = "GOOD"
+        game.search = 1
+        pages.openLobby()
+        press(R.string.lobby_code_join)
+        pages.tick()
+        assertEquals(text(R.string.lobby_code_looking), labels.first())
+        game.search = 2
+        pages.tick()
+        assertNull("the game's own words are not hidden", menu.current)
+        assertEquals(listOf(text(R.string.lobby_code_found)), said)
+
+        menu.open(GameMenu.Page("", emptyList()))
+        pages.openLobby()
+        pages.tick()
+        assertEquals("and it is over", text(R.string.lobby_code_yours), labels.first())
+    }
+
+    @Test
     fun everyKindOfNewsIsALine() {
-        game.news += listOf("0\t\tPrice", "1\t\tPrice", "2\ti1\tPrice", "3\ti2\tPrice", "4\t\t", "5\t\tPrice", "6\t\tparty_full", "6\t\tsomething_new")
+        game.news += listOf("0\t\tPrice", "1\t\tPrice", "2\ti1\tPrice", "3\ti2\tPrice", "4\t\t", "5\t\tPrice", "6\t\tparty_full", "6\t\tsomething_new", "7\t\tPrice")
         pages.tick()
         assertEquals(
             listOf(
@@ -268,6 +290,7 @@ class SocialPagesTest {
                 text(R.string.social_following, "Price"),
                 text(R.string.social_party_full),
                 text(R.string.social_failed),
+                text(R.string.social_asked),
             ),
             said,
         )
