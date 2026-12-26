@@ -2484,6 +2484,16 @@
 #define T_UI_OpDvarInt            821F52A0   // (operand, result)
 #define T_UI_OpDvarBool           821F53A8
 
+// Leaf routines run as native code (native_routines.cpp): the campaign's,
+// each found here by its whole sequence of opcodes, matched once.
+#define T_memcpy                  82120BF0   // (to, from, bytes) -> to
+#define T_R_SkinBlended           82131128   // (vertices, bones, count, matrices, out)
+#define T_R_SkinRigid             82131330
+#define T_R_SKIN_CONSTANTS        { 0x8204FFE0u, 0x8204FFF0u, 0x8204FFC0u, 0x8204FFD0u, 0x85358BA0u, \
+                                    0x8204FDD0u, 0x8204FDB0u, 0x85358D70u }
+#define T_Eq_Process              821B5BD0   // (this, the frame's interface)
+#define T_DATA_EqSilence          0x820892C4u
+
 #elif defined(COD4_TITLE)
 
 #define MW2_TITLE_NAME  "CoD4 campaign"
@@ -2571,6 +2581,21 @@
 // multiplayer's block. The campaign's menus read no stats.
 #define T_UI_OpDvarInt            821AA670   // (operand, result)
 #define T_UI_OpDvarBool           821AA778
+
+// Leaf routines run as native code (native_routines.cpp). memcpy is the XDK's
+// (dcbt, dcbz128 and doublewords), the same 290 instructions in every title
+// here. sub_82100520 has the two that skin on the processor: by one bone, and
+// by two with a weight; the constants are native::SkinConstants, in order.
+// sub_8216F208 is the Process of a sound's equaliser, which calls
+// sub_8216F0D8 (twice) for every sample; a set of filters whose gain is under
+// T_DATA_EqSilence is left out.
+#define T_memcpy                  820F0240   // (to, from, bytes) -> to
+#define T_R_SkinBlended           82100188   // (vertices, bones, count, matrices, out)
+#define T_R_SkinRigid             82100390
+#define T_R_SKIN_CONSTANTS        { 0x820437E0u, 0x820437F0u, 0x820437C0u, 0x820437D0u, 0x83A67800u, \
+                                    0x820435D0u, 0x820435B0u, 0x83A679D0u }
+#define T_Eq_Process              8216F208   // (this, the frame's interface)
+#define T_DATA_EqSilence          0x82076EF4u
 
 #elif defined(MW3_TITLE) && defined(MW3_TITLE_MP)
 
@@ -3251,6 +3276,8 @@
 // (end 1), which are never freed.
 #define T_PMem_EndAlloc         82329128
 
+#define T_memcpy                82542750   // CoD4's, instruction for instruction (native_routines.cpp)
+
 #elif defined(MW3_TITLE)
 
 #define MW2_TITLE_NAME  "MW3 campaign"
@@ -3486,6 +3513,8 @@
 #define T_Rank_Scr_AddInt        822B9A80   // (value)
 #define T_Rank_Scr_GetString     822B90D0   // (index) -> text
 #define T_Rank_ScrVm             0x83BA8D80u
+
+#define T_memcpy                824BEFB0   // CoD4's, instruction for instruction (native_routines.cpp)
 
 #elif defined(MW2_TITLE_MP) && !defined(MW2_VERSION_TU0)
 
@@ -4137,6 +4166,8 @@
 #define T_Unlock_GrantCards     82288110
 #define T_UI_GetPlayerData      822CFE38   // (controller, operands, first, result)
 
+#define T_memcpy                82419910   // CoD4's, instruction for instruction (native_routines.cpp)
+
 #else
 
 #define MW2_TITLE_NAME  "MW2 campaign, disc version"
@@ -4223,6 +4254,8 @@
 #define T_UI_GetProfileData     822BA470
 #define T_UI_PROFILE_FIRST_IS_ZERO 1
 #define T_UI_PROFILE_RESULT     r5
+
+#define T_memcpy                823DE1F0   // CoD4's, instruction for instruction (native_routines.cpp)
 
 #endif
 

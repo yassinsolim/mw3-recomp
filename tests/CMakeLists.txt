@@ -541,6 +541,53 @@ if(NOT WIN32)
     set_tests_properties(param-gen-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
 endif()
 
+# ---- the frame through the colour table, by the compute pass and drawn ------
+# MW2_FRAME_DRAWN=0 and 1 (gpu/vulkan/display_table.cpp, Apply and Draw). On a
+# device: the shown image is read back and must be the table's bytes both ways.
+# Made and skipped as param-gen-draw is.
+if(NOT WIN32)
+    if(TARGET Vulkan::Vulkan)
+        add_executable(frame-table-draw-test
+            "${CMAKE_CURRENT_SOURCE_DIR}/frame_table_draw_test.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/display_table.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/recorder.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/pipeline.cpp"
+            "${MW2_RUNTIME}/gpu/vulkan/bc_decoder.cpp")
+        target_compile_definitions(frame-table-draw-test PRIVATE MW2_HAVE_VULKAN=1)
+        target_include_directories(frame-table-draw-test PRIVATE "${MW2_RUNTIME}" "${MW2_RUNTIME}/gpu/vulkan")
+        target_link_libraries(frame-table-draw-test PRIVATE Vulkan::Vulkan)
+        set(FRAME_TABLE_DRAW frame-table-draw-test)
+    else()
+        set(FRAME_TABLE_DRAW sh -c "echo no Vulkan loader to link, skipped && exit 77")
+    endif()
+    add_test(NAME frame-table-draw COMMAND ${FRAME_TABLE_DRAW})
+    set_tests_properties(frame-table-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+endif()
+
+# ---- the recorder's queue, its thread run for real ---------------------------
+# Every call is made once and in order, and a sleeping recorder is woken by
+# what is due (gpu/vulkan/recorder.cpp, whose sleep is the futex itself on
+# Linux and Android). A lost wake is a wait for ever, which the test's own
+# watchdog fails. It calls nothing of Vulkan: the headers are enough.
+if(TARGET Vulkan::Vulkan OR Vulkan_INCLUDE_DIR)
+    find_package(Threads REQUIRED)
+    add_executable(recorder-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/recorder_test.cpp"
+        "${MW2_RUNTIME}/gpu/vulkan/recorder.cpp")
+    target_compile_definitions(recorder-test PRIVATE MW2_HAVE_VULKAN=1)
+    target_include_directories(recorder-test PRIVATE "${MW2_RUNTIME}" "${MW2_RUNTIME}/gpu/vulkan")
+    target_link_libraries(recorder-test PRIVATE Threads::Threads)
+    if(TARGET Vulkan::Vulkan)
+        target_link_libraries(recorder-test PRIVATE Vulkan::Vulkan)
+    else()
+        target_include_directories(recorder-test PRIVATE "${Vulkan_INCLUDE_DIR}")
+    endif()
+    add_test(NAME recorder COMMAND recorder-test)
+    set_tests_properties(recorder PROPERTIES TIMEOUT 180)
+endif()
+
 # ---- the records a program with the generated parameter took the place of --
 # A program drawn with the parameter goes by another name. The pipelines a run
 # from before the parameter recorded under the old one leave the list when the
@@ -576,8 +623,8 @@ add_test(NAME relaxed-pixels COMMAND relaxed-pixels-test)
 # MW2_PIXEL_RECORD_BLOCK: a pixel program's record texels from a uniform block
 # bound at the draw's record; no fetch of the arena is left in that form, and
 # every other form and the option off are the modules they were. Also the two
-# rules of record_block.h: which devices have the block (a Mali unasked, the
-# switch either way) and which draws bind it again.
+# rules of record_block.h: which devices have the block (a Mali and a Turnip
+# unasked, the switch either way) and which draws bind it again.
 add_executable(pixel-record-block-test
     "${CMAKE_CURRENT_SOURCE_DIR}/pixel_record_block_test.cpp"
     "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
