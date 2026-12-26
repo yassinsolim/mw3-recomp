@@ -1620,6 +1620,22 @@ network: the host opens a private match or a party lobby, reads out
 never travels: the question and the answer each carry a proof made with it
 (`lobby_code.h`). *Make a new code* ends the old one. Not on Steam.
 
+### Two devices
+
+26 December 2026, Call of Duty 4 multiplayer on a Retroid Pocket Flip 2 and an
+AYN Thor on two continents, through `mw3.yassin.app` for both the relay and the
+friends server. The host was the Flip 2 each time.
+
+| | |
+|---|---|
+| **Join game** on the friend's page | both in the private lobby, then both on Backlot, on each other's scoreboard at the same clock |
+| party | the Thor, left in its attract film, followed the leader to his party and then to his match lobby |
+| private lobby code | typed on the Thor, both in the lobby |
+
+In the party run the game took the Thor to the match lobby by its own party and
+ours asked for the same lobby again 22 ms later; it stayed in it. Not run: an
+invitation to a game, another title.
+
 ## Switches
 
 | switch | effect |
