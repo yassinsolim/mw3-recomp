@@ -1,5 +1,19 @@
-// What Find Game offers on a relay, in the title's playlist format.
-version 2
+// What Find Game offers on a relay, in the title's playlist format
+// (docs/relay.md, "Playlists"). Written for this project: the maps and the
+// script game types are the disc's own names, nothing else is the
+// publisher's. Raise `version` when the file changes.
+//
+// Few lists, so that the players of an evening meet: the four that are
+// played most, and three that go through several game types in one lobby.
+// The disc has four more scripts (arena, oneflag, gtnw, vip) that its own
+// menu leaves out and that do not start; they are not used.
+//
+// A rule is a console command the title runs when a lobby takes a map, after
+// default_xboxlive.cfg, which puts back every dvar named here: the next
+// playlist starts as the disc's. The word `hardcore` alone is undone by that
+// file, so a hardcore game type also sets g_hardcore, and then what the
+// disc's hardcore_settings.cfg sets.
+version 3
 
 gametype tdm
 name english "Team Deathmatch"
@@ -9,6 +23,74 @@ teambased
 gametype ffa
 name english "Free-for-all"
 script dm
+
+gametype dom
+name english "Domination"
+script dom
+teambased
+
+gametype sd
+name english "Search and Destroy"
+script sd
+teambased
+
+gametype dem
+name english "Demolition"
+script dd
+teambased
+
+gametype hq
+name english "Headquarters"
+script koth
+teambased
+
+gametype ctf
+name english "Capture the Flag"
+script ctf
+teambased
+
+gametype sab
+name english "Sabotage"
+script sab
+teambased
+
+gametype hc_tdm
+name english "Hardcore Team Deathmatch"
+script war
+teambased
+hardcore
+rule set g_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_player_respawndelay 10
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype hc_sd
+name english "Hardcore Search and Destroy"
+script sd
+teambased
+hardcore
+rule set g_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_player_respawndelay 10
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype tp_tdm
+name english "3rd Person Team Deathmatch"
+script war
+teambased
+rule set camera_thirdPerson 1
+
+gametype tp_dom
+name english "3rd Person Domination"
+script dom
+teambased
+rule set camera_thirdPerson 1
 
 playlist 0
 name english "Team Deathmatch"
@@ -53,3 +135,191 @@ mp_subbase,ffa,1
 mp_terminal,ffa,1
 mp_underpass,ffa,1
 mp_brecourt,ffa,1
+
+playlist 2
+name english "Domination"
+description english "Two teams hold three flags for points."
+minparty 1
+maxparty 9
+mp_afghan,dom,1
+mp_derail,dom,1
+mp_estate,dom,1
+mp_favela,dom,1
+mp_highrise,dom,1
+mp_invasion,dom,1
+mp_checkpoint,dom,1
+mp_quarry,dom,1
+mp_rundown,dom,1
+mp_rust,dom,1
+mp_boneyard,dom,1
+mp_nightshift,dom,1
+mp_subbase,dom,1
+mp_terminal,dom,1
+mp_underpass,dom,1
+mp_brecourt,dom,1
+
+playlist 3
+name english "Search and Destroy"
+description english "One team plants the bomb, the other defends. One life a round."
+minparty 1
+maxparty 9
+mp_afghan,sd,1
+mp_derail,sd,1
+mp_estate,sd,1
+mp_favela,sd,1
+mp_highrise,sd,1
+mp_invasion,sd,1
+mp_checkpoint,sd,1
+mp_quarry,sd,1
+mp_rundown,sd,1
+mp_rust,sd,1
+mp_boneyard,sd,1
+mp_nightshift,sd,1
+mp_subbase,sd,1
+mp_terminal,sd,1
+mp_underpass,sd,1
+mp_brecourt,sd,1
+
+playlist 4
+name english "Objective Moshpit"
+description english "Domination, Demolition, Headquarters, Capture the Flag and Sabotage in turn."
+minparty 1
+maxparty 9
+mp_afghan,dom,1
+mp_afghan,dem,1
+mp_afghan,hq,1
+mp_afghan,ctf,1
+mp_afghan,sab,1
+mp_derail,dom,1
+mp_derail,dem,1
+mp_derail,hq,1
+mp_derail,ctf,1
+mp_derail,sab,1
+mp_estate,dom,1
+mp_estate,dem,1
+mp_estate,hq,1
+mp_estate,ctf,1
+mp_estate,sab,1
+mp_favela,dom,1
+mp_favela,dem,1
+mp_favela,hq,1
+mp_favela,ctf,1
+mp_favela,sab,1
+mp_highrise,dom,1
+mp_highrise,dem,1
+mp_highrise,hq,1
+mp_highrise,ctf,1
+mp_highrise,sab,1
+mp_invasion,dom,1
+mp_invasion,dem,1
+mp_invasion,hq,1
+mp_invasion,ctf,1
+mp_invasion,sab,1
+mp_checkpoint,dom,1
+mp_checkpoint,dem,1
+mp_checkpoint,hq,1
+mp_checkpoint,ctf,1
+mp_checkpoint,sab,1
+mp_quarry,dom,1
+mp_quarry,dem,1
+mp_quarry,hq,1
+mp_quarry,ctf,1
+mp_quarry,sab,1
+mp_rundown,dom,1
+mp_rundown,dem,1
+mp_rundown,hq,1
+mp_rundown,ctf,1
+mp_rundown,sab,1
+mp_rust,dom,1
+mp_rust,dem,1
+mp_rust,hq,1
+mp_rust,ctf,1
+mp_rust,sab,1
+mp_boneyard,dom,1
+mp_boneyard,dem,1
+mp_boneyard,hq,1
+mp_boneyard,ctf,1
+mp_boneyard,sab,1
+mp_nightshift,dom,1
+mp_nightshift,dem,1
+mp_nightshift,hq,1
+mp_nightshift,ctf,1
+mp_nightshift,sab,1
+mp_subbase,dom,1
+mp_subbase,dem,1
+mp_subbase,hq,1
+mp_subbase,ctf,1
+mp_subbase,sab,1
+mp_terminal,dom,1
+mp_terminal,dem,1
+mp_terminal,hq,1
+mp_terminal,ctf,1
+mp_terminal,sab,1
+mp_underpass,dom,1
+mp_underpass,dem,1
+mp_underpass,hq,1
+mp_underpass,ctf,1
+mp_underpass,sab,1
+mp_brecourt,dom,1
+mp_brecourt,dem,1
+mp_brecourt,hq,1
+mp_brecourt,ctf,1
+mp_brecourt,sab,1
+
+playlist 5
+name english "Hardcore Moshpit"
+description english "Team Deathmatch and Search and Destroy with little health, friendly fire and no killcam."
+minparty 1
+maxparty 9
+mp_afghan,hc_tdm,1
+mp_afghan,hc_sd,1
+mp_derail,hc_tdm,1
+mp_derail,hc_sd,1
+mp_estate,hc_tdm,1
+mp_estate,hc_sd,1
+mp_favela,hc_tdm,1
+mp_favela,hc_sd,1
+mp_highrise,hc_tdm,1
+mp_highrise,hc_sd,1
+mp_invasion,hc_tdm,1
+mp_invasion,hc_sd,1
+mp_checkpoint,hc_tdm,1
+mp_checkpoint,hc_sd,1
+mp_quarry,hc_tdm,1
+mp_quarry,hc_sd,1
+mp_rundown,hc_tdm,1
+mp_rundown,hc_sd,1
+mp_rust,hc_tdm,1
+mp_rust,hc_sd,1
+mp_boneyard,hc_tdm,1
+mp_boneyard,hc_sd,1
+mp_nightshift,hc_tdm,1
+mp_nightshift,hc_sd,1
+mp_subbase,hc_tdm,1
+mp_subbase,hc_sd,1
+mp_terminal,hc_tdm,1
+mp_terminal,hc_sd,1
+mp_underpass,hc_tdm,1
+mp_underpass,hc_sd,1
+mp_brecourt,hc_tdm,1
+mp_brecourt,hc_sd,1
+
+playlist 6
+name english "3rd Person Moshpit"
+description english "Team Deathmatch and Domination seen from behind the soldier, on the small maps."
+minparty 1
+maxparty 9
+mp_rust,tp_tdm,1
+mp_rust,tp_dom,1
+mp_boneyard,tp_tdm,1
+mp_boneyard,tp_dom,1
+mp_favela,tp_tdm,1
+mp_favela,tp_dom,1
+mp_highrise,tp_tdm,1
+mp_highrise,tp_dom,1
+mp_nightshift,tp_tdm,1
+mp_nightshift,tp_dom,1
+mp_terminal,tp_tdm,1
+mp_terminal,tp_dom,1
+mp_subbase,tp_tdm,1
+mp_subbase,tp_dom,1

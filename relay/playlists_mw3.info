@@ -6,7 +6,20 @@
 // Playlists are numbered from 1: the title's menu never lists playlist 0.
 // None is `ranked`: this release of the title refuses the word, and a ranked
 // match asks Xbox LIVE for arbitration, which nothing answers.
-version 1
+//
+// Few lists, so that the players of an evening meet: the five that are
+// played most, two that go through several game types in one lobby, and
+// Infected. Every map of the disc has what each of these scripts looks for.
+// Drop Zone and Infected are the disc's `grnd` and `infect`, which its own
+// menu keeps for private matches with match rules; a playlist has none, and
+// they play with the scripts' own settings.
+//
+// A rule is a console command the title runs when a lobby takes a map, after
+// default_xboxlive.cfg, which puts back every dvar named here: the next
+// playlist starts as the disc's. The word `hardcore` alone is undone by that
+// file, so a hardcore game type also sets g_hardcore, and then what the
+// disc's hardcore_settings.cfg sets.
+version 2
 
 gametype tdm
 name english "Team Deathmatch"
@@ -29,6 +42,84 @@ gametype kc
 name english "Kill Confirmed"
 abbrv english "KC"
 script conf
+teambased
+
+gametype sd
+name english "Search and Destroy"
+abbrv english "SD"
+script sd
+teambased
+
+gametype dem
+name english "Demolition"
+abbrv english "DEM"
+script dd
+teambased
+
+gametype dz
+name english "Drop Zone"
+abbrv english "DZ"
+script grnd
+teambased
+
+gametype ctf
+name english "Capture the Flag"
+abbrv english "CTF"
+script ctf
+teambased
+
+gametype hq
+name english "Headquarters"
+abbrv english "HQ"
+script koth
+teambased
+
+gametype hc_tdm
+name english "Hardcore Team Deathmatch"
+abbrv english "HC TDM"
+script war
+teambased
+hardcore
+rule set g_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_player_respawndelay 10
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype hc_kc
+name english "Hardcore Kill Confirmed"
+abbrv english "HC KC"
+script conf
+teambased
+hardcore
+rule set g_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_player_respawndelay 10
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype hc_sd
+name english "Hardcore Search and Destroy"
+abbrv english "HC SD"
+script sd
+teambased
+hardcore
+rule set g_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_player_respawndelay 10
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype infect
+name english "Infected"
+abbrv english "INF"
+script infect
 teambased
 
 playlist 1
@@ -118,3 +209,203 @@ mp_radar,kc,1
 mp_seatown,kc,1
 mp_underground,kc,1
 mp_village,kc,1
+
+playlist 5
+name english "Search and Destroy"
+description english "One team plants the bomb, the other defends. One life a round."
+minparty 1
+maxparty 6
+mp_alpha,sd,1
+mp_bootleg,sd,1
+mp_bravo,sd,1
+mp_carbon,sd,1
+mp_dome,sd,1
+mp_exchange,sd,1
+mp_hardhat,sd,1
+mp_interchange,sd,1
+mp_lambeth,sd,1
+mp_mogadishu,sd,1
+mp_paris,sd,1
+mp_plaza2,sd,1
+mp_radar,sd,1
+mp_seatown,sd,1
+mp_underground,sd,1
+mp_village,sd,1
+
+playlist 6
+name english "Objective Moshpit"
+description english "Domination, Kill Confirmed, Demolition, Drop Zone, Capture the Flag and Headquarters in turn."
+minparty 1
+maxparty 6
+mp_alpha,dom,1
+mp_alpha,kc,1
+mp_alpha,dem,1
+mp_alpha,dz,1
+mp_alpha,ctf,1
+mp_alpha,hq,1
+mp_bootleg,dom,1
+mp_bootleg,kc,1
+mp_bootleg,dem,1
+mp_bootleg,dz,1
+mp_bootleg,ctf,1
+mp_bootleg,hq,1
+mp_bravo,dom,1
+mp_bravo,kc,1
+mp_bravo,dem,1
+mp_bravo,dz,1
+mp_bravo,ctf,1
+mp_bravo,hq,1
+mp_carbon,dom,1
+mp_carbon,kc,1
+mp_carbon,dem,1
+mp_carbon,dz,1
+mp_carbon,ctf,1
+mp_carbon,hq,1
+mp_dome,dom,1
+mp_dome,kc,1
+mp_dome,dem,1
+mp_dome,dz,1
+mp_dome,ctf,1
+mp_dome,hq,1
+mp_exchange,dom,1
+mp_exchange,kc,1
+mp_exchange,dem,1
+mp_exchange,dz,1
+mp_exchange,ctf,1
+mp_exchange,hq,1
+mp_hardhat,dom,1
+mp_hardhat,kc,1
+mp_hardhat,dem,1
+mp_hardhat,dz,1
+mp_hardhat,ctf,1
+mp_hardhat,hq,1
+mp_interchange,dom,1
+mp_interchange,kc,1
+mp_interchange,dem,1
+mp_interchange,dz,1
+mp_interchange,ctf,1
+mp_interchange,hq,1
+mp_lambeth,dom,1
+mp_lambeth,kc,1
+mp_lambeth,dem,1
+mp_lambeth,dz,1
+mp_lambeth,ctf,1
+mp_lambeth,hq,1
+mp_mogadishu,dom,1
+mp_mogadishu,kc,1
+mp_mogadishu,dem,1
+mp_mogadishu,dz,1
+mp_mogadishu,ctf,1
+mp_mogadishu,hq,1
+mp_paris,dom,1
+mp_paris,kc,1
+mp_paris,dem,1
+mp_paris,dz,1
+mp_paris,ctf,1
+mp_paris,hq,1
+mp_plaza2,dom,1
+mp_plaza2,kc,1
+mp_plaza2,dem,1
+mp_plaza2,dz,1
+mp_plaza2,ctf,1
+mp_plaza2,hq,1
+mp_radar,dom,1
+mp_radar,kc,1
+mp_radar,dem,1
+mp_radar,dz,1
+mp_radar,ctf,1
+mp_radar,hq,1
+mp_seatown,dom,1
+mp_seatown,kc,1
+mp_seatown,dem,1
+mp_seatown,dz,1
+mp_seatown,ctf,1
+mp_seatown,hq,1
+mp_underground,dom,1
+mp_underground,kc,1
+mp_underground,dem,1
+mp_underground,dz,1
+mp_underground,ctf,1
+mp_underground,hq,1
+mp_village,dom,1
+mp_village,kc,1
+mp_village,dem,1
+mp_village,dz,1
+mp_village,ctf,1
+mp_village,hq,1
+
+playlist 7
+name english "Hardcore Moshpit"
+description english "Team Deathmatch, Kill Confirmed and Search and Destroy with little health, friendly fire and no killcam."
+minparty 1
+maxparty 6
+mp_alpha,hc_tdm,1
+mp_alpha,hc_kc,1
+mp_alpha,hc_sd,1
+mp_bootleg,hc_tdm,1
+mp_bootleg,hc_kc,1
+mp_bootleg,hc_sd,1
+mp_bravo,hc_tdm,1
+mp_bravo,hc_kc,1
+mp_bravo,hc_sd,1
+mp_carbon,hc_tdm,1
+mp_carbon,hc_kc,1
+mp_carbon,hc_sd,1
+mp_dome,hc_tdm,1
+mp_dome,hc_kc,1
+mp_dome,hc_sd,1
+mp_exchange,hc_tdm,1
+mp_exchange,hc_kc,1
+mp_exchange,hc_sd,1
+mp_hardhat,hc_tdm,1
+mp_hardhat,hc_kc,1
+mp_hardhat,hc_sd,1
+mp_interchange,hc_tdm,1
+mp_interchange,hc_kc,1
+mp_interchange,hc_sd,1
+mp_lambeth,hc_tdm,1
+mp_lambeth,hc_kc,1
+mp_lambeth,hc_sd,1
+mp_mogadishu,hc_tdm,1
+mp_mogadishu,hc_kc,1
+mp_mogadishu,hc_sd,1
+mp_paris,hc_tdm,1
+mp_paris,hc_kc,1
+mp_paris,hc_sd,1
+mp_plaza2,hc_tdm,1
+mp_plaza2,hc_kc,1
+mp_plaza2,hc_sd,1
+mp_radar,hc_tdm,1
+mp_radar,hc_kc,1
+mp_radar,hc_sd,1
+mp_seatown,hc_tdm,1
+mp_seatown,hc_kc,1
+mp_seatown,hc_sd,1
+mp_underground,hc_tdm,1
+mp_underground,hc_kc,1
+mp_underground,hc_sd,1
+mp_village,hc_tdm,1
+mp_village,hc_kc,1
+mp_village,hc_sd,1
+
+playlist 8
+name english "Infected"
+description english "The infected turn the survivors, one at a time. The last survivor wins."
+minparty 1
+maxparty 6
+mp_alpha,infect,1
+mp_bootleg,infect,1
+mp_bravo,infect,1
+mp_carbon,infect,1
+mp_dome,infect,1
+mp_exchange,infect,1
+mp_hardhat,infect,1
+mp_interchange,infect,1
+mp_lambeth,infect,1
+mp_mogadishu,infect,1
+mp_paris,infect,1
+mp_plaza2,infect,1
+mp_radar,infect,1
+mp_seatown,infect,1
+mp_underground,infect,1
+mp_village,infect,1

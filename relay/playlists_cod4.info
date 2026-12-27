@@ -2,7 +2,18 @@
 // format (docs/relay.md, "Playlists"). Written for this project: the maps and
 // the script game types are the disc's own names, nothing else is the
 // publisher's. Raise `version` when the file changes.
-version 1
+//
+// Few lists, so that the players of an evening meet: the four that are
+// played most, and two that go through several game types in one lobby. The
+// disc has six scripts (war, dm, dom, sd, koth, sab) and every map has what
+// each of them looks for; Capture the Flag is not on it.
+//
+// A rule is a console command the title runs when a lobby takes a map, after
+// default_xboxlive.cfg, which puts back every dvar named here: the next
+// playlist starts as the disc's. The hardcore rules are what the disc's
+// hardcore_settings.cfg sets. The title has no `minparty`, and a playlist
+// without `maxparty` takes no party of two.
+version 2
 
 gametype tdm
 name english "Team Deathmatch"
@@ -13,10 +24,51 @@ gametype ffa
 name english "Free-for-all"
 script dm
 
+gametype dom
+name english "Domination"
+script dom
+teambased
+
+gametype sd
+name english "Search and Destroy"
+script sd
+teambased
+
+gametype hq
+name english "Headquarters"
+script koth
+teambased
+
+gametype sab
+name english "Sabotage"
+script sab
+teambased
+
+gametype hc_tdm
+name english "Hardcore Team Deathmatch"
+script war
+teambased
+rule set scr_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
+gametype hc_sd
+name english "Hardcore Search and Destroy"
+script sd
+teambased
+rule set scr_hardcore 1
+rule set scr_team_fftype 1
+rule set scr_player_maxhealth 30
+rule set scr_player_healthregentime 0
+rule set scr_game_allowkillcam 0
+rule set scr_game_forceuav 0
+
 playlist 0
 name english "Team Deathmatch"
 description english "Two teams, most kills wins."
-minparty 1
 maxparty 9
 mp_backlot,tdm,1
 mp_bloc,tdm,1
@@ -38,7 +90,6 @@ mp_vacant,tdm,1
 playlist 1
 name english "Free-for-all"
 description english "Every player for themselves."
-minparty 1
 maxparty 8
 mp_backlot,ffa,1
 mp_bloc,ffa,1
@@ -56,3 +107,151 @@ mp_shipment,ffa,1
 mp_showdown,ffa,1
 mp_strike,ffa,1
 mp_vacant,ffa,1
+
+playlist 2
+name english "Domination"
+description english "Two teams hold three flags for points."
+maxparty 9
+mp_backlot,dom,1
+mp_bloc,dom,1
+mp_bog,dom,1
+mp_cargoship,dom,1
+mp_citystreets,dom,1
+mp_convoy,dom,1
+mp_countdown,dom,1
+mp_crash,dom,1
+mp_crossfire,dom,1
+mp_farm,dom,1
+mp_overgrown,dom,1
+mp_pipeline,dom,1
+mp_shipment,dom,1
+mp_showdown,dom,1
+mp_strike,dom,1
+mp_vacant,dom,1
+
+playlist 3
+name english "Search and Destroy"
+description english "One team plants the bomb, the other defends. One life a round."
+maxparty 9
+mp_backlot,sd,1
+mp_bloc,sd,1
+mp_bog,sd,1
+mp_cargoship,sd,1
+mp_citystreets,sd,1
+mp_convoy,sd,1
+mp_countdown,sd,1
+mp_crash,sd,1
+mp_crossfire,sd,1
+mp_farm,sd,1
+mp_overgrown,sd,1
+mp_pipeline,sd,1
+mp_shipment,sd,1
+mp_showdown,sd,1
+mp_strike,sd,1
+mp_vacant,sd,1
+
+playlist 4
+name english "Objective Moshpit"
+description english "Domination, Headquarters, Sabotage and Search and Destroy in turn."
+maxparty 9
+mp_backlot,dom,1
+mp_backlot,hq,1
+mp_backlot,sab,1
+mp_backlot,sd,1
+mp_bloc,dom,1
+mp_bloc,hq,1
+mp_bloc,sab,1
+mp_bloc,sd,1
+mp_bog,dom,1
+mp_bog,hq,1
+mp_bog,sab,1
+mp_bog,sd,1
+mp_cargoship,dom,1
+mp_cargoship,hq,1
+mp_cargoship,sab,1
+mp_cargoship,sd,1
+mp_citystreets,dom,1
+mp_citystreets,hq,1
+mp_citystreets,sab,1
+mp_citystreets,sd,1
+mp_convoy,dom,1
+mp_convoy,hq,1
+mp_convoy,sab,1
+mp_convoy,sd,1
+mp_countdown,dom,1
+mp_countdown,hq,1
+mp_countdown,sab,1
+mp_countdown,sd,1
+mp_crash,dom,1
+mp_crash,hq,1
+mp_crash,sab,1
+mp_crash,sd,1
+mp_crossfire,dom,1
+mp_crossfire,hq,1
+mp_crossfire,sab,1
+mp_crossfire,sd,1
+mp_farm,dom,1
+mp_farm,hq,1
+mp_farm,sab,1
+mp_farm,sd,1
+mp_overgrown,dom,1
+mp_overgrown,hq,1
+mp_overgrown,sab,1
+mp_overgrown,sd,1
+mp_pipeline,dom,1
+mp_pipeline,hq,1
+mp_pipeline,sab,1
+mp_pipeline,sd,1
+mp_shipment,dom,1
+mp_shipment,hq,1
+mp_shipment,sab,1
+mp_shipment,sd,1
+mp_showdown,dom,1
+mp_showdown,hq,1
+mp_showdown,sab,1
+mp_showdown,sd,1
+mp_strike,dom,1
+mp_strike,hq,1
+mp_strike,sab,1
+mp_strike,sd,1
+mp_vacant,dom,1
+mp_vacant,hq,1
+mp_vacant,sab,1
+mp_vacant,sd,1
+
+playlist 5
+name english "Hardcore Moshpit"
+description english "Team Deathmatch and Search and Destroy with little health, friendly fire and no killcam."
+maxparty 9
+mp_backlot,hc_tdm,1
+mp_backlot,hc_sd,1
+mp_bloc,hc_tdm,1
+mp_bloc,hc_sd,1
+mp_bog,hc_tdm,1
+mp_bog,hc_sd,1
+mp_cargoship,hc_tdm,1
+mp_cargoship,hc_sd,1
+mp_citystreets,hc_tdm,1
+mp_citystreets,hc_sd,1
+mp_convoy,hc_tdm,1
+mp_convoy,hc_sd,1
+mp_countdown,hc_tdm,1
+mp_countdown,hc_sd,1
+mp_crash,hc_tdm,1
+mp_crash,hc_sd,1
+mp_crossfire,hc_tdm,1
+mp_crossfire,hc_sd,1
+mp_farm,hc_tdm,1
+mp_farm,hc_sd,1
+mp_overgrown,hc_tdm,1
+mp_overgrown,hc_sd,1
+mp_pipeline,hc_tdm,1
+mp_pipeline,hc_sd,1
+mp_shipment,hc_tdm,1
+mp_shipment,hc_sd,1
+mp_showdown,hc_tdm,1
+mp_showdown,hc_sd,1
+mp_strike,hc_tdm,1
+mp_strike,hc_sd,1
+mp_vacant,hc_tdm,1
+mp_vacant,hc_sd,1

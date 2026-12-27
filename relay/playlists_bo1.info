@@ -2,7 +2,15 @@
 // format (docs/relay.md, "Playlists"). Written for this project: the maps and
 // the script game types are the disc's own names, nothing else is the
 // publisher's. Raise `version` when the file changes.
-version 2
+//
+// Few lists, so that the players of an evening meet: the four that are
+// played most, and one that goes through several game types in one lobby.
+// Every map of the disc has what each of these scripts looks for, but for
+// Demolition's own bomb sites, which six maps lack: the moshpit plays it on
+// the eight that have them. The disc's wager game types (gun, oic, hlnd,
+// shrp) are not here: outside a Wager Match they skip their own setup, and
+// nobody has seen one start.
+version 3
 
 gametype tdm
 name english "Team Deathmatch"
@@ -13,9 +21,39 @@ gametype ffa
 name english "Free-for-all"
 script dm
 
+gametype dom
+name english "Domination"
+script dom
+teambased
+
+gametype sd
+name english "Search and Destroy"
+script sd
+teambased
+
+gametype dem
+name english "Demolition"
+script dem
+teambased
+
+gametype hq
+name english "Headquarters"
+script koth
+teambased
+
+gametype ctf
+name english "Capture the Flag"
+script ctf
+teambased
+
+gametype sab
+name english "Sabotage"
+script sab
+teambased
+
 category player
 name english "Player Match"
-description english "Team Deathmatch and Free-for-all on the disc's maps."
+description english "Five playlists on the disc's maps."
 
 playlist 0
 categories player
@@ -59,9 +97,122 @@ mp_radiation,ffa,1
 mp_russianbase,ffa,1
 mp_villa,ffa,1
 
+playlist 2
+categories player
+name english "Domination"
+description english "Two teams hold three flags for points."
+minparty 1
+maxparty 9
+mp_array,dom,1
+mp_cairo,dom,1
+mp_cosmodrome,dom,1
+mp_cracked,dom,1
+mp_crisis,dom,1
+mp_duga,dom,1
+mp_firingrange,dom,1
+mp_hanoi,dom,1
+mp_havoc,dom,1
+mp_mountain,dom,1
+mp_nuked,dom,1
+mp_radiation,dom,1
+mp_russianbase,dom,1
+mp_villa,dom,1
+
+playlist 3
+categories player
+name english "Search and Destroy"
+description english "One life a round: plant the bomb, or stop it."
+minparty 1
+maxparty 9
+mp_array,sd,1
+mp_cairo,sd,1
+mp_cosmodrome,sd,1
+mp_cracked,sd,1
+mp_crisis,sd,1
+mp_duga,sd,1
+mp_firingrange,sd,1
+mp_hanoi,sd,1
+mp_havoc,sd,1
+mp_mountain,sd,1
+mp_nuked,sd,1
+mp_radiation,sd,1
+mp_russianbase,sd,1
+mp_villa,sd,1
+
+playlist 4
+categories player
+name english "Objective Moshpit"
+description english "Domination, Demolition, Headquarters, Capture the Flag and Sabotage in turn."
+minparty 1
+maxparty 9
+mp_array,dom,1
+mp_array,hq,1
+mp_array,ctf,1
+mp_array,sab,1
+mp_cairo,dom,1
+mp_cairo,dem,1
+mp_cairo,hq,1
+mp_cairo,ctf,1
+mp_cairo,sab,1
+mp_cosmodrome,dom,1
+mp_cosmodrome,dem,1
+mp_cosmodrome,hq,1
+mp_cosmodrome,ctf,1
+mp_cosmodrome,sab,1
+mp_cracked,dom,1
+mp_cracked,dem,1
+mp_cracked,hq,1
+mp_cracked,ctf,1
+mp_cracked,sab,1
+mp_crisis,dom,1
+mp_crisis,dem,1
+mp_crisis,hq,1
+mp_crisis,ctf,1
+mp_crisis,sab,1
+mp_duga,dom,1
+mp_duga,hq,1
+mp_duga,ctf,1
+mp_duga,sab,1
+mp_firingrange,dom,1
+mp_firingrange,dem,1
+mp_firingrange,hq,1
+mp_firingrange,ctf,1
+mp_firingrange,sab,1
+mp_hanoi,dom,1
+mp_hanoi,hq,1
+mp_hanoi,ctf,1
+mp_hanoi,sab,1
+mp_havoc,dom,1
+mp_havoc,dem,1
+mp_havoc,hq,1
+mp_havoc,ctf,1
+mp_havoc,sab,1
+mp_mountain,dom,1
+mp_mountain,hq,1
+mp_mountain,ctf,1
+mp_mountain,sab,1
+mp_nuked,dom,1
+mp_nuked,hq,1
+mp_nuked,ctf,1
+mp_nuked,sab,1
+mp_radiation,dom,1
+mp_radiation,hq,1
+mp_radiation,ctf,1
+mp_radiation,sab,1
+mp_russianbase,dom,1
+mp_russianbase,dem,1
+mp_russianbase,hq,1
+mp_russianbase,ctf,1
+mp_russianbase,sab,1
+mp_villa,dom,1
+mp_villa,dem,1
+mp_villa,hq,1
+mp_villa,ctf,1
+mp_villa,sab,1
+
 // The campaign executable's Xbox LIVE menu (Zombies) reads this same file:
 // it takes the `categoryCoop` and `playlistCoop` blocks and passes over the
-// two above, as the multiplayer passes over these.
+// playlists above, as the multiplayer passes over these.
 gametype zombies
 name english "Zombies"
 script zom
