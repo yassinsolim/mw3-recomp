@@ -43,9 +43,9 @@ REPORT = 1
 # 16 hexadecimal digits of the SHA-256 of its bytes). The library is the name of config/abi/<library>/. kind is
 #   disc    the file on the supported disc: the one the app takes (android/app/build.gradle.kts, kitGames)
 #   update  the executable a title update makes of the disc's, which the runtime recompiles (Advanced
-#           Warfare's multiplayer with title update 17, Black Ops III's two with title update 5); its file
-#           differs with the pressing the update was made for, its image is what runtime/install/install.cpp
-#           checks (kUpdateImageSha256)
+#           Warfare's multiplayer with title update 17, Call of Duty 4's with title update 4, Black Ops
+#           III's two with title update 5); its file differs with the pressing the update was made for, its
+#           image is what runtime/install/install.cpp checks (kUpdateImageSha256)
 #   other   an executable of a supported game's disc set that the app does not take (an install disc's)
 # A variant a player reports is one more row: `tools/exe_report.py --table <its files>` prints it, to be put
 # in here by hand with the library and kind it is for.
@@ -174,6 +174,27 @@ KNOWN = (
            .idata     85360000 000003B6 e9edaeb6bed1e64f
            .XBLD      85370000 000000B0 8bd4def05b26aa6d
            .reloc     85370200 00042450 4a1d86d4cf956b3e
+"""),
+    # Call of Duty 4's multiplayer as title update 4 makes it. The update's campaign is no row: its image is
+    # the disc's (only the header differs), which the report says of it by the disc's row.
+    _row("cod4mptu4", 0x415607E6, "default_mp.xex", "update", "15E8CF88", 1025, 1025,
+         "bd43df5e688b9f0e9774c8078198aa73a3087603de63c09e1a1a1067dc9a6669",
+         "6c58f02231ca9f42107d1c31465827c0f80313f1dba1e924830c3ad4934ef4a9",
+         """
+           (headers)  82000000 00000600 dd9fdd808d239c86
+           .rdata     82000600 0008C91C a87c33f93c3ad1ab
+           .pdata     8208D000 0000F020 ee734f22a82ff4fb
+           BINKBSS    8209C200 000028E0 8559f24b6b9923e1
+           .text      820A0000 002CEB94 38f12795ae5eecdb  code
+           BINK       8236EC00 000106C4 1014092cee4899f5  code
+           .data      82380000 02FDCE20 1a26d5a24f9d5960
+           BINKDATA   8535D000 00003D88 c919dfe164e8763d
+           .tls       85360E00 0000002D 8a1020634191c27b  zeros
+           .XBMOVIE   85361000 0000000C 2a44b8f1c527ae2c
+           .XEXID     85361200 00000004 df3f619804a92fdb  zeros
+           .idata     85370000 000003BE c19a5d2c7dde0562
+           .XBLD      85380000 000000B0 fd04e5e1b068ffc2
+           .reloc     85380200 00043214 8ac023e63f336a2e
 """),
     _row("waw", 0x4156081C, "default.xex", "disc", "17723718", 8, 8,
          "a2ab3112c97c6e41203e557cef8f30fe4e58aeee3dc77e6804a7426013a53954",

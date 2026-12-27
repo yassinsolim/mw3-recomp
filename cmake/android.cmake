@@ -221,6 +221,14 @@ if(MW2_BOTH_TITLES AND (MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "sp" OR M
         add_dependencies(mw2 ${target})
     endfunction()
     mw2_other_library(multiplayer_library "${multiplayer_title}" "${multiplayer_library}")
+    # Call of Duty 4's multiplayer a second time, as title update 4 makes it
+    # (docs/title-updates.md). The app starts it instead of the disc's when
+    # the update's package is beside the game and the player built it; the
+    # campaign has no second library, the update leaving its image as it is.
+    if(MW2_IS_COD4 AND (MW2_SPLIT STREQUAL "runtime" OR EXISTS "${CMAKE_SOURCE_DIR}/ppc_cod4_mp_tu4/ppc_func_mapping.cpp"))
+        mw2_other_library(multiplayer_update_library "cod4mptu4" "cod4mptu4")
+        add_dependencies(multiplayer_update_library multiplayer_library)
+    endif()
     # Advanced Warfare's multiplayer a second time, as title update 17 makes
     # it: the one a player's own map packs are for (docs/dlc.md). The app
     # starts it instead of the disc's when the update's package is beside the

@@ -264,7 +264,7 @@ endif()
 # default_mp.xex (the multiplayer). Each is recompiled into its own tree by
 # build.sh (TITLE=sp|mp), and the runtime names the title's functions through
 # runtime/title.h, which this definition selects.
-set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18")
+set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18")
 # Modern Warfare 3's two executables are titles of their own: mw3 is its
 # campaign (default.xex) and mw3mp its multiplayer (default_mp.xex,
 # docs/MW3-MP-BRINGUP.md). MW2_IS_MW3 is set for both.
@@ -272,6 +272,9 @@ set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, 
 # the way Modern Warfare 3's are -- the disc's executable, a hook only where
 # runtime/title.h has an entry for it -- so MW2_IS_MW3 and MW3_TITLE are set
 # for them too, and MW2_IS_COD4 and COD4_TITLE say what is their own.
+# cod4mptu4 is its multiplayer as title update 4 makes it (COD4_TU4 beside
+# COD4_TITLE_MP; docs/title-updates.md). The update leaves the campaign's
+# image as the disc has it, so the campaign has no build of the update.
 # Advanced Warfare's are aw and awmp (docs/AW-BRINGUP.md), built the same way,
 # with MW2_IS_AW and AW_TITLE for what is their own. awmp17 is its multiplayer
 # as title update 17 makes it, which the downloadable content needs
@@ -329,14 +332,17 @@ elseif(MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "mw3mp")
     else()
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_mw3")
     endif()
-elseif(MW2_TITLE STREQUAL "cod4" OR MW2_TITLE STREQUAL "cod4mp")
+elseif(MW2_TITLE STREQUAL "cod4" OR MW2_TITLE STREQUAL "cod4mp" OR MW2_TITLE STREQUAL "cod4mptu4")
     set(MW2_IS_MW3 ON)
     set(MW2_IS_COD4 ON)
     if(NOT MW3_RECOMP_ONLY)
         message(FATAL_ERROR "Call of Duty 4 configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
     endif()
     add_compile_definitions(MW3_TITLE=1 COD4_TITLE=1)
-    if(MW2_TITLE STREQUAL "cod4mp")
+    if(MW2_TITLE STREQUAL "cod4mptu4")
+        set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_cod4_mp_tu4")
+        add_compile_definitions(COD4_TITLE_MP=1 COD4_TU4=1)
+    elseif(MW2_TITLE STREQUAL "cod4mp")
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_cod4_mp")
         add_compile_definitions(COD4_TITLE_MP=1)
     else()
@@ -433,7 +439,7 @@ elseif(MW2_TITLE STREQUAL "bo2" OR MW2_TITLE STREQUAL "bo2mp" OR MW2_TITLE STREQ
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo2")
     endif()
 else()
-    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18, not '${MW2_TITLE}'")
+    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18, not '${MW2_TITLE}'")
 endif()
 if(MW2_EXTRA_GENERAL)
     add_compile_definitions(PPC_EXTRA_GENERAL=1)
@@ -771,7 +777,7 @@ if(ANDROID)
     # apply the update on the device after copying the disc.
     list(APPEND RUNTIME_SOURCES "${CMAKE_SOURCE_DIR}/launcher/package.cpp")
 endif()
-if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_IS_BO3 OR MW2_TITLE MATCHES "tu18$")
+if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4" OR MW2_IS_BO3 OR MW2_TITLE MATCHES "tu18$")
     # XenonRecomp's patcher, which turns the disc's executables into the
     # update's. Present when the tree was recompiled on this machine (build.sh
     # clones it); absent for a bare checkout, where TU6 apps report that the
@@ -792,10 +798,10 @@ if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_IS_BO3 OR MW2_TITLE MATCHES "tu
             "${XENON}/thirdparty/libmspack/libmspack/mspack"
             "${XENON}/thirdparty/tiny-AES-c"
             "${XENON}/thirdparty/TinySHA1")
-    elseif(MW2_TITLE STREQUAL "awmp17")
+    elseif(MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4")
         # It makes its executable from the disc's and the update's patch at
         # every start (runtime/install/install.cpp).
-        message(FATAL_ERROR "awmp17 needs XenonRecomp/ for its patcher (setup/setup.ps1 or android/fetch_deps.sh clones it)")
+        message(FATAL_ERROR "${MW2_TITLE} needs XenonRecomp/ for its patcher (setup/setup.ps1 or android/fetch_deps.sh clones it)")
     elseif(MW2_TITLE MATCHES "tu18$")
         message(FATAL_ERROR "${MW2_TITLE} needs XenonRecomp/ for its patcher (setup/setup.ps1 or android/fetch_deps.sh clones it)")
     endif()
@@ -866,7 +872,7 @@ target_include_directories(mw2 PRIVATE "${CMAKE_SOURCE_DIR}/runtime")
 # the title, so a release has one list.
 if(MW2_TITLE STREQUAL "mw3mp")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_mw3.info")
-elseif(MW2_TITLE STREQUAL "cod4mp")
+elseif(MW2_TITLE STREQUAL "cod4mp" OR MW2_TITLE STREQUAL "cod4mptu4")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_cod4.info")
 elseif(MW2_TITLE STREQUAL "awmp" OR MW2_TITLE STREQUAL "awmp17")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_aw.info")

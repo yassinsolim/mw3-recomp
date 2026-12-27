@@ -136,7 +136,7 @@ LARGEST_BLOB = 20 * 1024 * 1024
 GAMES = {
     "mw3": ("public-hist", "README.md", "android-release.yml", "com.mw3.recomp", ("mw3", "mw3mp")),
     "mw2": ("mw2-public", "README-MW2.md", "android-release-mw2.yml", "com.mw2.recomp", ("mw2", "mw2mp")),
-    "cod4": ("cod4-public", "README-COD4.md", "android-release-cod4.yml", "com.cod4.recomp", ("cod4", "cod4mp")),
+    "cod4": ("cod4-public", "README-COD4.md", "android-release-cod4.yml", "com.cod4.recomp", ("cod4", "cod4mp", "cod4mptu4")),
     "aw": ("aw-public", "README-AW.md", "android-release-aw.yml", "com.aw.recomp", ("aw", "awmp", "awmp17")),
     "bo3": ("bo3-public", "README-BO3.md", "android-release-bo3.yml", "com.bo3.recomp", ("bo3", "bo3zm")),
     "waw": ("waw-public", "README-WAW.md", "android-release-waw.yml", "com.waw.recomp", ("waw", "wawmp")),

@@ -45,8 +45,10 @@ Both executables (`tools/xexinfo.py`):
 
 It is the disc's own build and not a title update: version and base version
 are the same `1`, the files come from the disc image, and there is no patch
-descriptor in the header. Whether a title update exists for this disc, and
-what it changes, is **open**; the port is of the disc.
+descriptor in the header. The port is of the disc. Title update 4 exists for
+this disc: it leaves the campaign's image as it is and makes another
+multiplayer (version `0x401`, entry point `82103B50`), which the app plays
+when the player adds the update ([title-updates.md](title-updates.md#call-of-duty-4)).
 
 What differs from the two later games, and matters to the runtime:
 
@@ -444,4 +446,5 @@ against `android`:
   file, are no longer offered to it.)
 - The frame's shape (`MW2_RENDER`), the shader hand-over at load, the field of
   view and the other optional hooks listed under the title blocks.
-- Whether a title update exists and matters.
+- Title update 4's multiplayer on a device: built, not run
+  ([title-updates.md](title-updates.md#call-of-duty-4)).

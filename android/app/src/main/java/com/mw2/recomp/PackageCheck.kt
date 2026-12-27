@@ -118,7 +118,8 @@ object PackageCheck {
         if (type == UPDATE) {
             val version = word(head, 0x358)
             if (!takesUpdate) return Header(Problem.UNNEEDED_UPDATE, name, true, version, titleId = title)
-            if (UpdateNeeds.verdict(title.toLong() and 0xFFFFFFFFL, version) is UpdateNeeds.Verdict.Wrong) {
+            // By the number the package says it is: in its version, or for a game whose version says none in its name.
+            if (UpdateNeeds.verdict(title.toLong() and 0xFFFFFFFFL, version, name) is UpdateNeeds.Verdict.Wrong) {
                 return Header(Problem.WRONG_UPDATE, name, true, version, titleId = title)
             }
             // The right number is no proof: every update of Black Ops III says 5. An older one that is known is told by its length.

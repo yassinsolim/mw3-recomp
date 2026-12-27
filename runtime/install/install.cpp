@@ -25,7 +25,7 @@
 #ifdef MW2_HAVE_XEX_PATCHER
 #include <xex_patcher.h>
 #endif
-#if defined(AW_TITLE_TU17) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
+#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
 #include "../kernel/kernel.h"
 #endif
 #ifdef MW2_ANDROID
@@ -142,6 +142,12 @@ namespace
     // pressings (base versions 0x10 and 0x15) make the same image and differ
     // in the header.
     constexpr const char* kUpdateImageSha256 = "9112629a870d860e17f4f30abe3c1c60ae2919d9697e58ddf12552ab74efaf55";
+#elif defined(COD4_TITLE)
+    // The image of Call of Duty 4's multiplayer as title update 4 makes it,
+    // the one cod4mptu4 is recompiled from (docs/title-updates.md). The
+    // update's default.xexp changes the campaign's header alone: its image
+    // is the disc's, so the campaign has no build of the update.
+    constexpr const char* kUpdateImageSha256 = "6c58f02231ca9f42107d1c31465827c0f80313f1dba1e924830c3ad4934ef4a9";
 #elif defined(BO3_TITLE_ZM)
     // Black Ops III's two executables as title update 5 makes them, which
     // are the only ones recompiled: the disc's own refuse the fastfiles the
@@ -157,7 +163,7 @@ namespace
     constexpr const char* kUpdateImageSha256 = "a87f13b196f5170e48b925a9fa0ed707de488a143a625e04860e4d70ebf70813";
 #endif
 
-#if defined(AW_TITLE_TU17) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
+#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
 #define MW2_UPDATE_MADE_EXECUTABLE 1
     // The patch the update's package is asked for, and what the player is
     // told of it, by title.
@@ -183,6 +189,13 @@ namespace
     constexpr const char* kUpdateUnfit =
         "No title update in the dlc folder fits this disc: Black Ops III needs the newest title update, the file named tu00000005_00000000 that is exactly 116,740,096 bytes"
         " (every update has that name and an older one cannot be used; copy Content\\0000000000000000\\4156091D\\000B0000 from a console that has the newest update).";
+#elif defined(COD4_TU4)
+    constexpr const char* kUpdatePatch = "default_mp.xexp";
+    constexpr const char* kUpdateName = "title update 4";
+    constexpr const char* kUpdateMissing = "The multiplayer with title update 4 needs the update's package, and none is in the dlc folder (docs/title-updates.md).";
+    constexpr const char* kUpdateUnfit =
+        "No title update in the dlc folder fits this disc: this multiplayer is title update 4's as it was made"
+        " for the USA/Europe disc (copy Content\\0000000000000000\\415607E6\\000B0000 from the console the disc was played on).";
 #else
     constexpr const char* kUpdatePatch = "default_mp.xexp";
     constexpr const char* kUpdateName = "title update 17";
@@ -913,7 +926,7 @@ namespace install
 #endif
     }
 
-#if (defined(AW_TITLE) || defined(BO3_TITLE) || defined(BO2_TITLE)) && defined(MW2_HAVE_XEX_PATCHER)
+#if (defined(AW_TITLE) || defined(COD4_TITLE) || defined(BO3_TITLE) || defined(BO2_TITLE)) && defined(MW2_HAVE_XEX_PATCHER)
     // The patcher's own word for what it returned, for the log.
     const char* PatcherResultName(XexPatcher::Result result)
     {
@@ -955,6 +968,9 @@ namespace install
             ? "c30f6d88a19390dea7515442289d42188b866e327098eddede1785ec536c86f8"
             : "1368d16af20790dd735b82edf700fdf2dfacdbb42f4755fc55f62938fd31d454";
         const char* update = "the newest title update";
+#elif defined(COD4_TITLE)
+        const char* expected = kUpdateImageSha256;
+        const char* update = "title update 4";
 #else
         const char* expected = kUpdateImageSha256;
         const char* update = "title update 17";

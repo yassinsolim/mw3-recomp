@@ -127,7 +127,7 @@ jobs:
           # the app, for setup/setup.ps1 to compare a player's build with.
           find app/.cxx -name game_abi.txt -exec cat {} + | sort -u > "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt"
           cat "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt"
-          [ "$(cut -d' ' -f1 "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" | sort -u | wc -l)" = 2 ]
+          [ "$(cut -d' ' -f1 "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" | sort -u | wc -l)" = 3 ]
 
       - name: Refuse an APK with recompiled code or game files in it
         run: python3 tools/check_runtime_apk.py "${RUNNER_TEMP}/${APK_NAME}"

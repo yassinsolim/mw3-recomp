@@ -2257,6 +2257,136 @@
 #define T_CLIENT_ORIGIN           0u
 #define T_CLIENT_ANGLES           0u
 
+#elif defined(COD4_TITLE) && defined(COD4_TITLE_MP) && defined(COD4_TU4)
+
+#define MW2_TITLE_NAME  "CoD4 multiplayer TU4"
+#define T_PROTOCOL_LOW             153u
+
+// The USA/Europe disc's multiplayer as title update 4 makes it (image SHA-256
+// 6c58f022...f4a9, docs/title-updates.md). The campaign has no block of its
+// own: the update changes its header alone, so its image is the disc's and
+// the disc's block below is the update's too. The multiplayer has its own
+// code, data and player layout; each address here is the disc's function or
+// datum found again in the update's image (docs/title-updates.md says how).
+// The XAM lobby and the playlists' paths are still IW3's. The protocol is the
+// update's own (the disc's is 84), which keeps its relay sessions apart from
+// the disc's.
+#define T_ENTRY_POINT             0x82103B50u
+#define T_IW3_LIVE                1
+#define T_Com_Error               82236640
+#define T_Cbuf_AddText            82239FD0
+#define T_Com_Printf              82237000
+#define T_R_VideoSizes            8216D250
+#define T_D3D_Present             820B03C0
+#define T_D3D_ArenaWait           820A94B0
+#define T_D3D_PatchVertexFetches  820B16C8
+#define T_DB_LoadPixelShader      822A9AB0
+#define T_DB_PixelShaderRecord    0x824757A0u
+#define T_SHADERS_KNOWN           1
+#define T_DEV_PresentInterval     13580u
+#define T_DEV_ProgressBlock       10896u
+#define T_DATA_TimeStampBundlePtr 0x8200076Cu
+#define T_DATA_DebugMonitorPtr    0x82000828u
+#define T_DATA_ModuleHandlePtr    0x820007A0u
+#define T_DATA_DeviceTable        0u
+#define T_DATA_ClientStates       0u
+#define T_CLIENT_STRIDE           0u
+#define T_CLIENT_VALID            0u
+#define T_CLIENT_ORIGIN           0u
+#define T_CLIENT_ANGLES           0u
+
+// SV_AddTestClient (82207DD8) calls the tokenizer, DirectConnect, SendClientGameState
+// and ClientEnterWorld. It formats protocol 153, which DirectConnect tests
+// at 82206B2C. The client loop strides by 0xA2C88 and sets +0xA0C78.
+#define T_SV_BotUserMoves         82200C88
+#define T_SV_BotFrameBegin        82204148
+#define T_SV_DirectConnect        82206AA0
+#define T_SV_PROTOCOL             153u
+#define T_SV_SendClientGameState  82207690
+#define T_SV_ClientThink          82208448
+#define T_SV_ClientEnterWorld     822066D0
+#define T_SV_DropClient           82206880
+#define T_SV_ExecuteClientCommand 82208088
+#define T_Cmd_TokenizeStringKernel 8223A448
+#define T_DATA_SvCmdArgs          0x82A7CE20u
+#define T_DATA_SvCmdPool          0x82A2A5F0u
+#define T_SV_GetConfigstring      82201EF0
+#define T_CS_MENUS                0x7BFu
+#define T_DATA_ServerIdDvar       0x849B150Cu
+#define T_SV_SightTrace           82355488
+#define T_SV_SIGHT_TRACE_END_AFTER_BOUNDS 1
+#define T_DATA_ZeroBounds         0x82031810u
+#define T_ENTITYNUM_NONE          0x3FFu
+#define T_DATA_Svs                0x82EE3500u
+#define T_SVS_TIME                0xA1004u
+#define T_SVS_CLIENTS             0xA100Cu
+#define T_DATA_MaxClientsDvar     0x82EE3488u
+#define T_SVCLIENT_SIZE           0xA2C88u
+#define T_SVCLIENT_ACTIVE         4u
+#define T_SV_MAX_CLIENTS          24
+#define T_SVCLIENT_DELTA_MESSAGE  0x8u
+#define T_SVCLIENT_NETCHAN        0x10u
+#define T_SVCLIENT_ADDRESS        0x20u
+#define T_SVCLIENT_GENTITY        0x21280u
+#define T_SVCLIENT_TEST_CLIENT    0xA0C78u
+#define T_DATA_FirstPublicSlotDvar 0x82EE3484u
+#define T_DVAR_CURRENT            12u
+
+// The script kick checks the count at 82E3B0B0 + 28 before Scr_GetInt(0).
+#define T_GScr_Kick               822574C0
+#define T_Scr_GetInt              8220FD10
+#define T_DATA_ScrParamCount      0x82E3B0CCu
+
+// SV_BotUserMove (822009A8) and the field getters now use a 0x31B4-byte
+// gclient. Origin and delta angles precede the change to the player state.
+#define T_GENTITY_CLIENT          0x15Cu
+#define T_GENTITY_HEALTH          0x1A0u
+#define T_GCLIENT_SESSION_STATE   0x2F68u
+#define T_GCLIENT_ARCHIVE_TIME    0x2F78u
+#define T_GCLIENT_TEAM            0x3024u
+#define T_GCLIENT_NAME            0x305Cu
+#define T_PS_ORIGIN               0x1Cu
+#define T_PS_DELTA_ANGLES         0x64u
+#define T_PS_VIEW_ANGLES          0x10Cu
+#define T_PS_VIEW_HEIGHT          0x11Cu
+#define T_PS_WEAPON               0xECu
+
+// giveMaxAmmo (82283F70) indexes ammo at (type + 88) * 4 and reads the
+// model at +2080 before calling Add_Ammo.
+#define T_BG_AmmoMax              823313F0
+#define T_G_AddAmmo               82274AC8
+#define T_DATA_WeaponDefs         0x823B9F60u
+#define T_WEAPONDEF_AMMO_TYPE     0x328u
+#define T_PS_AMMO                 0x160u
+#define T_PS_WEAPON_MODELS        0x820u
+#define T_USERCMD_SIZE            0x20u
+#define T_USERCMD_BUTTONS         0x4u
+#define T_USERCMD_ANGLES          0x8u
+#define T_USERCMD_WEAPON          0x14u
+#define T_USERCMD_WEAPON_SHIFT    24u
+#define T_USERCMD_MOVE            0x16u
+#define T_AimAssist_UpdateInput   82349FC8
+#define T_AIM_INPUT_LOCAL_CLIENT  40u
+#define T_DATA_AimAssistState     0x823A7408u
+#define T_AIMASSIST_FOV_SCALE     96u
+#define T_UI_RunOperator          821F8608
+#define T_UI_StatRead             821A2430
+#define T_UI_StatWrite            821A29D8
+#define T_Stats_Init              821A2C48
+#define T_CG_ServerCommand        822FAC30
+#define T_UI_OpDvarInt            821F7608
+#define T_UI_OpDvarBool           821F7710
+
+// The same 290 instructions of memcpy. The two skinners and the equaliser
+// use relocated constants. Keep the normal range and constant guards.
+#define T_memcpy                  82120D90
+#define T_R_SkinBlended           821315C8
+#define T_R_SkinRigid             821317D0
+#define T_R_SKIN_CONSTANTS        { 0x82050200u, 0x82050210u, 0x820501E0u, 0x820501F0u, 0x8535C950u, \
+                                    0x8204FFF0u, 0x8204FFD0u, 0x8535CB20u }
+#define T_Eq_Process              821B7390
+#define T_DATA_EqSilence          0x8208C284u
+
 #elif defined(COD4_TITLE) && defined(COD4_TITLE_MP)
 
 #define MW2_TITLE_NAME  "CoD4 multiplayer"
