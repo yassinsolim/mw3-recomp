@@ -438,6 +438,26 @@ function Copy-PcGame($pcGame) {
     Remove-Item -LiteralPath $unfinished -Force
 }
 
+# Whether the install disc's content packages are in the install folder
+# (aw\install, ghosts\install), where the game reads them.
+function Test-InstallCopied {
+    @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -eq 0
+}
+
+# The install disc's content packages ($packages: when they are not there yet)
+# and its language folders, read out of its image (files already there are
+# skipped, a half-copied one is copied again).
+function Copy-InstallDisc($packages) {
+    if ($packages) {
+        Step 'copy the content packages from the install disc''s image (read-only; 2 to 4 GB)'
+        Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, $InstallPath) -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
+        $missing = @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) })
+        if ($missing.Count) { throw "that image has no package $($missing -join ', '): is it $GameName's install disc?" }
+    }
+    Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
+    Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
+}
+
 function Use-VsTools($vcvars) {
     cmd /c "`"$vcvars`" >nul 2>&1 && set" | ForEach-Object {
         if ($_ -match '^(INCLUDE|LIB|LIBPATH|PATH)=(.*)$') { Set-Item "env:$($Matches[1])" $Matches[2] }
@@ -815,8 +835,7 @@ if ($Ghosts) {
     $InstallPath = 'content/0000000000000000/415608FC/00000002/'
     $LanguageFolder = Join-Path $Repo 'ghosts\languages'
 }
-$needInstallIso = $Aw -and -not $GameOnly -and
-                  @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -gt 0
+$needInstallIso = $Aw -and -not $GameOnly -and -not (Test-InstallCopied)
 while ($needInstallIso -and -not ($InstallIso -and (Test-Path -LiteralPath $InstallIso -PathType Leaf))) {
     if ($InstallIso) { Warn "no file at $InstallIso" }
     if (-not $Interactive) { throw 'Give the install disc''s image with -InstallIso <path>.' }
@@ -900,16 +919,7 @@ if ($ForAndroid) {
 }
 
 # ---- 3. the executables, out of the disc image -------------------------------
-if ($needInstallIso) {
-    Step 'copy the content packages from the install disc''s image (read-only; 2 to 4 GB)'
-    Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, $InstallPath) -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
-    $missing = @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) })
-    if ($missing.Count) { throw "that image has no package $($missing -join ', '): is it $GameName's install disc?" }
-}
-if ($Aw -and $InstallIso) {
-    Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
-    Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
-}
+if ($Aw -and $InstallIso) { Copy-InstallDisc $needInstallIso }
 foreach ($key in @($Keys)) {
     $t = $Titles[$key]
     # One an update makes is made in step 4, with the recompiler's patcher.
