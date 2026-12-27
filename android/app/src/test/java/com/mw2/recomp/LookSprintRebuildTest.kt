@@ -35,7 +35,7 @@ class LookSprintRebuildTest {
 
     @Before
     fun anEmptyFile() {
-        context.getSharedPreferences("mw2", Context.MODE_PRIVATE).edit().clear().commit()
+        SettingsFile.of(context).edit().clear().commit()
     }
 
     private fun texts(view: View, into: MutableList<String> = ArrayList()): List<String> {
