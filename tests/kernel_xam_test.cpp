@@ -127,6 +127,8 @@ namespace kernel
     void SetXnAddrPeer(void*, uint64_t) {}
     // The dashboard language misc.cpp reads from MW2_LANGUAGE: English.
     uint32_t ConsoleLanguage() { return 1; }
+    // The level files.cpp notes for kernel::Playing(): none asked for.
+    std::string LevelAsked() { return {}; }
     // Voice chat off: no headset is reported at any controller.
     namespace voice { bool On() { return false; } }
 }
