@@ -719,7 +719,13 @@ destination address, and a texture fetch of that address binds the image.
   an outline is drawn without it and no frame is drawn with an older frame's.
   The depth's three bytes (alpha, red, green on the console) are not there:
   nothing known reads them. A title that never fetches a depth copy so pays
-  nothing, and Advanced Warfare pays in the frames that draw an outline.
+  nothing, and Advanced Warfare pays in the frames that draw an outline;
+  Ghosts and Black Ops III fetch one so in a few hundred frames of a bot
+  match. Black Ops II reads the blue in every frame of play (its lighting,
+  depth of field and last pass), and there the copy took 1.3 ms of an Adreno
+  650's 18 a frame, for no difference found in the picture, so that title does
+  without (`stencilcopy::On`; `MW2_STENCIL_COPY=1` makes it): its fetch reads
+  the depth's view.
 - **The frame** is the front buffer the swap packet names (`PM4_XE_SWAP`, which
   `VdSwap` writes): a resolve destination like any other. At the swap its
   newest copy is blitted into one of four present images, run through the

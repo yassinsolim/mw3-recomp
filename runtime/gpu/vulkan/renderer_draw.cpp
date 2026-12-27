@@ -251,8 +251,10 @@ namespace vk::renderer::detail
                 // stencil in blue, which the copy's colour image holds once a
                 // resolve after this fetch has filled it (stencil_copy.h,
                 // CopyStencilOut). Until one has in this frame, the depth's
-                // view as before.
-                const bool bytes = vk::stencilcopy::ReadsBytes(newest->depth, fetch.Format());
+                // view as before; and in Black Ops II always (On).
+                static const bool stencilCopies = vk::stencilcopy::On(
+                    vk::stencilcopy::kByDefault, env::Text("MW2_STENCIL_COPY") ? env::Flag("MW2_STENCIL_COPY") : -1);
+                const bool bytes = stencilCopies && vk::stencilcopy::ReadsBytes(newest->depth, fetch.Format());
                 if (bytes)
                 {
                     uint64_t& last =
