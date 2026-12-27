@@ -166,6 +166,8 @@ if(BUILD_TESTING)
     mw3_runtime_test(gpu_command_processor_test runtime/gpu/command_processor.cpp)
     # The camouflage pack reader, on packs the test writes.
     mw3_runtime_test(camo_packs_test runtime/camo_packs.cpp)
+    # The player's choice of custom camouflage per slot, kept in saves/custom_camos.txt, and a write that falls short.
+    mw3_runtime_test(camo_choices_test runtime/camo_choices.cpp runtime/kernel/durable.cpp)
     # Advanced Warfare's and Black Ops III's stepped-over instructions against
     # their definitions.
     # They are written against the recompiler's register types, so the check
