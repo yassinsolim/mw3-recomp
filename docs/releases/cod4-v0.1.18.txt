@@ -5,7 +5,7 @@ Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 New
 - Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
 - Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
-- Adreno 650: 17% less GPU time a frame in The Bog and a lighter recorder thread. Skinning, equaliser and memory copies run as native code.
+- Adreno 650: a lighter recorder thread. Skinning, equaliser and memory copies run as native code.
 - Faster on Mali: The Bog went from 28.4 to 38.7 FPS (Skyth K56). On a small Mali the HUD stays readable at a smaller 3D scene, which the resolution setting now shrinks too.
 - One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
 - Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Sound that fails to start is retried.

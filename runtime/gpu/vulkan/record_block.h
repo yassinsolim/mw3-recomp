@@ -33,13 +33,17 @@ namespace vk::record_block
 
     // Whether the pixel shaders are built with the block. `form`: the device
     // has the one form the block replaces fetches in, a record a pixel read
-    // as texels with the constants a uniform block already. There a Mali and
-    // an Adreno under Turnip have it unasked (measured on one of each, a
-    // Mali-G57 MC1 and an Adreno 650), nothing else does, and the switch
-    // decides either way: 0 is the fetches again on those too.
-    constexpr bool On(bool form, int asked, uint32_t vendorID, bool turnip)
+    // as texels with the constants a uniform block already. There a Mali has
+    // it unasked (measured on one, a Mali-G57 MC1), nothing else does, and
+    // the switch decides either way: 0 is the fetches again on a Mali.
+    //
+    // Not an Adreno 650 under Turnip, which has the form and drew a frame in
+    // 7 to 17% less of the chip's time with the block: Black Ops II's
+    // campaign then took a GPU page fault or hang in 4 of 12 runs on a Flip 2
+    // (Turnip 27.0.0-R2), some of them a lost device. The cause is not known.
+    constexpr bool On(bool form, int asked, uint32_t vendorID)
     {
-        return form && (asked >= 0 ? asked != 0 : vendorID == kArm || turnip);
+        return form && (asked >= 0 ? asked != 0 : vendorID == kArm);
     }
 
     // The record the block is bound at, as a dword offset in the slot's
