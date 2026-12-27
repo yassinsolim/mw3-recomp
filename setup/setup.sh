@@ -612,16 +612,21 @@ for key in sp mp; do
     die "$T_XEX.xex on $(basename "$ISO") is not a disc build this port supports. The app holds the campaign and the multiplayer, and needs both executables to be."
 done
 
-if [ -n "$INSTALL_ISO" ] && [ -n "$(missing_install_packages)" ]; then
-    step "copy $INSTALL_WHAT from the install disc's image (read-only; $INSTALL_SIZE)"
-    (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" "$INSTALL_PATH")
-    missing=$(missing_install_packages | paste -sd' ')
-    [ -z "$missing" ] || die "that image has no package $missing: is it $GAME_NAME's install disc?"
-fi
-if [ -n "$INSTALL_ISO" ]; then
+# The install disc's content packages (when they are not there yet) and its
+# language folders, read out of its image (files already there are skipped, a
+# half-copied one is copied again).
+copy_install_disc() {
+    if [ -n "$(missing_install_packages)" ]; then
+        step "copy $INSTALL_WHAT from the install disc's image (read-only; $INSTALL_SIZE)"
+        (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" "$INSTALL_PATH")
+        local missing
+        missing=$(missing_install_packages | paste -sd' ')
+        [ -z "$missing" ] || die "that image has no package $missing: is it $GAME_NAME's install disc?"
+    fi
     step "copy the install disc's language folders from its image (read-only; about 60 MB)"
     (cd "$REPO" && logged extract_languages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$LANGUAGE_FOLDER" "${LANGUAGES[@]/%//}")
-fi
+}
+[ -z "$INSTALL_ISO" ] || copy_install_disc
 
 # ---- 4. recompile ------------------------------------------------------------
 to_recompile=()
