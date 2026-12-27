@@ -214,6 +214,13 @@ class GameActivity : PadActivity(), NativeListener {
     private var displayAsked = 0
     /** The session as a performance report has it, for a player who chose to send them (PerfReports.kt). */
     private var perfSession: PerfSession? = null
+    /** The run's step down in the heat, and its state as last read and logged (watchHeat). */
+    private val heatStep by lazy { HeatStep(prefs.powerMode) }
+    private var heatTicks = 0
+    private var heatStatus = -1
+    /** The mode asked for has had its time, and the saver's limit is not even in the one the screen is in (checkSaverRate). */
+    private var displaySettled = false
+    private var saverUneven = false
 
     // The system changes the display's mode under a running game: it grants
     // the rate asked for a moment after the surface is made, and takes it
@@ -228,6 +235,7 @@ class GameActivity : PadActivity(), NativeListener {
             logDisplayMode()
             NativeBridge.nativeSetRefreshRate(refreshHz())
             syncAway()
+            checkSaverRate()
         }
     }
 
@@ -519,6 +527,7 @@ class GameActivity : PadActivity(), NativeListener {
                 keepSampleCounts()
                 measureBestLooking()
                 perfSession?.tick()
+                watchHeat()
             }
             if (prefs.showStats && NativeBridge.isLoaded()) {
                 if (cachedRendererInfo.isEmpty()) {
@@ -1072,7 +1081,7 @@ class GameActivity : PadActivity(), NativeListener {
         // Sustained performance mode locks CPU/GPU governors to steady frequencies
         // to prevent erratic thermal throttling mid-gameplay.
         window.setSustainedPerformanceMode(true)
-        DisplayRate.request(window, shownDisplay(), prefs.fpsLimit)
+        DisplayRate.request(window, shownDisplay(), prefs.runLimit)
         logDisplayMode()
         getSystemService(DisplayManager::class.java).registerDisplayListener(displayListener, handler)
         ContextCompat.registerReceiver(
@@ -1080,7 +1089,11 @@ class GameActivity : PadActivity(), NativeListener {
             IntentFilter(Intent.ACTION_SCREEN_OFF).apply { addAction(Intent.ACTION_SCREEN_ON) },
             ContextCompat.RECEIVER_NOT_EXPORTED,
         )
-        handler.postDelayed({ sayDisplayHeld() }, 5000)
+        handler.postDelayed({
+            sayDisplayHeld()
+            displaySettled = true
+            checkSaverRate()
+        }, 5000)
 
         vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
@@ -1562,7 +1575,7 @@ class GameActivity : PadActivity(), NativeListener {
         val line = "display ${shown.displayId}: mode ${mode.modeId}, " +
             "${mode.physicalWidth}x${mode.physicalHeight} at ${mode.refreshRate} Hz; it has " +
             shown.supportedModes.joinToString { "${it.modeId}: ${it.refreshRate} Hz" } +
-            "; FPS limit ${prefs.fpsLimit}"
+            "; FPS limit ${prefs.runLimit}"
         if (line == displayModeLogged) return
         displayModeLogged = line
         android.util.Log.i("MW2", line)
@@ -1571,7 +1584,7 @@ class GameActivity : PadActivity(), NativeListener {
     // Said once a run, when the mode request above has had its time
     // (DisplayRate.kt); the launcher says the same, and how to mend it.
     private fun sayDisplayHeld() {
-        val limit = prefs.fpsLimit
+        val limit = prefs.runLimit
         val now = DisplayRate.heldAt(shownDisplay(), limit) ?: return
         android.util.Log.i("MW2", "display: held at $now Hz by the system under an FPS limit of $limit")
         android.widget.Toast.makeText(
@@ -1625,7 +1638,7 @@ class GameActivity : PadActivity(), NativeListener {
         prefs.settleBestLooking(title.name)
         runStartedBest = prefs.graphicsPreset == GraphicsPresets.BEST
         runRenderScale = prefs.renderScale
-        runStartedAt = prefs.fpsLimit
+        runStartedAt = prefs.runLimit
         prefs.graphicsSummary().take(3).forEach { NativeBridge.nativeLog(false, "graphics: $it") }
         NativeBridge.nativeSetOption("MW2_SCALE", prefs.renderScale.toString())
         val adreno6xx = FrameRates.adreno6xxChip
@@ -1649,12 +1662,14 @@ class GameActivity : PadActivity(), NativeListener {
         val resolution = prefs.sceneResolution
         ResolutionScale.logLine(prefs.scene, (prefs.resolutionScale * 100f).roundToInt(), resolution, onMali)
             ?.let { NativeBridge.nativeLog(false, "graphics: $it") }
-        for ((name, value) in ResolutionScale.sceneOptions(prefs.scene, resolution, onMali)) {
+        for ((name, value) in PowerMode.sceneOptions(prefs.powerMode, ResolutionScale.sceneOptions(prefs.scene, resolution, onMali))) {
             NativeBridge.nativeSetOption(name, value)
         }
         // Modern Warfare 2 alone has the hook (runtime/model_detail.cpp).
         if (!Title.isMw3) NativeBridge.nativeSetOption("MW2_LOD_BIAS", prefs.detailBias.toString())
-        NativeBridge.nativeSetOption("MW2_FPS_LIMIT", prefs.fpsLimit.toString())
+        NativeBridge.nativeSetOption("MW2_FPS_LIMIT", prefs.runLimit.toString())
+        // A menu asks for fewer frames than play (runtime/menu_rate.h).
+        NativeBridge.nativeSetOption("MW2_MENU_FPS", PowerMode.menuLimit(prefs.powerMode).toString())
         // A limit nobody chose is where the run starts, and it may be held
         // to a slower one of the rates this screen shows evenly.
         NativeBridge.nativeSetOption("MW2_FPS_AUTO", if (prefs.fpsFollowsDevice) "1" else "")
@@ -1840,7 +1855,9 @@ class GameActivity : PadActivity(), NativeListener {
 
     // ---- the menu over the game -----------------------------------------------------
 
-    private val menu: GameMenu by lazy { GameMenu(this, root) { goFullscreen() } }
+    private val menu: GameMenu by lazy {
+        GameMenu(this, root, onPage = { NativeBridge.nativeSetMenuOpen(it != null && !it.showsPicture) }) { goFullscreen() }
+    }
 
     private val help: GameHelp by lazy { GameHelp(this, root, prefs) { goFullscreen() } }
 
@@ -2085,7 +2102,7 @@ class GameActivity : PadActivity(), NativeListener {
         val line = if (preset == GraphicsPresets.LOWEST) getString(R.string.preset_lowest_line)
         else resources.getStringArray(R.array.preset_lines)[preset]
         return GameMenu.Page(
-            getString(R.string.menu_graphics), rows, line + "\n" + getString(R.string.menu_after_restart),
+            getString(R.string.menu_graphics), rows, line + "\n" + getString(R.string.menu_after_restart), showsPicture = true,
         )
     }
 
@@ -2157,8 +2174,48 @@ class GameActivity : PadActivity(), NativeListener {
      * the runtime's again, from the screen's rate, as a fresh install starts.
      */
     private fun applyFpsLimit() {
-        if (prefs.fpsFollowsDevice) NativeBridge.nativeApplyOption("MW2_FPS_AUTO", "1")
-        else NativeBridge.nativeApplyOption("MW2_FPS_LIMIT", prefs.fpsLimit.toString())
+        val most = if (heatStep.on || saverUneven) HeatStep.LIMIT else Int.MAX_VALUE
+        if (most < prefs.runLimit) NativeBridge.nativeApplyOption("MW2_FPS_LIMIT", most.toString())
+        else if (prefs.fpsFollowsDevice) NativeBridge.nativeApplyOption("MW2_FPS_AUTO", "1")
+        else NativeBridge.nativeApplyOption("MW2_FPS_LIMIT", prefs.runLimit.toString())
+    }
+
+    /**
+     * The Battery saver's limit on a screen the system does not let have the
+     * mode that shows it evenly (PowerMode.uneven): asked once the mode
+     * request has had its time and at each change after, and for the rest of
+     * the run. A slower mode the run asked for itself (followHeldRate) says
+     * nothing of the system.
+     */
+    private fun checkSaverRate() {
+        val limit = prefs.runLimit
+        if (saverUneven || !displaySettled || displayAsked in 1 until limit) return
+        if (!PowerMode.uneven(prefs.powerMode, limit, refreshHz())) return
+        saverUneven = true
+        NativeBridge.nativeLog(false, "display: $limit frames a second are not even at ${refreshHz()} Hz: the battery saver holds ${HeatStep.LIMIT}")
+        applyFpsLimit()
+    }
+
+    /**
+     * The phone's heat, every ten seconds: a change of its state and, once a
+     * minute, the headroom (1.0 is where the system starts to throttle) go to
+     * the log, and the Battery saver steps down by it (HeatStep).
+     */
+    private fun watchHeat() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || heatTicks++ % HEAT_EVERY_TICKS != 0) return
+        val power = getSystemService(PowerManager::class.java) ?: return
+        val status = power.currentThermalStatus
+        if (status != heatStatus || heatTicks % HEAT_LOG_TICKS == 1) {
+            val headroom = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) power.getThermalHeadroom(0) else Float.NaN
+            NativeBridge.nativeLog(false, "heat: status $status, headroom " +
+                (if (headroom.isNaN()) "not known" else String.format(java.util.Locale.US, "%.2f", headroom)))
+            heatStatus = status
+        }
+        if (heatStep.changed(status, android.os.SystemClock.elapsedRealtime())) {
+            NativeBridge.nativeLog(false, "heat: battery saver " +
+                (if (heatStep.on) "holds ${HeatStep.LIMIT} frames a second" else "is back at its own limit"))
+            applyFpsLimit()
+        }
     }
 
     /** The sun's shadows as Prefs has them, given to the running title. */
@@ -3164,6 +3221,10 @@ class GameActivity : PadActivity(), NativeListener {
 
         /** How often the menu's friends page and the news are looked at. */
         private const val SOCIAL_TICK_MS = 1_000L
+
+        /** How often the phone's heat is read, and how often its headroom is logged, in ticks of half a second (watchHeat). */
+        private const val HEAT_EVERY_TICKS = 20
+        private const val HEAT_LOG_TICKS = 120
 
         /** The run's last connection to the friends server, which the next one waits for; it may be an earlier activity's. */
         private var lastSocial: SocialClient? = null

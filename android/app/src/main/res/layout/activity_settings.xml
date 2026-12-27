@@ -130,6 +130,50 @@
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
 
+                <!-- The power mode (PowerMode.kt), over whatever the preset is; named like the presets. -->
+                <TextView
+                    style="@style/SectionHeading"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/section_power_mode" />
+
+                <RadioGroup
+                    android:id="@+id/power_mode"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical">
+
+                    <RadioButton
+                        android:id="@+id/power_balanced"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:textColor="#E4E9EE" />
+
+                    <RadioButton
+                        android:id="@+id/power_saver"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:textColor="#E4E9EE" />
+
+                    <RadioButton
+                        android:id="@+id/power_performance"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:textColor="#E4E9EE" />
+                </RadioGroup>
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/power_mode_hint" />
+
                 <!-- The presets (GraphicsPresets.kt); SettingsActivity gives each button its name and its line. -->
                 <TextView
                     style="@style/SectionHeading"

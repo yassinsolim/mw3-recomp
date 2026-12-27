@@ -232,7 +232,15 @@
     <string name="fov_hint">20:9 ultra geniş mobil ekranlar için 85° önerilir. (Orijinal 16:9 konsol FOV\'u 65° idi.)</string>
     <string name="fps_limit">Kare hızı sınırı: %1$d FPS</string>
     <string name="fps_limit_auto">Kare hızı sınırı: Otomatik (%1$d veya bu cihazın koruyabildiği en yüksek)</string>
-    <string name="fps_limit_hint">Otomatik, ekranın hızıyla başlar ve bu cihazın koruyabildiği hıza yerleşir; bir sayı seçersen ne olursa olsun o tutulur. Yalnızca bu ekranın gösterebildiği hızlar sunulur.</string>
+    <string name="fps_limit_hint">Otomatik, ekranın hızıyla başlar ve bu cihazın koruyabildiği hıza yerleşir; bir sayı seçersen ne olursa olsun o tutulur. Güç modu daha düşük bir hız belirleyebilir. Yalnızca bu ekranın gösterebildiği hızlar sunulur.</string>
+    <string name="section_power_mode">Güç modu</string>
+    <string name="power_balanced">Dengeli</string>
+    <string name="power_balanced_line">FPS sınırı Otomatik iken saniyede 60 kare; menüler %1$d kare</string>
+    <string name="power_saver">Pil tasarrufu</string>
+    <string name="power_saver_line">Saniyede en fazla %1$d kare ve daha küçük bir 3D sahne: daha uzun oyun, daha az ısı</string>
+    <string name="power_performance">Performans</string>
+    <string name="power_performance_line">Menülerde de ekranın en yüksek hızı</string>
+    <string name="power_mode_hint">Ön ayarın ve aşağıdaki ayarların üzerine uygulanır; onlar senin bıraktığın gibi kalır. Oyunun bir sonraki başlatılışında geçerli olur.</string>
     <string name="held_to">%1$d FPS\'de tutuluyor: cihaz burada bunu koruyabiliyor</string>
     <string name="display_held">Sistem ekranı %1$d Hz\'de tutuyor: %2$d değil, %1$d FPS. Başlatıcıya bak.</string>
     <string name="display_held_launcher">Sistem ekranı %1$d Hz\'de tutuyor, bu yüzden oyun %2$d FPS sınırının altında saniyede %1$d kare gösterecek. Sistemin ekran ayarlarından ekranı %2$d Hz\'e ayarla.</string>

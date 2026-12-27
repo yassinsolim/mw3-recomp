@@ -12,8 +12,11 @@
 #include "../env.h"
 #include "../frame_rate.h"
 #include "../live_options.h"
+#include "../menu_rate.h"
+#include "../away.h"
 #include "../weapon_timing.h"
 #include "../guest.h"
+#include "../kernel/kernel.h"
 #include "../log.h"
 
 #include <atomic>
@@ -289,6 +292,34 @@ void live::SetDepthOfField(bool on)
     g_dofAsked.store(on ? 1 : 0, std::memory_order_relaxed);
 }
 
+namespace
+{
+    // Whether the title is at a menu with a world behind it: its front end
+    // (files.cpp), or the campaign paused by the title's own word, which is
+    // false where its cl_paused is not known (title.h).
+    bool AtMenu()
+    {
+#ifdef T_DATA_PausedDvar
+        const uint32_t dvar = *GuestPtr<be32>(T_DATA_PausedDvar);
+        if (dvar && *GuestPtr<be32>(dvar + T_DVAR_PAUSED_VALUE) != 0) return true;
+#endif
+        return kernel::AtFrontEnd();
+    }
+
+    // A menu is drawn no faster than MW2_MENU_FPS (menu_rate.h).
+    void HoldMenu()
+    {
+        static const uint32_t asked = uint32_t(env::Number("MW2_MENU_FPS"));
+        if (!asked) return;
+        static menu_rate::Hold hold;   // the presenting thread's own
+        const int64_t now = away::detail::SteadyNs();
+        const uint32_t rate = menu_rate::g_policy.Rate(asked, frame_rate::Limit(), AtMenu(), away::OnlineWithOthers(), now);
+        menu_rate::g_held.store(rate != 0, std::memory_order_relaxed);
+        if (const int64_t until = hold.Until(rate, now))
+            std::this_thread::sleep_until(std::chrono::steady_clock::time_point(std::chrono::nanoseconds(until)));
+    }
+}
+
 // D3D9's present. Its frame is retired the way the console retires it: the
 // command stream has the command processor raise an interrupt whose handler
 // runs D3D's own flip handler, which counts the frame done.
@@ -303,6 +334,7 @@ GUEST_HOOK(T_D3D_Present)
     weapon_timing::Frame();
     GUEST_ORIG(T_D3D_Present)(ctx, base);
     HoldToLimit();
+    HoldMenu();
     pacing::Note(pacing::kPresentEnd);
     if (pacing::On()) pacing::Note(pacing::kThreadTime, pacing::ThreadMicroseconds());
     gpu::Presented();

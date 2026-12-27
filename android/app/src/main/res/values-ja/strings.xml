@@ -232,7 +232,15 @@
     <string name="fov_hint">20:9の縦長スマホ画面には85°がおすすめです（コンソール版の16:9での元のFOVは65°）。</string>
     <string name="fps_limit">フレームレート上限: %1$d FPS</string>
     <string name="fps_limit_auto">フレームレート上限：自動（%1$d、またはこの端末で維持できる最大値）</string>
-    <string name="fps_limit_hint">「自動」は画面のリフレッシュレートから始まり、この端末で維持できる値に落ち着きます。数値を選ぶと常にその値に固定されます。この画面で表示できるレートのみ選べます。</string>
+    <string name="fps_limit_hint">「自動」は画面のリフレッシュレートから始まり、この端末で維持できる値に落ち着きます。数値を選ぶと常にその値に固定されます。電源モードによって、これより低いレートになることがあります。この画面で表示できるレートのみ選べます。</string>
+    <string name="section_power_mode">電源モード</string>
+    <string name="power_balanced">バランス</string>
+    <string name="power_balanced_line">FPS 上限が「自動」のとき毎秒 60 フレーム。メニューは %1$d フレーム</string>
+    <string name="power_saver">バッテリー節約</string>
+    <string name="power_saver_line">最大で毎秒 %1$d フレーム、3D シーンも小さめ。長く遊べて発熱も抑えます</string>
+    <string name="power_performance">パフォーマンス</string>
+    <string name="power_performance_line">メニューも含めて画面の最高レート</string>
+    <string name="power_mode_hint">プリセットと下の設定に重ねて働き、設定した値はそのまま残ります。次にゲームを起動したときから有効になります。</string>
     <string name="held_to">%1$d FPSに固定：この端末がここで維持できる値です</string>
     <string name="display_held">画面がシステムにより%1$d Hzに固定：%2$dではなく%1$d FPSです。ランチャーを確認してください。</string>
     <string name="display_held_launcher">画面がシステムにより%1$d Hzに固定されているため、FPS上限が%2$dでもゲームは毎秒%1$dフレームで表示されます。システムのディスプレイ設定で画面を%2$d Hzにしてください。</string>

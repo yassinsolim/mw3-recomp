@@ -133,6 +133,9 @@ namespace kernel
     // for the level's loading screen by; empty before the first. For a
     // performance report (docs/perf-reports.md), which names the map and no file.
     std::string LevelAsked();
+    // Whether that is the front end of a title with a world behind its menus
+    // (Black Ops, Black Ops II).
+    bool AtFrontEnd();
     // Whether the player is in a game rather than in the menus or a lobby: a
     // session of the title's has started and not ended. A run that has made
     // no session (a campaign) plays from the first level it asks for on.

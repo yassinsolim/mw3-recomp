@@ -8,6 +8,8 @@
 #include "presenter.h"
 #include "texture_cache.h"
 #include "../../log.h"
+#include "../../away.h"
+#include "../../menu_rate.h"
 #include "../../occlusion_reset.h"
 #include "../../pacing_trace.h"
 #include "../../report.h"
@@ -650,7 +652,9 @@ namespace vk::renderer::detail
         NoteFrame(worldDrawn);
         SceneFrame(worldDrawn);
         PrepareShadows();
-        adaptive::Frame(worldDrawn, SceneNow());
+        // Frames held for the app's menu say nothing of what the device sustains.
+        menu_rate::g_policy.Frame(worldDrawn, away::detail::SteadyNs());
+        adaptive::Frame(worldDrawn && !menu_rate::g_held.load(std::memory_order_relaxed), SceneNow());
         SetCutsceneActive(!worldDrawn);
         if (worldDrawn)
         {

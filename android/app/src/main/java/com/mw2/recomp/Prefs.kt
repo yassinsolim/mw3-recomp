@@ -320,8 +320,25 @@ class Prefs(context: Context) {
         }
 
     /**
+     * The cap a run is given: [fpsLimit] under the power mode, which may be
+     * lower than the one the player chose and never changes it.
+     */
+    val runLimit: Int
+        get() = PowerMode.limit(powerMode, fpsLimit, displayModes)
+
+    /** The most frames a second a run in PowerMode.SAVER draws on this screen. */
+    val saverLimit: Int
+        get() = PowerMode.saverLimit(displayModes)
+
+    /** How much of the battery a run may use (PowerMode). No part of a preset. */
+    var powerMode: Int
+        get() = store.getInt(KEY_POWER_MODE, PowerMode.BALANCED).coerceIn(PowerMode.BALANCED, PowerMode.PERFORMANCE)
+        set(value) = store.edit().putInt(KEY_POWER_MODE, value).apply()
+
+    /**
      * Whether the cap is the runtime's to lower (MW2_FPS_AUTO): the player
-     * has chosen none. The run then starts at the screen's fastest rate and
+     * has chosen none. The run then starts at the screen's fastest rate, or
+     * at the power mode's where that is slower (PowerMode.steps), and
      * is held to a slower one of [fpsSteps] when it has not kept up for ten
      * seconds (runtime/adaptive.h): a phone that draws 62 frames a second
      * under a cap of 120 shows them at uneven steps, and 60 evenly.
@@ -335,24 +352,23 @@ class Prefs(context: Context) {
     }
 
     /**
-     * Where a run that follows the device starts (FrameRates.start): the
-     * first of [fpsSteps]. The runtime starts its governor at the first of
-     * MW2_FPS_STEPS but leaves the frame limiter at MW2_FPS_LIMIT until the
-     * governor changes it, so the two must say the same: the screen's fastest
-     * rate on every chip but an Adreno 6xx gen1, whose run starts at 60.
+     * Where a run that follows the device starts: the first of [fpsSteps].
+     * The runtime starts its governor at the first of MW2_FPS_STEPS but
+     * leaves the frame limiter at MW2_FPS_LIMIT until the governor changes
+     * it, so the two must say the same.
      */
     private val autoLimit: Int
-        get() = FrameRates.start(displayModes, FrameRates.adreno6xxGen1Chip)
+        get() = fpsSteps.first()
 
     /**
      * The rates a run that follows the device may be held to, fastest first
      * (MW2_FPS_STEPS, FrameRates.steps): the cap it starts at, and under it
      * every rate the screen has a mode for and the half of each, down to 30.
      * Each is one the screen shows evenly, a frame for one of its blanks or
-     * for two.
+     * for two. The power mode takes the fastest of them away (PowerMode.steps).
      */
     val fpsSteps: List<Int>
-        get() = FrameRates.steps(displayModes, FrameRates.adreno6xxGen1Chip)
+        get() = PowerMode.steps(powerMode, FrameRates.steps(displayModes, FrameRates.adreno6xxGen1Chip), displayModes)
 
     /**
      * The rates of the screen's modes, slowest first (MW2_DISPLAY_MODES): what
@@ -540,13 +556,13 @@ class Prefs(context: Context) {
      * app (GameActivity.sharePerformance).
      */
     fun graphicsSummary(): List<String> = listOf(
-        "preset $graphicsPresetName",
+        "preset $graphicsPresetName, power mode ${PowerMode.name(powerMode)}",
         "resolution ${(resolutionScale * 100).toInt()}%, internal multiplier ${renderScale}x, 3D scene " +
             arrayOf("follows the load", "whole (chosen)", "at ${GraphicsPresets.SMALLER_PERCENT}% (chosen)")[scene] +
             ", sharpening $sharpening%" +
             ", anti-aliasing ${AntiAliasing.logName(antiAliasing)}, fill ${if (fillScreen) "on" else "off"}",
         "FPS limit " + (if (fpsFollowsDevice) "auto (starts at $fpsLimit, may go to one of ${fpsSteps.joinToString("/")})"
-        else "$fpsLimit (chosen)") +
+        else "$fpsLimit (chosen)" + (if (runLimit != fpsLimit) ", $runLimit by the power mode" else "")) +
             ", sun shadows " + arrayOf("auto (measured)", "on (chosen)", "off (chosen)")[sunShadows] +
             (if (Title.hasDepthOfFieldSwitch) ", depth of field ${if (depthOfField) "on" else "off (chosen)"}" else "") +
             ", field of view $fov",
@@ -1392,6 +1408,7 @@ class Prefs(context: Context) {
         private const val KEY_SOCIAL = "social"
         private const val KEY_SOCIAL_ADDRESS = "socialAddress"
         private const val KEY_FPS_LIMIT = "fpsLimit"
+        private const val KEY_POWER_MODE = "powerMode"
         private const val KEY_SUN_SHADOWS = "sunShadows"
         private const val KEY_SMALL_GPU = "smallGpu"
         private const val KEY_RESOLUTION = "resolutionScale"

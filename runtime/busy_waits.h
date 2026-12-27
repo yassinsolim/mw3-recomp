@@ -27,6 +27,10 @@
 //                                                       and every device while
 //                                                       the game is away
 //
+// Frames are not all a spin costs. Black Ops' campaign holds its rate on an
+// AYN Thor with the spin or without it, and the spin is a third of all the
+// device draws there: its waits sleep on every phone for that (title.h).
+//
 // A game that is away is the other case. With the screen off or another app
 // in front and other players in the game (away.h: kept), the title is paced
 // to ten frames a second and nothing it draws is drawn: there is no frame

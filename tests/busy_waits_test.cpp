@@ -54,10 +54,11 @@ namespace
 
     // ---- a game that is away ---------------------------------------------------
 
-    // title.h's constants on a phone: Black Ops' polls, yields and job workers' laps sleep on the measured class and are awake elsewhere
-    // (a Sleep(0) is the yield either way); Black Ops III's polls and yields sleep on every phone and its job workers never; Modern
-    // Warfare 3 has none of them.
+    // title.h's constants on a phone: Black Ops' multiplayer's polls, yields and job workers' laps sleep on the measured class and are
+    // awake elsewhere (a Sleep(0) is the yield either way); its campaign's sleep on every phone; Black Ops III's polls and yields sleep
+    // on every phone and its job workers never; Modern Warfare 3 has none of them.
     const waits::Title kBlackOps{ { 100, 2, true, 200 }, { 0, 0, true, 0 } };
+    const waits::Title kBlackOpsCampaign{ { 100, 2, true, 200 }, { 100, 2, true, 200 } };
     const waits::Title kBlackOps3{ { 100, 2, false, 0 }, { 100, 2, false, 0 } };
     const waits::Title kNothing{};
 
@@ -70,11 +71,14 @@ namespace
     {
         const waits::Asked unset;
         const waits::Set sleeps{ 100, 2, true, 200 }, awake{ 0, 0, true, 0 };
-        // Black Ops, the four states of (device of the measured class, game away).
-        Check(Same(waits::Choose(unset, kBlackOps, false, false), awake), "in front on another device (an AYN Thor): awake, as it was");
+        // Black Ops' multiplayer, the four states of (device of the measured class, game away).
+        Check(Same(waits::Choose(unset, kBlackOps, false, false), awake), "in front on another device: awake, as it was");
         Check(Same(waits::Choose(unset, kBlackOps, false, true), sleeps), "away on that device: the measured class's sleeps");
         Check(Same(waits::Choose(unset, kBlackOps, true, false), sleeps), "in front on the measured class: asleep, as it was");
         Check(Same(waits::Choose(unset, kBlackOps, true, true), sleeps), "away on the measured class: the same");
+        // Its campaign, in front on a device of any class.
+        for (const bool small : { false, true })
+            Check(Same(waits::Choose(unset, kBlackOpsCampaign, small, false), sleeps), "the campaign's waits sleep in front on every phone");
         // A title whose waits are the same either way is not changed by the state.
         for (const bool small : { false, true })
         {

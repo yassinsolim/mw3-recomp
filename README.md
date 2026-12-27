@@ -263,6 +263,17 @@ limit, sun shadows and the resolution scale change as you choose them.
 Render multiplier, dynamic resolution and graphics driver are marked `*`
 there: they take effect the next time the game starts.
 
+**Power mode**, under the presets, bounds how much of the battery the game
+may use, whatever the preset:
+
+| Power mode | What it does |
+|---|---|
+| **Balanced** (the default) | A frame rate left on Auto is held to 60, and menus and pauses are drawn at 30. A limit you set yourself is kept |
+| **Battery saver** | At most 40 FPS where the screen shows that evenly (30 where it is, or is held at, 60 Hz), a smaller 3D scene, 30 FPS while the phone is hot |
+| **Performance** | No bound: Auto goes up to the screen's fastest rate, menus included |
+
+It takes effect the next time the game starts.
+
 **The performance counter** is the small line in the top left corner of the
 game: frames a second, the time one frame takes, and what holds the frame
 rate where it is: the limit, the graphics chip or the processor. Turn it

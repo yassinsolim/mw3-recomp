@@ -232,7 +232,15 @@
     <string name="fov_hint">يُنصح بـ 85° لشاشات الهواتف العريضة 20:9. (كان مجال الرؤية الأصلي على الجهاز المنزلي 65° بنسبة 16:9).</string>
     <string name="fps_limit">حد معدل الإطارات: %1$d FPS</string>
     <string name="fps_limit_auto">حد معدل الإطارات: تلقائي (%1$d، أو أسرع ما يحافظ عليه هذا الجهاز)</string>
-    <string name="fps_limit_hint">يبدأ التلقائي بمعدل الشاشة ثم يستقر على ما يحافظ عليه هذا الجهاز؛ أما الرقم فيُثبَّت مهما حدث. تُعرض فقط المعدلات التي تدعمها هذه الشاشة.</string>
+    <string name="fps_limit_hint">يبدأ التلقائي بمعدل الشاشة ثم يستقر على ما يحافظ عليه هذا الجهاز؛ أما الرقم فيُثبَّت مهما حدث. وقد يفرض وضع الطاقة معدلًا أقل. تُعرض فقط المعدلات التي تدعمها هذه الشاشة.</string>
+    <string name="section_power_mode">وضع الطاقة</string>
+    <string name="power_balanced">متوازن</string>
+    <string name="power_balanced_line">60 إطارًا في الثانية عندما يكون حد الإطارات تلقائيًا؛ والقوائم بمعدل %1$d</string>
+    <string name="power_saver">توفير البطارية</string>
+    <string name="power_saver_line">بحد أقصى %1$d إطارًا في الثانية ومشهد ثلاثي الأبعاد أصغر، للعب أطول وحرارة أقل</string>
+    <string name="power_performance">الأداء</string>
+    <string name="power_performance_line">أعلى معدل للشاشة، في القوائم أيضًا</string>
+    <string name="power_mode_hint">يعمل فوق الإعداد المسبق والإعدادات أدناه، التي تبقى كما ضبطتها. يسري عند تشغيل اللعبة في المرة القادمة.</string>
     <string name="held_to">مثبّت على %1$d FPS: هذا ما يحافظ عليه الجهاز هنا</string>
     <string name="display_held">النظام يثبّت الشاشة على %1$d Hz: أي %1$d FPS لا %2$d. راجع المشغّل.</string>
     <string name="display_held_launcher">النظام يثبّت الشاشة على %1$d Hz، لذا ستعرض اللعبة %1$d إطارًا في الثانية رغم أن حد FPS هو %2$d. اضبط الشاشة على %2$d Hz من إعدادات العرض في النظام.</string>

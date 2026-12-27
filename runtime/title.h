@@ -134,6 +134,8 @@
 // Found again as the multiplayer's above: all by the functions' instructions.
 #define MW2_TITLE_NAME  "BO2 campaign (title update 18)"
 #define T_ENTRY_POINT   0x825C69B8u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x83B2ED5Cu   // cl_paused, read through 823B7F68 (Dvar_GetInt) in the disc's
+#define T_DVAR_PAUSED_VALUE    24u
 
 #define T_Com_Error            8236C650
 #define T_Cbuf_AddText         82365B40
@@ -258,6 +260,8 @@
 
 #define MW2_TITLE_NAME  "BO2 campaign"
 #define T_ENTRY_POINT   0x825A5A20u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x83B129ACu   // cl_paused, read through 823B7F68 (Dvar_GetInt)
+#define T_DVAR_PAUSED_VALUE    24u
 
 // the engine
 // The function with the most callers (567; the one whose own error text names a task callback) that leaves by
@@ -946,6 +950,8 @@
 
 #define MW2_TITLE_NAME  "Ghosts campaign"
 #define T_ENTRY_POINT   0x825B6D48u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x827FA618u   // cl_paused, registered at 821D0638
+#define T_DVAR_PAUSED_VALUE    12u
 
 // As the multiplayer's: the handle sub_823CE778 waits on, reset by
 // sub_823CE890 from the worker's loop (sub_8255B810, `if (worker == 2)`),
@@ -1287,6 +1293,8 @@
 
 #define MW2_TITLE_NAME  "AW campaign"
 #define T_ENTRY_POINT   0x8263ED28u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x828FD144u   // cl_paused, registered at 821EFF18
+#define T_DVAR_PAUSED_VALUE    12u
 
 // Where the title keeps the handle of the event its job worker on the
 // console's hardware thread 1 holds the database thread with
@@ -1687,6 +1695,8 @@
 
 #define MW2_TITLE_NAME  "WaW campaign"
 #define T_ENTRY_POINT   0x82384158u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x844C9C40u   // cl_paused, registered at 822ED8F0
+#define T_DVAR_PAUSED_VALUE    12u
 // Cooperative and Nazi Zombies are this executable's, with Xbox LIVE and
 // System Link menus of their own: it has a network link when an online
 // service started (kernel/net.cpp), and its lobbies are the multiplayer's.
@@ -2034,6 +2044,21 @@
 
 #define MW2_TITLE_NAME  "BO1 campaign"
 #define T_ENTRY_POINT   0x824DBDB8u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x836E1790u   // cl_paused, registered at 82412960
+#define T_DVAR_PAUSED_VALUE    24u
+// Its busy waits sleep on every phone (T_POLL_YIELD, T_YIELD_SLEEP_US and
+// T_JQ_WAIT_US below say what they are). On an AYN Thor, which has cores
+// enough for the spin and held 60 frames a second either way, the back end,
+// main thread, server and two job workers took 384 to 416% of a core with it
+// and 181 to 204% without, and the device 9.3 to 9.9 W against 6.1 to 7.0 in
+// the menu, in Cuba's bar and on its pause screen. This executable alone: the
+// multiplayer's were not measured there. A sleep on Windows is a
+// millisecond or more, so not there.
+#if defined(__ANDROID__)
+#define T_POLL_YIELD           2
+#define T_YIELD_SLEEP_US       100
+#define T_JQ_WAIT_US           200
+#endif
 // Zombies is this executable's, with an Xbox LIVE menu of its own, and it
 // has a network link when an online service started (kernel/net.cpp). It
 // goes online as the multiplayer does (above): the lobby logon, then one
@@ -2498,6 +2523,13 @@
 
 #define MW2_TITLE_NAME  "CoD4 campaign"
 #define T_ENTRY_POINT   0x820E4600u          // the XEX header's ENTRY_POINT
+// Whether the campaign is paused: where the engine keeps its cl_paused, and how
+// far into the dvar its value is (0 in play), for menu_rate.h. Read from each
+// campaign's executable (this one registers it at 822EF0C0): every use of the
+// pointer reads the one offset. A multiplayer executable has none here, as its
+// match goes on under its menu, nor has Black Ops III, which names no dvar.
+#define T_DATA_PausedDvar      0x82488A40u
+#define T_DVAR_PAUSED_VALUE    12u
 
 // the engine
 // The one function with a 4096-byte format buffer that leaves by longjmp, with
@@ -3282,6 +3314,8 @@
 
 #define MW2_TITLE_NAME  "MW3 campaign"
 #define T_ENTRY_POINT   0x82459E58u          // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar      0x82685C24u   // cl_paused, registered at 820E2B7C
+#define T_DVAR_PAUSED_VALUE    8u
 
 // As the multiplayer's: the handle sub_822A35E0 waits on, reset by
 // sub_822A36F8 from the worker's loop (sub_824023F0, `if (worker == 2)`),
@@ -4172,6 +4206,8 @@
 
 #define MW2_TITLE_NAME  "MW2 campaign, disc version"
 #define T_ENTRY_POINT   0x82370938u
+#define T_DATA_PausedDvar      0x82581B34u   // cl_paused, registered at 820F72F0
+#define T_DVAR_PAUSED_VALUE    12u
 #define T_D3D_Present          820C3390
 #define T_D3D_ArenaWait        820B9800
 // Bink 1, as Call of Duty 4's: the same five calls from the cinematic's
@@ -4383,7 +4419,7 @@
 // to 62 against 53 to 54.
 #if defined(BO3_TITLE)
 #define T_POLL_YIELD           2
-#else
+#elif !defined(T_POLL_YIELD)                 // the Black Ops campaign's block has its own
 #define T_POLL_YIELD           0
 #endif
 
@@ -4397,7 +4433,7 @@
 // without.
 #if defined(BO3_TITLE) && defined(__ANDROID__)
 #define T_YIELD_SLEEP_US       100
-#else
+#elif !defined(T_YIELD_SLEEP_US)             // the Black Ops campaign's block has its own
 #define T_YIELD_SLEEP_US       0
 #endif
 
@@ -4478,8 +4514,11 @@
 // How long a job worker sleeps once a lap round the batches it can do
 // nothing for (jq_wait.cpp), in microseconds; 0 never, as on the console,
 // where each worker has a hardware thread to itself. On the measured class
-// of device only (MW2_JQ_WAIT_US says otherwise).
+// of device only, but for the Black Ops campaign, whose block has its own
+// (MW2_JQ_WAIT_US says otherwise).
+#if !defined(T_JQ_WAIT_US)
 #define T_JQ_WAIT_US           0
+#endif
 #if defined(T_JQ_PopBatch) && defined(__ANDROID__)
 #define T_SMALL_JQ_WAIT_US     200
 #else

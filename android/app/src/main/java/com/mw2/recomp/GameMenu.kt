@@ -36,7 +36,13 @@ import kotlin.math.roundToInt
  * same by touching a row or its arrows. GameActivity opens it and hands it
  * the pad's events while it is up.
  */
-class GameMenu(context: Context, private val host: FrameLayout, private val onClosed: () -> Unit) {
+class GameMenu(
+    context: Context,
+    private val host: FrameLayout,
+    /** The page now in sight, or null once the menu is shut. */
+    private val onPage: (Page?) -> Unit = {},
+    private val onClosed: () -> Unit,
+) {
 
     /** A line of a page. */
     sealed interface Row {
@@ -77,8 +83,12 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         val dimmed: Boolean = false,
     ) : Row
 
-    /** A list of lines under a heading, with a sentence below them when there is one to say. */
-    class Page(val title: String, val rows: List<Row>, val note: String = "")
+    /**
+     * A list of lines under a heading, with a sentence below them when there
+     * is one to say. [showsPicture]: what is chosen here is judged by the game
+     * beside it and its frame rate, so the game must run as it does in play.
+     */
+    class Page(val title: String, val rows: List<Row>, val note: String = "", val showsPicture: Boolean = false)
 
     private val density = context.resources.displayMetrics.density
     private fun dp(value: Int): Int = (value * density).roundToInt()
@@ -208,6 +218,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
         host.removeView(scrim)
         page = null
         under.clear()
+        onPage(null)
         onClosed()
     }
 
@@ -220,6 +231,7 @@ class GameMenu(context: Context, private val host: FrameLayout, private val onCl
     @SuppressLint("SetTextI18n")
     private fun show(next: Page, select: Int, inSight: Boolean = true) {
         page = next
+        onPage(next)
         heading.text = next.title
         note.text = next.note
         note.visibility = if (next.note.isEmpty()) View.GONE else View.VISIBLE
