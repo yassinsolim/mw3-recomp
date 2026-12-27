@@ -7,7 +7,8 @@ New
 - Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
 - Setup names the title update it needs by size (116,740,096 bytes) and says when you picked an older one.
 - One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows; not tried in this game.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.

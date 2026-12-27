@@ -9,7 +9,8 @@ New
 - Bot matches ask for the map first. Bots stop at 11 (not run with eleven).
 - Add DLC finds a damaged map pack and copies it again.
 - One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows; not tried in this game.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Online: matches were tried between two PC copies; on a phone only the menus and a custom game alone.

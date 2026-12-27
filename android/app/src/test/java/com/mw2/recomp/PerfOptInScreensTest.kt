@@ -27,7 +27,7 @@ class PerfOptInScreensTest {
 
     @Before
     fun anEmptyFile() {
-        context.getSharedPreferences("mw2", Context.MODE_PRIVATE).edit().clear().commit()
+        SettingsFile.of(context).edit().clear().commit()
         // The settings screen asks for the phone's graphics chip (DeviceInfo.gpu), which Robolectric's package manager cannot say; it is kept.
         File(context.filesDir, "gpu.txt").writeText(android.os.Build.FINGERPRINT + "\nTest GPU\n")
     }

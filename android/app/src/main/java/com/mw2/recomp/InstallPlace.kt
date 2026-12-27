@@ -1,9 +1,6 @@
 package com.mw2.recomp
 
 import java.io.File
-import java.io.RandomAccessFile
-import java.nio.file.Files
-import java.nio.file.StandardCopyOption
 import java.util.Properties
 
 /**
@@ -18,15 +15,14 @@ import java.util.Properties
  * game folder of executables alone ("Could not find zone
  * 'D:\code_post_gfx.ff'", then the title restarting itself without end).
  *
- * Here every change is read, changed and written under a lock on the file
- * that any process takes, and lands by renaming a whole new file over the
- * old: a reader sees the old file or the new one, never half of one, and a
- * change to one entry keeps every other entry as the file has it then, not
- * as some process remembered it.
+ * Here every change is made to what the file holds then, under a lock, and
+ * lands whole (SharedFile): a change to one entry keeps every other entry as
+ * the file has it, not as some process remembered it. The rest of the
+ * settings are kept the same way since (SettingsFile).
  */
 class InstallPlace(private val file: File) {
 
-    private val lockFile = File(file.path + ".lock")
+    private val shared = SharedFile(file)
 
     /**
      * The entry [key], or "" when it has none. Reads the file each time:
@@ -73,38 +69,16 @@ class InstallPlace(private val file: File) {
         write(entries)
     }
 
-    /** A new file beside the old, renamed over it whole. */
-    private fun write(entries: Properties) {
-        file.parentFile?.mkdirs()
-        val fresh = File(file.path + ".new")
-        fresh.outputStream().use { out ->
-            out.writer(Charsets.UTF_8).let { writer ->
-                entries.store(writer, null)
-                writer.flush()
-            }
-            out.fd.sync()
-        }
-        try {
-            Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.ATOMIC_MOVE, StandardCopyOption.REPLACE_EXISTING)
-        } catch (_: java.nio.file.AtomicMoveNotSupportedException) {
-            Files.move(fresh.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    private fun write(entries: Properties) = shared.replace { out ->
+        out.writer(Charsets.UTF_8).let { writer ->
+            entries.store(writer, null)
+            writer.flush()
         }
     }
 
-    /**
-     * [work] while holding the lock every process takes to change the file.
-     * A process holds a file's lock once: its own threads take turns first.
-     */
-    private fun <T> locked(work: () -> T): T = synchronized(THREADS) {
-        lockFile.parentFile?.mkdirs()
-        RandomAccessFile(lockFile, "rw").use { lock ->
-            lock.channel.lock().use { work() }
-        }
-    }
+    private fun <T> locked(work: () -> T): T = shared.locked(work)
 
     companion object {
-        private val THREADS = Any()
-
         const val GAME_DIRECTORY = "gameDirectory"
         const val DISC_IMAGE = "discImage"
         const val INSTALL_DISC_IMAGE = "installDiscImage"
