@@ -1,21 +1,21 @@
 Call of Duty: Ghosts for Android v0.1.4
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- The first two campaign levels prepare their graphics while loading: on a Skyth K56 (Mali-G57) 6 to 7 seconds of stalls on the first visit are gone, and the first load is about 8 seconds longer.
-- Gyroscope: up/down can be inverted apart from touch.
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint.
-- The performance counter can sit in six places.
-- Sound that will not start is tried again.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Skyth K56 (Mali-G57): 6 to 7 seconds of stalls on the first visit to the first two levels are gone; their first load is about 8 seconds longer.
+- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill).
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
 
 Known issues
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
 - A freeze in Struck Down was reported; not reproduced.
-- Squads (Safeguard): no round with enemies was survived in tests; an unlocked squad member's match was not played.
+- Squads (Safeguard): no round with enemies was survived in tests.
 - No level was played to its end; sound was not judged by ear. No title update or map packs.
-- On a Mali-G57 (Skyth K56) it runs at about 17 to 21 FPS.
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
+- On a Skyth K56 it runs at about 17 to 21 FPS.
+- Not yet tried: Adreno 8xx or 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Infinity Ward or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision, Infinity Ward or Microsoft.

@@ -1,23 +1,20 @@
 Modern Warfare 3 for Android v0.1.23
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- Faster on small Mali chips: a campaign run on a Skyth K56 (Mali-G57) went from 26.4 to 27.9 FPS. The resolution setting now shrinks the 3D scene there too.
-- Back on the Grid keeps less memory on phones with 6 GB or less: 1.71 GB, was 2.42 GB (Skyth K56).
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in-game too.
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
-- The performance counter can sit in six places.
-- Sound that will not start is tried again.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Adreno 650: 7.5% less GPU time a frame and a lighter recorder thread. Native memory copies.
+- Small Mali (Skyth K56): 26.4 to 27.9 FPS in a campaign run; the resolution setting shrinks the scene too. Back on the Grid: 1.71 GB, was 2.42.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
 
 Known issues
-- Early closes were reported; cause unknown.
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
-- The Mali changes were tried on one Mali-G57 phone only.
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
+- Reported, cause unknown: early closes; a garbled picture on Snapdragon 8 Gen 2.
+- Not yet tried: Adreno 8xx or 615 to 619, Adreno 6xx on Android 10, Mali beyond G57.
 - No network at the start: Xbox LIVE needs a restart once it is back.
-- Snapdragon 8 Gen 2: a garbled picture was reported; not reproduced.
-- Map packs are experimental; on Parish, buildings can be missing just after a respawn.
-- Internet multiplayer needs a relay server; see the README.
+- Map packs are experimental; on Parish, buildings can vanish after a respawn.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.

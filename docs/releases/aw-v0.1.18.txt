@@ -1,21 +1,21 @@
 Call of Duty: Advanced Warfare for Android v0.1.18
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- The outline round tagged and highlighted figures is drawn again. Checked on a recording of the hostage breach (AYN Thor), not yet played through.
-- Faster on the one Mali phone tried, a Skyth K56 (Mali-G57): the Seoul drop went from 20.3 to 23.4 FPS. On a small Mali chip the resolution setting now shrinks the 3D scene too.
-- Gyroscope: up/down can be inverted apart from touch.
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), also in the in-game menu.
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint.
-- The performance counter can sit in six places.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- The outline round tagged and highlighted figures is drawn again (checked on a recording, not in play).
+- Skyth K56 (Mali-G57): the Seoul drop went from 20.3 to 23.4 FPS; the resolution setting shrinks the scene too.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places.
 
 Known issues
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
 - Traffic: players reported that tagging a target does nothing; not yet checked in play.
-- On a Mali-G57 (Skyth K56) it runs at about 17 to 26 FPS.
+- On a Skyth K56 it runs at about 17 to 26 FPS.
 - No level was played to its end; sound was not judged by ear.
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
+- Not yet tried: Adreno 8xx or 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Sledgehammer Games or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision, Sledgehammer Games or Microsoft.

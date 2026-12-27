@@ -1,23 +1,21 @@
 Modern Warfare 2 for Android v0.1.23
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- Faster on Mali: The Enemy of My Enemy went from 24.1 to 43.3 FPS on a Skyth K56 (Mali-G57).
-- Multiplayer keeps your field of view after a respawn; split screen turns at the right speed.
-- Briefing movies no longer split at the 30 FPS limit.
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), plus Ultrawide on wider screens (tried only with a simulated 20:9 one).
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
-- The performance counter can sit in six places.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Native memory copies (not with the title update).
+- Faster on Mali: The Enemy of My Enemy went from 24.1 to 43.3 FPS (Skyth K56).
+- Field of view kept after a respawn; split screen turns at the right speed; movies no longer split at 30 FPS.
+- One Screen setting for shape and fit, with Ultrawide (only simulated). Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places.
 
 Known issues
-- In the campaign an object can flash another's texture for one frame (seen on a Retroid Flip 2).
-- In matches the minimap can show as a grey tile at times (AYN Thor).
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
-- The Mali changes were tried on one Mali-G57 phone only.
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
+- Objects can flash a wrong texture (Flip 2); the minimap can turn grey (AYN Thor).
+- Not yet tried: Adreno 8xx or 615 to 619, Adreno 6xx on Android 10, Mali beyond G57.
 - No network at the start: Xbox LIVE needs a restart once it is back.
-- Snapdragon 8 Gen 2: a garbled picture was reported; not reproduced.
-- Map packs are experimental.
+- A garbled picture on Snapdragon 8 Gen 2 was reported. Map packs are experimental.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.

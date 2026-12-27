@@ -1,20 +1,21 @@
 Call of Duty: Black Ops II for Android v0.1.1
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- Multiplayer with bots asks for the map first, and Cancel goes back. The bots setting stops at 11 (a match with eleven was not run).
-- Add DLC finds a damaged map pack and copies it again (tried on an AYN Thor).
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows; not tried in this game.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
-- The performance counter can sit in six places.
-- Sound that will not start is tried again.
+- Black Ops II plays online: Find Match in multiplayer and Public Match in Zombies.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Bot matches ask for the map first. Bots stop at 11 (not run with eleven).
+- Add DLC finds a damaged map pack and copies it again.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows; not tried in this game.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
 
 Known issues
-- A Skyth K56 (Mali-G57 MC1) builds it in 27 min and runs it at 8 to 10 FPS: too slow to play. Other Mali phones are untried.
-- No online play; System Link with a second player was not tried.
+- Online: matches were tried between two PC copies; on a phone only the menus and a custom game alone.
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
+- Skyth K56 (Mali-G57): 8 to 10 FPS, too slow to play. Other Malis are untried.
 - No level was played to its end; sound was not judged by ear.
 - Of the map packs only Hydro and Nuketown 2025 were played.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.

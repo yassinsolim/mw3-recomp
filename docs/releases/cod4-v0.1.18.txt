@@ -1,20 +1,19 @@
 Call of Duty 4: Modern Warfare for Android v0.1.18
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- Faster on Mali: The Bog went from 28.4 to 38.7 FPS on a Skyth K56 (Mali-G57).
-- On a small Mali chip the HUD and menus stay readable when the 3D scene is drawn smaller (seen in The Bog on the K56), and the resolution setting now shrinks the 3D scene there too.
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
-- The performance counter can sit in six places.
-- Sound that will not start is tried again.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Adreno 650: 17% less GPU time a frame in The Bog and a lighter recorder thread. Skinning, equaliser and memory copies run as native code.
+- Faster on Mali: The Bog went from 28.4 to 38.7 FPS (Skyth K56). On a small Mali the HUD stays readable at a smaller 3D scene, which the resolution setting now shrinks too.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
 
 Known issues
+- Lobby codes over Wi-Fi are untried.
 - On a small Mali the campaign's scene may step down to 50% size under load.
-- The Mali changes were tried on one Mali-G57 phone only.
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
+- Not yet tried: Adreno 8xx or 615 to 619, Android 10 with an Adreno 6xx, Mali other than a G57.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.

@@ -1,20 +1,20 @@
 Call of Duty: Black Ops III for Android v0.1.7
 
-Nothing is rebuilt: update the app and play. Your game code, saves and settings are kept.
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
-- Setup names the title update it needs by its size (116,740,096 bytes) and says when the file you picked is an older one.
-- Screen: one setting for shape and fit (16:9 or 4:3, fit or fill), in Settings > Graphics and the in-game menu.
-- Anti-aliasing: off (as before), FXAA, 2x or 4x, as the chip allows; not tried in this game.
-- Options, off at first: swap A/B and X/Y, double-tap to sprint, gyroscope up/down invert.
-- The performance counter can sit in six places.
-- Sound that will not start is tried again.
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
+- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
+- Setup names the title update it needs by size (116,740,096 bytes) and says when you picked an older one.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows; not tried in this game.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
 
 Known issues
-- Full speed only on the AYN Thor (111 to 118 FPS) and Retroid Flip 2; a Mali-G57 runs 10 to 11 FPS in a Combine match.
+- Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
+- Full speed only on the AYN Thor and Retroid Flip 2; a Mali-G57 runs 10 to 11 FPS in a Combine match.
 - Flickering lines and broken models were reported on Mali-G610 and G615 phones; none was tried here.
 - The zombies were played only to round 1 or 2, by a script.
-- Not yet tried: Adreno 8xx, Adreno 615 to 619, Android 10 with an Adreno 6xx.
+- Not yet tried: Adreno 8xx or 615 to 619, Android 10 with an Adreno 6xx.
 - No network at the start: Xbox LIVE needs a restart once it is back.
 
-Official downloads are only on GitHub Releases. Never share the game code you build: it contains the game. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision, Treyarch or Microsoft.
