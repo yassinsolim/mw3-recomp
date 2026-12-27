@@ -439,8 +439,19 @@ function Copy-PcGame($pcGame) {
 }
 
 # Whether the install disc's content packages are in the install folder
-# (aw\install, ghosts\install), where the game reads them.
+# (aw\install, ghosts\install), where the game reads them. Each package is
+# copied in place, so one cut short (Ctrl+C, a full disk) had its name: a run
+# without -InstallIso took that for a finished copy and asked for no image, and
+# a run with it did not copy the package again, so the game was left a package
+# it refuses as cut short. A copy of the install disc that did not finish is
+# marked beside the install folder, not in it, until it has
+# (tests/setup_install_copy_test.py); a folder from before the mark is taken
+# for finished when it has the packages, as it was.
 function Test-InstallCopied {
+    if (Test-Path -LiteralPath "$InstallFolder-copy-unfinished.txt") {
+        Warn 'the last run did not finish copying the install disc from its image.'
+        return $false
+    }
     @($InstallPackages | Where-Object { -not (Get-ChildItem -Recurse -File -Filter $_ $InstallFolder -ErrorAction SilentlyContinue) }).Count -eq 0
 }
 
@@ -448,6 +459,9 @@ function Test-InstallCopied {
 # and its language folders, read out of its image (files already there are
 # skipped, a half-copied one is copied again).
 function Copy-InstallDisc($packages) {
+    $unfinished = "$InstallFolder-copy-unfinished.txt"
+    New-Item -ItemType Directory -Force (Split-Path -Parent $unfinished) | Out-Null
+    Set-Content -LiteralPath $unfinished -Value 'The copy of the install disc from its image did not finish; setup.cmd -InstallIso <image> finishes it.'
     if ($packages) {
         Step 'copy the content packages from the install disc''s image (read-only; 2 to 4 GB)'
         Exec $Python @('tools/xdvdfs.py', $InstallIso, $InstallFolder, $InstallPath) -Cwd $Repo -Log 'extract_install_packages.log' -Quiet
@@ -456,6 +470,7 @@ function Copy-InstallDisc($packages) {
     }
     Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
     Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
+    Remove-Item -LiteralPath $unfinished -Force
 }
 
 function Use-VsTools($vcvars) {
