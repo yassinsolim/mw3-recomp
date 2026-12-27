@@ -477,9 +477,20 @@ if [ "$GAME" = ghosts ]; then
     INSTALL_WHAT='the content package'; INSTALL_SIZE='2 GB'
     LANGUAGE_FOLDER=$REPO/ghosts/languages
 fi
+# Each package is copied in place, so one cut short (Ctrl+C, a full disk) had
+# its name: it was taken for copied, --install-iso did not copy it again and a
+# run without it pushed the half package to the phone, where the runtime
+# refuses it as cut short. A copy of the install disc that did not finish is
+# marked beside the install folder, not in it (what is in it goes to the
+# phone), until it has (tests/setup_install_copy_sh_test.py); while the mark is
+# there no package counts as there. A folder from before the mark is taken for
+# finished when it has the packages, as it was.
+INSTALL_UNFINISHED=$INSTALL_FOLDER-copy-unfinished.txt
 missing_install_packages() {
     local p
-    for p in "${INSTALL_PACKAGES[@]}"; do [ -n "$(find "$INSTALL_FOLDER" -type f -name "$p" 2> /dev/null)" ] || echo "$p"; done
+    for p in "${INSTALL_PACKAGES[@]}"; do
+        if [ -f "$INSTALL_UNFINISHED" ] || [ -z "$(find "$INSTALL_FOLDER" -type f -name "$p" 2> /dev/null)" ]; then echo "$p"; fi
+    done
 }
 
 mkdir -p "$TC" "$DL" "$OUT" "$LOGS"
@@ -616,15 +627,20 @@ done
 # language folders, read out of its image (files already there are skipped, a
 # half-copied one is copied again).
 copy_install_disc() {
-    if [ -n "$(missing_install_packages)" ]; then
+    local copy_packages=
+    [ -z "$(missing_install_packages)" ] || copy_packages=1
+    mkdir -p "$(dirname "$INSTALL_UNFINISHED")"
+    echo "The copy of the install disc from its image did not finish; setup.sh --install-iso <image> finishes it." > "$INSTALL_UNFINISHED"
+    if [ -n "$copy_packages" ]; then
         step "copy $INSTALL_WHAT from the install disc's image (read-only; $INSTALL_SIZE)"
         (cd "$REPO" && logged extract_install_packages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$INSTALL_FOLDER" "$INSTALL_PATH")
-        local missing
-        missing=$(missing_install_packages | paste -sd' ')
+        local missing p
+        missing=$(for p in "${INSTALL_PACKAGES[@]}"; do [ -n "$(find "$INSTALL_FOLDER" -type f -name "$p" 2> /dev/null)" ] || echo "$p"; done | paste -sd' ')
         [ -z "$missing" ] || die "that image has no package $missing: is it $GAME_NAME's install disc?"
     fi
     step "copy the install disc's language folders from its image (read-only; about 60 MB)"
     (cd "$REPO" && logged extract_languages.log python3 tools/xdvdfs.py "$INSTALL_ISO" "$LANGUAGE_FOLDER" "${LANGUAGES[@]/%//}")
+    rm -f "$INSTALL_UNFINISHED"
 }
 [ -z "$INSTALL_ISO" ] || copy_install_disc
 
@@ -959,6 +975,9 @@ else
         # (--dlc). Files of the same size are skipped.
         if { [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ]; } || [ ${#DLC_FILES[@]} -gt 0 ]; then
             packages=()
+            if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -f "$INSTALL_UNFINISHED" ]; then
+                warn "the last run did not finish copying the install disc from its image, so none of it goes to the phone. Run setup again with --install-iso <the install disc's image> to finish it."
+            fi
             if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -z "$(missing_install_packages)" ]; then
                 step "adb push the install disc's packages ($INSTALL_SIZE) to the app's dlc folder"
                 mapfile -t packages < <(find "$INSTALL_FOLDER" -type f)
@@ -985,7 +1004,7 @@ else
         fi
         # Advanced Warfare's language folders go into the game folder, where
         # the title looks for a voice language's (docs/languages.md).
-        if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -d "$LANGUAGE_FOLDER" ]; then
+        if [ -n "$TWO_DISCS" ] && [ "$GAME_ONLY" = 0 ] && [ -d "$LANGUAGE_FOLDER" ] && [ ! -f "$INSTALL_UNFINISHED" ]; then
             game_folder=/sdcard/Android/data/$APP_PACKAGE/files/game
             if [ "$("$ADB" -s "$serial" shell "if [ -d $game_folder ]; then echo there; fi" < /dev/null | tr -d '\r')" = there ]; then
                 step "adb push the install disc's language folders (60 MB) into the game folder"

@@ -151,7 +151,7 @@ class UnfinishedInstallCopyTest(unittest.TestCase):
         self.iso = self.dir / "install.iso"
         self.iso.write_bytes(image_bytes(FILES))
         helpers = "".join(definition(line) for line in ("step()", "note()", "warn()", "die()")) + function("logged")
-        functions = "".join(function(name) for name in ("missing_install_packages", "copy_install_disc"))
+        functions = definition("INSTALL_UNFINISHED=") + "".join(function(name) for name in ("missing_install_packages", "copy_install_disc"))
         self.driver = self.dir / "driver.sh"
         self.driver.write_text(DRIVER.replace("@HELPERS@", helpers).replace("@FUNCTIONS@", functions), encoding="utf-8", newline="\n")
         self.install = self.repo / "aw/install" / PACKAGES
@@ -232,9 +232,10 @@ class UnfinishedInstallCopyTest(unittest.TestCase):
         self.assertEqual(sorted(p.name for p in (self.repo / "aw/install").rglob("*") if p.is_file()),
                          sorted(path.rsplit("/", 1)[1] for path in FILES if path.startswith(PACKAGES)))
 
-    def test_the_script_runs_the_function(self):
+    def test_the_script_runs_the_function_and_pushes_nothing_of_an_unfinished_copy(self):
         text = SETUP.read_text(encoding="utf-8")
         self.assertIn('[ -z "$INSTALL_ISO" ] || copy_install_disc', text)
+        self.assertIn('[ -d "$LANGUAGE_FOLDER" ] && [ ! -f "$INSTALL_UNFINISHED" ]', text)
 
 
 if __name__ == "__main__":
