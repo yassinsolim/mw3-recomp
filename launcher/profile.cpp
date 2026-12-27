@@ -1,6 +1,7 @@
 #include "profile.h"
 #include "disc.h"
 #include "playerdata_layout.h"
+#include "../runtime/kernel/durable.h"
 
 #include <algorithm>
 #include <cctype>
@@ -325,11 +326,16 @@ namespace
 
     bool WriteBook(const Book& book, std::string& error)
     {
-        std::ofstream out(kSaves / "profiles.txt", std::ios::trunc);
-        for (const std::string& line : book.others) out << line << '\n';
-        if (book.first) out << "first " << IdText(book.first) << '\n';
-        for (const Named& entry : book.named) out << IdText(entry.id) << ' ' << entry.name << '\n';
-        if (!out) { error = "saves/profiles.txt could not be written."; return false; }
+        // Built whole, then put in place in one step: a write cut short (the disk is
+        // full, the machine goes down) leaves the old book, not one that has lost
+        // its last profiles and its `machine` line.
+        std::string text;
+        for (const std::string& line : book.others) text += line + '\n';
+        if (book.first) text += "first " + IdText(book.first) + '\n';
+        for (const Named& entry : book.named) text += IdText(entry.id) + ' ' + entry.name + '\n';
+        const fs::path file = kSaves / "profiles.txt";
+        if (!kernel::WriteFileAtomically(file, text.data(), text.size()))
+        { error = "saves/profiles.txt could not be written."; return false; }
         return true;
     }
 }
