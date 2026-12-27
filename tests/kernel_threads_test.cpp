@@ -175,6 +175,40 @@ namespace
         assert(WaitExit(d.handle, 5000) == 0);
     }
 
+    // The guest stack a thread starts on: the end of its allocation in the
+    // fake heap that holds r1, and so how much of it lies below r1.
+    uint32_t StackTopAbove(uint32_t r1)
+    {
+        std::lock_guard held(g_fakeHeap.lock);
+        for (const auto& [at, size] : g_fakeHeap.live)
+            if (r1 >= at && r1 < at + size) return at + size;
+        return 0;
+    }
+
+    void StartsAtTheTopOfALargerStack()
+    {
+        // A title that asks for more than the default 512 KB gets that much,
+        // and its stack pointer starts at the top of it: the stack grows down,
+        // so one that starts 512 KB up leaves the rest unused and runs off the
+        // bottom of the allocation into whatever the heap put below it.
+        constexpr uint32_t kLarge = 1024u * 1024u;
+        Created c = Create(kRoutine, 0x57AC, 0, 0, kLarge);
+        assert(c.status == X_STATUS_SUCCESS);
+        assert(WaitExit(c.handle, 5000) == 0);
+        const Seen s = SeenAt(kRoutine);
+        assert(s.r3 == 0x57AC);
+        const uint32_t top = StackTopAbove(s.r1);
+        assert(top && top - s.r1 <= 0x200);
+
+        // And the default stays the default: its top is where r1 starts too.
+        Created d = Create(kRoutine, 0x57AD);
+        assert(WaitExit(d.handle, 5000) == 0);
+        const Seen t = SeenAt(kRoutine);
+        assert(t.r3 == 0x57AD);
+        const uint32_t defaultTop = StackTopAbove(t.r1);
+        assert(defaultTop && defaultTop - t.r1 <= 0x200);
+    }
+
     void SuspendedUntilResumed()
     {
         const int before = SeenAt(kRoutine).runs;
@@ -269,6 +303,7 @@ int main()
 {
     BadStartAddress();
     RunsAndExits();
+    StartsAtTheTopOfALargerStack();
     SuspendedUntilResumed();
     EntersThroughTheXapiShim();
     ProcessorNumber();
