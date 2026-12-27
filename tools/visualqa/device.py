@@ -168,7 +168,8 @@ class DeviceLock:
             self.release()
 
 
-_CLOCKED = re.compile(r"^\s*(\d+\.\d+)\s.*\b(?:at|since) (\d+\.\d+) s\b")
+# Not the pad script's own lines ("scripted press at 110.20 s"), which are all written at the start and name what is to come.
+_CLOCKED = re.compile(r"^\s*(\d+\.\d+)\s(?!.*\bscripted\b).*\b(?:at|since) (\d+\.\d+) s\b")
 _PLAYING = re.compile(r"stutters: in play at (\d+\.\d+) s\b")
 
 
