@@ -850,13 +850,16 @@ add_test(NAME gyro-noise-angle COMMAND gyro-noise-angle-test)
 # (runtime/online/demonware.cpp): the stream's framing, the player's files read
 # back whole and kept in the player's own folder, the playlists as the
 # aggregate the title inflates, and that bytes which are not the protocol end
-# the connection or the task without a read past them or a file written.
+# the connection or the task without a read past them or a file written. Each
+# title's test is given the playlists the release ships for it
+# (relay/playlists_<title>.info), which must reach the title whole.
+set(MW2_RELAY "${CMAKE_CURRENT_SOURCE_DIR}/../relay")
 add_executable(demonware-test
     "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
     "${MW2_RUNTIME}/online/demonware.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
-add_test(NAME demonware COMMAND demonware-test)
+add_test(NAME demonware COMMAND demonware-test "${MW2_RELAY}/playlists_mw3.info")
 # The same as Advanced Warfare's title update 17 builds it, which asks for the
 # publisher's files under names of its own (social_tu20.cfg,
 # playlists_tu20.aggr).
@@ -866,7 +869,7 @@ add_executable(demonware-aw17-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-aw17-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-aw17-test PRIVATE AW_TITLE_MP=1 AW_TITLE_TU17=1)
-add_test(NAME demonware-aw17 COMMAND demonware-aw17-test)
+add_test(NAME demonware-aw17 COMMAND demonware-aw17-test "${MW2_RELAY}/playlists_aw.info")
 # And as Black Ops III builds it: the stream, and the public profile the title
 # asks for before it opens Calling Cards, which is one that is not kept.
 add_executable(demonware-bo3-test
@@ -875,7 +878,7 @@ add_executable(demonware-bo3-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo3-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo3-test PRIVATE BO3_TITLE=1)
-add_test(NAME demonware-bo3 COMMAND demonware-bo3-test)
+add_test(NAME demonware-bo3 COMMAND demonware-bo3-test "${MW2_RELAY}/playlists_bo3.info")
 
 # As Ghosts builds it, which shares Advanced Warfare's code.
 add_executable(demonware-ghosts-test
@@ -884,7 +887,7 @@ add_executable(demonware-ghosts-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-ghosts-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-ghosts-test PRIVATE MW3_TITLE=1 AW_TITLE=1 GHOSTS_TITLE=1 AW_TITLE_MP=1 GHOSTS_TITLE_MP=1)
-add_test(NAME demonware-ghosts COMMAND demonware-ghosts-test)
+add_test(NAME demonware-ghosts COMMAND demonware-ghosts-test "${MW2_RELAY}/playlists_ghosts.info")
 
 # As Black Ops' two executables build it: the archive each one's online menu
 # waits for, with that executable's files in it.
@@ -894,14 +897,14 @@ add_executable(demonware-bo1-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo1-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo1-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
-add_test(NAME demonware-bo1 COMMAND demonware-bo1-test)
+add_test(NAME demonware-bo1 COMMAND demonware-bo1-test "${MW2_RELAY}/playlists_bo1.info")
 add_executable(demonware-bo1-zombies-test
     "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
     "${MW2_RUNTIME}/online/demonware.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo1-zombies-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo1-zombies-test PRIVATE MW3_TITLE=1 BO1_TITLE=1)
-add_test(NAME demonware-bo1-zombies COMMAND demonware-bo1-zombies-test)
+add_test(NAME demonware-bo1-zombies COMMAND demonware-bo1-zombies-test "${MW2_RELAY}/playlists_bo1.info")
 
 # As Black Ops II's multiplayer builds it: both modes' playlists and the
 # league rules in the archive, and its public matches in the lobby.
@@ -911,7 +914,18 @@ add_executable(demonware-bo2-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo2-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo2-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1 BO1_TITLE_MP=1 BO2_TITLE_MP=1)
-add_test(NAME demonware-bo2 COMMAND demonware-bo2-test)
+add_test(NAME demonware-bo2 COMMAND demonware-bo2-test "${MW2_RELAY}/playlists_bo2.info" "zombies=${MW2_RELAY}/playlists_bo2_zm.info")
+
+# ---- the release's playlists ------------------------------------------------
+# Every playlists file the release ships (relay/playlists*.info) read for what
+# all the titles' readers ask of one: its size, its version, playlist numbers
+# used once, a rotation with a map in it, game types and categories that are
+# defined. A title drops what it cannot read and says nothing, and there is no
+# phone at hand when a file changes. Each title's own words and its disc's
+# names are checked in relay/tests/playlists.rs.
+add_executable(playlists-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/playlists_test.cpp")
+add_test(NAME playlists COMMAND playlists-test "${MW2_RELAY}")
 
 # ---- the pipeline cache between runs ---------------------------------------
 # Whether the driver's pipeline cache is kept for the next run, by GPU and Mali

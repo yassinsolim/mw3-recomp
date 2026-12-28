@@ -23,6 +23,10 @@
 //   * Matchmaking of a title that has it in the lobby (T_DW_SESSIONS): the
 //     session a host creates is listed with the numbers a search compares,
 //     and a search gives it back as the host sent it.
+//   * The playlists this release ships (relay/playlists_<title>.info), named
+//     on the command line: each reaches the title whole, in the file and the
+//     format this executable asks for. One that outgrew the title's room
+//     would be refused, and Find Match would have nothing to offer.
 //
 // Synthetic data only; it writes under a temporary directory of its own.
 #include "online/demonware.h"
@@ -393,6 +397,12 @@ namespace
         return (uint32_t(p[0]) << 24) | (uint32_t(p[1]) << 16) | (uint32_t(p[2]) << 8) | p[3];
     }
 
+#if defined(T_DW_WAD_VERSION)
+    constexpr uint32_t kArchiveVersion = T_DW_WAD_VERSION;
+#else
+    constexpr uint32_t kArchiveVersion = 0;
+#endif
+
     // The archive, file by file, by the rules of the title's own reader
     // (demonware.cpp, OnlineWad): empty when it breaks one.
     std::map<std::string, std::string> Archive(const Reply& reply, uint32_t version)
@@ -419,15 +429,10 @@ namespace
 
     void TestArchive(const fs::path& files)
     {
-#if defined(T_DW_WAD_VERSION)
-        constexpr uint32_t version = T_DW_WAD_VERSION;
-#else
-        constexpr uint32_t version = 0;
-#endif
         auto lobby = LoggedOn(files);
         Bytes name;
         String(name, "online_mp_english.wad");
-        auto archive = Archive(Ask(*lobby, 10, 7, name), version);
+        auto archive = Archive(Ask(*lobby, 10, 7, name), kArchiveVersion);
         const std::string built(reinterpret_cast<const char*>(kPlaylists), kPlaylistsSize);
         Check(archive[T_DW_WAD_PLAYLISTS] == built, "the archive has the build's playlists");
         size_t wanted = 1;
@@ -449,7 +454,7 @@ namespace
         Relay relay;
         relay.playlists = "version 7\nplaylist 1\n";
         g_relay = &relay;
-        archive = Archive(Ask(*lobby, 10, 7, name), version);
+        archive = Archive(Ask(*lobby, 10, 7, name), kArchiveVersion);
         Check(archive[T_DW_WAD_PLAYLISTS] == relay.playlists, "a relay's playlists come first");
 #if defined(T_DW_WAD_PLAYLISTS_ZOMBIES)
         Check(archive[T_DW_WAD_PLAYLISTS_ZOMBIES] == zombies, "and are the multiplayer's alone");
@@ -658,6 +663,79 @@ namespace
     }
 #endif
 
+    // The playlists the title would read out of what the lobby gives it now:
+    // empty when it gives none, or breaks the format.
+    std::string Served(online::demonware::Lobby& lobby)
+    {
+        Bytes name;
+#if defined(BO3_TITLE)
+        // Task 21: a context name, which is empty, then the file's. The file
+        // is a zlib stream of the line a signature would be on, the text and
+        // the zero that ends it, in a reply of at most 0xFFFF bytes.
+        String(name, "");
+        String(name, "playlists_en_tu0.gz");
+        const Reply reply = Ask(lobby, 10, 21, name);
+        if (!reply.whole || reply.error || reply.results != 1 || reply.objects.size() < 6 || reply.objects[0] != 19) return {};
+        const size_t size = Little32(reply.objects.data() + 2);
+        Bytes file;
+        if (size + 6 != reply.objects.size() || size > 0xFFFF - 64 || !Inflate(reply.objects.data() + 6, size, file)) return {};
+        const std::string signature = "ECDSA:unsigned\n", text(file.begin(), file.end());
+        if (!text.starts_with(signature) || text.size() == signature.size() || text.back() != 0) return {};
+        return text.substr(signature.size(), text.size() - signature.size() - 1);
+#elif defined(T_DW_WAD)
+        String(name, "online_mp_english.wad");
+        return Archive(Ask(lobby, 10, 7, name), kArchiveVersion)[T_DW_WAD_PLAYLISTS];
+#else
+        String(name, kPlaylistsFile);
+        return Playlists(Ask(lobby, 10, 7, name));
+#endif
+    }
+
+    std::string Text(const std::string& path)
+    {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+
+    // The release's own playlists, which a relay serves when it is given no
+    // others: every file named on the command line reaches the title as it
+    // is. `zombies=` names the list of a title's other mode.
+    void TestReleasePlaylists(const fs::path& files, int count, char** paths)
+    {
+        auto lobby = LoggedOn(files);
+        Relay relay;
+        g_relay = &relay;
+        for (int i = 0; i < count; i++)
+        {
+            const std::string path = paths[i];
+            if (path.starts_with("zombies="))
+            {
+#if defined(T_DW_WAD_PLAYLISTS_ZOMBIES)
+                // The other mode's list goes in the same archive and is the
+                // build's, which here is the stub's. Every file in it is
+                // stored, not compressed, so the archive with the release's
+                // in the stub's place is longer by what the two differ by,
+                // and has to fit the title's 0x10000 bytes with the
+                // multiplayer's list named before this one.
+                const std::string other = Text(path.substr(8));
+                Bytes name;
+                String(name, "online_mp_english.wad");
+                const Reply reply = Ask(*lobby, 10, 7, name);
+                Check(!other.empty() && other.size() <= 0xFFFF && reply.whole && !reply.error && reply.objects.size() > 6 &&
+                          reply.objects.size() - 6 - kPlaylistsZombiesSize + other.size() <= 0x10000,
+                      path + " fits the archive beside the multiplayer's");
+#else
+                Check(false, path + ": this executable has one mode's playlists");
+#endif
+                continue;
+            }
+            relay.playlists = Text(path);
+            Check(!relay.playlists.empty(), path + " is read");
+            Check(Served(*lobby) == relay.playlists, path + " reaches the title whole");
+        }
+        g_relay = nullptr;
+    }
+
     void TestStrangeBytes(const fs::path& files)
     {
         const Bytes garbage = { 'G', 'E', 'T', ' ', '/', ' ', 'H', 'T' };
@@ -706,7 +784,7 @@ namespace
     }
 }
 
-int main(int, char** argv)
+int main(int argc, char** argv)
 {
     // One folder per title's build of this test: they run side by side.
     const fs::path root = fs::temp_directory_path() / fs::path(argv[0]).stem();
@@ -719,6 +797,7 @@ int main(int, char** argv)
     // tasks than the ones below.
     TestStream(files);
     TestPublicProfile(files);
+    TestReleasePlaylists(files, argc - 1, argv + 1);
     fs::remove_all(root, ec);
 #else
     TestStream(files);
@@ -731,6 +810,7 @@ int main(int, char** argv)
 #if defined(T_DW_SESSIONS)
     TestMatches(files);
 #endif
+    TestReleasePlaylists(files, argc - 1, argv + 1);
     fs::remove_all(root, ec);
     TestStrangeBytes(files);
     fs::remove_all(root, ec);
