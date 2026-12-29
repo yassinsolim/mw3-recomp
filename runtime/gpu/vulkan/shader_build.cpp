@@ -158,8 +158,9 @@ vk::shaders::Built vk::shaders::Build(shader::Type type, const uint32_t* code, s
                                           !vk::pipeline::SubgroupPixelRecords() ? shader::PixelRecord::Pixel
                                           : vk::pipeline::RampsReadOwnRecord() ? shader::PixelRecord::SubgroupButRamps
                                                                                : shader::PixelRecord::Subgroup,
-                                          vk::pipeline::UniformPixelConstants()
-                                              ? shader::PixelConstants::Uniform : shader::PixelConstants::Arena,
+                                          vk::pipeline::PixelWindows() ? shader::PixelConstants::Windows
+                                          : vk::pipeline::UniformPixelConstants() ? shader::PixelConstants::Uniform
+                                                                                  : shader::PixelConstants::Arena,
                                           vk::pipeline::HostOrderVertices()
                                               ? shader::VertexOrder::Host : shader::VertexOrder::Guest,
                                           vk::pipeline::VertexTexels()

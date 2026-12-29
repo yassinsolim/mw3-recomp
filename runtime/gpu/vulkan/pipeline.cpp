@@ -10,6 +10,7 @@
 #include "lose_device.h"
 #include "pipeline_cache_rules.h"
 #include "record_block.h"
+#include "pixel_windows.h"
 
 #ifndef MW2_HAVE_VULKAN
 // No loader, so nothing here can be built. The callers all tolerate a device
@@ -48,6 +49,7 @@ bool     vk::pipeline::HostOrderVertices() { return false; }
 bool     vk::pipeline::VertexTexels() { return false; }
 bool     vk::pipeline::PixelTexels() { return false; }
 bool     vk::pipeline::PixelRecordBlock() { return false; }
+bool     vk::pipeline::PixelWindows() { return false; }
 bool     vk::pipeline::FinitePosition() { return false; }
 bool     vk::pipeline::RelaxedPixels() { return false; }
 void     vk::pipeline::ArenaHasShadow(bool) {}
@@ -122,6 +124,7 @@ namespace
 {
     namespace bindings = vk::bindings;
     namespace cache_rules = vk::pipeline::cache_rules;
+    namespace pixel_windows = vk::pixel_windows;
 
     struct State
     {
@@ -182,6 +185,7 @@ namespace
         bool vertexTexels = false;
         bool pixelTexels = false;
         bool pixelRecordBlock = false;
+        bool pixelWindows = false;
         bool finitePosition = false;
         bool relaxedPixels = false;
         bool arenaShadow = false;
@@ -841,6 +845,29 @@ bool vk::pipeline::CreateDevice(void* physicalDevice, uint32_t family, uint32_t 
                 LOGI("vulkan: pixel shaders read their record's texels from a uniform block, bound at a draw's"
                      " record where the draw's pixel shader would read another from it (MW2_PIXEL_RECORD_BLOCK=0"
                      " is a fetch a pixel again)");
+            // Set 2 bound once a command buffer, not again at a draw with
+            // other pixel constants or another record: Turnip on an Adreno
+            // 6xx throws the descriptors in use away at every bind
+            // (pixel_windows.h). The windows count against the same limits
+            // as the rest of set 2, of which kStageResources has two uniform
+            // blocks.
+            const bool room = supported.shaderUniformBufferArrayDynamicIndexing &&
+                properties.limits.maxUniformBufferRange >= pixel_windows::kBytes &&
+                properties.limits.maxPushConstantsSize >= sizeof(pixel_windows::Push) &&
+                limits.maxPerStageDescriptorUpdateAfterBindUniformBuffers >= pixel_windows::kMost &&
+                limits.maxDescriptorSetUpdateAfterBindUniformBuffers >= pixel_windows::kMost &&
+                properties.limits.maxPerStageDescriptorUniformBuffers >= pixel_windows::kMost &&
+                properties.limits.maxDescriptorSetUniformBuffers >= pixel_windows::kMost &&
+                properties.limits.maxPerStageResources >= pixel_windows::kMost + 5 &&
+                limits.maxPerStageUpdateAfterBindResources >= kStageResources + kTexelViews + pixel_windows::kMost;
+            g.pixelWindows = pixel_windows::On(g.uniformPixelConstants && room, pixel_windows::Asked(), turnip,
+                                               physicalProperties.deviceID);
+            if (g.pixelWindows)
+            {
+                enabled.shaderUniformBufferArrayDynamicIndexing = VK_TRUE;
+                LOGI("vulkan: set 2 is bound once a command buffer, and a draw says where its pixel constants are"
+                     " in push constants (MW2_PIXEL_WINDOWS=0 binds it at each again)");
+            }
         }
         enabled.shaderSampledImageArrayDynamicIndexing = VK_TRUE;
         indexing = VkPhysicalDeviceDescriptorIndexingFeatures{
@@ -1214,8 +1241,9 @@ namespace
             memory[i].stageFlags = both;
         }
         memory[2].binding = bindings::kPixelConstants;
-        memory[2].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
-        memory[2].descriptorCount = 1;
+        memory[2].descriptorType = g.pixelWindows ? VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER
+                                                  : VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
+        memory[2].descriptorCount = g.pixelWindows ? pixel_windows::kMost : 1;
         memory[2].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
 
         struct Set { const VkDescriptorSetLayoutBinding* bindings; uint32_t count; };
@@ -1225,7 +1253,8 @@ namespace
         // The uniform block is there or not, and the two texel views after
         // it, for the stages that read them.
         uint32_t memoryBindings = g.uniformPixelConstants ? 3 : 2;
-        if (g.pixelRecordBlock)
+        // With windows the record is in the same ones as the constants.
+        if (g.pixelRecordBlock && !g.pixelWindows)
         {
             memory[memoryBindings].binding = bindings::kPixelRecord;
             memory[memoryBindings].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
@@ -1244,6 +1273,13 @@ namespace
             memoryBindings++;
         }
         sets[bindings::kArenaSet] = { memory, memoryBindings };
+        // Of the windows only those over the slot's share are written.
+        VkDescriptorBindingFlags memoryFlags[6]{};
+        memoryFlags[2] = VK_DESCRIPTOR_BINDING_PARTIALLY_BOUND_BIT;
+        VkDescriptorSetLayoutBindingFlagsCreateInfo memoryBindingFlags{
+            VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_BINDING_FLAGS_CREATE_INFO };
+        memoryBindingFlags.bindingCount = memoryBindings;
+        memoryBindingFlags.pBindingFlags = memoryFlags;
         for (uint32_t i = 0; i < 3; i++)
         {
             VkDescriptorSetLayoutCreateInfo info{ VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO };
@@ -1254,6 +1290,7 @@ namespace
                 info.flags = VK_DESCRIPTOR_SET_LAYOUT_CREATE_UPDATE_AFTER_BIND_POOL_BIT;
                 info.pNext = &textureBindingFlags;
             }
+            if (i == bindings::kArenaSet && g.pixelWindows) info.pNext = &memoryBindingFlags;
             VkResult r = vkCreateDescriptorSetLayout(g.device, &info, nullptr, &g.sets[i]);
             if (r != VK_SUCCESS)
             {
@@ -1262,11 +1299,15 @@ namespace
             }
         }
 
-        // No push constants: the register state a draw needs is in its record
+        // No push constants but where the pixel constants are in windows
+        // (pixel_windows.h): the register state a draw needs is in its record
         // (bindings.h).
+        const VkPushConstantRange push{ VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof(pixel_windows::Push) };
         VkPipelineLayoutCreateInfo info{ VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO };
         info.setLayoutCount = 3;
         info.pSetLayouts = g.sets;
+        info.pushConstantRangeCount = g.pixelWindows ? 1 : 0;
+        info.pPushConstantRanges = &push;
         VkResult r = vkCreatePipelineLayout(g.device, &info, nullptr, &g.layout);
         if (r != VK_SUCCESS) { LOGW("pipeline: layout failed (%s)", Explain(r)); return false; }
         return true;
@@ -2056,6 +2097,7 @@ void     vk::pipeline::ArenaHasShadow(bool has) { g.arenaShadow = has; }
 bool     vk::pipeline::VertexTexels() { return g.vertexTexels; }
 bool     vk::pipeline::PixelTexels() { return g.pixelTexels; }
 bool     vk::pipeline::PixelRecordBlock() { return g.pixelRecordBlock; }
+bool     vk::pipeline::PixelWindows() { return g.pixelWindows; }
 bool     vk::pipeline::FinitePosition() { return g.finitePosition; }
 bool     vk::pipeline::RelaxedPixels() { return g.relaxedPixels; }
 bool     vk::pipeline::MirrorClampToEdge() { return g.mirrorClamp; }

@@ -174,6 +174,11 @@ namespace vk::pipeline
     // default, and as MW2_PIXEL_RECORD_BLOCK says; only with the uniform
     // pixel constants, the pixel texels and a record a pixel.
     bool     PixelRecordBlock();
+    // Whether those uniform blocks are in an array of windows over the arena,
+    // with set 2 bound once a command buffer and a draw's place in push
+    // constants (pixel_windows.h, shader::PixelConstants::Windows): on an
+    // Adreno 6xx under Turnip, and as MW2_PIXEL_WINDOWS=0|1 says.
+    bool     PixelWindows();
     // Whether vertex shaders turn a position with a NaN in it into one far
     // outside the clip volume (shader::Translate's finitePosition): by
     // default on a Mali (vendor 0x13B5), whose compiler at r32p1 aborts on
