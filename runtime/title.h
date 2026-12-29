@@ -4434,7 +4434,7 @@
 // to 62 against 53 to 54.
 #if defined(BO3_TITLE)
 #define T_POLL_YIELD           2
-#elif !defined(T_POLL_YIELD)                 // the Black Ops campaign's block has its own
+#elif !defined(T_POLL_YIELD)                 // a campaign's own block may have it
 #define T_POLL_YIELD           0
 #endif
 
@@ -4448,7 +4448,7 @@
 // without.
 #if defined(BO3_TITLE) && defined(__ANDROID__)
 #define T_YIELD_SLEEP_US       100
-#elif !defined(T_YIELD_SLEEP_US)             // the Black Ops campaign's block has its own
+#elif !defined(T_YIELD_SLEEP_US)             // a campaign's own block may have it
 #define T_YIELD_SLEEP_US       0
 #endif
 
