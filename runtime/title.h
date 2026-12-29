@@ -1702,6 +1702,23 @@
 // service started (kernel/net.cpp), and its lobbies are the multiplayer's.
 #define T_COOP_ONLINE 1
 #define T_IW3_LIVE 1
+// Its busy waits sleep on every phone (T_POLL_YIELD, T_YIELD_SLEEP_US and
+// T_SLEEP0_YIELDS below say what they are; docs/switches.md has what was
+// measured on an AYN Thor, which holds 60 frames a second either way). The
+// main thread helps with the jobs while it waits and polls an event between
+// two looks (sub_8242CDC8 and sub_8242CCA8, WaitForSingleObject(h, 0)). The
+// render back end goes round D3DQuery's GetData and Sleep(0) for an occlusion
+// query's count (sub_82405778). The other Sleep(0) are loops too, none in a
+// sound, input or network routine: an overlapped call that is still pending
+// (sub_82295028), a movie's buffer that is filling or closing (sub_82410D70)
+// and the movie decoder's lock (sub_824753D8). This executable alone: the
+// multiplayer's were not read. A sleep on Windows is a millisecond or more, so
+// not there.
+#if defined(__ANDROID__)
+#define T_POLL_YIELD           2
+#define T_YIELD_SLEEP_US       100
+#define T_SLEEP0_YIELDS        1
+#endif
 
 // the engine
 // The function with the most callers (341) that leaves by longjmp; (code,
@@ -2047,13 +2064,11 @@
 #define T_DATA_PausedDvar      0x836E1790u   // cl_paused, registered at 82412960
 #define T_DVAR_PAUSED_VALUE    24u
 // Its busy waits sleep on every phone (T_POLL_YIELD, T_YIELD_SLEEP_US and
-// T_JQ_WAIT_US below say what they are). On an AYN Thor, which has cores
-// enough for the spin and held 60 frames a second either way, the back end,
-// main thread, server and two job workers took 384 to 416% of a core with it
-// and 181 to 204% without, and the device 9.3 to 9.9 W against 6.1 to 7.0 in
-// the menu, in Cuba's bar and on its pause screen. This executable alone: the
-// multiplayer's were not measured there. A sleep on Windows is a
-// millisecond or more, so not there.
+// T_JQ_WAIT_US below say what they are). An AYN Thor has cores enough for the
+// spin and holds 60 frames a second either way; awake, the back end, main
+// thread, server and two job workers only cost it power (docs/switches.md has
+// what was measured). This executable alone: the multiplayer's were not
+// measured there. A sleep on Windows is a millisecond or more, so not there.
 #if defined(__ANDROID__)
 #define T_POLL_YIELD           2
 #define T_YIELD_SLEEP_US       100
@@ -4507,7 +4522,7 @@
 #define T_SLEEP0_YIELDS        0
 #elif defined(BO1_TITLE) || defined(COD4_TITLE)
 #define T_SLEEP0_YIELDS        1
-#else
+#elif !defined(T_SLEEP0_YIELDS)              // a campaign's own block may have it
 #define T_SLEEP0_YIELDS        0
 #endif
 
