@@ -199,6 +199,9 @@ namespace vk::bindings
     // block (shader::PixelConstants::Uniform): 256 vec4 of the same buffer, at
     // the dynamic offset of the draw's pixel constants. The one thing bound
     // again within a command buffer, when a draw's differ from the last's.
+    // Not where that is not safe (pixel_windows.h): there the binding is an
+    // array of blocks over the slot's share, bound once, and push constants
+    // say where in it a draw's are (shader::PixelConstants::Windows).
     constexpr uint32_t kPixelConstants = 2;
     // On a device whose shaders read the arena as texels
     // (shader::VertexArena::Texels, shader::PixelArena::Texels): the slot's
@@ -212,7 +215,8 @@ namespace vk::bindings
     // and fetches none of them a pixel. The block is bound again by a draw
     // whose pixel shader would read anything else from its own record than
     // from the one the block is at (RecordTexelsDiffer), and by no other:
-    // every bind begins a hardware draw.
+    // every bind begins a hardware draw. With the windows a record's texels
+    // are read through kPixelConstants, and this binding is not there.
     constexpr uint32_t kPixelRecord = 5;
 
     // A draw table: what a hardware draw names as its base vertex

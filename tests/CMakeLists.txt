@@ -539,6 +539,12 @@ if(NOT WIN32)
     endif()
     add_test(NAME param-gen-draw COMMAND ${PARAM_GEN_DRAW})
     set_tests_properties(param-gen-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    # The same bench with the uniform blocks in windows over the arena and
+    # set 2 bound once a command buffer, which is how Turnip on an Adreno 6xx
+    # is drawn with (pixel_windows.h).
+    add_test(NAME pixel-windows-draw COMMAND ${PARAM_GEN_DRAW})
+    set_tests_properties(pixel-windows-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+                         ENVIRONMENT "MW2_PIXEL_WINDOWS=1")
 endif()
 
 # ---- the frame through the colour table, by the compute pass and drawn ------
@@ -631,6 +637,17 @@ add_executable(pixel-record-block-test
     "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
 target_include_directories(pixel-record-block-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME pixel-record-block COMMAND pixel-record-block-test)
+
+# Set 2 is not bound again between draws on an Adreno 6xx under Turnip, whose
+# answer to a bind draws in flight do not survive (pixel_windows.h): which
+# devices are given the windows, where a block is in them, and that a pixel
+# program built for them finds its constants and its record there.
+add_executable(pixel-windows-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pixel_windows_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(pixel-windows-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME pixel-windows COMMAND pixel-windows-test)
 
 # ---- what the gradients instruction answers with ------------------------------
 # getGradients names two components of its source and answers each one's
