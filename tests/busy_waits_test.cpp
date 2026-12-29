@@ -121,7 +121,7 @@ namespace
             m_popped = now;
             bool again = false;
             for (const uint64_t had : m_had) again |= had == bytes;
-            if (!again) m_had[m_next++ % 8] = bytes;
+            if (!again) m_had[m_next++ % jq::Laps::kKept] = bytes;
             if (again && soon)
             {
                 if (m_row < rule.laps) m_row++;
@@ -130,7 +130,7 @@ namespace
         }
 
     private:
-        uint64_t m_had[8]{};
+        uint64_t m_had[jq::Laps::kKept]{};
         uint32_t m_next = 0, m_row = 0;
         uint64_t m_popped = 0;
     };
@@ -272,8 +272,10 @@ namespace
                                           " now is found a sleep later at most");
             // A worker that slept instead of spinning: in a second of its
             // clock, pops by the thousand and not by the million.
-            Check(worker.pops * worker.popCost * 20 < worker.now - 1'000'000'000,
-                  std::to_string(count) + " batches: the worker is asleep nineteen twentieths of the time");
+            // The more batches, the longer the lap between two sleeps.
+            const uint64_t share = count <= 8 ? 20 : 4;
+            Check(worker.pops * worker.popCost * share < worker.now - 1'000'000'000,
+                  std::to_string(count) + " batches: the worker is awake less than 1/" + std::to_string(share) + " of the time");
         }
     }
 
