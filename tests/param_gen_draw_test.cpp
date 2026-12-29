@@ -35,6 +35,14 @@
 // or a pixel, the constants in the arena or a uniform block, the arena as
 // words or as texels: a Mali's is a record a pixel, uniform, texels).
 //
+// And a pixel program's float constants, drawn: draws of one command buffer
+// with other constants each, at either side of where one window over the
+// arena gives way to the next, every pixel read back. With
+// MW2_PIXEL_WINDOWS=1 (the test pixel-windows-draw) the device is made as
+// Turnip's on an Adreno 6xx is, and set 2 is bound once for all of them, a
+// draw saying where its constants are in push constants (pixel_windows.h);
+// without, the set is bound again at each.
+//
 // It needs a Vulkan device the renderer would take (Mesa's lavapipe will
 // do: VK_ICD_FILENAMES=/usr/share/vulkan/icd.d/lvp_icd.json), and is skipped
 // where there is none. The pixel shader is written here, not a title's: r2
@@ -42,6 +50,7 @@
 // own SPIR-V writer.
 #include "bindings.h"
 #include "pipeline.h"
+#include "pixel_windows.h"
 #include "platform.h"
 #include "shader_translator.h"
 #include "spirv.h"
@@ -49,6 +58,7 @@
 
 #include <vulkan/vulkan.h>
 
+#include <algorithm>
 #include <bit>
 #include <cstdint>
 #include <cstdio>
@@ -81,7 +91,7 @@ namespace
     // Where the draw's record is in the arena, in dwords: at a vec4, as the
     // renderer's are.
     constexpr uint32_t kRecordAt = 64;
-    constexpr uint32_t kArenaBytes = 1u << 16;
+    constexpr uint32_t kArenaBytes = 1u << 18;
     constexpr VkFormat kColour = VK_FORMAT_R32G32B32A32_SFLOAT;
     constexpr uint32_t kSign = 0x80000000u;
 
@@ -91,6 +101,12 @@ namespace
         0xC80F8000, 0x00000000, 0xE2020200,
     };
     constexpr uint32_t kTemporary = 2;
+    // The same with max export0.xyzw, c5, c5: the program's sixth constant.
+    const uint32_t kConstantProgram[6] = {
+        0x00000000, 0x1001C400, 0x20000000,
+        0xC80F8000, 0x00000000, 0x22050500,
+    };
+    constexpr uint32_t kConstantRead = 5;
 
     // The triangle, in clip space: it covers the target under either viewport.
     const float kCorners[3][2] = { { -1.0f, -1.0f }, { 3.0f, -1.0f }, { -1.0f, 3.0f } };
@@ -172,6 +188,7 @@ namespace
         shader::PixelRecord record;
         shader::PixelConstants constants;
         shader::PixelArena arena;
+        bool recordBlock = false;
     };
 
     // The device's objects, made once.
@@ -197,7 +214,7 @@ namespace
         std::vector<VkDeviceMemory> allocations;
         std::vector<VkPipeline> pipelines;
         std::vector<VkShaderModule> modules;
-        bool uniform = false, texels = false, dynamicFaces = false;
+        bool uniform = false, texels = false, windows = false, dynamicFaces = false;
         PFN_vkCmdSetCullModeEXT setCullMode = nullptr;
         PFN_vkCmdSetFrontFaceEXT setFrontFace = nullptr;
         std::string failure;
@@ -324,9 +341,11 @@ namespace
                 return false;
             pixels = static_cast<const uint32_t*>(mapped);
 
+            windows = vk::pipeline::PixelWindows();
             VkDescriptorPoolSize sizes[3] = { { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 },
                                               { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC, 1 },
                                               { VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, 2 } };
+            if (windows) sizes[1] = { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, vk::pixel_windows::kMost };
             VkDescriptorPoolCreateInfo poolInfo{ VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
             poolInfo.maxSets = 1;
             poolInfo.poolSizeCount = 3;
@@ -355,7 +374,20 @@ namespace
             writes.reserve(5);
             write(bindings::kArenaBinding, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &whole;
             write(bindings::kArenaFloats, VK_DESCRIPTOR_TYPE_STORAGE_BUFFER).pBufferInfo = &whole;
-            if (uniform) write(bindings::kPixelConstants, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC).pBufferInfo = &constants;
+            std::vector<VkDescriptorBufferInfo> window;
+            for (uint32_t i = 0; i < vk::pixel_windows::CountFor(kArenaBytes); i++)
+            {
+                const uint32_t from = i * vk::pixel_windows::kStride;
+                window.push_back({ arena, from, std::min(vk::pixel_windows::kBytes, kArenaBytes - from) });
+            }
+            if (windows)
+            {
+                VkWriteDescriptorSet& w = write(bindings::kPixelConstants, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER);
+                w.pBufferInfo = window.data();
+                w.descriptorCount = uint32_t(window.size());
+            }
+            else if (uniform)
+                write(bindings::kPixelConstants, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC).pBufferInfo = &constants;
             if (texels)
             {
                 VkBufferViewCreateInfo viewOf{ VK_STRUCTURE_TYPE_BUFFER_VIEW_CREATE_INFO };
@@ -453,11 +485,28 @@ namespace
             return made;
         }
 
+        // Where a draw's pixel constants are, in bytes: in push constants
+        // where they are in windows, else set 2 bound there.
+        void PlaceConstants(uint32_t offset)
+        {
+            const VkPipelineLayout layout = static_cast<VkPipelineLayout>(vk::pipeline::Layout());
+            if (windows)
+            {
+                const vk::pixel_windows::Push push{ vk::pixel_windows::For(offset),
+                                                    vk::pixel_windows::For(kRecordAt * 4) };
+                vkCmdPushConstants(command, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push, &push);
+            }
+            else
+                vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, bindings::kArenaSet, 1,
+                                        &set, uniform ? 1 : 0, &offset);
+        }
+
         // One draw of the triangle, `firstVertex` saying which way round, and
         // the target read back into `pixels`. `perDraw`: the pipeline leaves
-        // the winding to the draw.
+        // the winding to the draw. With `places`, a draw for each in a band
+        // of the target's rows of its own, with its pixel constants there.
         bool Draw(VkPipeline pipeline, const VkViewport& viewport, VkFrontFace front, uint32_t firstVertex,
-                  bool perDraw)
+                  bool perDraw, const std::vector<uint32_t>& places = { 0 })
         {
             if (!Ok(vkResetCommandBuffer(command, 0), "vkResetCommandBuffer")) return false;
             VkCommandBufferBeginInfo begin{ VK_STRUCTURE_TYPE_COMMAND_BUFFER_BEGIN_INFO };
@@ -473,19 +522,24 @@ namespace
             passInfo.pClearValues = &clear;
             vkCmdBeginRenderPass(command, &passInfo, VK_SUBPASS_CONTENTS_INLINE);
             vkCmdBindPipeline(command, VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline);
-            const uint32_t offset = 0;
-            vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                    static_cast<VkPipelineLayout>(vk::pipeline::Layout()), bindings::kArenaSet, 1,
-                                    &set, uniform ? 1 : 0, &offset);
+            if (windows)
+                vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
+                                        static_cast<VkPipelineLayout>(vk::pipeline::Layout()), bindings::kArenaSet, 1,
+                                        &set, 0, nullptr);
             vkCmdSetViewport(command, 0, 1, &viewport);
-            const VkRect2D scissor{ { 0, 0 }, { kWidth, kHeight } };
-            vkCmdSetScissor(command, 0, 1, &scissor);
             if (perDraw)
             {
                 setCullMode(command, VK_CULL_MODE_NONE);
                 setFrontFace(command, front);
             }
-            vkCmdDraw(command, 3, 1, firstVertex, kRecordAt);
+            const uint32_t rows = kHeight / uint32_t(places.size());
+            for (uint32_t i = 0; i < places.size(); i++)
+            {
+                const VkRect2D scissor{ { 0, int32_t(i * rows) }, { kWidth, rows } };
+                vkCmdSetScissor(command, 0, 1, &scissor);
+                PlaceConstants(places[i]);
+                vkCmdDraw(command, 3, 1, firstVertex, kRecordAt);
+            }
             vkCmdEndRenderPass(command);
             VkBufferImageCopy region{};
             region.imageSubresource = { VK_IMAGE_ASPECT_COLOR_BIT, 0, 0, 1 };
@@ -605,6 +659,12 @@ int main()
           shader::PixelConstants::Uniform, shader::PixelArena::Texels },
         { "a record a pixel, the arena as texels (a Mali's)", shader::PixelRecord::Pixel, shader::PixelConstants::Uniform,
           shader::PixelArena::Texels },
+        { "a record a subgroup, constants in windows", shader::PixelRecord::Subgroup, shader::PixelConstants::Windows,
+          shader::PixelArena::Storage },
+        { "a record a pixel as texels, constants in windows (Turnip's on an Adreno 6xx)", shader::PixelRecord::Pixel,
+          shader::PixelConstants::Windows, shader::PixelArena::Texels },
+        { "constants and the record in windows", shader::PixelRecord::Pixel, shader::PixelConstants::Windows,
+          shader::PixelArena::Texels, true },
     };
     // The surface's two viewports: a title's clip space with y upwards
     // (ViewportOf: y = offset - scale, height = 2 * scale, the scale
@@ -619,7 +679,8 @@ int main()
     {
         const std::string name = form.name;
         if ((form.record == shader::PixelRecord::Subgroup && !subgroups) ||
-            (form.constants == shader::PixelConstants::Uniform && !bench.uniform) ||
+            (form.constants == shader::PixelConstants::Uniform && (!bench.uniform || bench.windows)) ||
+            (form.constants == shader::PixelConstants::Windows && !bench.windows) ||
             (form.arena == shader::PixelArena::Texels && !bench.texels))
         {
             std::printf("not drawn on this device: %s\n", form.name);
@@ -628,7 +689,8 @@ int main()
         const auto translate = [&](uint32_t paramGen) {
             return shader::Translate(shader::Type::Pixel, kProgram, std::size(kProgram), false, form.record,
                                      form.constants, shader::VertexOrder::Guest, shader::VertexArena::Storage,
-                                     form.arena, 0, false, false, false, vk::pipeline::ImageCount(), false, paramGen);
+                                     form.arena, 0, false, false, false, vk::pipeline::ImageCount(), false, paramGen,
+                                     form.recordBlock);
         };
         const shader::Translation with = translate(kTemporary), without = translate(shader::kNoParamGen);
         Check(with.ok && without.ok, name + ": the program translates with and without");
@@ -746,6 +808,38 @@ int main()
             for (uint32_t word = 0; sevens && word < kWidth * kHeight * 4; word++)
                 sevens = bench.pixels[word] == std::bit_cast<uint32_t>(7.0f);
             Check(sevens, name + ": the program without the parameter reads its interpolator");
+        }
+
+        // Its float constants: four draws in one command buffer, the last
+        // row of the first window, the first of the next, and between.
+        if (form.constants != shader::PixelConstants::Arena)
+        {
+            const shader::Translation read = shader::Translate(
+                shader::Type::Pixel, kConstantProgram, std::size(kConstantProgram), false, form.record, form.constants,
+                shader::VertexOrder::Guest, shader::VertexArena::Storage, form.arena, 0, false, false, false,
+                vk::pipeline::ImageCount(), false, shader::kNoParamGen, form.recordBlock);
+            const VkPipeline reading =
+                read.ok ? bench.Pipeline(read.spirv, VK_FRONT_FACE_COUNTER_CLOCKWISE, false) : VK_NULL_HANDLE;
+            Check(reading, name + ": the driver takes the program of a constant: " + bench.failure);
+            if (!reading) continue;
+            using vk::pixel_windows::kStride;
+            const std::vector<uint32_t> places{ 4096, kStride - 256, kStride, 2 * kStride + 8192 };
+            WriteRecord(bench, kWhole, bindings::kParamGenPolygonal);
+            for (uint32_t i = 0; i < places.size(); i++)
+                for (uint32_t channel = 0; channel < 4; channel++)
+                    bench.arenaWords[places[i] / 4 + kConstantRead * 4 + channel] =
+                        std::bit_cast<uint32_t>(float(10 * (i + 1) + channel));
+            draws += uint32_t(places.size());
+            uint32_t wrong = 0;
+            const bool drawn = bench.Draw(reading, upwards, VK_FRONT_FACE_COUNTER_CLOCKWISE, 0, false, places);
+            for (uint32_t word = 0; drawn && word < kWidth * kHeight * 4; word++)
+            {
+                const uint32_t row = word / 4 / kWidth;
+                const float expected = float(10 * (row / (kHeight / uint32_t(places.size())) + 1) + word % 4);
+                wrong += bench.pixels[word] != std::bit_cast<uint32_t>(expected);
+            }
+            Check(drawn && !wrong, name + ": each draw reads its own constants: " + std::to_string(wrong) + " of " +
+                                       std::to_string(kWidth * kHeight * 4) + " values wrong");
         }
     }
     Check(formsDrawn != 0, "a form was drawn");

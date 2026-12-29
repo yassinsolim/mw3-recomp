@@ -619,12 +619,14 @@ title reuses the block.
 
 The title update's playlists are named `playlists.patch2`, the disc's
 `playlists.info`; both come from the relay ([relay.md](relay.md#playlists)), or
-on Steam from the game (below). A relay that has none for the title leaves
-each copy the list its release was built with (`relay/playlists.info`,
-`relay/playlists_mw3.info`, `relay/playlists_cod4.info`,
-`relay/playlists_aw.info`), as on Steam: the
-relay lets only copies of one release meet, so they have the same bytes. The
-table's walk stops at the first playlist with no entries, so numbering starts at 0.
+on Steam from the game (below). A relay gives each title the list its release
+has for it (`relay/playlists*.info`, built into the relay as into the game)
+unless it is started with another; one started with `--no-playlists` gives
+none, and leaves each copy the list its release was built with, as on Steam:
+the relay lets only copies of one release meet, so they have the same bytes.
+Modern Warfare 2's table's walk stops at the first playlist with no entries,
+so its numbering starts at 0; each title's own numbering and limits are in
+[relay.md](relay.md#playlists).
 
 `XUserReadStats` returns nothing, so the title balances no teams by skill.
 

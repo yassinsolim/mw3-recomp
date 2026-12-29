@@ -4,8 +4,20 @@
 // the publisher's. Raise `version` when the file changes.
 //
 // As Advanced Warfare's (playlists_aw.info): playlists are numbered from 1,
-// none is `ranked`, and the category TOP says what Find Match lists.
-version 1
+// none is `ranked`, and the category TOP says what Find Match lists. TOP
+// includes categories only: a playlist straight under it opened an empty
+// list (docs/GHOSTS-BRINGUP.md).
+//
+// Few lists, so that the players of an evening meet: the four that are
+// played most, one that goes through three game types in one lobby, and
+// Infected. Every map of the disc has what Domination, Blitz and Search and
+// Rescue look for; the last plays on Search and Destroy's bomb sites. The
+// disc has no Gun Game and no Drop Zone.
+//
+// A rule is a console command the title runs when a lobby takes a map. Only
+// what default_xboxlive.cfg sets is put back before the next playlist's, and
+// party_minplayers is not in it, so every playlist says it.
+version 2
 
 gametype tdm
 name english "Team Deathmatch"
@@ -17,6 +29,42 @@ gametype ffa
 name english "Free-for-all"
 abbrv english "FFA"
 script dm
+
+gametype dom
+name english "Domination"
+abbrv english "DOM"
+script dom
+teambased
+
+gametype kc
+name english "Kill Confirmed"
+abbrv english "KC"
+script conf
+teambased
+
+gametype sr
+name english "Search and Rescue"
+abbrv english "SR"
+script sr
+teambased
+
+gametype blitz
+name english "Blitz"
+abbrv english "BLITZ"
+script blitz
+teambased
+
+gametype cranked
+name english "Cranked"
+abbrv english "CRANKED"
+script cranked
+teambased
+
+gametype infect
+name english "Infected"
+abbrv english "INF"
+script infect
+teambased
 
 playlist 1
 name english "Team Deathmatch"
@@ -60,9 +108,121 @@ mp_chasm,ffa,1
 mp_flooded,ffa,1
 mp_strikezone,ffa,1
 
+playlist 3
+name english "Domination"
+description english "Two teams hold three flags for points."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_prisonbreak,dom,1
+mp_dart,dom,1
+mp_lonestar,dom,1
+mp_frag,dom,1
+mp_snow,dom,1
+mp_fahrenheit,dom,1
+mp_hashima,dom,1
+mp_warhawk,dom,1
+mp_sovereign,dom,1
+mp_zebra,dom,1
+mp_skeleton,dom,1
+mp_chasm,dom,1
+mp_flooded,dom,1
+mp_strikezone,dom,1
+
+playlist 4
+name english "Kill Confirmed"
+description english "Two teams. A kill counts once its dog tag is collected."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_prisonbreak,kc,1
+mp_dart,kc,1
+mp_lonestar,kc,1
+mp_frag,kc,1
+mp_snow,kc,1
+mp_fahrenheit,kc,1
+mp_hashima,kc,1
+mp_warhawk,kc,1
+mp_sovereign,kc,1
+mp_zebra,kc,1
+mp_skeleton,kc,1
+mp_chasm,kc,1
+mp_flooded,kc,1
+mp_strikezone,kc,1
+
+playlist 5
+name english "Moshpit"
+description english "Search and Rescue, Blitz and Cranked in turn."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_prisonbreak,sr,1
+mp_prisonbreak,blitz,1
+mp_prisonbreak,cranked,1
+mp_dart,sr,1
+mp_dart,blitz,1
+mp_dart,cranked,1
+mp_lonestar,sr,1
+mp_lonestar,blitz,1
+mp_lonestar,cranked,1
+mp_frag,sr,1
+mp_frag,blitz,1
+mp_frag,cranked,1
+mp_snow,sr,1
+mp_snow,blitz,1
+mp_snow,cranked,1
+mp_fahrenheit,sr,1
+mp_fahrenheit,blitz,1
+mp_fahrenheit,cranked,1
+mp_hashima,sr,1
+mp_hashima,blitz,1
+mp_hashima,cranked,1
+mp_warhawk,sr,1
+mp_warhawk,blitz,1
+mp_warhawk,cranked,1
+mp_sovereign,sr,1
+mp_sovereign,blitz,1
+mp_sovereign,cranked,1
+mp_zebra,sr,1
+mp_zebra,blitz,1
+mp_zebra,cranked,1
+mp_skeleton,sr,1
+mp_skeleton,blitz,1
+mp_skeleton,cranked,1
+mp_chasm,sr,1
+mp_chasm,blitz,1
+mp_chasm,cranked,1
+mp_flooded,sr,1
+mp_flooded,blitz,1
+mp_flooded,cranked,1
+mp_strikezone,sr,1
+mp_strikezone,blitz,1
+mp_strikezone,cranked,1
+
+playlist 6
+name english "Infected"
+description english "The infected turn the survivors, one at a time. The last survivor wins."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_prisonbreak,infect,1
+mp_dart,infect,1
+mp_lonestar,infect,1
+mp_frag,infect,1
+mp_snow,infect,1
+mp_fahrenheit,infect,1
+mp_hashima,infect,1
+mp_warhawk,infect,1
+mp_sovereign,infect,1
+mp_zebra,infect,1
+mp_skeleton,infect,1
+mp_chasm,infect,1
+mp_flooded,infect,1
+mp_strikezone,infect,1
+
 category TOP
 include A
 
 category A
 name english "Standard"
-include 1,2
+include 1,2,3,4,5,6

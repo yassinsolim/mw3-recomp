@@ -12,7 +12,17 @@
 // playlists are the multiplayer's Find Match, a SURVIVAL category Exo
 // Survival's, and Combat Readiness Program takes the PRACTICE category's
 // playlist. Without them every menu listed every playlist.
-version 3
+//
+// Few lists, so that the players of an evening meet: the four that are
+// played most, and one that goes through four game types in one lobby.
+// Uplink is the disc's `ball` and Momentum its `twar`. Four maps of the disc
+// have no spawns for Uplink (mp_comeback, mp_detroit, mp_terrace, mp_venus)
+// and two of them not all of Momentum's (mp_comeback, mp_venus): the Moshpit
+// plays the other two game types there.
+//
+// A map's line follows a line of its playlist: the title counts an empty
+// line or a comment just above one as a mistake.
+version 4
 
 gametype tdm
 name english "Team Deathmatch"
@@ -24,6 +34,42 @@ gametype ffa
 name english "Free-for-all"
 abbrv english "FFA"
 script dm
+
+gametype dom
+name english "Domination"
+abbrv english "DOM"
+script dom
+teambased
+
+gametype hp
+name english "Hardpoint"
+abbrv english "HP"
+script hp
+teambased
+
+gametype uplink
+name english "Uplink"
+abbrv english "UPLINK"
+script ball
+teambased
+
+gametype momentum
+name english "Momentum"
+abbrv english "MOM"
+script twar
+teambased
+
+gametype kc
+name english "Kill Confirmed"
+abbrv english "KC"
+script conf
+teambased
+
+gametype sd
+name english "Search and Destroy"
+abbrv english "SD"
+script sd
+teambased
 
 gametype horde
 name english "Exo Survival"
@@ -120,8 +166,101 @@ mp_prison,tdm,1
 mp_solar,tdm,1
 mp_terrace,tdm,1
 
+playlist 5
+name english "Domination"
+description english "Two teams hold three flags for points."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_refraction,dom,1
+mp_lab2,dom,1
+mp_comeback,dom,1
+mp_laser2,dom,1
+mp_detroit,dom,1
+mp_greenband,dom,1
+mp_levity,dom,1
+mp_instinct,dom,1
+mp_recovery,dom,1
+mp_venus,dom,1
+mp_prison,dom,1
+mp_solar,dom,1
+mp_terrace,dom,1
+
+playlist 6
+name english "Hardpoint"
+description english "Two teams hold a zone that moves about the map."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_refraction,hp,1
+mp_lab2,hp,1
+mp_comeback,hp,1
+mp_laser2,hp,1
+mp_detroit,hp,1
+mp_greenband,hp,1
+mp_levity,hp,1
+mp_instinct,hp,1
+mp_recovery,hp,1
+mp_venus,hp,1
+mp_prison,hp,1
+mp_solar,hp,1
+mp_terrace,hp,1
+
+playlist 7
+name english "Moshpit"
+description english "Uplink, Momentum, Kill Confirmed and Search and Destroy in turn."
+minparty 1
+maxparty 6
+rule party_minplayers 2
+mp_refraction,uplink,1
+mp_refraction,momentum,1
+mp_refraction,kc,1
+mp_refraction,sd,1
+mp_lab2,uplink,1
+mp_lab2,momentum,1
+mp_lab2,kc,1
+mp_lab2,sd,1
+mp_comeback,kc,1
+mp_comeback,sd,1
+mp_laser2,uplink,1
+mp_laser2,momentum,1
+mp_laser2,kc,1
+mp_laser2,sd,1
+mp_detroit,momentum,1
+mp_detroit,kc,1
+mp_detroit,sd,1
+mp_greenband,uplink,1
+mp_greenband,momentum,1
+mp_greenband,kc,1
+mp_greenband,sd,1
+mp_levity,uplink,1
+mp_levity,momentum,1
+mp_levity,kc,1
+mp_levity,sd,1
+mp_instinct,uplink,1
+mp_instinct,momentum,1
+mp_instinct,kc,1
+mp_instinct,sd,1
+mp_recovery,uplink,1
+mp_recovery,momentum,1
+mp_recovery,kc,1
+mp_recovery,sd,1
+mp_venus,kc,1
+mp_venus,sd,1
+mp_prison,uplink,1
+mp_prison,momentum,1
+mp_prison,kc,1
+mp_prison,sd,1
+mp_solar,uplink,1
+mp_solar,momentum,1
+mp_solar,kc,1
+mp_solar,sd,1
+mp_terrace,momentum,1
+mp_terrace,kc,1
+mp_terrace,sd,1
+
 category TOP
-include 1,2,B,C
+include 1,2,5,6,7,B,C
 
 category B
 name english "Exo Survival"

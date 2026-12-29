@@ -142,8 +142,12 @@ namespace shader
     // binds at the draw's own, which a driver hands the shader as constants it
     // need not fetch; a hardware draw is then the title's draws that share
     // their pixel constants, not every one that changes no state. On an Adreno
-    // 650 the fetches were a quarter of the frame's GPU time.
-    enum class PixelConstants { Arena, Uniform };
+    // 650 the fetches were a quarter of the frame's GPU time. Windows: such a
+    // block again, but in one of an array of windows over the arena that is
+    // bound once a command buffer, the window and the row in push constants;
+    // the record's block (`recordBlock`) is found there the same way. For a
+    // driver that a bind between draws is not safe on (pixel_windows.h).
+    enum class PixelConstants { Arena, Uniform, Windows };
 
     // The byte order of the vertex data a vertex shader loads from the
     // arena. Guest: as the console has it, and the shader exchanges the
