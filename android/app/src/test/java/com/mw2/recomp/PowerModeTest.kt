@@ -2,6 +2,7 @@ package com.mw2.recomp
 
 import android.content.Context
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -71,6 +72,13 @@ class PowerModeTest {
         assertEquals(40, PowerMode.limit(PowerMode.SAVER, 120, thor))
         // A slower one than the saver's own is the player's.
         assertEquals(30, PowerMode.limit(PowerMode.SAVER, 30, thor))
+        // The limits between 30 and 60: the player's in every mode, but the saver has 30 where the screen shows neither evenly.
+        for (chosen in listOf(40, 45)) for (mode in listOf(PowerMode.BALANCED, PowerMode.PERFORMANCE)) {
+            assertEquals(chosen, PowerMode.limit(mode, chosen, k56))
+            assertFalse(PowerMode.uneven(mode, chosen, 60f))
+        }
+        assertEquals(40, PowerMode.limit(PowerMode.SAVER, 45, thor))
+        assertEquals(30, PowerMode.limit(PowerMode.SAVER, 45, k56))
     }
 
     @Test

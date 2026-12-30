@@ -42,6 +42,11 @@ int main()
         { 15, 60.0, 0, frame_rate::kByLimiter, 4 },
         { 25, 60.0, 0, frame_rate::kByLimiter, 2 },
         { 45, 60.0, 0, frame_rate::kByLimiter, 1 },
+        // The limits between 30 and 60 the app offers: the limiter's on every screen, even on a 90 or a 120 Hz one.
+        { 45, 90.0, 0, frame_rate::kByLimiter, 2 },
+        { 45, 120.0, 0, frame_rate::kByLimiter, 3 },
+        { 40, 60.0, 0, frame_rate::kByLimiter, 2 },
+        { 40, 120.0, 0, frame_rate::kByLimiter, 3 },
         { 120, 120.0, 0, frame_rate::kByDisplay, 1 },
         { 0, 60.0, 0, frame_rate::kByLimiter, 1 },
     };
@@ -73,6 +78,7 @@ int main()
     const Mode modes[] = {
         { &thor, 120, 120 }, { &thor, 90, 120 }, { &thor, 60, 60 }, { &thor, 45, 60 }, { &thor, 30, 60 },
         { &thor, 25, 60 }, { &thor, 20, 60 }, { &thor, 144, 144 }, { &thor, 0, 0 },
+        { &thor, 40, 120 }, { &k56, 40, 60 }, { &three, 40, 120 },
         { &k56, 60, 60 }, { &k56, 45, 60 }, { &k56, 30, 60 }, { &k56, 90, 90 }, { &k56, 120, 120 },
         { &three, 90, 90 }, { &three, 120, 120 }, { &three, 45, 90 }, { &three, 60, 60 }, { &three, 30, 60 },
         // A panel that calls itself 120 and runs at 118.4 (the rounded 118): 3% under counts, as Mode() does.

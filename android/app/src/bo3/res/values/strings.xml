@@ -30,7 +30,7 @@
     <string name="build_name_campaign">multiplayer</string>
     <string name="build_name_multiplayer">zombies</string>
     <string name="install_mode_copy_hint">About 4 GB on the device\'s own storage, and a minute or two. The image or folder is not needed afterwards.</string>
-    <string name="dlc_detail_update">Your own title update, Compatibility Packs and map packs, copied off your Xbox 360\'s hard disk. The app has none and downloads none.</string>
+    <string name="dlc_detail_update">Your own title update, Compatibility Packs and map packs, copied off your Xbox 360\'s hard disk. The app has none and downloads none. Zombies Chronicles was never released for the Xbox 360, so it cannot be added.</string>
     <string name="dlc_hint_update">Copy the folder Content\\0000000000000000\\4156091D off your console\'s hard disk (an Xbox 360 USB drive, or the disk in a PC) and choose it here, or choose the files in it: the newest title update (the file tu00000005_00000000, exactly 116,740,096 bytes) is in 000B0000, and Compatibility Packs 1 and 2, which the game needs as well, in 00000002 with the map packs (The Giant, Awakening). The files stay yours and are only read. Hold an entry to remove it.</string>
     <string name="dlc_none">Nothing here yet. The game needs the newest title update (exactly 116,740,096 bytes) and Compatibility Packs 1 and 2.</string>
     <string name="dlc_ready">%1$d packages and the title update are here, and the game code is built: the game starts from the launcher. Map packs added here are in the game\'s own menus the next time it starts; nothing is built again for them.</string>

@@ -1707,6 +1707,11 @@
                     style="@style/SettingHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:text="@string/mods_own_files" />
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
                     android:text="@string/install_mods_hint" />
             </LinearLayout>
         </LinearLayout>
