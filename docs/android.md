@@ -265,11 +265,21 @@ Measured on a Retroid Pocket Flip 2 (7,700 MB, Android 13), Modern Warfare 3's c
 | of it graphics, mean / highest | 977 / 1451 | 951 / 1402 | 914 / 1299 | 904 / 1295 |
 | PSS in the last 45 seconds of the fourth level | 2694 | 2657 | 2041 | 2029 |
 | least memory the phone had available | 2147 | 2202 | 2801 | 2786 |
-| frames a second, levels 1 to 4 (the first is held at 30) | 30.5, 60.3, 60.1, 60.5 | 30.6, 60.2, 60.1, 60.5 | 30.6, 60.4, 60.2, 60.5 | 30.6, 60.2, 60.4, 60.6 |
+| frames a second, levels 1 to 4 (the first stands behind the game's save-device dialog, at 30) | 30.5, 60.3, 60.1, 60.5 | 30.6, 60.2, 60.1, 60.5 | 30.6, 60.4, 60.2, 60.5 | 30.6, 60.2, 60.4, 60.6 |
 | uploads past their slot's staging, of about 76,000 | 511 | 579 | 547 | 743 |
 | largest staging buffer | 136 | 128 | 67 | 68 |
 
 Most of it is the shaders (about 13,600 given back a run). None of the four runs lost the Vulkan device. An earlier one, with the shaders given back after 30 seconds instead of 60, lost it in `sp_warlord` 116 seconds after the only release; the build before loses it too now and then (5 of 48 runs in another session, on both builds it compared, cause open), so these runs neither tie the release to it nor rule it out.
+
+Trims sent by hand on the same phone (`am send-trim-memory`, one run of 265 seconds, a reading every 4 seconds, BC textures unpacked as above):
+
+| second | level sent | texture budget after | PSS before | PSS after | shaders given back |
+|---|---|---|---|---|---|
+| 75, `sp_ny_manhattan`, behind the dialog | `RUNNING_CRITICAL` (15) | 192 MB | 1685 | 1377 | 6716 |
+| 200, `sp_warlord`, in play | `RUNNING_LOW` (10) | 384 MB | 1732 | 1476 | 4338 |
+| 235, `sp_warlord`, in play | `RUNNING_CRITICAL` (15) | 192 MB | 1583 | 1483 | none left |
+
+The game stayed at 60 frames a second in the 11 seconds after both trims in play (lowest second 55), pictures taken 3 to 20 seconds after them show nothing missing, and it ran to its deadline without a crash or a lost device. After the first trim the budget went back to 384 MB after 60 seconds and to 768 MB after 122.
 
 ### Staying Alive in the Background (`GameService.kt`)
 A run is the largest thing on the phone: the guest's 512 MB bank, the upload arena and the texture cache. Stepping out to a message stops the activity, and a stopped activity's process drops to Android's cached bucket, where it can be frozen and then killed — and the whole load starts again. `GameService` is a foreground service declared in the `:game` process with type `specialUse`, so it holds the run's process above the low-memory killer for as long as the game is up, and its notification says why it is there. (Created on Android 8+ only; Android 14 takes a foreground service only for a type the manifest names, hence `specialUse` with its subtype property.)
