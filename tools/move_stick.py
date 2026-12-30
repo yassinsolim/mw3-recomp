@@ -22,9 +22,10 @@ With "Floating movement stick" and "Auto-sprint" on:
   origin A     a finger down, still, in the left half where no button is: the stick is put down
                there (the picture has it under the thumb) and the pad's stick is at the centre
   origin B     a finger down somewhere else and pushed half way: a new origin, and the stick at half
-  sprint       pushed past the edge and held: sprint (l3) comes a delay after the stick reaches the
-               edge; pulled back to under 70% it goes up; the finger up lets go too
+  sprint       pushed forward past the edge and held: sprint (l3) comes a delay after the stick
+               reaches the edge; pulled back to under 70% it goes up; the finger up lets go too
   short edge   the edge held for less than the delay: no sprint
+  sideways     pushed right past the edge and held: no sprint
 
 and then the same touches with both off: nothing is put down, nothing moves, nothing sprints. The
 phone's lock is the caller's business, as is the test apps' suffix; the app is removed afterwards.
@@ -47,6 +48,7 @@ STICK = re.compile(r"stick: lx (-?\d+) ly (-?\d+) l3 (\d) at ([\d.]+) ms")
 ORIGIN = re.compile(r"TouchStick\S*:?\s+origin (-?\d+) (-?\d+) at (\d+) ms")
 
 SPRINT_DELAY_MS = 300   # AutoSprint.DEFAULT_DELAY_MILLIS
+SPRINT_PUSH_AT = 0.88   # AutoSprint.PUSH_AT
 STICK_DP = 150          # the movement stick's size in the default layout (ControlLayout.defaults)
 
 
@@ -112,6 +114,9 @@ def main():
     def right_of(point, radii):
         return (point[0] + radii * radius, point[1])
 
+    def above(point, radii):
+        return (point[0], point[1] - radii * radius)
+
     for setting_on in (True, False):
         name = "on" if setting_on else "off"
         print(f"\n== Floating stick and auto-sprint {name} ==")
@@ -132,13 +137,16 @@ def main():
         # origin B: down, then pushed half way and held.
         run_touch([motion("DOWN", b), "sleep 0.3", motion("MOVE", right_of(b, 0.5)), "sleep 2",
                    motion("UP", right_of(b, 0.5))], picture_after=(1.6, f"origin-b-{name}.png"))
-        # sprint: to past the edge and held, then back to 40% and held, then up.
-        run_touch([motion("DOWN", a), "sleep 0.2", motion("MOVE", right_of(a, 0.6)), "sleep 0.2",
-                   motion("MOVE", right_of(a, 1.3)), "sleep 2", motion("MOVE", right_of(a, 0.4)), "sleep 0.8",
-                   motion("UP", right_of(a, 0.4))], picture_after=(1.4, f"sprint-{name}.png"))
+        # sprint: forward past the edge and held, then back to 40% and held, then up.
+        run_touch([motion("DOWN", a), "sleep 0.2", motion("MOVE", above(a, 0.6)), "sleep 0.2",
+                   motion("MOVE", above(a, 1.3)), "sleep 2", motion("MOVE", above(a, 0.4)), "sleep 0.8",
+                   motion("UP", above(a, 0.4))], picture_after=(1.4, f"sprint-{name}.png"))
         # a short edge: held for a tenth of a second only.
-        run_touch([motion("DOWN", a), "sleep 0.2", motion("MOVE", right_of(a, 1.3)), "sleep 0.1",
-                   motion("MOVE", right_of(a, 0.3)), "sleep 0.6", motion("UP", right_of(a, 0.3))])
+        run_touch([motion("DOWN", a), "sleep 0.2", motion("MOVE", above(a, 1.3)), "sleep 0.1",
+                   motion("MOVE", above(a, 0.3)), "sleep 0.6", motion("UP", above(a, 0.3))])
+        # sideways: past the edge to the right and held.
+        run_touch([motion("DOWN", a), "sleep 0.2", motion("MOVE", right_of(a, 1.3)), "sleep 1.5",
+                   motion("UP", right_of(a, 1.3))])
         touch_text = target.adb("logcat", "-d", "-s", "TouchStick:I")
         (out / f"touch-{name}.txt").write_text(touch_text)
         target.stop(scenario.game)
@@ -155,8 +163,8 @@ def main():
             check(not starts, "off: no stick is put down")
             check(not lines, "off: the pad's stick never moves and sprint is never pressed")
         else:
-            check(len(starts) == 4, f"on: four fingers put a stick down ({len(starts)})")
-            if len(starts) >= 4:
+            check(len(starts) == 5, f"on: five fingers put a stick down ({len(starts)})")
+            if len(starts) >= 5:
                 (_, ax, ay), (_, bx, by) = starts[0], starts[1]
                 check(abs(ax - a[0]) <= 3 and abs(ay - a[1]) <= 3, f"origin A is where the finger came down {a} -> {(ax, ay)}")
                 check(abs(bx - b[0]) <= 3 and abs(by - b[1]) <= 3, f"origin B is where the next finger came down {b} -> {(bx, by)}")
@@ -168,7 +176,7 @@ def main():
                 check(bool(half), f"push of half a radius from the origin is half on the pad: {[round(e[1], 2) for e in windows[1]]}")
                 # Sprint.
                 sprint = windows[2]
-                edge = next((e for e in sprint if e[1] >= 0.9), None)
+                edge = next((e for e in sprint if e[2] >= SPRINT_PUSH_AT), None)
                 click = next((e for e in sprint if e[3] == 1), None)
                 release = next((e for e in sprint if click and e[0] > click[0] and e[3] == 0), None)
                 check(bool(edge), "sprint: the stick reaches the edge on the pad")
@@ -183,9 +191,12 @@ def main():
                 check(bool(release), "sprint: let go when pulled back below the way back")
                 if release:
                     back = [e for e in sprint if e[0] <= release[0]][-1]
-                    check(abs(back[1]) < 0.8, f"sprint: let go with the stick at {back[1]:.2f}")
+                    check(abs(back[2]) < 0.8, f"sprint: let go with the stick at {back[2]:.2f}")
                 # Short edge.
                 check(not any(e[3] for e in windows[3]), "short edge: no sprint")
+                # Sideways.
+                check(any(e[1] >= SPRINT_PUSH_AT for e in windows[4]), "sideways: the stick reaches the edge on the pad")
+                check(not any(e[3] for e in windows[4]), "sideways: no sprint")
 
         if not arguments.keep:
             target.remove(scenario.game)

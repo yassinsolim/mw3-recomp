@@ -327,7 +327,7 @@
     <string name="floating_stick">Yüzen hareket çubuğu</string>
     <string name="floating_stick_hint">Hareket çubuğu, sol başparmağın ekranın sol tarafına ilk dokunduğu yerde belirir ve onu izler; tek bir yerde durmaz.</string>
     <string name="auto_sprint">Otomatik koşu</string>
-    <string name="auto_sprint_hint">Hareket çubuğunu bir an kenarda tutarsan koşu (sol çubuğa basma) senin yerine basılır; geri çekersen bırakılır.</string>
+    <string name="auto_sprint_hint">Hareket çubuğunu bir an sonuna kadar ileri itersen koşu (sol çubuğa basma) senin yerine basılır; geri çekersen veya yana çevirirsen bırakılır.</string>
     <string name="look_sprint">Koşmak için bakış alanına çift dokun</string>
     <string name="look_sprint_hint">Bakış alanına hızlıca iki kez dokunursan koşu (sol çubuğa basma) senin yerine basılır. İkinci dokunuş bakışı her zamanki gibi çevirmeye devam eder ve koşu düğmesi çalışmayı sürdürür. “Ateş etmek için bakış alanına dokun” açıkken bir şey yapmaz: oraya dokunmak ateş eder.</string>
     <string name="look_sprint_unavailable">“Ateş etmek için bakış alanına dokun” açıkken kullanılmaz</string>

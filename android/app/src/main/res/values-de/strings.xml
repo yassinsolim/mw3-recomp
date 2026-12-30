@@ -327,7 +327,7 @@
     <string name="floating_stick">Schwebender Bewegungsstick</string>
     <string name="floating_stick_hint">Der Bewegungsstick erscheint dort, wo dein linker Daumen den linken Bildschirmteil zuerst berührt, und folgt ihm, statt an einem festen Ort zu sitzen.</string>
     <string name="auto_sprint">Automatisch sprinten</string>
-    <string name="auto_sprint_hint">Hältst du den Bewegungsstick kurz am Rand, wird das Sprinten (Klick des linken Sticks) für dich gedrückt; ziehst du zurück, wird es losgelassen.</string>
+    <string name="auto_sprint_hint">Drückst du den Bewegungsstick kurz ganz nach vorn, wird das Sprinten (Klick des linken Sticks) für dich gedrückt; ziehst du ihn zurück oder zur Seite, wird es losgelassen.</string>
     <string name="look_sprint">Zum Sprinten doppelt auf den Blickbereich tippen</string>
     <string name="look_sprint_hint">Tippst du zweimal schnell auf den Blickbereich, wird das Sprinten (Klick des linken Sticks) für dich gedrückt. Die zweite Berührung dreht die Sicht wie gewohnt weiter, und die Sprint-Taste funktioniert weiterhin. Solange „Zum Schießen auf den Blickbereich tippen“ an ist, bewirkt es nichts: Ein Tippen dort schießt stattdessen.</string>
     <string name="look_sprint_unavailable">Ohne Wirkung, solange „Zum Schießen auf den Blickbereich tippen“ an ist</string>

@@ -4,6 +4,15 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Auto-sprint is for running forward only (all titles, Android touch).** It pressed sprint for a movement stick held at its edge in any direction, so backing off or strafing pressed it too. Now only the forward part of the push counts: sprint is pressed after 0.3 seconds at 88% or more forward (within 28 degrees of straight ahead at the edge) and let go below 70%, also when the stick is turned aside. Still off unless it is turned on in Settings, Controls or the in-game menu.
+  Tested: `MoveStickTest`, and `TouchPadStateTest` with fingers on the real overlay.
+  Not tested: on a device in this change.
+- **Modern Warfare 2's stat cheats say what to do when there are no stats yet.** They answered "No stats files under saves/" in English; now they say, in the phone's language, that the multiplayer has saved no progress and to play a match first. A cheat used twice also no longer changes its own backup when a stats file is named `mpdata_…`. Black Ops III, which a player saw this message in, has not offered these cheats since C0459.
+  Tested: `CheatsTest`.
+  Not tested: on a device.
+- **Each game's window has the game's own name (PC).** The game's window, the launcher's and their error boxes said "Modern Warfare 2" for every game, and so did the guide and the friends screen.
+  Tested: `game-name-*`, one check a game.
+  Not tested: the windows themselves.
 - **Frame-rate limits of 40 and 45 (all titles, Android).** They stand between 30 and 60 in Settings, Graphics, Advanced and in the in-game menu, on any screen that reaches 60 Hz. 40 is even on a 120 Hz screen and 45 on a 90 Hz one; on a screen that has neither, frames are shown for unequal times, and the hint under the setting says so. Auto steps as it did before.
   Tested: `FrameRatesTest`, `PowerModeTest` and the `frame-rate` check.
   Not tested: on a device in this change.

@@ -359,7 +359,7 @@
     <string name="floating_stick">Floating movement stick</string>
     <string name="floating_stick_hint">The movement stick appears where your left thumb first touches the left side of the screen, and follows it, instead of sitting in one place.</string>
     <string name="auto_sprint">Auto-sprint</string>
-    <string name="auto_sprint_hint">Hold the movement stick at its edge for a moment and sprint (the left stick click) is pressed for you; pull back and it is let go.</string>
+    <string name="auto_sprint_hint">Push the movement stick all the way forward for a moment and sprint (the left stick click) is pressed for you; pull it back or turn it aside and it is let go.</string>
     <string name="look_sprint">Double-tap the look area to sprint</string>
     <string name="look_sprint_hint">Tap the look area twice quickly and sprint (the left stick click) is pressed for you. The second touch still turns the view as usual, and the sprint button keeps working. It does nothing while “Tap the look area to fire” is on: a tap there fires instead.</string>
     <string name="look_sprint_unavailable">Not used while “Tap the look area to fire” is on</string>

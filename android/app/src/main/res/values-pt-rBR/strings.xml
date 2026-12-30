@@ -327,7 +327,7 @@
     <string name="floating_stick">Analógico de movimento flutuante</string>
     <string name="floating_stick_hint">O analógico de movimento aparece onde seu polegar esquerdo toca primeiro o lado esquerdo da tela e o acompanha, em vez de ficar sempre no mesmo lugar.</string>
     <string name="auto_sprint">Corrida automática</string>
-    <string name="auto_sprint_hint">Segure o analógico de movimento na borda por um instante e a corrida (o clique do analógico esquerdo) é pressionada por você; volte e ela é solta.</string>
+    <string name="auto_sprint_hint">Empurre o analógico de movimento todo para a frente por um instante e a corrida (o clique do analógico esquerdo) é pressionada por você; puxe-o de volta ou vire-o para o lado e ela é solta.</string>
     <string name="look_sprint">Toque duplo na área de visão para correr</string>
     <string name="look_sprint_hint">Toque duas vezes rápido na área de visão e a corrida (o clique do analógico esquerdo) é pressionada por você. O segundo toque continua girando a visão como sempre, e o botão de corrida continua funcionando. Não faz nada enquanto “Toque na área de visão para atirar” estiver ativado: um toque ali atira.</string>
     <string name="look_sprint_unavailable">Sem efeito enquanto “Toque na área de visão para atirar” estiver ativado</string>

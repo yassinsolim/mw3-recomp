@@ -327,7 +327,7 @@
     <string name="floating_stick">Stik gerak mengambang</string>
     <string name="floating_stick_hint">Stik gerak muncul di tempat ibu jari kiri Anda pertama kali menyentuh sisi kiri layar dan mengikutinya, bukan diam di satu tempat.</string>
     <string name="auto_sprint">Lari otomatis</string>
-    <string name="auto_sprint_hint">Tahan stik gerak di tepinya sejenak dan lari (klik stik kiri) ditekan untuk Anda; tarik kembali dan dilepas.</string>
+    <string name="auto_sprint_hint">Dorong stik gerak penuh ke depan sejenak dan lari (klik stik kiri) ditekan untuk Anda; tarik kembali atau belokkan ke samping dan dilepas.</string>
     <string name="look_sprint">Ketuk dua kali area lihat untuk lari</string>
     <string name="look_sprint_hint">Ketuk area lihat dua kali dengan cepat dan lari (klik stik kiri) ditekan untuk Anda. Sentuhan kedua tetap memutar pandangan seperti biasa, dan tombol lari tetap berfungsi. Tidak berfungsi selama “Ketuk area lihat untuk menembak” aktif: ketukan di sana menembak.</string>
     <string name="look_sprint_unavailable">Tidak dipakai selama “Ketuk area lihat untuk menembak” aktif</string>

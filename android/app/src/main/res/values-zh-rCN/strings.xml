@@ -327,7 +327,7 @@
     <string name="floating_stick">浮动移动摇杆</string>
     <string name="floating_stick_hint">移动摇杆出现在左拇指第一次触碰屏幕左侧的位置，并跟随拇指，而不是固定在一处。</string>
     <string name="auto_sprint">自动冲刺</string>
-    <string name="auto_sprint_hint">把移动摇杆推到边缘停留片刻，就会替你按下冲刺（左摇杆按下）；拉回来就会松开。</string>
+    <string name="auto_sprint_hint">把移动摇杆向前推到底停留片刻，就会替你按下冲刺（左摇杆按下）；拉回或转向一侧就会松开。</string>
     <string name="look_sprint">双击视角区域冲刺</string>
     <string name="look_sprint_hint">快速轻点视角区域两次，就会替你按下冲刺（左摇杆按下）。第二次触摸照常转动视角，冲刺按钮也照常可用。“轻触视角区域开火”开启时不起作用：在那里轻点会开火。</string>
     <string name="look_sprint_unavailable">“轻触视角区域开火”开启时不使用</string>

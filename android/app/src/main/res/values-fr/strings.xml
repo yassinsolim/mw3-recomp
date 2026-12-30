@@ -327,7 +327,7 @@
     <string name="floating_stick">Stick de déplacement flottant</string>
     <string name="floating_stick_hint">Le stick de déplacement apparaît là où votre pouce gauche touche d\'abord la moitié gauche de l\'écran et le suit, au lieu de rester à un endroit fixe.</string>
     <string name="auto_sprint">Sprint automatique</string>
-    <string name="auto_sprint_hint">Maintenez le stick de déplacement au bord un instant et le sprint (le clic du stick gauche) est enfoncé pour vous ; ramenez-le et il est relâché.</string>
+    <string name="auto_sprint_hint">Poussez le stick de déplacement à fond vers l\'avant un instant et le sprint (le clic du stick gauche) est enfoncé pour vous ; ramenez-le ou tournez-le sur le côté et il est relâché.</string>
     <string name="look_sprint">Toucher deux fois la zone de visée pour sprinter</string>
     <string name="look_sprint_hint">Touchez deux fois rapidement la zone de visée et le sprint (le clic du stick gauche) est enfoncé pour vous. Le second appui continue de tourner la vue comme d\'habitude, et le bouton de sprint fonctionne toujours. Sans effet tant que « Toucher la zone de visée pour tirer » est activé : un appui à cet endroit tire.</string>
     <string name="look_sprint_unavailable">Sans effet tant que « Toucher la zone de visée pour tirer » est activé</string>

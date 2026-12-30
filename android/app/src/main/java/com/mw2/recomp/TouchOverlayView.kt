@@ -320,9 +320,9 @@ class TouchOverlayView @JvmOverloads constructor(
             leftTrigger = 255
             if (aimFire.rightTrigger(now)) rightTrigger = 255
         }
-        // Sprint is the left stick's click: pressed for the player while the stick is held at its edge.
+        // Sprint is the left stick's click: pressed for the player while the stick is held forward at its edge.
         if (prefs.autoSprint) {
-            if (autoSprint.update(MoveStick.magnitude(leftX, leftY), now)) buttons = buttons or NativeBridge.L3
+            if (autoSprint.update(leftY, now)) buttons = buttons or NativeBridge.L3
         } else {
             autoSprint.cancel()
         }

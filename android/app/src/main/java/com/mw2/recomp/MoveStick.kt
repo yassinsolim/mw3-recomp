@@ -5,8 +5,8 @@ import kotlin.math.hypot
 /**
  * The rules of the on-screen movement stick that are not drawing: where a
  * finger's push is, which touches a floating stick takes, and when pushing
- * it hard enough for long enough means "sprint". Plain arithmetic, so that
- * [MoveStickTest] can hold them without a phone.
+ * it far enough forward for long enough means "sprint". Plain arithmetic, so
+ * that [MoveStickTest] can hold them without a phone.
  */
 object MoveStick {
     /**
@@ -37,32 +37,34 @@ object MoveStick {
      */
     fun onMovementSide(x: Float, width: Float, restingXFrac: Float): Boolean =
         if (restingXFrac >= 0.5f) x >= width * 0.5f else x < width * 0.5f
-
-    /** How far a push is, 0 at the centre and 1 at the edge. */
-    fun magnitude(x: Float, y: Float): Float = hypot(x, y).coerceAtMost(1f)
 }
 
 /**
- * Auto-sprint: the movement stick held at its edge for [delayMillis] presses
- * the game's sprint (the left stick's click) for the player; pulled back
- * below [RELEASE_AT] it is let go, and so it is when the finger comes up.
- * The edge to start at is [PUSH_AT] and the way back is lower, so a thumb
- * that wobbles at the edge neither starts nor stops it by turns.
+ * Auto-sprint: the movement stick held forward at its edge for [delayMillis]
+ * presses the game's sprint (the left stick's click) for the player; let back,
+ * or turned to the side, until it is less than [RELEASE_AT] forward it is let
+ * go, and so it is when the finger comes up. It starts at [PUSH_AT] and the
+ * way back is lower, so a thumb that wobbles neither starts nor stops it by
+ * turns.
  *
- * The caller gives it the push ([MoveStick.magnitude]) and the time whenever
- * it sends the pad's state, and asks [nextChangeAt] when to send another: a
- * thumb held still at the edge sends nothing by itself.
+ * Only the forward part of the push counts, as it does for the titles, which
+ * have no sprint sideways or backwards: at the edge [PUSH_AT] is within 28
+ * degrees of straight ahead.
+ *
+ * The caller gives it that part and the time whenever it sends the pad's
+ * state, and asks [nextChangeAt] when to send another: a thumb held still at
+ * the edge sends nothing by itself.
  */
 class AutoSprint(var delayMillis: Long = DEFAULT_DELAY_MILLIS) {
     var sprinting = false
         private set
     private var pushedSince = NOT_YET
 
-    /** Sprint is pressed at [now], with the stick [magnitude] pushed. */
-    fun update(magnitude: Float, now: Long): Boolean {
+    /** Sprint is pressed at [now], with the stick [forward] (1 at the edge straight ahead, below 0 backwards). */
+    fun update(forward: Float, now: Long): Boolean {
         if (sprinting) {
-            if (magnitude < RELEASE_AT) cancel()
-        } else if (magnitude >= PUSH_AT) {
+            if (forward < RELEASE_AT) cancel()
+        } else if (forward >= PUSH_AT) {
             if (pushedSince == NOT_YET) pushedSince = now
             if (now - pushedSince >= delayMillis) sprinting = true
         } else {
@@ -85,10 +87,10 @@ class AutoSprint(var delayMillis: Long = DEFAULT_DELAY_MILLIS) {
         /** A third of a second at the edge: a flick across the pad on the way somewhere does not sprint. */
         const val DEFAULT_DELAY_MILLIS = 300L
 
-        /** Nine tenths of the way to the edge counts as the edge: a thumb does not stay exactly on it. */
-        const val PUSH_AT = 0.9f
+        /** This far forward counts as the edge: a thumb does not stay exactly on it, nor exactly straight ahead. */
+        const val PUSH_AT = 0.88f
 
-        /** Back to seven tenths and sprint is let go. */
+        /** Less far forward than this and sprint is let go. */
         const val RELEASE_AT = 0.7f
 
         const val NOT_YET = Long.MAX_VALUE
