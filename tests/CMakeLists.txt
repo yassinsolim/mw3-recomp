@@ -1202,13 +1202,16 @@ endfunction()
 mw2_bots_compile_object(mw2mp MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
 mw2_bots_compile_object(mw3mp MW3_TITLE=1 MW3_TITLE_MP=1)
 mw2_bots_compile_object(cod4mp MW3_TITLE=1 COD4_TITLE=1 COD4_TITLE_MP=1)
+mw2_bots_compile_object(cod4mptu4 MW3_TITLE=1 COD4_TITLE=1 COD4_TITLE_MP=1 COD4_TU4=1)
 add_test(NAME bots-compile-mw2mp
     COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-mw2mp)
 add_test(NAME bots-compile-mw3mp
     COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-mw3mp)
 add_test(NAME bots-compile-cod4mp
     COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-cod4mp)
-set_tests_properties(bots-compile-mw2mp bots-compile-mw3mp bots-compile-cod4mp
+add_test(NAME bots-compile-cod4mptu4
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-cod4mptu4)
+set_tests_properties(bots-compile-mw2mp bots-compile-mw3mp bots-compile-cod4mp bots-compile-cod4mptu4
     PROPERTIES RESOURCE_LOCK bots_compile)
 mw2_bots_compile_object(wawmp MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1)
 add_test(NAME bots-compile-wawmp

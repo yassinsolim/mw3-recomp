@@ -142,7 +142,7 @@ class DlcActivity : PadActivity() {
         status.text = if (progress.visibility == View.VISIBLE) getString(R.string.dlc_copying) else when {
             packages.isEmpty() -> getString(R.string.dlc_none)
             // The disc's executables read the packs themselves. Modern Warfare 3's
-            // were played from real ones; the other two games' never were (docs/dlc.md).
+            // were played from real ones; Modern Warfare 2's never were (docs/dlc.md).
             !Dlc.takesUpdate -> getString(
                 when {
                     !Title.isMw3 -> R.string.dlc_packs_untested

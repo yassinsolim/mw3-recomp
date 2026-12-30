@@ -82,7 +82,9 @@ enum class Title(val library: String, val executable: String) {
         /**
          * but for com.cod4.recomp*, Call of Duty 4, which goes the way of
          * Modern Warfare 2's one app wherever this does not say otherwise:
-         * the disc's version alone, and a system link for its multiplayer.
+         * the disc's version, and a system link for its multiplayer. Its
+         * multiplayer alone is the title update's (title update 4) while the
+         * player's own package of it is in use (TitleUpdate).
          */
         val isCod4: Boolean = BuildConfig.APPLICATION_ID.startsWith("com.cod4.")
 

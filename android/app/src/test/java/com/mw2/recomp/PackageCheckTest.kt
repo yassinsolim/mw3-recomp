@@ -138,6 +138,58 @@ class PackageCheckTest {
     }
 
     /**
+     * Call of Duty 4's title update 4 says 1 in its header, the disc's version; the name the console shows ends in
+     * the update's number, which is what a package of another update is refused by. A name without a number is
+     * taken: the patch decides when the code is built.
+     */
+    @Test
+    fun callOfDuty4sTitleUpdateIsToldByTheNumberItsNameEndsIn() {
+        val callOfDuty4 = 0x415607E6
+        val right = header(pack(3, title = callOfDuty4, type = update, version = 1, name = "Call of Duty 4 Modern Warfare Title Update #4"), title = callOfDuty4)
+        assertNull(right.problem)
+        assertTrue(right.update)
+        for (number in listOf(1, 2, 3, 5)) {
+            val name = "Call of Duty 4 Modern Warfare Title Update #$number"
+            val found = header(pack(3, title = callOfDuty4, type = update, version = 1, name = name), title = callOfDuty4)
+            assertEquals(name, PackageCheck.Problem.WRONG_UPDATE, found.problem)
+            assertEquals(name, found.name)
+        }
+        // The version says nothing either way.
+        for (version in listOf(0, 1, 4)) {
+            assertNull(header(pack(3, title = callOfDuty4, type = update, version = version, name = "Title Update"), title = callOfDuty4).problem)
+            assertNull(header(pack(3, title = callOfDuty4, type = update, version = version, name = "Call of Duty 4 Modern Warfare Title Update #4"), title = callOfDuty4).problem)
+        }
+        // A map pack of the game is no update, whatever its name ends in.
+        val map = header(pack(3, title = callOfDuty4, name = "Variety Map Pack #1"), title = callOfDuty4)
+        assertNull(map.problem)
+        assertFalse(map.update)
+        assertEquals(PackageCheck.Problem.OTHER_GAME, header(pack(3, title = callOfDuty4, type = update, version = 1), title = game).problem)
+    }
+
+    /**
+     * The owner's own title update 4 package, read in place and never copied into the repository: set
+     * MW2_TEST_COD4_TU4 to its path to run this (skipped otherwise). Its header says version 1 and its name ends in
+     * #4; the whole file is the package its hashes say.
+     */
+    @Test
+    fun aRealCallOfDuty4TitleUpdateIsTakenAndIsWholeByItsOwnHashes() {
+        val path = System.getenv("MW2_TEST_COD4_TU4")
+        Assume.assumeTrue("MW2_TEST_COD4_TU4 is not set", !path.isNullOrEmpty() && File(path).isFile)
+        val callOfDuty4 = 0x415607E6
+        val file = File(path!!)
+        val head = file.inputStream().use { it.readNBytes(PackageCheck.HEADER) }
+        val real = PackageCheck.header(head, file.length(), callOfDuty4, true)
+        assertNull(real.problem)
+        assertTrue(real.update)
+        assertEquals(1, real.version)
+        assertEquals("Call of Duty 4 Modern Warfare Title Update #4", real.name)
+        assertEquals(UpdateNeeds.Verdict.Fits, UpdateNeeds.verdict(callOfDuty4.toLong(), real.version, real.name))
+        val blocks = PackageCheck.readBlocks({ file.inputStream() }, real.blocks)
+        assertTrue("${file.name}: ${blocks?.detail}", blocks?.whole == true)
+        assertEquals(PackageCheck.Problem.OTHER_GAME, PackageCheck.header(head, file.length(), game, true).problem)
+    }
+
+    /**
      * Black Ops II's title update 18 says 2 in its header, as the disc's version: it is taken whatever the version
      * (UpdateNeeds says so), and a game with no update refuses it as one.
      */

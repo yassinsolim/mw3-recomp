@@ -12,7 +12,8 @@ import java.util.Locale
 
 /**
  * A player's own downloadable content (docs/dlc.md): the map packs, and for
- * Advanced Warfare and Black Ops III the title update they need, each one
+ * Advanced Warfare and Black Ops III the title update they need, and for
+ * Call of Duty 4 the title update its multiplayer may be played as, each one
  * file as the console keeps it on its hard disk, copied into the dlc folder
  * beside the game folder, where the game looks for a title's content
  * (runtime/kernel/content.cpp) and where Advanced Warfare's install disc's
@@ -30,11 +31,12 @@ object Dlc {
 
     /**
      * Whether this game is played as its title update makes it, once the
-     * player has the update's package: Advanced Warfare, and Black Ops III,
-     * which is nothing else (TitleUpdate.required). The others play the
-     * disc's executables, which read the packs themselves.
+     * player has the update's package: Advanced Warfare, Call of Duty 4
+     * (its multiplayer, as title update 4 makes it; docs/title-updates.md),
+     * and Black Ops III, which is nothing else (TitleUpdate.required). The
+     * others play the disc's executables, which read the packs themselves.
      */
-    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isBo3 || Title.isBo2
+    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isCod4 || Title.isBo3 || Title.isBo2
 
     /**
      * How many Compatibility Packs the updated game asks for: Advanced
@@ -44,9 +46,10 @@ object Dlc {
      * and does without). Each is a package with the marker
      * `dlccompat<n>.id` at its root, which is what the title tells it by
      * (docs/dlc.md); the name the console shows is another in another
-     * language.
+     * language. Call of Duty 4 has no such packs: its title update 4
+     * carries what it adds (patch_mp.ff).
      */
-    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isBo2) 0 else 6
+    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isCod4 || Title.isBo2) 0 else 6
 
     /** A content package of this game: its name as the console shows it, and whether it is the title update. */
     class Header(val name: String, val update: Boolean)
@@ -335,7 +338,7 @@ object Dlc {
         // The packages the runtime passes over, whatever the game: the log says which and why.
         val passed = packages.mapNotNull { item -> unreadable(item.file)?.let { "${item.header.name.ifEmpty { item.file.name }} (${reason(it)})" } }
             .let { if (it.isEmpty()) "" else "; unusable: " + it.joinToString(", ") }
-        // Only Advanced Warfare's packs are for an updated game.
+        // The games whose packs are read by the disc's executables alone have no update to speak of.
         if (!takesUpdate) return count + passed + not
         val missing = missingCompatibilityPacks(packages)
         return "$count and " +
@@ -616,6 +619,13 @@ object Dlc {
  * multiplayer starts as while the update's package and every Compatibility
  * Pack are in the dlc folder and its game code is on the device; otherwise
  * the disc's.
+ *
+ * Call of Duty 4's multiplayer likewise (docs/title-updates.md): title
+ * update 4 makes another executable of it and leaves the campaign's as the
+ * disc has it, so there is one library of the update (cod4mptu4) and the
+ * campaign is the disc's with or without the package. The update is the
+ * player's choice and asks for no Compatibility Pack; it plays only with
+ * others who have it, and the disc's multiplayer is what starts without it.
  *
  * A game whose update makes both of its executables another has two
  * libraries ([LIBRARY_SP] and [LIBRARY]), both built from the disc and the

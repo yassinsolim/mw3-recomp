@@ -71,11 +71,12 @@ tasks.configureEach {
     if (name.startsWith("merge") && name.endsWith("JniLibFolders")) {
         doFirst {
             val all = gameLibraries?.let { File(it, "arm64-v8a").listFiles() }.orEmpty()
-            // Advanced Warfare's may hold a third: its multiplayer as the
-            // title update makes it, for a player's own map packs (docs/dlc.md).
-            // Black Ops III's second is its zombies'.
+            // Advanced Warfare's and Call of Duty 4's may hold a third: the
+            // multiplayer as the title update makes it (docs/dlc.md,
+            // docs/title-updates.md). Black Ops III's second is its zombies'.
             val second = if (game == "bo3") "libbo3zmgame.so" else "lib${game}mpgame.so"
-            val own = setOf("lib${game}game.so", second) + if (game == "aw") setOf("libawmp17game.so") else emptySet()
+            val third = mapOf("aw" to "libawmp17game.so", "cod4" to "libcod4mptu4game.so")[game]
+            val own = setOf("lib${game}game.so", second) + setOfNotNull(third)
             val needed = setOf("lib${game}game.so", second)
             if (all.none { it.name in needed }) {
                 throw GradleException(

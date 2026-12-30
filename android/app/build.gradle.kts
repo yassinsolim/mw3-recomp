@@ -379,7 +379,7 @@ android {
         // two above: the campaign's library (libcod4.so) and the
         // multiplayer's (libcod4mp.so), without the recompiled code, which is
         // in the player's own game package (com.cod4.recomp.game). The disc's
-        // version only (docs/COD4-BRINGUP.md).
+        // version is the default and stays whole (docs/COD4-BRINGUP.md).
         create("cod4") {
             dimension = "title"
             applicationId = cod4ApplicationId
@@ -391,6 +391,13 @@ android {
             manifestPlaceholders["gamePackage"] = "$cod4ApplicationId.game"
             buildConfigField("String", "LIBRARY_SP", "\"cod4\"")
             buildConfigField("String", "LIBRARY_MP", "\"cod4mp\"")
+            // The multiplayer as title update 4 makes it: a third library
+            // (cmake/android.cmake), started in place of the disc's while the
+            // player's own package of the update is in the dlc folder and its
+            // game code is on the device (Title.kt, docs/title-updates.md).
+            // The update leaves the campaign's executable as the disc has it,
+            // so there is no campaign library of the update.
+            buildConfigField("String", "LIBRARY_MP_UPDATE", "\"cod4mptu4\"")
             externalNativeBuild {
                 cmake {
                     arguments += listOf(
@@ -878,6 +885,12 @@ val kitGames = mapOf(
                 "COD4.toml", "cod4_switch_tables.toml", "ppc_cod4", listOf("COD4_TITLE=1", "MW3_TITLE=1"), versions = listOf(1)),
             KitTitle("cod4mp", "default_mp.xex", listOf("9aae8db5b38f0b394f9052d1ee9c8b1f18038ff86fc5f4110f173f66043a0cc6"),
                 "COD4MP.toml", "cod4mp_switch_tables.toml", "ppc_cod4_mp", listOf("COD4_TITLE=1", "COD4_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(1)),
+            // The multiplayer as the player's title update 4 makes it, built on
+            // the device from the disc's default_mp.xex and the update's patch:
+            // no executable of that name is taken from a disc.
+            KitTitle("cod4mptu4", "default_mp.xex", emptyList(),
+                "COD4MP.tu4.toml", "cod4mp_switch_tables.tu4.toml", "ppc_cod4_mp_tu4",
+                listOf("COD4_TITLE=1", "COD4_TITLE_MP=1", "COD4_TU4=1", "MW3_TITLE=1"), updateFolder = "cod4/tu4"),
         ),
         // The two instructions the configuration replaces by calls (CMakeLists.txt).
         listOf("runtime/recomp/ppc_extra_instructions.cpp"),
