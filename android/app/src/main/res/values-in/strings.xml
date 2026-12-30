@@ -397,6 +397,9 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">Semua bot melawan pemain</string>
+    <string name="bot_backfill">Isi lobi online yang kosong dengan bot</string>
+    <string name="bot_backfill_hint">Saat kamu menjadi host pertandingan publik dan terlalu sedikit pemain bergabung dalam sekitar 12 detik, pemain komputer dengan nama biasa mengisinya dan pertandingan dimulai. Satu keluar untuk setiap pemain yang bergabung, dan kembali saat seorang pemain keluar. Pangkat dan pembukaan tetap seperti yang diberikan game. Berlaku saat game dimulai berikutnya.</string>
+    <string name="bot_backfill_players">Isi hingga %1$d pemain</string>
     <string name="section_match_options">Opsi pertandingan</string>
     <string name="match_options_hint">Untuk pertandingan yang di-host perangkat ini: semua pemain di dalamnya bermain dengan aturan ini, sedangkan pertandingan yang di-host orang lain memakai aturan host tersebut. Game Setup di dalam game berisi sisanya, dan kini menampilkan Alternate Modes (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Berlaku saat game dijalankan berikutnya.</string>
     <string name="match_gravity">Gravitasi: %1$d</string>
@@ -521,6 +524,14 @@
     <string name="lobby_code_looking">Mencari lobi…</string>
     <string name="lobby_code_found">Lobi ditemukan: bergabung.</string>
     <string name="lobby_code_not_found">Tidak ada yang membuka lobi dengan kode ini.</string>
+    <string name="live_lobbies">Lobi terbuka</string>
+    <string name="live_lobbies_hint">Pilih lobi untuk bergabung. Angkanya adalah pemain dan tempatnya; bot memberi tempat untuk pemain.</string>
+    <string name="live_lobbies_asking">Menanyai server…</string>
+    <string name="live_lobbies_none">Belum ada lobi terbuka di game ini. Cari pertandingan di dalam game, dan lobimu tercantum di sini untuk orang lain.</string>
+    <string name="live_lobbies_silent">Server ini tidak punya daftar lobi terbuka.</string>
+    <string name="live_lobbies_gone">Lobi ini penuh atau sudah ditutup.</string>
+    <string name="live_lobbies_players">Sedang bermain: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bot: %2$d</string>
     <string name="max_rank">Rank maks 70</string>
     <string name="unlock_all">Buka semuanya</string>
     <string name="prestige_up">Prestige +1</string>

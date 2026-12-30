@@ -57,6 +57,7 @@
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "bots.h"
+#include "bot_backfill.h"
 #include "bot_slot.h"
 #include "bot_class.h"
 #include "diagnostics.h"
@@ -133,11 +134,14 @@ namespace
     constexpr const char* kClasses[5] = { "assault_mp", "specops_mp", "heavygunner_mp", "demolitions_mp", "sniper_mp" };
 #endif
 
+    // As players name themselves, none of them a real one's that is known of.
+    // That some of a match's players are bots is said by the setting, the docs
+    // and the lobby's listing (bot_backfill.h), not by the name.
     const char* const kNames[] = {
-        "Bot Atlas", "Bot Birch", "Bot Cobalt", "Bot Dune", "Bot Ember", "Bot Flint",
-        "Bot Gale", "Bot Harbor", "Bot Indigo", "Bot Juniper", "Bot Kestrel", "Bot Lumen",
-        "Bot Marrow", "Bot Nettle", "Bot Onyx", "Bot Pike", "Bot Quartz", "Bot Rook",
-        "Bot Sable", "Bot Tundra", "Bot Umber", "Bot Vesper", "Bot Wren", "Bot Yarrow",
+        "AtlasRidge", "xBirchwood", "CobaltFive", "DuneRunner77", "EmberFox", "FlintLocke",
+        "GaleForce9", "HarborLight", "IndigoRaven", "JuniperJones", "KestrelOne", "LumenDrift",
+        "MarrowDeep", "NettleSting", "OnyxHollow", "PikePlace42", "QuartzNova", "RookTakesG7",
+        "SableWolf23", "TundraMoose", "UmberKnight", "VesperLynx", "WrenAndStimpy", "YarrowPeak",
     };
     static_assert(kSlots <= int(std::size(kNames)), "a name for every slot");
 
@@ -193,6 +197,7 @@ namespace
         bool wasAlive = false;
         int32_t nextMenu = 0, downSince = 0;
         int menuStep = 0;
+        uint32_t side = 0;          // in a public match: the side it asked for (Menus)
 
         bool aimSet = false;
         float yaw = 0, pitch = 0;   // where it looks, which its view follows
@@ -612,16 +617,29 @@ namespace
         char line[96];
         if (bot.menuStep == 0) {
             const char* team = "autoassign";
-            if (Wanted().against) {
-                // The side of the first player who has one; until then the bot waits.
-                uint32_t players = 0;
-                for (int i = 0; i < count && !players; ++i) {
-                    if (State(i) != kActive || IsBot(i) || !GameClient(i)) continue;
-                    const uint32_t side = U32(GameClient(i) + T_GCLIENT_TEAM);
-                    if (side == kTeamAxis || side == kTeamAllies) players = side;
-                }
-                if (!players) return;
-                team = players == kTeamAxis ? "allies" : "axis";
+            uint32_t players = 0;   // the side of the first player who has one
+            int more = 0;           // how many more are on the axis than on the allies
+            for (int i = 0; i < count; ++i) {
+                if (i == slot || State(i) != kActive || !GameClient(i)) continue;
+                uint32_t side = U32(GameClient(i) + T_GCLIENT_TEAM);
+                if (!side && IsBot(i)) side = g_bots[i].side;   // asked for, not alive yet
+                if (side != kTeamAxis && side != kTeamAllies) continue;
+                more += side == kTeamAxis ? 1 : -1;
+                if (!players && !IsBot(i)) players = side;
+            }
+            // In a public match the scripts leave the client's side to the party,
+            // which has none for a bot: they spawn it on the side they chose and
+            // the server has it on neither, so nothing it hits counts. The bot asks
+            // for the smaller side by name and Think gives it to the server. With
+            // no player on a side the match is a free-for-all.
+            const bool given = players && backfill::Public();
+            if (Wanted().against && !players) return;   // it waits for one
+            if (Wanted().against || given) {
+                const bool axis = Wanted().against ? players == kTeamAllies
+                                : more             ? more < 0
+                                                   : players == kTeamAllies;
+                team = axis ? "axis" : "allies";
+                bot.side = given ? axis ? kTeamAxis : kTeamAllies : 0;
             }
             std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_teamMenu, team);
         } else {
@@ -903,6 +921,7 @@ namespace
                 buttons |= kButtonUseReload;
             }
         } else {
+            if (bot.side && !U32(game + T_GCLIENT_TEAM)) Put32(game + T_GCLIENT_TEAM, bot.side);
             if (!bot.wasAlive) {
                 bot.wasAlive = true;
                 if (!bot.spawned) LOGI("bots: %s spawned (team %u)", Name(slot), U32(game + T_GCLIENT_TEAM));
@@ -1009,7 +1028,9 @@ namespace
         }
 
         // A player always has a slot: the bots give way.
-        const int asked = Wanted().count.load();
+        // A public lobby that is being filled counts people and bots together.
+        const int target = backfill::Target();
+        const int asked = std::max(Wanted().count.load(), target > 0 ? target - std::max(players, 1) : 0);
         const int wanted = std::min(asked, count - players);
         // A match with fewer slots than that says so once, and again when a number changes (a player
         // comes or goes, `bots <n>`). The game sets the slots by the kind of match, whatever was asked.
@@ -1045,6 +1066,10 @@ namespace
         }
     }
 }
+
+int bots::Asked() { return Wanted().count.load(); }
+bool bots::CanFill() { return true; }
+void bots::Refresh() {}     // the server's next frame counts for itself
 
 bool bots::ConsoleLine(const char* text)
 {
@@ -1086,7 +1111,7 @@ GUEST_HOOK(T_SV_BotUserMoves)
 #endif
     if (!g_engaged) {
         // Untouched until a bot is asked for: the stock think has nobody to move.
-        if (Wanted().count.load() <= 0) { GUEST_ORIG(T_SV_BotUserMoves)(ctx, base); return; }
+        if (Wanted().count.load() <= 0 && backfill::Target() <= 0) { GUEST_ORIG(T_SV_BotUserMoves)(ctx, base); return; }
         g_engaged = true;
     }
     const PPCContext saved = ctx;

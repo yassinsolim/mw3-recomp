@@ -31,6 +31,9 @@ const PING: u8 = 14;
 const PONG: u8 = 15;
 const FILE_ASK: u8 = 16;
 const FILE_CHUNK: u8 = 17;
+const BROWSE: u8 = 18;
+const LOBBIES: u8 = 19;
+const ENTER: u8 = 20;
 
 const ROOM: u32 = 0x1000001A;
 const WAIT_A_SEARCH: Duration = Duration::from_millis(950);
@@ -980,6 +983,156 @@ fn titles_never_meet() {
         status["copies"].as_array().unwrap().iter().map(|copy| copy["title"].as_str().unwrap()).collect();
     assert_eq!(titles.iter().filter(|title| **title == "415608cb").count(), 3);
     assert_eq!(titles.iter().filter(|title| **title == "41560817").count(), 1);
+}
+
+/// A row of a Lobbies: (token, humans, slots, playing, bots, mode, map).
+type Row = (u64, u8, u8, u8, u8, String, String);
+
+fn padded(field: &[u8]) -> String {
+    let end = field.iter().position(|&byte| byte == 0).expect("NUL-padded");
+    String::from_utf8(field[..end].to_vec()).unwrap()
+}
+
+/// The whole answer to a Browse: how many play each title, the lobbies, and
+/// all its bytes.
+fn browse(client: &Client, number: u32) -> Option<(Vec<(u32, u16, u16)>, Vec<Row>, Vec<u8>)> {
+    client.say(BROWSE, 0, &number.to_be_bytes());
+    let end = Instant::now() + Duration::from_secs(1);
+    let (mut games, mut rows, mut bytes, mut total) = (vec![], std::collections::BTreeMap::new(), vec![], None);
+    while Instant::now() < end && total.is_none_or(|total| rows.len() < total) {
+        let Some(packet) = client.next(end - Instant::now()) else { continue };
+        if packet.kind != LOBBIES {
+            continue;
+        }
+        let page = &packet.body;
+        assert!(page.len() + 24 <= 1200, "a page must fit a datagram nothing splits");
+        assert_eq!((packet.peer, packet.token), (0, 0));
+        assert_eq!(u32::from_be_bytes(page[0..4].try_into().unwrap()), number);
+        let short = |at: usize| u16::from_be_bytes(page[at..at + 2].try_into().unwrap());
+        total = Some(usize::from(short(4)));
+        let (first, count, said) = (usize::from(short(6)), usize::from(short(8)), usize::from(page[10]));
+        assert_eq!(said, if first == 0 { 9 } else { 0 });
+        assert_eq!(page.len(), 12 + said * 8 + count * 72);
+        for game in page[12..12 + said * 8].chunks(8) {
+            let number = |at: usize| u16::from_be_bytes(game[at..at + 2].try_into().unwrap());
+            games.push((u32::from_be_bytes(game[0..4].try_into().unwrap()), number(4), number(6)));
+        }
+        for (i, row) in page[12 + said * 8..].chunks(72).enumerate() {
+            let token = u64::from_be_bytes(row[0..8].try_into().unwrap());
+            rows.insert(first + i, (token, row[8], row[9], row[10], row[11], padded(&row[12..44]), padded(&row[44..72])));
+        }
+        bytes.extend(page);
+    }
+    total.map(|_| (games, rows.into_values().collect(), bytes))
+}
+
+/// The one session an Enter gives, as (host, first byte of it).
+fn enter(client: &Client, token: u64, number: u32) -> Option<Vec<(u64, u8)>> {
+    let mut body = token.to_be_bytes().to_vec();
+    body.extend(number.to_be_bytes());
+    body.extend([0; 4]);
+    client.say(ENTER, 0, &body);
+    let page = client.expect(RESULTS, Duration::from_millis(500))?.body;
+    assert_eq!(u32::from_be_bytes(page[0..4].try_into().unwrap()), number);
+    Some(page[12..].chunks(88).map(|one| (u64::from_be_bytes(one[0..8].try_into().unwrap()), one[8])).collect())
+}
+
+/// A listing's numbers with what a browsing player is told of it.
+fn described(playlist: u32, map: &str, humans: u32, bots: u32) -> Vec<(u32, u32)> {
+    let mut name = [0; 20];
+    name[..map.len()].copy_from_slice(map.as_bytes());
+    let mut numbers = vec![(6, playlist)];
+    for (at, word) in name.chunks(4).enumerate() {
+        numbers.push((u32::from_be_bytes(*b"MAP0") + at as u32, u32::from_be_bytes(word.try_into().unwrap())));
+    }
+    for (id, value) in [(b"HUMN", humans), (b"SLOT", 18), (b"BOTS", bots), (b"PLAY", u32::from(!map.is_empty()))] {
+        numbers.push((u32::from_be_bytes(*id), value));
+    }
+    numbers
+}
+
+#[test]
+fn the_open_lobbies_say_what_is_played_and_nobody_s_address() {
+    let relay = Relay::start(&[]);
+    let (mut a, mut b, mut full) =
+        (Client::join_as(&relay, MW3), Client::join_as(&relay, MW3), Client::join_as(&relay, MW3));
+    let (mut other, mut later) = (Client::join_as(&relay, MW2), Client::join_as(&relay, (MW3.0, MW3.1 + 1)));
+    let asker = Client::join_as(&relay, MW3);
+    a.advert(0xA1, 8, &described(1, "mp_seatown", 2, 4), 1);
+    b.advert(0xB1, 8, &described(2, "", 3, 0), 9);
+    full.advert(0xC1, 0, &described(1, "mp_dome", 18, 0), 1);
+    other.advert(0xD1, 8, &described(1, "mp_rust", 5, 0), 1);
+    later.advert(0xE1, 8, &described(1, "mp_dome", 5, 0), 1);
+    pause();
+
+    let (games, rows, bytes) = browse(&asker, 71).unwrap();
+    let said: Vec<_> =
+        rows.iter().map(|row| (row.1, row.2, row.3, row.4, row.5.as_str(), row.6.as_str())).collect();
+    assert_eq!(
+        said,
+        [(3, 18, 0, 0, "Free-for-all", ""), (2, 18, 1, 4, "Team Deathmatch", "mp_seatown")],
+        "its own title and version, with room, the most people first"
+    );
+    assert_eq!(games[0], (MW3.0, 5, 3), "of every version, the full lobby not among them");
+    assert_eq!(games[1], (MW2.0, 1, 1));
+    assert!(games[2..].iter().all(|game| (game.1, game.2) == (0, 0)));
+
+    // Nothing in it says who or where a host is, or which session it has.
+    let holds = |what: &[u8]| bytes.windows(what.len()).any(|at| at == what);
+    assert!(!holds(&[127, 0, 0, 1]), "no address");
+    for (host, session) in [(&a, 0xA1), (&b, 0xB1)] {
+        assert!(!holds(&host.id.to_be_bytes()[2..]), "no id");
+        assert!(!holds(&host.socket.local_addr().unwrap().port().to_be_bytes()), "no port");
+        assert!(!holds(&[session; 4]), "no session");
+    }
+
+    // A host never finds its own lobby.
+    let (_, rows, _) = browse(&a, 1).unwrap();
+    assert_eq!(rows.iter().map(|row| row.1).collect::<Vec<_>>(), [3]);
+}
+
+#[test]
+fn a_token_joins_the_lobby_it_was_given_for() {
+    let relay = Relay::start(&[]);
+    let (mut a, mut b) = (Client::join_as(&relay, MW3), Client::join_as(&relay, MW3));
+    let (asker, stranger) = (Client::join_as(&relay, MW3), Client::join_as(&relay, MW2));
+    a.advert(0xA1, 8, &described(1, "mp_seatown", 2, 4), 1);
+    b.advert(0xB1, 8, &described(2, "", 3, 0), 9);
+    pause();
+    let (_, rows, _) = browse(&asker, 1).unwrap();
+    assert_ne!(rows[0].0, rows[1].0);
+    assert_eq!(enter(&asker, rows[1].0, 5), Some(vec![(a.id, 0xA1)]));
+    assert_eq!(enter(&asker, rows[0].0, 6), None, "one a second");
+    assert_eq!(enter(&stranger, rows[0].0, 7), Some(vec![]), "another title enters nothing");
+    thread::sleep(WAIT_A_SEARCH);
+    assert_eq!(enter(&asker, rows[0].0 ^ 1, 8), Some(vec![]), "nor does a token nobody was given");
+    // The lobby fills up, and then the host opens another.
+    b.advert(0xB1, 0, &described(2, "", 18, 0), 9);
+    pause();
+    thread::sleep(WAIT_A_SEARCH);
+    assert_eq!(enter(&asker, rows[0].0, 9), Some(vec![]), "a full one is not joined");
+    b.advert(0xB2, 8, &described(2, "", 1, 0), 9);
+    pause();
+    thread::sleep(WAIT_A_SEARCH);
+    assert_eq!(enter(&asker, rows[0].0, 10), Some(vec![]), "the token was for the lobby before");
+    assert!(status_of(&relay)["dropped"]["searches"].as_u64().unwrap() >= 1);
+}
+
+#[test]
+fn a_long_list_of_lobbies_comes_in_pages() {
+    let relay = Relay::start(&["--sessions-per-address", "60", "--per-address", "60"]);
+    let mut hosts: Vec<Client> = (0..14).map(|_| Client::join(&relay)).collect();
+    let asker = Client::join(&relay);
+    let (_, rows, _) = browse(&asker, 1).unwrap();
+    assert!(rows.is_empty(), "an empty list is an answer");
+    for (i, host) in hosts.iter_mut().enumerate() {
+        host.advert(i as u8 + 1, 8, &described(0, "mp_rust", i as u32 + 1, 0), 1);
+    }
+    pause();
+    assert!(browse(&asker, 2).is_none(), "one a second");
+    thread::sleep(WAIT_A_SEARCH);
+    let (_, rows, _) = browse(&asker, 3).unwrap();
+    assert_eq!(rows.iter().map(|row| row.1).collect::<Vec<_>>(), (1..=14).rev().collect::<Vec<u8>>());
 }
 
 #[test]

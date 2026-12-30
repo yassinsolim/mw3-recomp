@@ -36,6 +36,15 @@
 //! relay, and FileAsk and FileChunk fetch the playlists every copy of a title
 //! on a relay must share.
 //!
+//! Browse asks what is open to join right now, for a player rather than for
+//! the title: Lobbies answers with how many play each game and the open
+//! lobbies of the asker's own title and version, each with a token in place of
+//! who hosts it. Nothing in it says who or where anyone is. Enter gives a
+//! token back, and its lobby comes as the one listing of a Results, as a
+//! Search would have found it. A relay from before these two ignores them. A
+//! copy says what a lobby is playing in attributes of its Advert that no
+//! title uses (MAP_NAME and the ones after it).
+//!
 //! The game reads this file as protocol.h. Its structs have no holes, and a
 //! number in them is a Be16, Be32 or Be64, which cannot be read without
 //! saying which order it is in.
@@ -97,6 +106,12 @@ pub enum Kind {
     FileAsk = 16,
     /// relay: a FileChunk, and the bytes
     FileChunk = 17,
+    /// copy: a Browse
+    Browse = 18,
+    /// relay: a LobbiesPage, then its GameCounts and LobbyRows
+    Lobbies = 19,
+    /// copy: an Enter; Results answers it
+    Enter = 20,
 }
 
 impl Kind {
@@ -121,6 +136,9 @@ impl Kind {
             15 => Pong,
             16 => FileAsk,
             17 => FileChunk,
+            18 => Browse,
+            19 => Lobbies,
+            20 => Enter,
             _ => return None,
         })
     }
@@ -233,6 +251,79 @@ pub const FOUND_PER_PAGE: usize = 12;
 /// what the title asks for
 pub const MOST_RESULTS: usize = 50;
 
+/// Attributes of an Advert that say what its lobby is like, for Browse alone:
+/// four letters each, which no title numbers its own like. The map's file
+/// name takes MAP_WORDS of them from MAP_NAME on, four characters in each,
+/// NUL-padded.
+pub const MAP_NAME: u32 = 0x4D415030; // "MAP0"
+pub const MAP_WORDS: usize = 5;
+/// the people in it, without its bots
+pub const HUMANS: u32 = 0x48554D4E; // "HUMN"
+/// the players it has room for, whoever is in it
+pub const SLOTS: u32 = 0x534C4F54; // "SLOT"
+pub const BOTS: u32 = 0x424F5453; // "BOTS"
+/// 1 in a match, 0 in the lobby before one
+pub const PLAYING: u32 = 0x504C4159; // "PLAY"
+
+#[repr(C)]
+#[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
+pub struct Browse {
+    /// the asker's number for it, in its LobbiesPages
+    pub browse: Be32,
+}
+
+#[repr(C)]
+#[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
+pub struct LobbiesPage {
+    pub browse: Be32,
+    /// lobbies in the whole answer
+    pub total: Be16,
+    /// the first of this page's, in it
+    pub first: Be16,
+    /// on this page
+    pub count: Be16,
+    /// the GameCounts before the lobbies; the first page alone has any
+    pub games: u8,
+    pub pad: [u8; 1],
+}
+
+/// How many play one game, whatever its version.
+#[repr(C)]
+#[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
+pub struct GameCount {
+    pub title: Be32,
+    pub players: Be16,
+    pub lobbies: Be16,
+}
+
+#[repr(C)]
+#[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
+pub struct LobbyRow {
+    /// what Enter takes; it means nothing to anyone but the relay
+    pub token: Be64,
+    pub humans: u8,
+    pub slots: u8,
+    pub playing: u8,
+    pub bots: u8,
+    /// the playlist's name, UTF-8, NUL-padded; empty when it is not known
+    pub mode: [u8; 32],
+    /// the map's file name, NUL-padded; empty in a lobby
+    pub map: [u8; 28],
+}
+
+pub const LOBBIES_PER_PAGE: usize = 12;
+pub const MOST_LOBBIES: usize = 48;
+
+#[repr(C)]
+#[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
+pub struct Enter {
+    /// a LobbyRow's
+    pub token: Be64,
+    /// the asker's number for it, in the ResultsPage
+    pub search: Be32,
+    pub pad: [u8; 4],
+}
+
 #[repr(C)]
 #[derive(FromBytes, IntoBytes, KnownLayout, Immutable, Unaligned, Clone, Copy)]
 pub struct FileAsk {
@@ -273,4 +364,8 @@ const _: () = {
     assert!(size_of::<Search>() == 12);
     assert!(size_of::<Found>() == 88);
     assert!(size_of::<ResultsPage>() == 12);
+    assert!(size_of::<LobbiesPage>() == 12);
+    assert!(size_of::<GameCount>() == 8);
+    assert!(size_of::<LobbyRow>() == 72);
+    assert!(size_of::<Enter>() == 16);
 };
