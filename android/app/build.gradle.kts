@@ -426,6 +426,9 @@ android {
             manifestPlaceholders["gamePackage"] = "$wawApplicationId.game"
             buildConfigField("String", "LIBRARY_SP", "\"waw\"")
             buildConfigField("String", "LIBRARY_MP", "\"wawmp\"")
+            // The same two as the player's title update 7 makes them, which the map packs are for.
+            buildConfigField("String", "LIBRARY_SP_UPDATE", "\"wawtu7\"")
+            buildConfigField("String", "LIBRARY_MP_UPDATE", "\"wawmptu7\"")
             externalNativeBuild {
                 cmake {
                     arguments += listOf(
@@ -903,6 +906,13 @@ val kitGames = mapOf(
                 "WAW.toml", "waw_switch_tables.toml", "ppc_waw", listOf("WAW_TITLE=1", "MW3_TITLE=1"), versions = listOf(8)),
             KitTitle("wawmp", "default_mp.xex", listOf("d0559721e86aabb9ca38720504719d36b4873827960a7efb0e87cc562d6abce9"),
                 "WAWMP.toml", "wawmp_switch_tables.toml", "ppc_waw_mp", listOf("WAW_TITLE=1", "WAW_TITLE_MP=1", "MW3_TITLE=1"), versions = listOf(8)),
+            // Both as the player's title update 7 makes them, built on the device from the two above and its patches.
+            KitTitle("wawtu7", "default.xex", emptyList(),
+                "WAW.tu7.toml", "waw_switch_tables.tu7.toml", "ppc_waw_tu7",
+                listOf("WAW_TITLE=1", "WAW_TU7=1", "MW3_TITLE=1"), updateFolder = "waw/tu7"),
+            KitTitle("wawmptu7", "default_mp.xex", emptyList(),
+                "WAWMP.tu7.toml", "wawmp_switch_tables.tu7.toml", "ppc_waw_mp_tu7",
+                listOf("WAW_TITLE=1", "WAW_TITLE_MP=1", "WAW_TU7=1", "MW3_TITLE=1"), updateFolder = "waw/tu7"),
         ),
         inTextTables = true,
     ),

@@ -147,3 +147,11 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" "${RUNNER_TEMP}/${APK_NAME}" "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" \
             --repo "${GITHUB_REPOSITORY}" --draft --verify-tag --generate-notes \
             --title "Call of Duty: Ghosts for Android ${GITHUB_REF_NAME}"
+
+  # <game>-windows-setup.exe, which builds the Windows game from this tag.
+  windows-setup:
+    needs: release
+    if: github.repository == 'yassinsolim/ghosts-recomp'
+    uses: ./.github/workflows/windows-setup.yml
+    with:
+      game: ghosts

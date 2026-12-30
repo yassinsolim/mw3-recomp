@@ -72,11 +72,12 @@ game disc.
 The executables know two markers, `%s:\dlc%d.id` and `%s:\key%d.id` (the
 strings in the image). The package is found, mounted as `dlc1:` and listed
 by the runtime's installed-content device, as Advanced Warfare's two are
-(`runtime/kernel/content.cpp`); the one thing of its own is that `dlc<n>.id`
+(`runtime/kernel/content.cpp`); the one thing of its own is that `dlc1.id`
 marks the install disc's package here, where Advanced Warfare's is
-`dlcinstall<n>.id` and `dlc<n>.id` a map pack (`content_route.h`, under
-`GHOSTS_TITLE`). **Open**: what `key<n>.id` and a second `dlc<n>.id` are
-(the map packs, by their names); none is at hand.
+`dlcinstall<n>.id` (`content_route.h`, under `GHOSTS_TITLE`). `dlc2.id` and
+up are taken for map packs and `key<n>.id` for extras, by what the
+multiplayer does with them ([dlc.md](dlc.md#ghosts-map-packs)); none is at
+hand.
 
 ## Recompiling
 

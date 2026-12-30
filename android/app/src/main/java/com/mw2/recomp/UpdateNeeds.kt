@@ -32,12 +32,16 @@ import java.util.Locale
  * update either; the name the console shows for its package ends in the
  * update's number ("... Title Update #4"), so that is read instead.
  *
- * Three games play an update's executables (Dlc.takesUpdate): Advanced
+ * So does World at War's, whose header says version 8, the disc's, and whose
+ * name ends in "Title Update #7".
+ *
+ * Four games play an update's executables (Dlc.takesUpdate): Advanced
  * Warfare (title update 17), Black Ops III (the newest of its updates) and,
- * where the player adds it, Call of Duty 4's multiplayer (title update 4).
- * Modern Warfare 2 and 3, World at War, Black Ops and Ghosts play the disc
- * as it is and need none; Modern Warfare 2's title update 6 apps download
- * theirs. A package of those five is "needed by no game here".
+ * where the player adds it, Call of Duty 4's multiplayer (title update 4)
+ * and World at War (title update 7). Modern Warfare 2 and 3, Black Ops and
+ * Ghosts play the disc as it is and need none; Modern Warfare 2's title
+ * update 6 apps download theirs. A package of those four is "needed by no
+ * game here".
  */
 object UpdateNeeds {
     /**
@@ -102,6 +106,14 @@ object UpdateNeeds {
     private val CALL_OF_DUTY_4 = Need(
         4, "TU_10LC1V6_0000004000000.0000000000101", versionIsNumber = false, numberInName = true,
     )
+    // World at War plays the disc's executables or, with this package, both as title update 7 makes them
+    // (docs/title-updates.md). The package that was read (STFS "LIVE", type 000B0000, title 4156081C, 885 blocks,
+    // 3,698,688 bytes, SHA-256 72cc828ce20141f6616c5c0c2766ca7ee21d0bd64edf0746d58a22e21f392597) says version 8 and
+    // base version 8 in its header, the disc's, and is called "Call of Duty: World at War Title Update #7". It was
+    // read under the name it is downloaded by; what a console's hard disk calls it was not seen.
+    private val WORLD_AT_WAR = Need(
+        7, "TU_10LC20S_0000010000000.00000000001O8", versionIsNumber = false, numberInName = true,
+    )
     // Black Ops II plays the disc's executables or, with this package, the update's (docs/BO2-BRINGUP.md). The
     // package of title update 18 (STFS, type 000B0000, title 415608C3, media id 05C7492A) is called
     // tu00000002_00000000 and says version 2 and base version 2 in its header: the disc's version, which says
@@ -113,6 +125,7 @@ object UpdateNeeds {
         0x4156091DL -> BLACK_OPS_III
         0x41560914L -> ADVANCED_WARFARE
         0x415607E6L -> CALL_OF_DUTY_4
+        0x4156081CL -> WORLD_AT_WAR
         0x415608C3L -> BLACK_OPS_II
         else -> null
     }

@@ -22,7 +22,6 @@ namespace
     };
 
     std::vector<Block> g_blocks;   // a freed block's entry is kept, empty, and reused
-    uint32_t g_last = 0;           // the block the last range came from
     Totals g_totals;
 
     // The first free range of the block that holds `size` at `alignment`.
@@ -61,15 +60,16 @@ Range vk::imagememory::Allocate(VkDevice device, const VkMemoryRequirements& nee
         return range;
     }
 
+    // From the first block each time, not from where the last range came: the later blocks then run empty as their
+    // images go, and are given back (Free), where images spread over all of them would keep every one.
     const uint32_t count = uint32_t(g_blocks.size());
-    for (uint32_t n = 0; n < count; n++)
+    for (uint32_t index = 0; index < count; index++)
     {
-        const uint32_t index = (g_last + n) % count;
         Block& block = g_blocks[index];
         if (!block.memory || block.type != type || kBlockBytes - block.used < needs.size) continue;
         if (!Carve(block, needs.size, alignment, range.offset)) continue;
         range.memory = block.memory;
-        range.block = g_last = index;
+        range.block = index;
         g_totals.usedBytes += needs.size;
         return range;
     }
@@ -94,7 +94,7 @@ Range vk::imagememory::Allocate(VkDevice device, const VkMemoryRequirements& nee
     g_totals.blockBytes += kBlockBytes;
     Carve(block, needs.size, alignment, range.offset);
     range.memory = block.memory;
-    range.block = g_last = index;
+    range.block = index;
     g_totals.usedBytes += needs.size;
     return range;
 }
@@ -154,7 +154,6 @@ void vk::imagememory::Shutdown(VkDevice device)
     for (Block& block : g_blocks)
         if (block.memory) vkFreeMemory(device, block.memory, nullptr);
     g_blocks.clear();
-    g_last = 0;
     g_totals = Totals{};
 }
 

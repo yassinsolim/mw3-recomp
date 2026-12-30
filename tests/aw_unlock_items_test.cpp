@@ -117,6 +117,16 @@ int main()
     assert(SquadMemberInUse("0 0 \"squadMembers\" 1") == -1);
     assert(SquadMemberInUse("0 0 \"inUse\"") == -1 && SquadMemberInUse("") == -1);
     assert(SquadMemberInUse("0 0 \"squadMembers\" 1 \"challengeState\" \"ch_ak12_purchase\"") == -1);
+    // ---- Ghosts: Extinction -------------------------------------------------
+    // The rank a row opens at, and nothing else of the same tables: a row's
+    // price, its name, and the relics', whose third column is no rank.
+    assert(AlienRankGate("mp/alien/perks_tree.csv", 2) && AlienRankGate("mp/alien/dpad_tree.csv", 2));
+    for (const int column : { 0, 1, 3, 4, 5, 6, 7 }) assert(!AlienRankGate("mp/alien/perks_tree.csv", column));
+    assert(!AlienRankGate("mp/alien/rankTable.csv", 2) && !AlienRankGate("mp/statstable.csv", 2) && !AlienRankGate("", 2));
+    assert(AlienPrestige("0 1 \"alienPlayerStats\" \"prestige\""));
+    // The rank and the experience stay as earned, and the multiplayer's prestige is not this one.
+    assert(!AlienPrestige("0 1 \"alienPlayerStats\" \"rank\"") && !AlienPrestige("0 1 \"alienPlayerStats\" \"experience\""));
+    assert(!AlienPrestige("0 0 \"prestige\"") && !AlienPrestige("0 1 \"alienPlayerStats\" \"prestige\" 1") && !AlienPrestige(""));
 
     std::puts("aw_unlock_items: ok");
     return 0;

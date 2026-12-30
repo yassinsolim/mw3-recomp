@@ -397,6 +397,9 @@
         <item>Weteran</item>
     </string-array>
     <string name="bots_against_players">Wszystkie boty przeciwko graczom</string>
+    <string name="bot_backfill">Uzupełniaj puste poczekalnie online botami</string>
+    <string name="bot_backfill_hint">Gdy jesteś gospodarzem meczu publicznego i w około 12 sekund dołączy zbyt mało graczy, uzupełnią go gracze komputerowi o zwyczajnych nazwach i mecz się zacznie. Za każdego gracza, który dołączy, jeden wychodzi, a wraca, gdy gracz odejdzie. Ranga i odblokowania pozostają takie, jakie daje gra. Działa od następnego uruchomienia gry.</string>
+    <string name="bot_backfill_players">Uzupełniaj do %1$d graczy</string>
     <string name="section_match_options">Opcje meczu</string>
     <string name="match_options_hint">Dla meczów hostowanych przez to urządzenie: wszyscy w nich grają według tych zasad, a w meczu hostowanym przez kogoś innego obowiązują zasady tego hosta. Resztę znajdziesz w Game Setup w grze, gdzie widać teraz też Alternate Modes (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Działa od następnego uruchomienia gry.</string>
     <string name="match_gravity">Grawitacja: %1$d</string>
@@ -524,6 +527,14 @@
     <string name="lobby_code_looking">Szukanie poczekalni…</string>
     <string name="lobby_code_found">Znaleziono poczekalnię: dołączanie.</string>
     <string name="lobby_code_not_found">Nikt nie ma otwartej poczekalni z tym kodem.</string>
+    <string name="live_lobbies">Otwarte poczekalnie</string>
+    <string name="live_lobbies_hint">Wybierz poczekalnię, aby dołączyć. Liczba to jej gracze i miejsca; boty ustępują miejsca graczom.</string>
+    <string name="live_lobbies_asking">Pytanie serwera…</string>
+    <string name="live_lobbies_none">W tej grze nie ma teraz otwartej poczekalni. Poszukaj meczu w grze, a twoja pojawi się tutaj dla innych.</string>
+    <string name="live_lobbies_silent">Ten serwer nie ma listy otwartych poczekalni.</string>
+    <string name="live_lobbies_gone">Ta poczekalnia jest pełna albo zamknięta.</string>
+    <string name="live_lobbies_players">Teraz gra: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, boty: %2$d</string>
     <string name="max_rank">Maks. poziom 70</string>
     <string name="unlock_all">Odblokuj wszystko</string>
     <string name="prestige_up">Prestiż +1</string>

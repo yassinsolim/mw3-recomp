@@ -53,9 +53,11 @@ namespace kernel::content
         // The longer stem first where one begins another ("dlc", "dlcinstall").
         static constexpr struct { const char* stem; Kind kind; } kMarkers[] = {
 #if defined(GHOSTS_TITLE)
-            // Ghosts' executables know "dlc<n>.id" and "key<n>.id" alone, and
-            // its install disc's one package is marked dlc1.id.
-            { "dlc", Kind::InstallDisc },
+            // Ghosts' executables know "dlc<n>.id" (1 to 17) and "key<n>.id"
+            // (1 to 4) alone. Its install disc's one package is marked
+            // dlc1.id (PackOf, below); any other dlc is a pack bought for the
+            // game, and a key only says that something is the player's.
+            { "dlc", Kind::MapPack }, { "key", Kind::Bonus },
 #else
             { "dlcinstall", Kind::InstallDisc }, { "dlccompat", Kind::CompatibilityPack },
             { "mdlc", Kind::Bonus }, { "dlc", Kind::MapPack },
@@ -75,7 +77,12 @@ namespace kernel::content
                 const std::string digits = name.substr(stem.size());
                 bool number = !digits.empty() && digits.size() <= 2;
                 for (const char c : digits) number = number && std::isdigit(uint8_t(c));
-                if (number) return { marker.kind, uint32_t(std::atoi(digits.c_str())) };
+                if (!number) continue;
+                const Pack pack{ marker.kind, uint32_t(std::atoi(digits.c_str())) };
+#if defined(GHOSTS_TITLE)
+                if (pack == Pack{ Kind::MapPack, 1 }) return { Kind::InstallDisc, 1 };
+#endif
+                return pack;
             }
         }
         return {};
@@ -93,7 +100,11 @@ namespace kernel::content
         case Kind::MapPack:           return "a map pack (dlc" + number + ".id)";
         case Kind::CompatibilityPack: return "Compatibility Pack " + number;
         case Kind::SeasonPass:        return "the Season Pass";
+#if defined(GHOSTS_TITLE)
+        case Kind::Bonus:             return "an item the player owns (key" + number + ".id)";
+#else
         case Kind::Bonus:             return "a bonus item (mdlc" + number + ".id)";
+#endif
         case Kind::Unknown:           break;
         }
         return "no pack this game knows";
@@ -101,7 +112,13 @@ namespace kernel::content
 
     // Whether the disc's executables are given it; the updated multiplayer is
     // given every pack it can name.
+#if defined(GHOSTS_TITLE)
+    // Ghosts' own disc executables mount a pack by its number and read its
+    // fastfiles from its drive, so there is nothing to keep from them.
+    inline bool DiscTakes(Kind kind) { return kind == Kind::InstallDisc || kind == Kind::Bonus || kind == Kind::MapPack; }
+#else
     inline bool DiscTakes(Kind kind) { return kind == Kind::InstallDisc || kind == Kind::Bonus; }
+#endif
     inline bool UpdateTakes(Kind kind) { return kind != Kind::Unknown; }
 
     enum class Verdict { Given, OtherExecutable, NoMarker, OlderCopy };

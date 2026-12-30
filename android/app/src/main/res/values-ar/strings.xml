@@ -397,6 +397,9 @@
         <item>مخضرم</item>
     </string-array>
     <string name="bots_against_players">كل البوتات ضد اللاعبين</string>
+    <string name="bot_backfill">ملء الردهات الفارغة على الإنترنت بالبوتات</string>
+    <string name="bot_backfill_hint">عندما تستضيف مباراة عامة وينضم إليها عدد قليل جدًا من اللاعبين خلال نحو 12 ثانية، يملؤها لاعبو الحاسوب بأسماء عادية وتبدأ المباراة. يغادر واحد منهم مقابل كل لاعب ينضم، ويعود عندما يغادر لاعب. تبقى الرتبة والفتوحات كما تمنحها اللعبة. يسري عند بدء اللعبة في المرة القادمة.</string>
+    <string name="bot_backfill_players">الملء حتى %1$d لاعبين</string>
     <string name="section_match_options">خيارات المباراة</string>
     <string name="match_options_hint">للمباريات التي يستضيفها هذا الجهاز: يلعب الجميع فيها وفق هذه القواعد، أما المباراة التي يستضيفها غيرك فتُلعب وفق قواعد مضيفها. باقي الخيارات في Game Setup داخل اللعبة، وهو يعرض الآن الأوضاع البديلة (Gun Game وInfected وOne in the Chamber وJuggernaut وTeam Juggernaut وDrop Zone). يسري التغيير عند تشغيل اللعبة في المرة القادمة.</string>
     <string name="match_gravity">الجاذبية: %1$d</string>
@@ -526,6 +529,14 @@
     <string name="lobby_code_looking">جارٍ البحث عن الردهة…</string>
     <string name="lobby_code_found">عُثر على الردهة: جارٍ الانضمام.</string>
     <string name="lobby_code_not_found">لا أحد لديه ردهة مفتوحة بهذا الرمز.</string>
+    <string name="live_lobbies">الردهات المفتوحة الآن</string>
+    <string name="live_lobbies_hint">اختر ردهة للانضمام إليها. الرقم هو لاعبوها وأماكنها؛ تفسح البوتات المجال للاعبين.</string>
+    <string name="live_lobbies_asking">جارٍ سؤال الخادم…</string>
+    <string name="live_lobbies_none">لا توجد ردهة مفتوحة في هذه اللعبة الآن. ابحث عن مباراة في اللعبة وستظهر ردهتك هنا للآخرين.</string>
+    <string name="live_lobbies_silent">ليس لدى هذا الخادم قائمة بالردهات المفتوحة.</string>
+    <string name="live_lobbies_gone">هذه الردهة ممتلئة أو مغلقة.</string>
+    <string name="live_lobbies_players">يلعبون الآن: %1$d</string>
+    <string name="live_lobbies_bots">%1$s، بوتات: %2$d</string>
     <string name="max_rank">أعلى رتبة 70</string>
     <string name="unlock_all">فتح كل شيء</string>
     <string name="prestige_up">Prestige +1</string>

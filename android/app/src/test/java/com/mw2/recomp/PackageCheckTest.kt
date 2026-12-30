@@ -191,6 +191,29 @@ class PackageCheckTest {
     }
 
     /**
+     * World at War's title update 7, read in place and never copied into the repository: set MW2_TEST_WAW_TU7 to its
+     * path to run this (skipped otherwise). Its header says version 8, the disc's, and its name ends in #7.
+     */
+    @Test
+    fun aRealWorldAtWarTitleUpdateIsTakenAndIsWholeByItsOwnHashes() {
+        val path = System.getenv("MW2_TEST_WAW_TU7")
+        Assume.assumeTrue("MW2_TEST_WAW_TU7 is not set", !path.isNullOrEmpty() && File(path).isFile)
+        val worldAtWar = 0x4156081C
+        val file = File(path!!)
+        val head = file.inputStream().use { it.readNBytes(PackageCheck.HEADER) }
+        val real = PackageCheck.header(head, file.length(), worldAtWar, true)
+        assertNull(real.problem)
+        assertTrue(real.update)
+        assertEquals(8, real.version)
+        assertEquals("Call of Duty: World at War Title Update #7", real.name)
+        assertEquals(885, real.blocks)
+        assertEquals(UpdateNeeds.Verdict.Fits, UpdateNeeds.verdict(worldAtWar.toLong(), real.version, real.name))
+        val blocks = PackageCheck.readBlocks({ file.inputStream() }, real.blocks)
+        assertTrue("${file.name}: ${blocks?.detail}", blocks?.whole == true)
+        assertEquals(PackageCheck.Problem.OTHER_GAME, PackageCheck.header(head, file.length(), game, true).problem)
+    }
+
+    /**
      * Black Ops II's title update 18 says 2 in its header, as the disc's version: it is taken whatever the version
      * (UpdateNeeds says so), and a game with no update refuses it as one.
      */

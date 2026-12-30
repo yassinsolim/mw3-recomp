@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
-import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -1702,6 +1701,8 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_BOTS", if (prefs.botCount > 0) prefs.botCount.toString() else "")
             NativeBridge.nativeSetOption("MW2_BOT_SKILL", prefs.botSkill.toString())
             NativeBridge.nativeSetOption("MW2_BOT_TEAMS", if (prefs.botsAgainstPlayers) "against" else "")
+            if (Title.hasBotBackfill)
+                BotBackfill.forRun(prefs.botBackfill, prefs.botBackfillPlayers).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         }
         // Everything unlocked, every title (docs/unlocks.md).
         UnlockSwitch.forRun(prefs.unlockEverything).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
@@ -1899,7 +1900,10 @@ class GameActivity : PadActivity(), NativeListener {
             rows.add(GameMenu.Entry(getString(R.string.join_game)) { menu.close(); pickNetworkPeer() })
             socialPages?.let { pages ->
                 if (social != null) rows.add(GameMenu.Entry(getString(R.string.social_title)) { pages.open() })
-                else rows.add(GameMenu.Entry(getString(R.string.lobby_code)) { pages.openLobby() })
+                else {
+                    if (prefs.networkBackend == "server") rows.add(GameMenu.Entry(getString(R.string.live_lobbies)) { pages.openLive() })
+                    rows.add(GameMenu.Entry(getString(R.string.lobby_code)) { pages.openLobby() })
+                }
             }
         }
         // Modern Warfare 2's stat cheats write that game's stats file
@@ -3046,16 +3050,9 @@ class GameActivity : PadActivity(), NativeListener {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // The texture cache is the only thing here big enough to be worth
-        // giving back, and it can rebuild what it drops
-        // (runtime/android/perf.cpp).
-        // UI_HIDDEN (20) says the window went away, not that memory is
-        // short, and it arrives on every switch away. It is passed on so the
-        // runtime can say so in the log, but the levels that mean pressure
-        // while running are RUNNING_LOW and RUNNING_CRITICAL.
-        if (NativeBridge.isLoaded() && level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            NativeBridge.nativeTrimMemory(level)
-        }
+        // What the runtime gives back it can rebuild: textures, the staging
+        // of their uploads, shaders no draw has taken (android/perf.cpp).
+        if (MemoryTrim.tellsRuntime(level, NativeBridge.isLoaded())) NativeBridge.nativeTrimMemory(level)
     }
 
     override fun onDestroy() {

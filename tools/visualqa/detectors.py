@@ -721,6 +721,13 @@ def from_log(log, t, expect_driver=None, exempt=(), by_hand=False, levels=0):
         # A run somebody played and closed has no closing report either, and is not a run that died.
         findings.append(Finding("unfinished", NOTE if by_hand else FAIL, float(last),
                                 f"the log has no closing report: the run stopped or was killed after second {last}"))
+    if log.exit_reason == "the Vulkan device was lost":
+        # The driver reset the graphics chip (a GPU hang or fault): the run still writes its closing report, so
+        # "unfinished" does not see it. Nobody playing does it on purpose, so a run by hand fails on it as well.
+        at = log.exit_at if log.exit_at is not None else float(log.seconds[-1].second if log.seconds else 0)
+        findings.append(Finding("device-lost", FAIL, at,
+                                f"the run ended early at {at:.1f} s: the Vulkan device was lost "
+                                "(the driver reset the graphics chip after a GPU hang or fault)"))
 
     def exempted(seconds):
         return any(start <= seconds <= end for start, end in exempt)

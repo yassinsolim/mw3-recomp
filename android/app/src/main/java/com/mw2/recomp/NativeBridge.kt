@@ -257,6 +257,18 @@ object NativeBridge {
     /** How that search goes: CodeSearch's place in online/service.h. */
     external fun nativeLobbyCodeState(): Int
 
+    /** Ask the relay for this game's open lobbies. */
+    external fun nativeBrowseLobbies()
+
+    /** Its last answer, as LiveLobbies reads it. */
+    external fun nativeLiveLobbies(): ByteArray
+
+    /** Join the open lobby with this token. False when the network has none. */
+    external fun nativeEnterLobby(token: Long): Boolean
+
+    /** How that goes: CodeSearch's place in online/service.h. */
+    external fun nativeEnterState(): Int
+
     // ---- the graphics driver ----------------------------------------------
 
     /** An unpacked driver folder and the library inside it, or "" for the system's. */

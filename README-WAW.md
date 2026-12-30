@@ -58,8 +58,8 @@ No PC is needed. You need your own *Call of Duty: World at War* disc as an
    Android asks to allow notifications and to install the app's build tools:
    the screen says what to tap. Keep the charger in; you can leave the app,
    and a notification shows how far it is.
-4. **Play.** Tap **Continue without DLC** (map packs are not supported in
-   this game yet), then **PLAY** for the campaign. **NAZI ZOMBIES**,
+4. **Play.** Tap **Continue without DLC** (or add your own map packs, see
+   Known limits), then **PLAY** for the campaign. **NAZI ZOMBIES**,
    **MULTIPLAYER** and **BOTS** are entries of their own on the app's start
    screen.
 
@@ -118,7 +118,8 @@ and attach that file. See [Known limits](#known-limits) and
 - **Your own *Call of Duty: World at War* Xbox 360 disc as an `.iso`**
   (7.8 GB; 7,835,492,352 bytes for the disc this was made with).
 - **The version:** the USA/Europe disc of 2008, as it is on the disc (no
-  title update). Its two executables are checked by their SHA-256
+  title update; the map packs' is added in the app, see
+  [Known limits](#known-limits)). Its two executables are checked by their SHA-256
   (`default.xex` `a2ab3112…`, `default_mp.xex` `d0559721…`); any other disc
   is refused rather than built wrong. Other regions' discs and the Platinum
   Hits pressing were not tried: if yours is refused, tell us which it is.
@@ -178,10 +179,10 @@ This is a first release. What has **not** been shown:
 - **Saving was checked on one level.** Semper Fi's checkpoint at the beach
   comes back with Resume Game on both phones after the app was closed; no
   other level's was tried, and Mission Select after a finished level was not.
-- **Nazi Zombies is the disc's one map**, Nacht der Untoten. Verrückt, Shi
-  No Numa and Der Riese came as paid map packs with a title update, and
-  neither is supported. On the phones only the first rounds were played; a
-  wall weapon and the mystery box were not tried anywhere.
+- **Nazi Zombies is the disc's one map**, Nacht der Untoten, unless you add
+  title update 7 and the map packs that hold Verrückt, Shi No Numa and Der Riese. On the phones
+  only the first rounds were played; a wall weapon and the mystery box were
+  not tried anywhere.
 - **Online play was seen on Windows, and once with a phone.** With the
   network set to a relay (**Settings**, **Network**, **Online**), two PC
   copies met in the multiplayer's Find Match and System Link, in the co-op
@@ -191,7 +192,18 @@ This is a first release. What has **not** been shown:
   not tried ([docs/multiplayer.md](docs/multiplayer.md#world-at-war-online-29-november-2026)).
   Without a relay, co-op is split screen on one device, which needs a second
   controller; it was tried with a scripted one.
-- **Map packs and the title update are not supported.** Skip **Add DLC**.
+- **Map packs were never tried with a real one.** **Add DLC** takes your own
+  packages: the console's folder `Content\0000000000000000\4156081C`, with the
+  packs in `00000002` and the game's title update 7 in `000B0000` (3.7 MB). The
+  packs are for the updated game, so add both. The app then builds the updated
+  campaign and multiplayer on your device, and a pack's zombie maps appear
+  under **NAZI ZOMBIES**. Without the update, or with it removed again, the
+  game is the disc's version. The updated game writes its saves in a newer
+  form: it reads your saves of the disc's version, but the disc's version does
+  not read the ones it writes. Matches between the two versions are not
+  possible
+  ([docs/dlc.md](docs/dlc.md#world-at-war-map-packs-and-the-later-zombie-maps),
+  [docs/title-updates.md](docs/title-updates.md#world-at-war)).
 - **The frame rate is not locked.** The Flip 2 holds 57 to 60. The Thor
   runs Semper Fi's village fight at about 103 to 110 and the rest at 116 to
   118: the game's own worker threads keep the processor busy there, not the
@@ -313,6 +325,11 @@ sources they hold.
 The app builds the game by itself; you need none of this to play. It is for
 building on a PC instead, and for the Windows game.
 
+- **Windows PC, with a window**: `waw-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/waw-recomp/releases)
+  (releases after v0.1.6). Choose your `.iso` and a folder, press Build, then
+  Play; it needs no Git and no command window
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - **Windows PC**: get the code (`git clone https://github.com/yassinsolim/waw-recomp.git C:\waw`,
   a short path without spaces), connect the phone over USB with USB debugging
   on, and run

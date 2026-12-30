@@ -1204,6 +1204,15 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_BOTS_AGAINST_PLAYERS, false)
         set(value) = store.edit().putBoolean(KEY_BOTS_AGAINST_PLAYERS, value).apply()
 
+    /** Bots in a public lobby this device hosts and nobody joins, and how many players they fill it up to (BotBackfill). */
+    var botBackfill: Boolean
+        get() = store.getBoolean(KEY_BOT_BACKFILL, true)
+        set(value) = store.edit().putBoolean(KEY_BOT_BACKFILL, value).apply()
+
+    var botBackfillPlayers: Int
+        get() = store.getInt(KEY_BOT_BACKFILL_PLAYERS, BotBackfill.USUAL).coerceIn(BotBackfill.FEWEST, BotBackfill.MOST)
+        set(value) = store.edit().putInt(KEY_BOT_BACKFILL_PLAYERS, value.coerceIn(BotBackfill.FEWEST, BotBackfill.MOST)).apply()
+
     /**
      * Modern Warfare 3's multiplayer: what the matches this device hosts are
      * played with (MW2_MATCH_*, runtime/match_options.cpp) -- gravity (800 is
@@ -1504,6 +1513,8 @@ class Prefs(context: Context) {
         private const val KEY_BOT_COUNT = "botCount"
         private const val KEY_BOT_SKILL = "botSkill"
         private const val KEY_BOTS_AGAINST_PLAYERS = "botsAgainstPlayers"
+        private const val KEY_BOT_BACKFILL = "botBackfill"
+        private const val KEY_BOT_BACKFILL_PLAYERS = "botBackfillPlayers"
         private const val KEY_MAP_VOTE = "mapVote"
         /**
          * A server has 18 slots and the host keeps one. Advanced Warfare's

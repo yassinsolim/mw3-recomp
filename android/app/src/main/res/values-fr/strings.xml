@@ -397,6 +397,9 @@
         <item>Vétéran</item>
     </string-array>
     <string name="bots_against_players">Tous les bots contre les joueurs</string>
+    <string name="bot_backfill">Compléter les salons en ligne vides avec des bots</string>
+    <string name="bot_backfill_hint">Quand vous hébergez un match public et que trop peu de joueurs arrivent en 12 secondes environ, des joueurs contrôlés par l’ordinateur aux noms ordinaires le complètent et le match commence. L’un d’eux part pour chaque joueur qui arrive, et revient quand un joueur part. Le rang et les déblocages restent ceux que donne le jeu. Prend effet au prochain démarrage du jeu.</string>
+    <string name="bot_backfill_players">Compléter jusqu’à %1$d joueurs</string>
     <string name="section_match_options">Options de partie</string>
     <string name="match_options_hint">Pour les parties hébergées par cet appareil : tous les joueurs suivent ces règles, et une partie hébergée par quelqu\'un d\'autre suit celles de cet hôte. Game Setup dans le jeu propose le reste et affiche désormais ses modes alternatifs (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Prend effet au prochain lancement du jeu.</string>
     <string name="match_gravity">Gravité : %1$d</string>
@@ -523,6 +526,14 @@
     <string name="lobby_code_looking">Recherche du salon…</string>
     <string name="lobby_code_found">Salon trouvé : connexion en cours.</string>
     <string name="lobby_code_not_found">Personne n’a de salon ouvert avec ce code.</string>
+    <string name="live_lobbies">Salons ouverts</string>
+    <string name="live_lobbies_hint">Choisissez un salon pour le rejoindre. Le nombre indique ses joueurs et ses places ; les bots laissent la place aux joueurs.</string>
+    <string name="live_lobbies_asking">Interrogation du serveur…</string>
+    <string name="live_lobbies_none">Aucun salon ouvert dans ce jeu pour le moment. Cherchez un match dans le jeu, et le vôtre apparaîtra ici pour les autres.</string>
+    <string name="live_lobbies_silent">Ce serveur n’a pas de liste des salons ouverts.</string>
+    <string name="live_lobbies_gone">Ce salon est plein ou fermé.</string>
+    <string name="live_lobbies_players">En jeu : %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bots : %2$d</string>
     <string name="max_rank">Rang max 70</string>
     <string name="unlock_all">Tout débloquer</string>
     <string name="prestige_up">Prestige +1</string>

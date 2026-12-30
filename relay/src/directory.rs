@@ -26,7 +26,7 @@ pub struct Listing {
 }
 
 impl Listing {
-    fn value(&self, id: u32) -> Option<u32> {
+    pub fn value(&self, id: u32) -> Option<u32> {
         self.attributes.iter().find(|(key, _)| *key == id).map(|(_, value)| *value)
     }
 

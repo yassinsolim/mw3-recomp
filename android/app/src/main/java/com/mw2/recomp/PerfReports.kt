@@ -518,7 +518,8 @@ class PerfSession(private val context: Context, private val title: Title, privat
             session + mapOf(
                 "game" to game,
                 // Black Ops III is only ever its title update's; its titles are the multiplayer and the zombies.
-                "game_version" to if ((title == Title.MULTIPLAYER && TitleUpdate.inUse) || TitleUpdate.required) "title update" else "disc",
+                // The campaign is the update's where that has a library of its own.
+                "game_version" to if (TitleUpdate.required || (TitleUpdate.inUse && (title == Title.MULTIPLAYER || TitleUpdate.LIBRARY_SP.isNotEmpty()))) "title update" else "disc",
                 "mode" to when {
                     Title.isBo3 -> if (title == Title.MULTIPLAYER) "zombies" else "multiplayer"
                     title == Title.MULTIPLAYER -> "multiplayer"

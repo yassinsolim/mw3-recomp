@@ -1,6 +1,7 @@
 #include "xex.h"
 #include "crypto.h"
 
+#include <algorithm>
 #include <cstring>
 #include <map>
 
@@ -93,8 +94,14 @@ bool install::xex::Image(const std::vector<uint8_t>& file, std::vector<uint8_t>&
     }
 
     image.clear();
-    // An executable a title update was applied to is stored as it is.
-    if (compression == 0) image.assign(file.begin() + dataOffset, file.end());
+    // An executable a title update was applied to is stored as it is. Where
+    // the update made the image smaller, what the patcher left behind it is
+    // not the image (xex_patcher_moves.cpp).
+    if (compression == 0)
+    {
+        const size_t size = std::min(file.size() - dataOffset, size_t(Be32(file, security + 4)));
+        image.assign(file.begin() + dataOffset, file.begin() + dataOffset + size);
+    }
     // Basic compression: runs of data, each followed by a run of zeros.
     size_t read = 0;
     for (uint32_t block = 8; compression == 1 && block + 8 <= formatSize; block += 8)

@@ -73,10 +73,14 @@ tasks.configureEach {
             val all = gameLibraries?.let { File(it, "arm64-v8a").listFiles() }.orEmpty()
             // Advanced Warfare's and Call of Duty 4's may hold a third: the
             // multiplayer as the title update makes it (docs/dlc.md,
-            // docs/title-updates.md). Black Ops III's second is its zombies'.
+            // docs/title-updates.md); World at War's both of its two again.
+            // Black Ops III's second is its zombies'.
             val second = if (game == "bo3") "libbo3zmgame.so" else "lib${game}mpgame.so"
-            val third = mapOf("aw" to "libawmp17game.so", "cod4" to "libcod4mptu4game.so")[game]
-            val own = setOf("lib${game}game.so", second) + setOfNotNull(third)
+            val updates = mapOf(
+                "aw" to setOf("libawmp17game.so"), "cod4" to setOf("libcod4mptu4game.so"),
+                "waw" to setOf("libwawtu7game.so", "libwawmptu7game.so"),
+            )[game].orEmpty()
+            val own = setOf("lib${game}game.so", second) + updates
             val needed = setOf("lib${game}game.so", second)
             if (all.none { it.name in needed }) {
                 throw GradleException(

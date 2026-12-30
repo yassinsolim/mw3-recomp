@@ -44,10 +44,10 @@ sector 1783934.
 It is the disc's own build, no title update. The campaign, co-op, **Nazi
 Zombies' first map and thirteen multiplayer maps are on the disc**: none needs
 a title update to start. The later zombie maps (Verrückt, Shi No Numa, Der
-Riese) and the map packs' multiplayer maps came as paid downloads that need a
-title update: the owner would copy the title update and the Map Pack 1 to 3
-packages (`Content\0000000000000000\4156081C\000B0000` and `00000002`) off his
-console. **Open**: none of that was looked at.
+Riese) and the map packs' multiplayer maps came as paid downloads, for the game
+as title update 7 makes it. What each version does with such a package, and
+what is still unknown without one, is in
+[dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps).
 
 Bink is linked in, as in Call of Duty 4. Of the 238 imports 27 are logging
 stubs (`gen_kernel_stubs.py`): the Io*/Stfs* device calls, `RtlUnwind`,
@@ -298,8 +298,8 @@ Little Resistance's landing run (a scripted view, daylight).
    (sub_8242CF40) puts every entry into the queues; a worker that has
    found nothing for 100 microseconds now waits until that function has
    counted an entry in, or a millisecond has passed, and does not wait
-   while a queue still counts one (`runtime/waw_job_wait.cpp`, the
-   campaign's executable on Android only; `MW2_JOB_IDLE_WAIT_US`).
+   while a queue still counts one (`runtime/waw_job_wait.cpp`, on Android
+   only, in the multiplayer's executable too; `MW2_JOB_IDLE_WAIT_US`).
    116.5 frames a second over five runs against 112.8 over three without,
    and a third to a fifth of the time under 108 (the table above). The
    main thread's own wait for its jobs (sub_8242CDC8) still goes round
@@ -314,20 +314,19 @@ Little Resistance's landing run (a scripted view, daylight).
    took 99% of a core each (199% of the game's process on the AYN Thor, in a
    match with bots and in the menu after it). Its lap's first line now holds
    them while the game is held (`runtime/waw_job_wait.cpp`,
-   `tests/waw_job_wait_test.cpp`); the idle wait stays off there, so in play
-   they go round as before: 85% of a core each in a match with bots (84.8 and
-   84.8 over 12 s) and 87% each in its menu, two cores of heat for every
-   multiplayer player. A sleeping wait there would have to end at the same
-   place the campaign's does (`T_Job_Add`'s count of entries), and was not
-   measured.
+   `tests/waw_job_wait_test.cpp`). In play they went round as before, 81 to
+   85% of a core each in a match with bots, until 30 December: the idle wait
+   and the campaign's other sleeps are on there too, and they take 7 to 9%
+   (docs/switches.md has the power). The render back end's wait for the
+   graphics chip (`T_JOB_UNTIL_RETIRED`) is still the campaign's alone: the
+   multiplayer's takes 98% of a core in the menu.
 4. Done: the launcher's report target is World at War's own repository
    and form option (`launcher/report.cpp`, compiled with this title's
    defines; the repository is private until the owner releases it).
-5. The downloadable maps and the title update. DLC is hidden until the map
-   packs and the title update are proven: the app offers no DLC step in its setup (two
-   steps, the disc and the build) and no Add DLC in the launcher, as Black
-   Ops' does (`Dlc.offered`, `SetupStepsTest`); the packs need the title
-   update, which this port does not run.
+5. The downloadable maps. Title update 7 is ported from a real package
+   ([title-updates.md](title-updates.md#world-at-war)); no real map pack was
+   at hand ([dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)
+   says what one has to show).
 6. The app's Nazi Zombies text: the thirteen translations were read for
    sense on 28 November 2026, without a native reader. French, Korean and
    Turkish were put in the register the rest of each file uses (vous, 해요,

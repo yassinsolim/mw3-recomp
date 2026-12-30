@@ -829,6 +829,21 @@ add_executable(prepared-release-test
 target_include_directories(prepared-release-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME prepared-release COMMAND prepared-release-test)
 
+# How much of a phone's memory the texture cache may hold, and when it gives
+# some back (runtime/memory_policy.h): the budget by the phone's memory, the
+# levels of onTrimMemory and of what the kernel has left, MW2_MEMORY_LOW_MB.
+add_executable(memory-policy-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/memory_policy_test.cpp")
+target_include_directories(memory-policy-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME memory-policy COMMAND memory-policy-test)
+
+# Which images go past the texture cache's budget, and how large the staging of
+# its uploads is (runtime/gpu/vulkan/texture_eviction.h, staging_size.h).
+add_executable(texture-eviction-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/texture_eviction_test.cpp")
+target_include_directories(texture-eviction-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME texture-eviction COMMAND texture-eviction-test)
+
 # Which devices reset the title's occlusion brackets' queries from the host and
 # which bracket does (runtime/occlusion_reset.h): MW2_HOST_QUERY_RESET, and
 # the bracket the title left open, which is reset in the recording.
@@ -1190,6 +1205,15 @@ add_executable(bot-slot-test
 target_include_directories(bot-slot-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-slot COMMAND bot-slot-test)
 
+# ---- bots in a public lobby nobody joins -------------------------------------
+# When a lobby is filled, with how many bots, who makes room for whom and when
+# it stays as it was (runtime/bot_backfill.h). bot_backfill.cpp itself is built
+# beside bots.cpp below.
+add_executable(bot-backfill-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bot_backfill_test.cpp")
+target_include_directories(bot-backfill-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME bot-backfill COMMAND bot-backfill-test)
+
 # ---- which default class a bot asks for -------------------------------------
 # MW2_BOT_CLASS=<1-5|random> and the console's `bots class` (runtime/bot_class.h,
 # bots.cpp, C0436): a player's answer is read, one that is not an answer keeps
@@ -1213,7 +1237,8 @@ add_test(NAME bot-class COMMAND bot-class-test)
 # counts the lines), and share a lock: they build in one directory.
 function(mw2_bots_compile_object name)
     add_library(bots-compile-${name} OBJECT EXCLUDE_FROM_ALL
-        "${MW2_RUNTIME}/bots.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/bots_compile_guard.cpp")
+        "${MW2_RUNTIME}/bots.cpp" "${MW2_RUNTIME}/bot_backfill.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/bots_compile_guard.cpp")
     target_include_directories(bots-compile-${name} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/stubs/bots" "${MW2_RUNTIME}")
     target_compile_definitions(bots-compile-${name} PRIVATE MW2_SPLIT_GAME=1 ${ARGN})
@@ -1234,9 +1259,12 @@ add_test(NAME bots-compile-cod4mptu4
 set_tests_properties(bots-compile-mw2mp bots-compile-mw3mp bots-compile-cod4mp bots-compile-cod4mptu4
     PROPERTIES RESOURCE_LOCK bots_compile)
 mw2_bots_compile_object(wawmp MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1)
+mw2_bots_compile_object(wawmptu7 MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1 WAW_TU7=1)
 add_test(NAME bots-compile-wawmp
     COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-wawmp)
-set_tests_properties(bots-compile-wawmp PROPERTIES RESOURCE_LOCK bots_compile)
+add_test(NAME bots-compile-wawmptu7
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-wawmptu7)
+set_tests_properties(bots-compile-wawmp bots-compile-wawmptu7 PROPERTIES RESOURCE_LOCK bots_compile)
 
 # ---- a game left in the background ------------------------------------------
 # The gate the frame loop and the mixer stop at while the app is not in front

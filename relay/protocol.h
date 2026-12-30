@@ -32,6 +32,29 @@ constexpr static const size_t FOUND_PER_PAGE = 12;
 /// what the title asks for
 constexpr static const size_t MOST_RESULTS = 50;
 
+/// Attributes of an Advert that say what its lobby is like, for Browse alone:
+/// four letters each, which no title numbers its own like. The map's file
+/// name takes MAP_WORDS of them from MAP_NAME on, four characters in each,
+/// NUL-padded.
+constexpr static const uint32_t MAP_NAME = 1296126000;
+
+constexpr static const size_t MAP_WORDS = 5;
+
+/// the people in it, without its bots
+constexpr static const uint32_t HUMANS = 1213549902;
+
+/// the players it has room for, whoever is in it
+constexpr static const uint32_t SLOTS = 1397509972;
+
+constexpr static const uint32_t BOTS = 1112495187;
+
+/// 1 in a match, 0 in the lobby before one
+constexpr static const uint32_t PLAYING = 1347174745;
+
+constexpr static const size_t LOBBIES_PER_PAGE = 12;
+
+constexpr static const size_t MOST_LOBBIES = 48;
+
 constexpr static const size_t CHUNK_BYTES = 1024;
 
 /// what the title has room for
@@ -87,6 +110,12 @@ enum Kind : uint8_t {
   Kind_FileAsk = 16,
   /// relay: a FileChunk, and the bytes
   Kind_FileChunk = 17,
+  /// copy: a Browse
+  Kind_Browse = 18,
+  /// relay: a LobbiesPage, then its GameCounts and LobbyRows
+  Kind_Lobbies = 19,
+  /// copy: an Enter; Results answers it
+  Kind_Enter = 20,
 };
 
 struct Header {
@@ -183,6 +212,52 @@ struct FileChunk {
   uint32_t offset;
 };
 
+struct Browse {
+  /// the asker's number for it, in its LobbiesPages
+  uint32_t browse;
+};
+
+struct LobbiesPage {
+  uint32_t browse;
+  /// lobbies in the whole answer
+  uint16_t total;
+  /// the first of this page's, in it
+  uint16_t first;
+  /// on this page
+  uint16_t count;
+  /// the GameCounts before the lobbies; the first page alone has any
+  uint8_t games;
+  uint8_t pad[1];
+};
+
+/// How many play one game, whatever its version.
+struct GameCount {
+  uint32_t title;
+  uint16_t players;
+  uint16_t lobbies;
+};
+
+struct LobbyRow {
+  /// what Enter takes; it means nothing to anyone but the relay
+  uint64_t token;
+  uint8_t humans;
+  uint8_t slots;
+  uint8_t playing;
+  uint8_t bots;
+  /// the playlist's name, UTF-8, NUL-padded; empty when it is not known
+  uint8_t mode[32];
+  /// the map's file name, NUL-padded; empty in a lobby
+  uint8_t map[28];
+};
+
+struct Enter {
+  /// a LobbyRow's
+  uint64_t token;
+  /// the asker's number for it, in the ResultsPage
+  uint32_t search;
+  uint8_t pad[4];
+};
+
 }  // namespace relay
 
 namespace relay
@@ -198,4 +273,8 @@ namespace relay
     static_assert(sizeof(Search) == 12);
     static_assert(sizeof(Found) == 88);
     static_assert(sizeof(ResultsPage) == 12);
+    static_assert(sizeof(LobbiesPage) == 12);
+    static_assert(sizeof(GameCount) == 8);
+    static_assert(sizeof(LobbyRow) == 72);
+    static_assert(sizeof(Enter) == 16);
 }

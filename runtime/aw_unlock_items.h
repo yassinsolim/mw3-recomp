@@ -147,4 +147,25 @@ namespace awunlock
         if (!digits || member >= kSquadMembers || asked.compare(at, std::string::npos, kEnd) != 0) return -1;
         return member;
     }
+
+    // Extinction. Its classes, pistols and abilities are rows of two tables
+    // whose third column is the rank a row opens at; the menus look the rank
+    // up by the row's name and compare it with the player's
+    // (ui/lui/mp_menus/aliens.lua, aliensloadout.lua).
+    inline bool AlienRankGate(const char* table, int column)
+    {
+        return column == 2 && (std::strcmp(table, "mp/alien/perks_tree.csv") == 0 || std::strcmp(table, "mp/alien/dpad_tree.csv") == 0);
+    }
+
+    // Relics, the handicaps a player may take: the menus offer as many as he
+    // has prestiges, and none before the first. Five is the title's highest
+    // for both, so the menus also show the last prestige's badge and call the
+    // next rank the last.
+    inline constexpr int kAlienRelics = 5;
+    inline bool AlienPrestige(const std::string& asked)
+    {
+        static constexpr char kEnd[] = " \"alienPlayerStats\" \"prestige\"";
+        const size_t end = sizeof kEnd - 1;
+        return asked.size() > end && asked.compare(asked.size() - end, end, kEnd) == 0;
+    }
 }

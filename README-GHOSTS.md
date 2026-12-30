@@ -176,7 +176,7 @@ Squads' Safeguard 60.0 over 60 s (59.5).
 | Extinction (from **EXTINCTION, SQUADS**) | ✅ | Thor and Flip 2: Point of Contact alone, the drill planted and the hive drilled, the aliens fought to the match's end. The first hive destroyed on the Flip 2 the day before and on PC |
 | Squads | ⚠️ | Flip 2 and PC: Safeguard starts and plays; see Known limits |
 | Online (Find Match, Private Match) | ⚠️ | PC only, through the project's relay: two copies met in a public and in a private Team Deathmatch. Not tried between phones |
-| Everything unlocked | ✅ | PC: weapons, attachments, perks and the ten squad members read as unlocked with 0 Squad Points; nothing is written to your profile, and turning the switch off brings the prices back |
+| Everything unlocked | ✅ | PC: weapons, attachments, perks and the ten squad members read as unlocked with 0 Squad Points, and Extinction's classes, pistols, abilities and relics at rank 1; nothing is written to your profile, and turning the switch off brings the prices and locks back. Take Extinction's relics off first: the menus hide them without the switch until your first prestige |
 | Field of view, looking by touch | ✅ | Thor: both in a match and in Ghost Stories |
 
 ## Known limits
@@ -203,7 +203,8 @@ This is a first release. What is **not** right, or has not been shown:
 - **Sound was never judged by ear**: the mixer runs and drops nothing, and
   that is all that was measured.
 - **The other languages on the install disc were not tried.**
-- **No title update, no map packs.** The app takes the discs' content only.
+- **No title update, no map packs.** The app takes the discs' content only:
+  no pack was at hand to try ([docs/dlc.md](docs/dlc.md#ghosts-map-packs)).
 - **Online play was not tried on a phone against another player.**
 - **No performance reports** from this game yet, opt-in or otherwise.
 - **Mali: it runs, but slowly.** On the
@@ -276,6 +277,10 @@ the repositories differ only in which app their releases carry.
   [docs/runtime.md](docs/runtime.md), [docs/rendering.md](docs/rendering.md).
   The game is built as Advanced Warfare is: that game's Xbox 360 build is a
   later build of the same engine.
+- The Windows game: `ghosts-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/ghosts-recomp/releases)
+  (releases after v0.1.4) builds it from your two `.iso` files
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - Building on a PC: `setup\setup.cmd -Game ghosts -Iso <game disc> -InstallIso <install disc>`
   (Windows, 5 min 44 s) or `bash setup/setup.sh --game ghosts --iso <game disc> --install-iso <install disc>`
   (Linux; 7 min 4 s from a fresh clone under WSL).

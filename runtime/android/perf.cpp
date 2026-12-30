@@ -17,6 +17,7 @@
 #include "../env.h"
 #include "../log.h"
 #include "../adreno_class.h"
+#include "../memory_policy.h"
 #include "uclamp.h"
 #include "../gpu/vulkan/texture_cache.h"
 #include "../gpu/vulkan/renderer.h"
@@ -31,11 +32,13 @@
 
 #include <algorithm>
 #include <cerrno>
+#include <chrono>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
 #include <mutex>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace
@@ -131,34 +134,116 @@ namespace
              g_bigCoreCount, (unsigned long long)fastest, haveCapacity ? "capacity" : "clock");
     }
 
-    uint64_t MemInfoKB(const char* key)
+    // A "Key:  n kB" line of one of the kernel's text files, in kB; 0 where there is none.
+    uint64_t KilobytesOf(const char* path, const char* key)
     {
-        FILE* file = std::fopen("/proc/meminfo", "r");
+        FILE* file = std::fopen(path, "r");
         if (!file) return 0;
         char line[256];
         const size_t length = std::strlen(key);
         uint64_t value = 0;
         while (std::fgets(line, sizeof line, file))
         {
-            if (std::strncmp(line, key, length) != 0) continue;
-            const char* at = line + length;
-            while (*at == ':' || *at == ' ' || *at == '\t') at++;
-            value = std::strtoull(at, nullptr, 10);
+            if (std::strncmp(line, key, length) != 0 || line[length] != ':') continue;
+            value = std::strtoull(line + length + 1, nullptr, 10);
             break;
         }
         std::fclose(file);
         return value;
     }
 
-    uint64_t g_fullTextureBudget = 0;
+    uint64_t MemInfoKB(const char* key) { return KilobytesOf("/proc/meminfo", key); }
 
-    // The guest's own 512 MB bank, its 440 MB heap and the image are not
-    // negotiable; what is left over is what the renderer may cache. A sixth of
-    // the device's memory keeps a 4 GB phone alive with room for the system.
-    uint32_t DeviceTextureMB(uint32_t totalMB)
+    // The budget with no pressure and how short of memory the phone is (memory_policy.h), which the app's main
+    // thread (onTrimMemory, the in-game menu) and the memory thread below both set.
+    std::mutex g_memoryLock;
+    uint64_t g_fullTextureBudget = 0;
+    memory_policy::Pressure g_pressure;
+
+    uint64_t NowMs()
     {
-        return totalMB >= 12000 ? 1536 : std::clamp(totalMB / 6, 128u, 1024u);
+        return uint64_t(std::chrono::duration_cast<std::chrono::milliseconds>(
+            std::chrono::steady_clock::now().time_since_epoch()).count());
     }
+
+    const char* NameOf(memory_policy::Level level)
+    {
+        switch (level)
+        {
+        case memory_policy::Level::Low:      return "short";
+        case memory_policy::Level::Critical: return "very short";
+        default:                             return "enough";
+        }
+    }
+
+    // Under g_memoryLock: the budget the level leaves, once the renderer has one.
+    void ApplyLevel()
+    {
+        const uint64_t budget = vk::textures::Budget();
+        if (!budget) return;
+        if (!g_fullTextureBudget) g_fullTextureBudget = budget;
+        const uint64_t wanted = memory_policy::Budget(g_fullTextureBudget, g_pressure.Now());
+        if (wanted != budget) vk::textures::SetBudget(wanted);
+    }
+
+    // From Android 14 on nothing tells an app in front that memory is short, so this thread looks every two seconds
+    // (one read of /proc/meminfo) and does what onTrimMemory would have asked; and once a minute it writes what the
+    // process holds to the log, so the log of a run that was killed says it too.
+    void WatchMemory()
+    {
+        platform::SetThreadName("memory watch");
+        const uint32_t totalMB = android::perf::TotalMemoryMB();
+        const uint32_t lowMB = uint32_t(env::Number("MW2_MEMORY_LOW_MB", memory_policy::LowMB(totalMB)));
+        const uint32_t criticalMB = std::min(memory_policy::CriticalMB(totalMB), lowMB / 5 * 3);
+        LOGI("perf: textures are let go below %u MB of memory available, and more of them below %u MB", lowMB,
+             criticalMB);
+        for (uint32_t lap = 1;; lap++)
+        {
+            std::this_thread::sleep_for(std::chrono::seconds(2));
+            if (lap % 30 == 0) LOGI("perf: %s", android::perf::MemoryLine().c_str());
+            const uint32_t availableMB = android::perf::AvailableMemoryMB();
+            if (!availableMB) continue;
+            memory_policy::Level before, now;
+            {
+                std::lock_guard lock(g_memoryLock);
+                before = g_pressure.Now();
+                now = g_pressure.Update(NowMs(), availableMB, lowMB, criticalMB);
+                // Every lap: the renderer may have come up after the level was entered.
+                if (now != before || now != memory_policy::Level::None) ApplyLevel();
+            }
+            if (now == before) continue;
+            LOGI("perf: memory is %s; the texture budget is now %llu MB; %s", NameOf(now),
+                 (unsigned long long)(vk::textures::Budget() >> 20), android::perf::MemoryLine().c_str());
+            if (now < before) continue;
+            // The shaders no draw has taken only where it is that or the process: a draw that wants one after all
+            // compiles it where it stands.
+            if (now == memory_policy::Level::Critical)
+                vk::renderer::ReleasePrepared("the phone is very short of memory");
+            platform::ReturnFreedMemory();
+        }
+    }
+}
+
+// The graphics driver's memory is not in the resident set on every phone, so the textures and their staging are said
+// apart.
+std::string android::perf::MemoryLine()
+{
+    const vk::textures::Memory held = vk::textures::Held();
+    const auto mb = [](uint64_t bytes) { return (unsigned long long)(bytes >> 20); };
+    memory_policy::Level level;
+    {
+        std::lock_guard lock(g_memoryLock);
+        level = g_pressure.Now();
+    }
+    char text[256];
+    std::snprintf(text, sizeof text,
+                  "memory: %llu MB resident, %llu MB swapped, %u of %u MB available (%s); textures %llu of %llu MB in"
+                  " %llu MB of blocks, staging %llu MB",
+                  (unsigned long long)(KilobytesOf("/proc/self/status", "VmRSS") >> 10),
+                  (unsigned long long)(KilobytesOf("/proc/self/status", "VmSwap") >> 10), AvailableMemoryMB(),
+                  TotalMemoryMB(), NameOf(level), mb(held.images), mb(vk::textures::Budget()), mb(held.blocks),
+                  mb(held.staging));
+    return text;
 }
 
 void android::perf::PinToBigCores()
@@ -346,7 +431,7 @@ void android::perf::ApplyMemoryDefaults()
     const uint32_t totalMB = TotalMemoryMB();
     const Paths& paths = GetPaths();
 
-    const uint32_t textureMB = DeviceTextureMB(totalMB);
+    const uint32_t textureMB = memory_policy::TextureMB(totalMB);
     char text[32];
     std::snprintf(text, sizeof text, "%u", textureMB);
     setenv("MW2_TEXTURE_BUDGET_MB", text, 0);
@@ -369,8 +454,10 @@ void android::perf::ApplyMemoryDefaults()
 
     // What the shader workers make while a level loads and its draws never take (Back on the Grid: 7836 of them,
     // 300 MB in the driver, 300 MB here before the words were let go) is given back once the level has played for a
-    // minute, where memory is what a phone is short of: the killer counted 1.7 to 1.8 GB on a 3.6 GB one.
-    if (totalMB <= 6000) setenv("MW2_PREPARED_RELEASE_SECONDS", "60", 0);
+    // minute, where memory is what a phone is short of: the killer counted 1.7 to 1.8 GB on a 3.6 GB one. Each
+    // level adds its own, so an 8 GB phone that plays several comes to be short as well.
+    std::snprintf(text, sizeof text, "%u", memory_policy::PreparedReleaseSeconds(totalMB));
+    setenv("MW2_PREPARED_RELEASE_SECONDS", text, 0);
 
     // Multisampling is the single most expensive thing a mobile GPU can be
     // asked for, and the title asks for 2x and 4x by default.
@@ -396,74 +483,58 @@ void android::perf::ApplyMemoryDefaults()
     const uint32_t loggedTextureMB = activeBudget ? uint32_t(std::strtoul(activeBudget, nullptr, 10)) : textureMB;
     LOGI("perf: %u MB of memory, %u MB free; textures %u MB (budget), arena %u MB", totalMB,
          AvailableMemoryMB(), loggedTextureMB, arenaMB);
+    std::thread(WatchMemory).detach();
 }
 
-// ComponentCallbacks2: 5 RUNNING_MODERATE, 10 RUNNING_LOW, 15 RUNNING_CRITICAL,
-// 20 UI_HIDDEN, 40 BACKGROUND, 60 MODERATE, 80 COMPLETE.
 // Back to what the device was judged able to hold. Called when a run
-// resumes: a budget cut under pressure has to be given back, or the cut is
-// permanent and every texture is uploaded again on every draw.
+// resumes: what was asked while it was away is over, and if the phone is
+// still short of memory the memory thread finds that out in two seconds.
 void android::perf::RestoreMemory()
 {
-    if (!g_fullTextureBudget) return;
-    if (vk::textures::Budget() >= g_fullTextureBudget) return;
-    vk::textures::SetBudget(g_fullTextureBudget);
-    LOGI("perf: the texture budget is back to %llu MB",
-         (unsigned long long)(g_fullTextureBudget >> 20));
+    std::lock_guard lock(g_memoryLock);
+    if (g_pressure.Now() == memory_policy::Level::None) return;
+    g_pressure.Reset();
+    ApplyLevel();
+    LOGI("perf: the texture budget is back to %llu MB", (unsigned long long)(vk::textures::Budget() >> 20));
 }
 
 // The whole budget is this one from now on: what a trim cuts from and what
 // coming back restores.
 void android::perf::SetTextureBudgetMB(uint32_t megabytes)
 {
-    const uint32_t wanted = megabytes ? megabytes : DeviceTextureMB(TotalMemoryMB());
+    const uint32_t wanted = megabytes ? megabytes : memory_policy::TextureMB(TotalMemoryMB());
+    std::lock_guard lock(g_memoryLock);
     g_fullTextureBudget = uint64_t(wanted) << 20;
-    vk::textures::SetBudget(g_fullTextureBudget);
+    vk::textures::SetBudget(memory_policy::Budget(g_fullTextureBudget, g_pressure.Now()));
     LOGI("perf: the texture budget is now %u MB", wanted);
 }
 
+// ComponentCallbacks2: 5 RUNNING_MODERATE, 10 RUNNING_LOW, 15 RUNNING_CRITICAL,
+// 20 UI_HIDDEN, 40 BACKGROUND, 60 MODERATE, 80 COMPLETE.
 void android::perf::TrimMemory(int level)
 {
     vk::renderer::SaveCaches();
-    const uint64_t budget = vk::textures::Budget();
-    if (budget && !g_fullTextureBudget) g_fullTextureBudget = budget;
 
     // TRIM_MEMORY_UI_HIDDEN is 20 and says the window went away, not that
     // memory is short -- and it arrives every time the player switches away
     // for a moment. Read as pressure, it quartered the texture cache on a
-    // phone with four gigabytes free, and nothing put it back: the run came
-    // out of the pause uploading every texture it drew, for ever. The levels
-    // that mean pressure while running are 5, 10 and 15; the ones above are
-    // about where the process sits in the list of things to kill.
-    if (level == 20)
+    // phone with four gigabytes free.
+    const memory_policy::Level asked = memory_policy::OfTrim(level);
+    if (asked == memory_policy::Level::None)
     {
-        LOGI("perf: the window is hidden (level 20); that is not memory pressure,"
-             " the texture budget is left alone");
+        LOGI("perf: trim level %d is not memory pressure, the texture budget is left alone", level);
         return;
     }
-
-    if (level >= 15)
     {
-        // The system is about to start killing processes. A quarter of the
-        // budget is enough for what is on screen; the rest is uploaded again
-        // when it is next drawn.
-        if (g_fullTextureBudget) vk::textures::SetBudget(std::max<uint64_t>(g_fullTextureBudget / 4, 64ull << 20));
-        LOGW("perf: the system asked for memory back (level %d); the texture budget is now %llu MB",
-             level, (unsigned long long)(vk::textures::Budget() >> 20));
+        std::lock_guard lock(g_memoryLock);
+        g_pressure.Raise(asked, NowMs());
+        ApplyLevel();
     }
-    else if (level >= 10)
-    {
-        if (g_fullTextureBudget) vk::textures::SetBudget(std::max<uint64_t>(g_fullTextureBudget / 2, 96ull << 20));
-        LOGI("perf: memory is short (level %d); the texture budget is now %llu MB", level,
-             (unsigned long long)(vk::textures::Budget() >> 20));
-    }
-    else if (g_fullTextureBudget)
-    {
-        vk::textures::SetBudget(g_fullTextureBudget);
-    }
+    LOGW("perf: the system asked for memory back (level %d); the texture budget is now %llu MB", level,
+         (unsigned long long)(vk::textures::Budget() >> 20));
 
     // What the shader workers made and no draw has taken is the one thing that can all be made again.
-    if (level >= 10) vk::renderer::ReleasePrepared("the system asked for memory back");
+    vk::renderer::ReleasePrepared("the system asked for memory back");
 
     // Bionic keeps freed pages around rather than returning them to the
     // kernel; this hands them back.
