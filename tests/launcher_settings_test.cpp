@@ -103,6 +103,26 @@ int main()
     settings::Load();
     Check(!settings::Fullscreen() && !settings::UnlockAll(), "the file reads back");
 
+    // A .env saved with a byte order mark (an editor's "UTF-8 with BOM", older
+    // Notepad's "UTF-8") has EF BB BF in front of its first line, the setup's
+    // own MW2_UNLOCK_ALL. The launcher must read that line under its own name,
+    // as the game does (runtime/settings.cpp), and a change to it must replace
+    // it, not leave the old value in front of the new one.
+    Write(".env", "\xEF\xBB\xBF" "MW2_UNLOCK_ALL=0\r\nMW2_FULLSCREEN=1\r\n");
+    settings::Load();
+    Check(!settings::UnlockAll(), "the first line, behind a byte order mark, is read");
+    Check(settings::Fullscreen(), "the line after it is read");
+    settings::SetUnlockAll(true);
+    {
+        const std::string now = Read(".env");
+        size_t lines = 0;
+        for (size_t at = now.find("MW2_UNLOCK_ALL="); at != std::string::npos; at = now.find("MW2_UNLOCK_ALL=", at + 1)) lines++;
+        Check(lines == 1, "a change to the first line replaces it: " + std::to_string(lines) + " MW2_UNLOCK_ALL lines");
+        Check(now.find("MW2_UNLOCK_ALL=0") == std::string::npos, "the old value is gone");
+    }
+    settings::Load();
+    Check(settings::UnlockAll() && settings::Fullscreen(), "and it reads back");
+
 #ifndef _WIN32
     // The disk is full part-way through the write. Nothing may be left of the
     // file but what was in it before: the limit on a file's size stands for

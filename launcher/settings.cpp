@@ -71,6 +71,10 @@ void settings::Load()
     std::ifstream file(kFile);
     for (std::string line; std::getline(file, line);)
     {
+        // A file saved as "UTF-8 with BOM" starts with EF BB BF; the first
+        // line is read past it, as the game reads it (runtime/settings.cpp),
+        // and written back without it.
+        if (g_lines.empty() && line.compare(0, 3, "\xEF\xBB\xBF") == 0) line.erase(0, 3);
         while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
         g_lines.push_back(line);
         const std::optional<std::string> name = NameOf(line);
