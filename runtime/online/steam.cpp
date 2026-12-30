@@ -179,7 +179,9 @@ namespace
     constexpr const char* kListingKey = T_NET_NAME;   // "mw2recomp"; "mw3recomp" in an MW3 build
     constexpr int kListingMembers = 250;
     // The disc version and the update do not play together either.
-#ifdef MW2_VERSION_TU0
+#ifdef COD4_TU4
+    std::string ListingVersion() { return std::to_string(version::Network()) + "-tu4"; }
+#elif defined(MW2_VERSION_TU0)
     std::string ListingVersion() { return std::to_string(version::Network()) + "-tu0"; }
 #else
     std::string ListingVersion() { return std::to_string(version::Network()); }

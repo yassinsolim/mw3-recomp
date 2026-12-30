@@ -34,7 +34,8 @@ namespace guest
     // (Black Ops' multiplayer image ends at 0x845F0000 and its lookup table
     // 0xAC9090 after that; the campaign's ends at 0x84070000.)
     // Call of Duty 4's multiplayer image ends at 0x853D0000 and its lookup
-    // table 0x5AC988 after that. Advanced Warfare's images end at 0x84D90000
+    // table 0x5AC988 after that (0x853E0000 and 0x5BE588 as title update 4
+    // makes it). Advanced Warfare's images end at 0x84D90000
     // (the campaign) and 0x84CB0000 (the multiplayer), with tables of
     // 0xCD2C12 and 0xF0CAB0 bytes after them, the higher ending at 0x85BBCAB0.
     // Black Ops III's multiplayer image ends at 0x84970000 and its table

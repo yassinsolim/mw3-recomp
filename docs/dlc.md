@@ -16,7 +16,7 @@ Zombies Chronicles is one, and cannot be added.
 | Modern Warfare 3 | `Content\0000000000000000\415608CB\00000002` | **works with real packs**: all 20 multiplayer maps, 13 Survival maps and 8 Special Ops missions of the owner's 26 packages ([Modern Warfare 3](#modern-warfare-3-map-packs-survival-maps-and-special-ops-missions)) |
 | Advanced Warfare | `Content\0000000000000000\41560914` (`00000002` and the title update in `000B0000`) | **works with real packs**, and needs the title update ([Advanced Warfare](#advanced-warfare-map-packs-and-exo-zombies)) |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | **untested with a real pack**: a test package made from the disc's own files is listed, mounted and played from ([what is tested](#what-is-tested)) |
-| Call of Duty 4 | `Content\0000000000000000\415607E6\00000002` | **untested with a real pack**: the same, with a test package |
+| Call of Duty 4 | `Content\0000000000000000\415607E6` (`00000002`, and `000B0000` for the optional title update 4) | **untested with a real pack**: the same, with a test package. Title update 4 is optional and changes the multiplayer alone ([title-updates.md](title-updates.md#call-of-duty-4)) |
 
 **Online, everybody needs the map.** A pack's map is played in a private
 match, System Link or Local Play, and each player in it needs the pack's
@@ -51,8 +51,8 @@ the game in one of these ways:
   those that are this game's into `Android/data/<the app>/files/dlc/`,
   beside its `game` folder, and lists them with their names and sizes; hold
   an entry to remove it. Nothing is built and no PC is needed, except for
-  Advanced Warfare's title update, which the app builds on the phone by
-  itself.
+  Advanced Warfare's and Call of Duty 4's title updates, whose multiplayer
+  the app builds on the phone by itself.
 - **With setup, from a PC with the phone on USB:**
   `setup\setup.cmd -Game mw3 -Dlc <the folder>` on Windows (`-Game mw2`,
   `cod4`, `aw`), `bash setup/setup.sh --game mw3 --dlc <the folder>` on
@@ -105,7 +105,7 @@ above it):
 |---|---|---|
 | Modern Warfare 3 | `Content\0000000000000000\415608CB\00000002` | one file for each Collection, Elite drop or free map: 7 MB to 190 MB each, 2.6 GB for all 26 |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | the Stimulus and Resurgence packages |
-| Call of Duty 4 | `Content\0000000000000000\415607E6\00000002` | the Variety Map Pack |
+| Call of Duty 4 | `Content\0000000000000000\415607E6` | `00000002` (the Variety Map Pack) and, if you want the multiplayer of title update 4, `000B0000` (the title update, 1.4 MB) |
 | Advanced Warfare | `Content\0000000000000000\41560914` | `00000002` (the packs and the Compatibility Packs) **and** `000B0000` (the title update), 5.4 GB with all of the owner's |
 
 The files have no extension and names of letters and digits. A package
@@ -140,7 +140,11 @@ ones do none of them (Modern Warfare 3's campaign has the code as well):
 Call of Duty 4's disc executable stops after the second: it mounts the
 package, closes it again at once and asks for every fastfile on the disc,
 so the runtime looks in the player's packages for a file the disc has not
-(`kernel/files.cpp`, [what is tested](#what-is-tested)). Modern Warfare 3's
+(`kernel/files.cpp`, [what is tested](#what-is-tested)). Its multiplayer as
+title update 4 makes it, which the app plays when the player adds that
+update, has the markers' names (`mappack1.id`, `mappack2.id`) and was not
+tried with a real pack ([title-updates.md](title-updates.md#call-of-duty-4)).
+Modern Warfare 3's
 packs past the five its table holds are handled
 [below](#what-the-discs-executables-lacked-and-what-the-runtime-does).
 
@@ -438,10 +442,11 @@ file and not by the game:
 | a damaged block in a copy that is already in the folder (the header is whole, the length is right, a block of it broke: a card that failed, a file changed by hand) | the same hashes, read to the file's end in the background (`Dlc.verify` over `PackageCheck.readBlocks`, cached per path, length and modification time; 2.2 s for the 2 GB Revolution pack and 0.15 s for Nuketown 2025 on the AYN Thor, each read said in `dlc.log`, below) | the DLC screen, a few seconds after it opens; Add DLC, before it keeps a file of the right length | "… is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). Add it again from your console: the damaged copy is replaced." Add DLC copies the pack again over it and says "Replaced a damaged copy of: …"; the screen says "Checked: every block of every package here is what its hash says." when all are whole |
 | a copy that stopped part-way | the block count in the header (`0x395`) against the file's length | Add DLC, setup, the game's start | "… is incomplete: copy it again from your console." |
 | the same pack twice | two packages with one marker | Add DLC's list, the game's start | "… is here twice; the newer copy is used." |
-| no title update | no package of type `000B0000` | Add DLC, setup | the map packs are listed and the multiplayer stays the disc's; Add DLC and setup say which folder to copy |
+| no title update | no package of type `000B0000` | Add DLC, setup | the map packs are listed and the multiplayer stays the disc's; Add DLC and setup say which folder to copy. Call of Duty 4's is optional: Add DLC says it may be added or left out |
 | a title update of another number than the app needs (Black Ops III: the newest update, `tu00000005_00000000`; the package's version at `0x358`, which says 5 in every one of its updates) | the header's version against `UpdateNeeds` | Add DLC, setup, the build | "… is title update 8, but this app needs title update 5 (the file named tu00000005_00000000)." The package is not kept as the update, and the disc is not blamed. Advanced Warfare's two pressings' packages are not told apart by that number: it names title update 17 and its files after a failure |
 | a known older Black Ops III title update (every one of them is the file `tu00000005_00000000` and says version 5 in its header, so the number cannot tell them apart; `UpdateNeeds.Need.older`: the package's block count in the header, `0x395`, against the table of the updates seen: Title Update 2 13,114 blocks (54,083,584 bytes), 3 14,394 (59,355,136), 4 25,580 (105,443,328), 5 30,082 (123,998,208), 6 30,079 (123,985,920); the one the app needs is 28,322 blocks, **116,740,096 bytes**, which download sites call Title Update 8) | the header's block count, read as the package is added | Add DLC, setup, the build | "… is an older Black Ops III title update (123,998,208 bytes; download sites list it as Title Update 5). … This app needs the newest one: the file named tu00000005_00000000 that is exactly 116,740,096 bytes." The package is not kept. A package of another size is not refused here: the patch decides, and after a failure the build says which size it needs and the size of what was added |
-| a title update for a game that needs none (Modern Warfare 2 and 3, Call of Duty 4, World at War, Black Ops, Ghosts) | the content type `000B0000` | Add DLC | "… is a title update. This game needs none …" |
+| a title update for a game that needs none (Modern Warfare 2 and 3, World at War, Black Ops, Ghosts) | the content type `000B0000` | Add DLC | "… is a title update. This game needs none …" |
+| a Call of Duty 4 title update of another number than 4 (the header's version is 1 in title update 4, the disc's, so the number is read from the end of the package's name, "… Title Update #4"; a name without a number is taken and the patch decides) | the name's number against `UpdateNeeds` | Add DLC | "… is title update 3, but this app needs title update 4 (the file named TU_10LC1V6_0000004000000.0000000000101)." That is the name the package was read under; a console's own name for it was not seen |
 | a title update that does not fit the disc | the executable it makes, by its SHA-256 | the game's start, the build on the phone | the next update is tried; with none that fits, "No title update in the dlc folder fits this disc …" |
 | a Compatibility Pack missing | the markers present | Add DLC, the launcher | "Still missing: Compatibility Pack 3" (as before) |
 | a pack whose header and blocks are whole that the runtime still cannot open | the file table and each file's chain of blocks, walked as `ReadVolume::OpenPackage` walks them (`StfsPackage.unreadable`) | Add DLC, setup, the launcher's count, the log's `map packs:` line | "Compatibility Pack 2 is listed but could not be used: its file table cannot be read" (or "… <file> ends past the end of the package"). The pack counts as missing until it is copied again |
@@ -717,7 +722,12 @@ In [AW-BRINGUP.md](AW-BRINGUP.md#map-packs-and-exo-zombies-25-november-2026).
   packs needed five such repairs
   ([above](#what-the-discs-executables-lacked-and-what-the-runtime-does)).
 - **Call of Duty 4's Variety Map Pack**: whether the disc's executable
-  loads its fastfiles, which were built for the updated game.
+  loads its fastfiles, which were built for the updated game, and whether
+  the multiplayer of title update 4 lists and loads them.
+- **Call of Duty 4's title update 4 on a device**: its multiplayer was
+  recompiled and compiled and its addresses were found in the updated
+  executable, but it was not run
+  ([title-updates.md](title-updates.md#call-of-duty-4)).
 - **Modern Warfare 3:** the Collections as single packages (the owner's are
   the Elite drops, one level or two each), a two-player Special Ops level
   of the packs, and a language other than English.

@@ -47,6 +47,12 @@ COD4 = dict(xex="cod4/tu0/default.xex", image="cod4/tu0/default.pe", ppc="ppc_co
 COD4MP = dict(xex="cod4/tu0/default_mp.xex", image="cod4/tu0/default_mp.pe", ppc="ppc_cod4_mp",
               toml="config/COD4MP.toml", tables="config/cod4mp_switch_tables.toml", build="build-cod4mp",
               syms="config/cod4mp_symbols.txt")
+# Call of Duty 4's multiplayer as title update 4 makes it of the USA/Europe
+# disc's (docs/title-updates.md). The campaign has no second executable: the
+# update changes its header alone, the image is the disc's.
+COD4MPTU4 = dict(xex="cod4/tu4/default_mp.xex", image="cod4/tu4/default_mp.pe", ppc="ppc_cod4_mp_tu4",
+                 toml="config/COD4MP.tu4.toml", tables="config/cod4mp_switch_tables.tu4.toml",
+                 build="build-cod4mptu4", syms="config/cod4mptu4_symbols.txt")
 # Call of Duty: Advanced Warfare's campaign and its multiplayer (default.pe and
 # default_mp.pe, the S1 engine as High Moon built it for the Xbox 360), the game
 # disc's executables (docs/AW-BRINGUP.md).
@@ -137,6 +143,7 @@ TITLES["mw3"] = MW3
 TITLES["mw3mp"] = MW3MP
 TITLES["cod4"] = COD4
 TITLES["cod4mp"] = COD4MP
+TITLES["cod4mptu4"] = COD4MPTU4
 TITLES["aw"] = AW
 TITLES["awmp"] = AWMP
 TITLES["awmp17"] = AWMP17
