@@ -9,7 +9,9 @@
 namespace vk::staging
 {
     constexpr uint64_t kLeast = 8ull << 20, kMost = 256ull << 20;
-    constexpr uint32_t kWindow = 300;   // a slot takes every third submission: about 15 seconds at 60 a second
+    // A slot takes every third submission, so about 90 seconds at 60 a second: longer than the quiet between a
+    // level's own bursts, which would each overflow a buffer made smaller too soon.
+    constexpr uint32_t kWindow = 1800;
 
     class Size
     {

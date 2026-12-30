@@ -454,8 +454,10 @@ void android::perf::ApplyMemoryDefaults()
 
     // What the shader workers make while a level loads and its draws never take (Back on the Grid: 7836 of them,
     // 300 MB in the driver, 300 MB here before the words were let go) is given back once the level has played for a
-    // minute, where memory is what a phone is short of: the killer counted 1.7 to 1.8 GB on a 3.6 GB one.
-    if (totalMB <= 6000) setenv("MW2_PREPARED_RELEASE_SECONDS", "60", 0);
+    // minute, where memory is what a phone is short of: the killer counted 1.7 to 1.8 GB on a 3.6 GB one. Each
+    // level adds its own, so an 8 GB phone that plays several comes to be short as well.
+    std::snprintf(text, sizeof text, "%u", memory_policy::PreparedReleaseSeconds(totalMB));
+    setenv("MW2_PREPARED_RELEASE_SECONDS", text, 0);
 
     // Multisampling is the single most expensive thing a mobile GPU can be
     // asked for, and the title asks for 2x and 4x by default.

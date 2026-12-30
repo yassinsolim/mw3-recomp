@@ -22,6 +22,10 @@ namespace memory_policy
         return std::clamp(totalMB / 8, 128u, 384u);
     }
 
+    // How long a level plays before the shaders made for it that no draw took are given back; 0 keeps them for the
+    // run. A phone sold with 8 GB that keeps them holds those of every level it has loaded.
+    inline constexpr uint32_t PreparedReleaseSeconds(uint32_t totalMB) { return totalMB < 9000 ? 60 : 0; }
+
     enum class Level : uint8_t { None, Low, Critical };
 
     // Available memory under which the level is entered. The system kills from about 216 MB on an 8 GB phone, and

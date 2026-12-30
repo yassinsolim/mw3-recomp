@@ -31,6 +31,9 @@ namespace
         Check(TextureMB(15500) == 1536, "16 GB keep what they had");
         for (uint32_t mb = 1000; mb < 17000; mb += 50)
             Check(TextureMB(mb) <= TextureMB(mb + 50), "more memory never gets less at " + std::to_string(mb));
+        Check(PreparedReleaseSeconds(5600) == 60 && PreparedReleaseSeconds(7700) == 60,
+              "6 and 8 GB phones give the unused shaders back");
+        Check(PreparedReleaseSeconds(11200) == 0, "12 GB phones keep them");
     }
 
     void Budgets()
