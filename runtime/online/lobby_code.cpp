@@ -24,12 +24,33 @@ std::string online::lobby::NewCode()
     return code;
 }
 
+// How many bytes of `at` are a gap that a code may be written with: a space, a hyphen, a line's end or a tab, and
+// what a chat app or a keyboard puts there instead (a no-break space, a hyphen or minus of another kind, a mark with
+// no width). 0 when it is not a gap.
+static size_t GapLength(std::string_view at)
+{
+    const auto b = [&](size_t i) { return i < at.size() ? static_cast<unsigned char>(at[i]) : 0u; };
+    if (b(0) == ' ' || b(0) == '-' || (b(0) >= 9 && b(0) <= 13)) return 1;   // space, hyphen, tab ... carriage return
+    if (b(0) == 0xC2 && b(1) == 0xA0) return 2;                                     // U+00A0
+    if (b(0) == 0xEF && b(1) == 0xBB && b(2) == 0xBF) return 3;                     // U+FEFF
+    if (b(0) == 0xE2 && b(1) == 0x80 && ((b(2) >= 0x8B && b(2) <= 0x8D)             // U+200B-U+200D
+                                        || (b(2) >= 0x90 && b(2) <= 0x95)           // U+2010-U+2015
+                                        || b(2) == 0xAF)) return 3;                 // U+202F
+    if (b(0) == 0xE2 && b(1) == 0x88 && b(2) == 0x92) return 3;                     // U+2212
+    return 0;
+}
+
 std::string online::lobby::Read(std::string_view typed)
 {
     std::string code;
-    for (char c : typed)
+    for (size_t i = 0; i < typed.size(); ++i)
     {
-        if (c == ' ' || c == '-') continue;
+        if (const size_t gap = GapLength(typed.substr(i)))
+        {
+            i += gap - 1;
+            continue;
+        }
+        char c = typed[i];
         if (c >= 'a' && c <= 'z') c = char(c - 32);
         if (c == 'O') c = '0';
         if (c == 'I' || c == 'L') c = '1';

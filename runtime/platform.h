@@ -52,6 +52,9 @@ namespace platform
     // `level` is the letter of each line: [E], as a fault's report is, unless
     // the caller says otherwise (stack_dump_level.h: a stall's sample is [I]).
     void PrintBacktrace(const char* why, char level = 'E');
+    // Stack addresses taken elsewhere (another thread's, thread_sample.h),
+    // written as PrintBacktrace writes its own. Not on Windows.
+    void PrintFrames(const char* why, char level, const uintptr_t* pcs, int count);
 
     // What a bug report says about the machine's load (report.cpp).
     // A clock of the calling thread's processor time that any thread can read;

@@ -1008,6 +1008,27 @@ if(NOT WIN32)
     add_test(NAME unwind-guard COMMAND unwind-guard-test)
 endif()
 
+# ---- another thread's stack, from a stall dump ------------------------------
+# The stall watch and the hang monitor ask each thread for its stack with a
+# signal (runtime/thread_sample.h). The thread may be inside the allocator, or
+# writing to a full stderr pipe, when it is asked: its answer may neither
+# allocate nor print, or the thread never comes back and the game stops (the
+# ANR of 27 Dec, BACKLOG). The test puts its own lock into malloc, so it needs
+# glibc's (__libc_malloc), and walks frame pointers, as the game is built with;
+# without shrink-wrapping, so the functions it stops in have made their frame
+# records by the time they are stopped (x86-64 has no link register to fall
+# back on, as the phone's arm64 has).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(thread-sample-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/thread_sample_test.cpp")
+    target_include_directories(thread-sample-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_options(thread-sample-test PRIVATE -fno-omit-frame-pointer -fno-shrink-wrap)
+    set_target_properties(thread-sample-test PROPERTIES ENABLE_EXPORTS ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(thread-sample-test PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+    add_test(NAME thread-sample COMMAND thread-sample-test)
+endif()
+
 # ---- exit() by someone else -------------------------------------------------
 # Once armed, exit() from anywhere runs the report and ends the process with
 # the armed status, without the destructors registered before the latest arm

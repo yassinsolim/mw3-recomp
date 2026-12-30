@@ -505,34 +505,53 @@ namespace
     }
 }
 
+namespace
+{
+    void PrintFrameLines(char level, void* const* addresses, int count)
+    {
+        for (int i = 0; i < count; i++)
+        {
+            Dl_info info{};
+            if (dladdr(addresses[i], &info) && info.dli_fname)
+            {
+                const char* file = std::strrchr(info.dli_fname, '/');
+                file = file ? file + 1 : info.dli_fname;
+                const uintptr_t offset = uintptr_t(addresses[i]) - uintptr_t(info.dli_fbase);
+                if (info.dli_sname)
+                    std::fprintf(stderr, "[%c]  #%02d %s+0x%zx (%s)\n", level, i, info.dli_sname,
+                                 size_t(uintptr_t(addresses[i]) - uintptr_t(info.dli_saddr)), file);
+                else
+                    std::fprintf(stderr, "[%c]  #%02d %s+0x%zx\n", level, i, file, size_t(offset));
+            }
+            else
+            {
+                std::fprintf(stderr, "[%c]  #%02d %p\n", level, i, addresses[i]);
+            }
+        }
+    }
+}
+
 void platform::PrintBacktrace(const char* why, char level)
 {
     void* addresses[64];
     Frames frames{ addresses, 0, 64 };
     const bool whole = unwind_guard::Run([&] { _Unwind_Backtrace(&TakeFrame, &frames); });
     std::fprintf(stderr, "\n[%c] ---- %s (%d frames) ----\n", level, why, int(frames.taken));
-    for (int i = 0; i < frames.taken; i++)
-    {
-        Dl_info info{};
-        if (dladdr(addresses[i], &info) && info.dli_fname)
-        {
-            const char* file = std::strrchr(info.dli_fname, '/');
-            file = file ? file + 1 : info.dli_fname;
-            const uintptr_t offset = uintptr_t(addresses[i]) - uintptr_t(info.dli_fbase);
-            if (info.dli_sname)
-                std::fprintf(stderr, "[%c]  #%02d %s+0x%zx (%s)\n", level, i, info.dli_sname,
-                             size_t(uintptr_t(addresses[i]) - uintptr_t(info.dli_saddr)), file);
-            else
-                std::fprintf(stderr, "[%c]  #%02d %s+0x%zx\n", level, i, file, size_t(offset));
-        }
-        else
-        {
-            std::fprintf(stderr, "[%c]  #%02d %p\n", level, i, addresses[i]);
-        }
-    }
+    PrintFrameLines(level, addresses, frames.taken);
     if (!whole)
         std::fprintf(stderr, "[%c]  the walk ended on a fault in the unwinder (a return address that failed"
                              " its pointer check, case C0062)\n", level);
+    std::fprintf(stderr, "[%c] --------------------------------\n", level);
+    std::fflush(stderr);
+}
+
+void platform::PrintFrames(const char* why, char level, const uintptr_t* pcs, int count)
+{
+    void* addresses[64];
+    count = count < 0 ? 0 : count > 64 ? 64 : count;
+    for (int i = 0; i < count; i++) addresses[i] = reinterpret_cast<void*>(pcs[i]);
+    std::fprintf(stderr, "\n[%c] ---- %s (%d frames) ----\n", level, why, count);
+    PrintFrameLines(level, addresses, count);
     std::fprintf(stderr, "[%c] --------------------------------\n", level);
     std::fflush(stderr);
 }
@@ -544,6 +563,18 @@ void platform::PrintBacktrace(const char* why, char level)
     std::fprintf(stderr, "\n[%c] ---- %s (%d frames) ----\n", level, why, n);
     std::fflush(stderr);
     backtrace_symbols_fd(frames, n, 2);
+    std::fprintf(stderr, "[%c] --------------------------------\n", level);
+    std::fflush(stderr);
+}
+
+void platform::PrintFrames(const char* why, char level, const uintptr_t* pcs, int count)
+{
+    void* frames[64];
+    count = count < 0 ? 0 : count > 64 ? 64 : count;
+    for (int i = 0; i < count; i++) frames[i] = reinterpret_cast<void*>(pcs[i]);
+    std::fprintf(stderr, "\n[%c] ---- %s (%d frames) ----\n", level, why, count);
+    std::fflush(stderr);
+    backtrace_symbols_fd(frames, count, 2);
     std::fprintf(stderr, "[%c] --------------------------------\n", level);
     std::fflush(stderr);
 }
