@@ -1,5 +1,6 @@
 // The friends screen (friends.h).
 #include "friends.h"
+#include "game_name.h"
 #include "log.h"
 #include "online/service.h"
 
@@ -140,7 +141,7 @@ bool friends::Picture(uint32_t windowHeight, screen::Image& image)
 
     const bool strangers = g_list.strangers;
     sheet.Text(Font::Small, 29, 64, screen::kDim,
-               strangers ? "Players on your network or server" : "Friends playing Modern Warfare 2: Recompiled");
+               strangers ? std::string("Players on your network or server") : std::string("Friends playing ") + kGameName);
     const int count = int(g_list.playing.size());
     if (!g_list.version)
         sheet.Text(Font::Entry, 28, 104, screen::kDim, "Looking for your friends...");

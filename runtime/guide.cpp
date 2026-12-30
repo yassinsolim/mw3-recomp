@@ -2,6 +2,7 @@
 #include "guide.h"
 #include "crash.h"
 #include "friends.h"
+#include "game_name.h"
 #include "log.h"
 #include "presence.h"
 #include "signin.h"
@@ -171,7 +172,7 @@ bool guide::Picture(uint32_t windowHeight, screen::Image& image)
     sheet.Text(Font::Entry, 422 - sheet.Width(Font::Entry, g_clock), 24, screen::kDim, g_clock);
 
     sheet.Text(Font::Small, 29, 66, screen::kWhite,
-               g_presence.empty() ? "Modern Warfare 2: Recompiled" : g_presence);
+               g_presence.empty() ? kGameName : g_presence);
     sheet.Text(Font::Small, 29, 90, screen::kDim, g_network);
     sheet.Fill(28, 124, 422, 125, screen::kEdge);
 

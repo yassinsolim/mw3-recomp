@@ -9,6 +9,8 @@
 // A processor without them would stop on the first such instruction, perhaps
 // in a static constructor, with nothing said. This file alone is compiled for
 // the baseline, and its constructor runs before every unprioritised one.
+#include "game_name.h"
+
 #include <cstdio>
 #include <cstdlib>
 #ifdef MW2_USE_SDL
@@ -32,7 +34,7 @@ namespace
             "processors have had since 2008 and AMD processors since 2011.";
         std::fprintf(stderr, "%s\n", text);
 #ifdef MW2_USE_SDL
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Modern Warfare 2", text, nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kGameName, text, nullptr);
 #endif
         std::_Exit(1);
 #endif

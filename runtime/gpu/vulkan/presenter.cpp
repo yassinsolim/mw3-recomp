@@ -2,6 +2,7 @@
 #include "../../diagnostics.h"
 #include "../../env.h"
 #include "../../frame_rate.h"
+#include "../../game_name.h"
 #include "../../log.h"
 #include "../../pacing_trace.h"
 #include "../../crash.h"
@@ -1865,7 +1866,7 @@ namespace
         // Hidden until ShowWindow. As tall as the console's frame, and as wide
         // as the title's frame is for that (render_size.h).
         const render::Size frame = render::Frame();
-        g.window = SDL_CreateWindow("Modern Warfare 2", int(kHeight * frame.width / frame.height), kHeight,
+        g.window = SDL_CreateWindow(kGameName, int(kHeight * frame.width / frame.height), kHeight,
                                     SDL_WINDOW_VULKAN | SDL_WINDOW_RESIZABLE | SDL_WINDOW_HIDDEN |
                                     (g.fullscreen ? SDL_WINDOW_FULLSCREEN : 0));
         if (!g.window) { LOGW("vulkan: no window (%s)", SDL_GetError()); return false; }
