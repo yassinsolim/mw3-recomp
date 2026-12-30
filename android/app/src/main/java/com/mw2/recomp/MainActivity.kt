@@ -345,7 +345,7 @@ class MainActivity : PadActivity() {
         }
         modsButton.setOnClickListener {
             select(modsButton)
-            showDetail(getString(R.string.entry_mods), getString(R.string.mods_detail_phone))
+            showDetail(getString(R.string.entry_mods), getString(R.string.mods_own_files) + "\n\n" + getString(R.string.mods_detail_phone))
             startActivity(
                 Intent(this, SettingsActivity::class.java).apply {
                     putExtra(SettingsActivity.EXTRA_TAB, SettingsActivity.TAB_FILES)

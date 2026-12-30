@@ -15,6 +15,8 @@ _STUTTER = re.compile(r"STUTTER \d+: (\d+) blanks? lost at ([\d.]+) s -- ([\d.]+
 _STALL = re.compile(r"STALL: no world frame since ([\d.]+) s")
 _STALL_OVER = re.compile(r"STALL: over at ([\d.]+) s, ([\d.]+) s after the last world frame")
 _TOTAL = re.compile(r"report: (\d+) frames in (\d+) s, (\d+) of them of the world")
+# Why the game left (runtime/main.cpp, crash::RequestExit): the closing report follows every way out, a lost device's too.
+_EXIT = re.compile(r"\] exiting: (.*)")
 _PERIOD = re.compile(r"the period is ([\d.]+) ms")
 _DISPLAY = re.compile(r"vulkan: the display runs at ([\d.]+) Hz")
 _LIMIT = re.compile(r"MW2_FPS_LIMIT=(\d+)")
@@ -69,6 +71,9 @@ class GameLog:
     # (Black Ops III's zombies come into play twice, at the title's own lobby and at the level).
     plays_from: list = field(default_factory=list)
     finished: bool = False
+    # The reason of the "exiting:" line, and the second of the run it was written at.
+    exit_reason: str = None
+    exit_at: float = None
     run_seconds: float = None
     frames: int = 0
     world_frames: int = 0
@@ -187,6 +192,11 @@ def parse(text):
         if found:
             log.frames, log.run_seconds, log.world_frames = (int(value) for value in found.groups())
             log.finished = True
+        found = _EXIT.search(line)
+        if found:
+            log.exit_reason = found.group(1).strip()
+            said = _LINE_TIME.match(line)
+            log.exit_at = float(said.group(1)) if said else None
         found = _COMPILED.search(line)
         if found:
             log.pipelines_compiled = int(found.group(2))

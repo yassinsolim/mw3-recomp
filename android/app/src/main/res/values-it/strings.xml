@@ -8,6 +8,7 @@
     <string name="entry_mods">MOD</string>
     <string name="entry_tu6">SCARICA BUILD TU6</string>
     <string name="entry_tu0">SCARICA BUILD TU0</string>
+    <string name="mods_own_files">L\'app non include mod e non ne scarica. Questa sezione serve solo per i file di mod compatibili che hai già.</string>
     <string name="mods_detail_phone">Mappe, armi e modalità extra per la versione del gioco di questa installazione: i loro file .ff, .pak e .bik vengono copiati nella cartella del gioco. Le mod di script (Modern Warfare 3) vanno nella cartella mods della cartella del gioco, una cartella per mod con i suoi script .gsc, e si avviano quando il file mods.txt lì presente elenca il nome della cartella; togli la riga per disattivare una mod. I plugin per la console non vengono toccati.</string>
     <string name="tu6_detail_phone">Il Title Update 6, richiesto dalle mod, è un\'app a parte accanto a questa (MW2 Campagna TU6 / MW2 Multigiocatore TU6) nella pagina delle release. TU6 gioca solo con TU6, mai con questa build della versione disco (TU0). L\'app TU6 si installa dallo stesso disco, poi scarica da sola l\'aggiornamento.</string>
     <string name="tu0_detail_phone">La build della versione disco, quella con cui sono partiti telefoni e crossplay, è un\'app a parte accanto a questa nella pagina delle release. Gioca solo con copie della versione disco, mai con questa con title update.</string>
@@ -234,7 +235,7 @@
     <string name="fov_hint">85° è consigliato per i display mobili ultrawide 20:9. (65° era il FOV originale della console in 16:9).</string>
     <string name="fps_limit">Limite frame rate: %1$d FPS</string>
     <string name="fps_limit_auto">Limite frame rate: Auto (%1$d, o il massimo che questo dispositivo regge)</string>
-    <string name="fps_limit_hint">Auto parte dalla frequenza dello schermo e si assesta su ciò che questo dispositivo regge; un numero viene mantenuto in ogni caso. La modalità energetica può imporre una frequenza più bassa. Sono proposte solo le frequenze che questo schermo può mostrare.</string>
+    <string name="fps_limit_hint">Auto parte dalla frequenza dello schermo e si assesta su ciò che questo dispositivo regge; un numero viene mantenuto in ogni caso. La modalità energetica può imporre una frequenza più bassa. Sono proposte solo le frequenze che questo schermo può mostrare. 40 è regolare su uno schermo a 120 Hz e 45 su uno a 90 Hz; su altri schermi appaiono meno regolari.</string>
     <string name="section_power_mode">Modalità energetica</string>
     <string name="power_balanced">Bilanciata</string>
     <string name="power_balanced_line">60 fotogrammi al secondo se il limite FPS è su Auto; i menu a %1$d</string>

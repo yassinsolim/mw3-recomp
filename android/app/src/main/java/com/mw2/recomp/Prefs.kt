@@ -281,11 +281,10 @@ class Prefs(context: Context) {
 
     /**
      * The frame-rate limits this screen is offered, slowest first
-     * (FrameRates.limits): 30 and those faster it has a mode for, 20 and 25
-     * on a small chip, and the one saved
-     * where that is none of them (45, which an older version offered, or a
-     * limit kept from another screen): the player's choice is shown as it
-     * is and stays.
+     * (FrameRates.limits): 30 and those faster it has a mode for, 40 and 45
+     * between them, 20 and 25 on a small chip, and the one saved where that
+     * is none of them (a limit kept from another screen): the player's
+     * choice is shown as it is and stays.
      */
     val fpsLimits: List<Int>
         get() = FrameRates.limits(displayModes, smallChip, savedLimit)

@@ -138,6 +138,7 @@ and attach that file.
   refused rather than built wrong.
 - **The newest title update and Compatibility Packs 1 and 2** from your
   console's hard drive (below). Map packs (The Giant, Awakening) are optional.
+  Zombies Chronicles was never released for the Xbox 360, so there is no file of it to add.
 - **An Android 10 or newer device with a Snapdragon 865 or better**, 8 GB of
   RAM recommended. Tested: AYN Thor (Snapdragon 8 Gen 2) and Retroid Pocket
   Flip 2 (Snapdragon 865). On the project's own Mali phone (a Skyth K56,

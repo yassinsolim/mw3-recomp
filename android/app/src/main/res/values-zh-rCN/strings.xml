@@ -8,6 +8,7 @@
     <string name="entry_mods">模组</string>
     <string name="entry_tu6">获取 TU6 版本</string>
     <string name="entry_tu0">获取 TU0 版本</string>
+    <string name="mods_own_files">本应用不含任何模组，也不会下载模组。此处仅用于你已有的兼容模组文件。</string>
     <string name="mods_detail_phone">适用于此安装游戏版本的额外地图、武器和模式：它们的 .ff、.pak 和 .bik 文件会被复制到游戏文件夹。脚本模组（Modern Warfare 3）放在游戏文件夹的 mods 文件夹里，每个模组一个文件夹，内含它的 .gsc 脚本；当那里的 mods.txt 列出该文件夹名称时就会运行，删除这一行即可关闭模组。控制台插件不受影响。</string>
     <string name="tu6_detail_phone">模组需要的游戏更新 6 是一个独立应用，可与本应用并存（MW2 战役 TU6 / MW2 多人游戏 TU6），在发布页面下载。TU6 只能与 TU6 联机，不能与这个光盘版（TU0）构建联机。TU6 应用从同一张光盘安装，然后自行下载更新。</string>
     <string name="tu0_detail_phone">光盘版构建是手机版和跨平台联机最初使用的版本，作为独立应用可与本应用并存，在发布页面下载。它只能与光盘版联机，不能与这个游戏更新版联机。</string>
@@ -234,7 +235,7 @@
     <string name="fov_hint">20:9 超宽手机屏幕推荐 85°。（主机原版 16:9 的 FOV 为 65°。）</string>
     <string name="fps_limit">帧率上限：%1$d FPS</string>
     <string name="fps_limit_auto">帧率上限：自动（%1$d，或本设备能稳住的最高帧率）</string>
-    <string name="fps_limit_hint">“自动”从屏幕刷新率开始，再稳定在本设备能保持的帧率；选择数字则始终固定不变。电源模式可能会设定更低的帧率。只列出本屏幕支持的刷新率。</string>
+    <string name="fps_limit_hint">“自动”从屏幕刷新率开始，再稳定在本设备能保持的帧率；选择数字则始终固定不变。电源模式可能会设定更低的帧率。只列出本屏幕支持的刷新率。40 在 120 Hz 屏幕上、45 在 90 Hz 屏幕上显示均匀；在其他屏幕上会显得不太均匀。</string>
     <string name="section_power_mode">电源模式</string>
     <string name="power_balanced">均衡</string>
     <string name="power_balanced_line">帧率上限为“自动”时每秒 60 帧；菜单为 %1$d 帧</string>
