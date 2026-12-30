@@ -70,6 +70,11 @@ int main()
     for (uint32_t format = 0; format < 64; format++)
         if (format != 6) Check(!ReadsBytes(true, format), "format " + std::to_string(format) + " reads no bytes");
 
+    // Whether it is given them: the title's default, unless the switch is set.
+    Check(On(true, -1) && !On(false, -1), "unset, the title's default decides");
+    Check(!On(true, 0) && !On(false, 0), "MW2_STENCIL_COPY=0 leaves the copy out in every title");
+    Check(On(true, 1) && On(false, 1), "MW2_STENCIL_COPY=1 makes it in every title");
+
     // When a resolve copies the stencil out.
     Check(!Copies(100, kNever), "a destination never fetched so copies no stencil");
     Check(Copies(100, 100), "a second resolve in the frame of the fetch copies it");

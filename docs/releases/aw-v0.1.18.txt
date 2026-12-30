@@ -7,8 +7,9 @@ New
 - Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
 - The outline round tagged and highlighted figures is drawn again (checked on a recording, not in play).
 - Skyth K56 (Mali-G57): the Seoul drop went from 20.3 to 23.4 FPS; the resolution setting shrinks the scene too.
-- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places.
+- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.

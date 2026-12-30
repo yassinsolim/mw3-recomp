@@ -5,10 +5,11 @@ Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 New
 - Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
 - Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
-- Adreno 650: 7.5% less GPU time a frame and a lighter recorder thread. Native memory copies.
+- Adreno 650: a lighter recorder thread. Native memory copies.
 - Small Mali (Skyth K56): 26.4 to 27.9 FPS in a campaign run; the resolution setting shrinks the scene too. Back on the Grid: 1.71 GB, was 2.42.
 - One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.

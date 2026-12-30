@@ -36,6 +36,7 @@ void vk::renderer::StoodForPipelines(uint64_t& microseconds, uint64_t& times) { 
 #include "renderer_state.h"
 #include "shader_build.h"
 #include "bind_state.h"
+#include "pixel_windows.h"
 #include "miss_budget.h"
 #include "msaa_choice.h"
 #include "shader_marker.h"
@@ -617,7 +618,10 @@ bool vk::renderer::Initialise()
     // buffer is within it. The shadow goes first, the arena is halved after.
     VkPhysicalDeviceProperties limits{};
     vkGetPhysicalDeviceProperties(g.physical, &limits);
-    const uint64_t reach = limits.limits.maxStorageBufferRange;
+    // The windows a pixel program finds its constants in cover no more than
+    // kMostShare of a share (pixel_windows.h).
+    const uint64_t reach = std::min<uint64_t>(limits.limits.maxStorageBufferRange,
+                                              vk::pipeline::PixelWindows() ? pixel_windows::kMostShare : UINT32_MAX);
     LOGI("renderer: one storage buffer may reach %llu MB", (unsigned long long)(reach >> 20));
     if (withShadow && uint64_t(wanted) + shadowBytes > reach)
     {
@@ -728,10 +732,14 @@ bool vk::renderer::Initialise()
     // the texels are moved up where there is no uniform block.
     const bool uniformConstants = vk::pipeline::UniformPixelConstants();
     const bool texelViews = vk::pipeline::VertexTexels() || vk::pipeline::PixelTexels();
+    const bool windowed = vk::pipeline::PixelWindows();
+    const uint32_t windows = windowed ? pixel_windows::CountFor(g.arenaSlotBytes) : 0;
     VkDescriptorPoolSize sizes[3] = { { VK_DESCRIPTOR_TYPE_STORAGE_BUFFER, 2 * kFrameSlots },
                                       { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC,
                                         (vk::pipeline::PixelRecordBlock() ? 2 : 1) * kFrameSlots },
                                       { VK_DESCRIPTOR_TYPE_UNIFORM_TEXEL_BUFFER, 2 * kFrameSlots } };
+    // The pool holds what the layout has, written or not.
+    if (windowed) sizes[1] = { VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, pixel_windows::kMost * kFrameSlots };
     uint32_t kinds = uniformConstants ? 2 : 1;
     if (texelViews) sizes[kinds++] = sizes[2];
     VkDescriptorPoolCreateInfo descriptors{ VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO };
@@ -774,6 +782,13 @@ bool vk::renderer::Initialise()
         // block: as far as the pixel shader's texels go, at the draw's
         // record (bindings::kPixelRecord).
         VkDescriptorBufferInfo pixelRecord{ g.arena, slot.arenaBase, bindings::kRecordTexelVertexTextures * 4 };
+        // Or both in windows over the share, the last cut at the buffer's end.
+        std::vector<VkDescriptorBufferInfo> window(windows);
+        for (uint32_t i = 0; i < windows; i++)
+        {
+            const VkDeviceSize from = slot.arenaBase + VkDeviceSize(i) * pixel_windows::kStride;
+            window[i] = { g.arena, from, std::min<VkDeviceSize>(pixel_windows::kBytes, g.arenaBytes - from) };
+        }
         VkWriteDescriptorSet writes[6]{};
         for (uint32_t i = 0; i < 4; i++)
         {
@@ -790,8 +805,14 @@ bool vk::renderer::Initialise()
         writes[2].dstBinding = bindings::kPixelConstants;
         writes[2].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER_DYNAMIC;
         writes[2].pBufferInfo = &pixelConstants;
+        if (windowed)
+        {
+            writes[2].descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+            writes[2].descriptorCount = windows;
+            writes[2].pBufferInfo = window.data();
+        }
         uint32_t written = uniformConstants ? 3 : 2;
-        if (vk::pipeline::PixelRecordBlock())
+        if (vk::pipeline::PixelRecordBlock() && !windowed)
         {
             writes[written] = writes[2];
             writes[written].dstBinding = bindings::kPixelRecord;

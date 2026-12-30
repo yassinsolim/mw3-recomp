@@ -136,7 +136,9 @@ set 1  binding 0  texture2D[65536]    every texture the cache holds, at its id +
 set 2  binding 0  uint[]   the frame arena, as dwords
        binding 1  vec4[]   the same, as vec4
        binding 2  vec4[256]  a pixel shader's float constants, a uniform block at a
-                  dynamic offset; only where they are one (below)
+                  dynamic offset; only where they are one (below). On an Adreno
+                  6xx under Turnip vec4[4096][2185], windows over the slot's
+                  share, with four dwords of push constants to say where
        binding 3  samplerBuffer   the slot's share of the arena as texels of four
        binding 4  usamplerBuffer  floats and of four dwords, for the stages that
                   read the arena so; only where one does (below)
@@ -277,6 +279,23 @@ or, where the pixel shaders read the arena as texels, from 20 on:
   read it. `vk::pipeline::UniformPixelConstants` picks the form with the
   device, `MW2_PIXEL_UNIFORMS=0|1` says otherwise, and the layout has the
   third binding only where it is used.
+- **Not bound at every draw on an Adreno 6xx under Turnip**
+  (`shader::PixelConstants::Windows`, `runtime/gpu/vulkan/pixel_windows.h`).
+  Turnip answers each `vkCmdBindDescriptorSets` there by throwing away what
+  the chip has cached of all five descriptor sets, and does not wait for the
+  draws in flight, which read their descriptors through that cache. On the
+  Flip 2's Adreno 650 (Turnip 27.0.0-R2) a small test program, whose draws
+  each sample images of their own, sampled the image of a draw before in
+  nearly every frame where the same set was bound again before each draw,
+  and in none where it was bound once. So there the third binding is an array
+  of 64 KB blocks, each beginning 60 KB after the last, over the slot's whole
+  share; set 2 is bound once a command buffer, and a draw whose constants are
+  others pushes the block and the row they begin at (`pixel_windows::For`).
+  `MW2_PIXEL_RECORD_BLOCK`'s record is read through the same array, by two
+  more push constants. A run of draws still ends where the constants change.
+  `MW2_PIXEL_WINDOWS=0|1` says otherwise. The replayed start of a match in
+  Black Ops II took the chip 17.4 ms a frame so and 17.2 with the binds (one
+  run of two minutes each).
 - **Each record word is loaded once**, where a driver would sink the load:
   in the narrowest block that dominates every read of it, ahead of the first
   (`RecordWord`, `PlaceRecordLoads`). A straight-line program is one block,
@@ -298,12 +317,12 @@ or, where the pixel shaders read the arena as texels, from 20 on:
   takes 4-6% fewer CPU instructions. The GPU time of a frame moves by under
   1% (S.S.D.D.: 720p -1.0%, 1080p and three times the title's size -0.4%),
   at the edge of the run-to-run spread.
-- **Why no push constants.** RADV places push constants per draw by reading
-  each bound shader's description, a cache miss on every draw, which was a
-  third of the recorder thread's time; binding a texture set per draw was
-  another tenth. Both are gone: the two sets are bound once a command buffer,
-  and a draw is a pipeline when it changes, the dynamic state that changed,
-  and the draw.
+- **Why no push constants elsewhere.** RADV places push constants per draw by
+  reading each bound shader's description, a cache miss on every draw, which
+  was a third of the recorder thread's time; binding a texture set per draw
+  was another tenth. Both are gone: the two sets are bound once a command
+  buffer, and a draw is a pipeline when it changes, the dynamic state that
+  changed, and the draw.
 - **Modules are SPIR-V 1.3**, the first version with `BaseVertex` and the
   subgroup operations in the core. Before 1.4 an entry point lists only its
   Input and Output variables.

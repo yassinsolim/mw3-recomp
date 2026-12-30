@@ -97,7 +97,9 @@ impl Playlists {
         self.files.len()
     }
 
-    fn of(&self, title: u32) -> &[u8] {
+    /// The file a copy of `title` gets: its own, else the one for the titles
+    /// without; empty when the relay has neither.
+    pub fn of(&self, title: u32) -> &[u8] {
         let named = self.files.iter().find(|(held, _)| *held == Some(title));
         named.or_else(|| self.files.iter().find(|(held, _)| held.is_none())).map_or(&[], |(_, file)| file)
     }
