@@ -402,8 +402,10 @@ FolderResult checkFolderPath(const std::wstring& path) {
     return { true, {} };
 }
 
+// The tools and the build took 4 GB beside the game (Black Ops III); Microsoft's Build Tools, where
+// they are missing, about 5 more.
 uint64_t bytesNeeded(uint64_t discBytes) {
-    return discBytes + (25ull << 30);
+    return discBytes + (15ull << 30);
 }
 
 FolderResult checkFolder(const Game& game, const std::wstring& path, uint64_t discBytes) {
@@ -445,7 +447,7 @@ FolderResult checkFolder(const Game& game, const std::wstring& path, uint64_t di
     if (ours) return { true, L"Continues the setup in this folder. " + space + L"." };
     if (free.QuadPart < needed)
         return { false, L"Not enough space: about " + gigabytes(needed) + L" is needed, " + space + L"." };
-    return { true, space + L"; about " + gigabytes(needed) + L" is used while building." };
+    return { true, space + L"; up to " + gigabytes(needed) + L" is used while building." };
 }
 
 // ---- the build ------------------------------------------------------------------------

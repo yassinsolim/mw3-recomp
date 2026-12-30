@@ -25,8 +25,9 @@ your console's storage, as in [dlc.md](dlc.md).
 ## Using it
 
 You need Windows 10 or 11 (64-bit), a graphics card with a Vulkan driver, an
-internet connection, and the free space the second page names (about 25 GB
-more than the game's own size while it builds).
+internet connection, and the free space the second page names (15 GB more
+than the disc images). On a Core i9-14900KF four games took 9 to 14 minutes
+each; a slower PC takes longer.
 
 1. **Your disc.** Choose the `.iso`. It is checked at once: the game, the
    disc, the size and the SHA-256 of the game's two executables. A wrong or

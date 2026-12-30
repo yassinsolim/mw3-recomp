@@ -176,12 +176,12 @@ private:
             add(slotId(slot, kStatus), L"STATIC", L"", SS_NOPREFIX);
         }
         add(kFolderText, L"STATIC",
-            L"The game is built here from your disc, and played from here. Building takes from half an hour to two hours, "
-            L"depending on the PC, and can be stopped and continued.\r\n\r\nInstall folder", SS_NOPREFIX);
+            L"The game is built here from your disc, and played from here. Building takes about a quarter of an hour on a fast PC "
+            L"and longer on a slower one, and can be stopped and continued.\r\n\r\nInstall folder", SS_NOPREFIX);
         add(kFolderPath, L"EDIT", L"", ES_AUTOHSCROLL | tab, WS_EX_CLIENTEDGE);
         add(kFolderBrowse, L"BUTTON", L"Browse…", tab);
         add(kFolderStatus, L"STATIC", L"", SS_NOPREFIX);
-        add(kClean, L"BUTTON", L"Delete the build's own files when the game is ready (saves about 10 GB)", BS_AUTOCHECKBOX | tab);
+        add(kClean, L"BUTTON", L"Delete the build's own files when the game is ready (saves about 4 GB)", BS_AUTOCHECKBOX | tab);
         Button_SetCheck(item(kClean), given_.cleanAfter ? BST_CHECKED : BST_UNCHECKED);
         add(kStep, L"STATIC", L"", SS_NOPREFIX | SS_ENDELLIPSIS);
         add(kBar, PROGRESS_CLASSW, L"", PBS_SMOOTH);
@@ -295,7 +295,7 @@ private:
         }
         std::wstring result = result_;
         if (work == Work::Idle)
-            result = L"This takes from half an hour to two hours. Windows asks once for permission if Microsoft's C++ Build Tools are not on this PC yet. "
+            result = L"About a quarter of an hour on a fast PC, longer on a slower one. Windows asks once for permission if Microsoft's C++ Build Tools are not on this PC yet. "
                      L"You can go on using the PC, and stop and continue whenever you like.";
         if (work == Work::Running) result = L"You can go on using the PC. Closing this window stops the build; it continues from there next time.";
         text(kResult, result);

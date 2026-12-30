@@ -326,7 +326,7 @@ Outcome build(const Choices& choices, const std::function<void(const Update&)>& 
     try {
         outcome = Builder(choices, tell, cancel).go();
     } catch (const Stopped&) {
-        outcome = { Work::Cancelled, L"Stopped. What is done is kept: Build goes on from there." };
+        outcome = { Work::Cancelled, L"Stopped. What is done is kept: Try again goes on from there." };
     } catch (const Problem& problem) {
         outcome = { Work::Failed, problem.message };
     } catch (const fs::filesystem_error& error) {
