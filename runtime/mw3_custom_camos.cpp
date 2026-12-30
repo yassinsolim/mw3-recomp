@@ -66,6 +66,7 @@
 #include "mw3_dlc_maps.h"
 #include "title.h"
 #include "camo_packs.h"
+#include "camo_choices.h"
 #include "env.h"
 #include "gpu/texture_replace.h"
 #include "kernel/kernel.h"
@@ -254,26 +255,12 @@ namespace
 
     fs::path SaveFile() { return kernel::SaveRoot() / "custom_camos.txt"; }
 
-    void LoadChoices()
-    {
-        std::ifstream in(SaveFile());
-        std::string line;
-        while (std::getline(in, line))
-        {
-            if (!line.empty() && line.back() == '\r') line.pop_back();
-            const size_t equals = line.find('=');
-            if (equals == std::string::npos || equals == 0) continue;
-            g.chosen[line.substr(0, equals)] = line.substr(equals + 1);
-        }
-    }
+    void LoadChoices() { camo_choices::Load(SaveFile(), g.chosen); }
 
     void SaveChoices()
     {
-        std::error_code ec;
-        fs::create_directories(kernel::SaveRoot(), ec);
-        std::ofstream out(SaveFile(), std::ios::trunc);
-        for (const auto& [slot, key] : g.chosen) out << slot << '=' << key << '\n';
-        if (!out) LOGW("camos: cannot write %s; the choice lasts for this run only", SaveFile().string().c_str());
+        if (!camo_choices::Save(SaveFile(), g.chosen))
+            LOGW("camos: cannot write %s; the choice lasts for this run only", SaveFile().string().c_str());
     }
 
     // The listed camouflage recorded for `slot`; null when there is none, or

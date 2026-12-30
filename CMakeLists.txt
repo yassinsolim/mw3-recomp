@@ -171,6 +171,8 @@ if(BUILD_TESTING)
     mw3_runtime_test(launcher_settings_test launcher/settings.cpp runtime/kernel/durable.cpp)
     # The launcher's rename of a profile and choice of the first controller's: saves/profiles.txt, and a write that falls short.
     mw3_runtime_test(launcher_profiles_test launcher/profile.cpp runtime/kernel/durable.cpp launcher/disc.cpp runtime/install/crypto.cpp)
+    # The player's choice of custom camouflage per slot, kept in saves/custom_camos.txt, and a write that falls short.
+    mw3_runtime_test(camo_choices_test runtime/camo_choices.cpp runtime/kernel/durable.cpp)
     # Advanced Warfare's and Black Ops III's stepped-over instructions against
     # their definitions.
     # They are written against the recompiler's register types, so the check
