@@ -34,16 +34,15 @@ class MoveStickTest {
         MoveStick.deflection(300f + 300f, 800f + 400f, 300f, 800f, 100f, out)   // 500 px away, 3-4-5
         assertEquals(0.6f, out[0], 1e-6f)
         assertEquals(-0.8f, out[1], 1e-6f)   // below the origin on the screen is down for the guest
-        assertEquals(1f, MoveStick.magnitude(out[0], out[1]), 1e-6f)
     }
 
     @Test
     fun aStickFollowsItsOriginNotItsPlace() {
         // The same finger spot is a push on one origin and none on another.
         MoveStick.deflection(500f, 500f, 500f, 500f, 100f, out)
-        assertEquals(0f, MoveStick.magnitude(out[0], out[1]), 0f)
+        assertEquals(0f, out[0], 0f)
         MoveStick.deflection(500f, 500f, 400f, 500f, 100f, out)
-        assertEquals(1f, MoveStick.magnitude(out[0], out[1]), 1e-6f)
+        assertEquals(1f, out[0], 1e-6f)
     }
 
     @Test
@@ -116,12 +115,65 @@ class MoveStickTest {
     @Test
     fun aWobbleAtTheEdgeNeitherStartsNorStopsItByTurns() {
         val s = AutoSprint(300)
-        // Between 0.9 and 1.0 all the time: counts as the edge throughout.
-        for (t in 0L..250L step 50L) assertFalse(s.update(if (t % 100L == 0L) 0.92f else 1f, t))
-        assertTrue(s.update(0.91f, 300))
+        // Between 0.88 and 1.0 all the time: counts as the edge throughout.
+        for (t in 0L..250L step 50L) assertFalse(s.update(if (t % 100L == 0L) 0.89f else 1f, t))
+        assertTrue(s.update(0.88f, 300))
         // Dipping to 0.75 afterwards, above the way back, does not let go.
         assertTrue(s.update(0.75f, 350))
         assertTrue(s.update(0.95f, 400))
+    }
+
+    /** Whether a thumb held for a second [degrees] from straight ahead (clockwise), [push] of the way out, sprints. */
+    private fun sprintsAt(degrees: Double, push: Double = 1.0): Boolean {
+        val radius = 100f
+        val angle = Math.toRadians(degrees)
+        MoveStick.deflection(
+            (push * radius * Math.sin(angle)).toFloat(), (-push * radius * Math.cos(angle)).toFloat(), 0f, 0f, radius, out,
+        )
+        val s = AutoSprint(300)
+        s.update(out[1], 0)
+        return s.update(out[1], 1000)
+    }
+
+    @Test
+    fun straightAheadItStartsAtEightyEightHundredths() {
+        assertFalse(sprintsAt(0.0, 0.5))
+        assertFalse(sprintsAt(0.0, 0.87))
+        assertTrue(sprintsAt(0.0, 0.885))
+        assertTrue(sprintsAt(0.0, 1.0))
+        assertTrue("a thumb past the edge", sprintsAt(0.0, 2.5))
+    }
+
+    @Test
+    fun aThumbALittleOffStraightAheadSprintsAndOnAForwardDiagonalDoesNot() {
+        for (side in listOf(1.0, -1.0)) {
+            assertTrue(sprintsAt(20.0 * side))
+            assertTrue(sprintsAt(28.0 * side))
+            assertFalse(sprintsAt(29.0 * side))
+            assertFalse(sprintsAt(45.0 * side))
+            // Far past the edge is no further forward.
+            assertFalse(sprintsAt(45.0 * side, 3.0))
+        }
+    }
+
+    @Test
+    fun sidewaysAndBackwardsNeverSprint() {
+        for (degrees in listOf(90.0, 135.0, 180.0, 225.0, 270.0)) {
+            assertFalse("$degrees degrees", sprintsAt(degrees))
+            assertFalse("$degrees degrees, past the edge", sprintsAt(degrees, 3.0))
+        }
+    }
+
+    @Test
+    fun turningTheHeldStickToTheSideLetsGo() {
+        val s = AutoSprint(300)
+        s.update(1f, 0)
+        assertTrue(s.update(1f, 300))
+        MoveStick.deflection(60f, -80f, 0f, 0f, 100f, out)     // 37 degrees off, still at the edge
+        assertTrue(s.update(out[1], 400))
+        MoveStick.deflection(80f, -60f, 0f, 0f, 100f, out)     // 53 degrees off, still at the edge
+        assertFalse(s.update(out[1], 500))
+        assertEquals(AutoSprint.NOT_YET, s.nextChangeAt(500))
     }
 
     @Test

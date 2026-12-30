@@ -327,7 +327,7 @@
     <string name="floating_stick">Stick di movimento mobile</string>
     <string name="floating_stick_hint">Lo stick di movimento compare dove il pollice sinistro tocca per la prima volta la metà sinistra dello schermo e lo segue, invece di stare sempre nello stesso punto.</string>
     <string name="auto_sprint">Scatto automatico</string>
-    <string name="auto_sprint_hint">Tieni lo stick di movimento al bordo per un attimo e lo scatto (il clic dello stick sinistro) viene premuto per te; riportalo indietro e viene rilasciato.</string>
+    <string name="auto_sprint_hint">Spingi lo stick di movimento tutto in avanti per un attimo e lo scatto (il clic dello stick sinistro) viene premuto per te; riportalo indietro o giralo di lato e viene rilasciato.</string>
     <string name="look_sprint">Doppio tocco sull\'area della visuale per scattare</string>
     <string name="look_sprint_hint">Tocca due volte rapidamente l\'area della visuale e lo scatto (il clic dello stick sinistro) viene premuto per te. Il secondo tocco continua a ruotare la visuale come sempre, e il pulsante dello scatto continua a funzionare. Non fa nulla finché «Tocca l\'area della visuale per sparare» è attivo: un tocco lì spara.</string>
     <string name="look_sprint_unavailable">Non usato finché «Tocca l\'area della visuale per sparare» è attivo</string>
@@ -539,6 +539,7 @@
     <string name="prestige_up">Prestigio +1</string>
     <string name="cheats_done">%1$s: file modificati: %2$d. Riavvia la partita per usarli.</string>
     <string name="cheats_failed">Trucco non riuscito: %1$s</string>
+    <string name="cheats_no_stats">Su questo dispositivo non ci sono ancora progressi multigiocatore salvati. Gioca una partita multigiocatore, chiudi il gioco e riprova.</string>
     <string name="lan_peers">Giocatori LAN: %1$d</string>
     <string name="update_title">Aggiornamento disponibile: %1$s</string>
     <string name="update_message">Questa installazione è la build %1$d, la release contiene la build %2$d.\n\nSi installa sopra quella attuale: file di gioco, salvataggi e impostazioni vengono mantenuti.</string>

@@ -327,7 +327,7 @@
     <string name="floating_stick">움직이는 이동 스틱</string>
     <string name="floating_stick_hint">이동 스틱이 화면 왼쪽을 처음 터치한 곳에 나타나고 엄지를 따라가요. 한 자리에 고정되어 있지 않아요.</string>
     <string name="auto_sprint">자동 달리기</string>
-    <string name="auto_sprint_hint">이동 스틱을 가장자리에 잠깐 두면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 되돌리면 놓아져요.</string>
+    <string name="auto_sprint_hint">이동 스틱을 앞으로 끝까지 잠깐 밀고 있으면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 되돌리거나 옆으로 돌리면 놓아져요.</string>
     <string name="look_sprint">시점 영역을 두 번 탭하여 달리기</string>
     <string name="look_sprint_hint">시점 영역을 빠르게 두 번 탭하면 달리기(왼쪽 스틱 클릭)가 대신 눌려요. 두 번째 터치는 평소처럼 시점을 돌리고, 달리기 버튼도 그대로 쓸 수 있어요. ‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 작동하지 않아요. 그곳을 탭하면 발사돼요.</string>
     <string name="look_sprint_unavailable">‘시점 영역을 탭하여 발사’가 켜져 있는 동안에는 쓰이지 않아요</string>
@@ -537,6 +537,7 @@
     <string name="prestige_up">프레스티지 +1</string>
     <string name="cheats_done">%1$s: 파일 %2$d개가 바뀌었어요. 적용하려면 매치를 다시 시작하세요.</string>
     <string name="cheats_failed">치트 실패: %1$s</string>
+    <string name="cheats_no_stats">이 기기에 저장된 멀티플레이어 진행 상황이 아직 없어요. 멀티플레이어 경기를 한 번 하고 게임을 닫은 뒤 다시 시도하세요.</string>
     <string name="lan_peers">LAN 플레이어: %1$d명</string>
     <string name="update_title">업데이트 가능: %1$s</string>
     <string name="update_message">현재 설치된 빌드는 %1$d이고, 릴리스는 빌드 %2$d이에요.\n\n기존 설치 위에 덮어 설치되며, 게임 파일, 저장 데이터, 설정은 그대로 유지돼요.</string>

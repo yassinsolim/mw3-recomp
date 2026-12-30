@@ -327,7 +327,7 @@
     <string name="floating_stick">Pływający drążek ruchu</string>
     <string name="floating_stick_hint">Drążek ruchu pojawia się tam, gdzie lewy kciuk po raz pierwszy dotknie lewej strony ekranu, i podąża za nim, zamiast tkwić w jednym miejscu.</string>
     <string name="auto_sprint">Automatyczny sprint</string>
-    <string name="auto_sprint_hint">Przytrzymaj drążek ruchu przy krawędzi na chwilę, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie; cofnij, a zostanie puszczony.</string>
+    <string name="auto_sprint_hint">Wychyl drążek ruchu na chwilę do oporu do przodu, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie; cofnij go lub skieruj w bok, a zostanie puszczony.</string>
     <string name="look_sprint">Dotknij dwukrotnie obszaru rozglądania, by biec</string>
     <string name="look_sprint_hint">Dotknij szybko dwa razy obszaru rozglądania, a sprint (kliknięcie lewego drążka) zostanie wciśnięty za ciebie. Drugie dotknięcie nadal obraca widok jak zwykle, a przycisk sprintu działa dalej. Nie działa, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”: dotknięcie tam strzela.</string>
     <string name="look_sprint_unavailable">Nieużywane, gdy włączone jest „Dotknij obszaru rozglądania, by strzelić”</string>
@@ -540,6 +540,7 @@
     <string name="prestige_up">Prestiż +1</string>
     <string name="cheats_done">%1$s: zmienione pliki: %2$d. Uruchom mecz ponownie, aby ich użyć.</string>
     <string name="cheats_failed">Kod nie zadziałał: %1$s</string>
+    <string name="cheats_no_stats">Na tym urządzeniu nie zapisano jeszcze postępów trybu wieloosobowego. Rozegraj mecz wieloosobowy, zamknij grę i spróbuj ponownie.</string>
     <string name="lan_peers">Gracze w sieci LAN: %1$d</string>
     <string name="update_title">Dostępna aktualizacja: %1$s</string>
     <string name="update_message">Ta instalacja to kompilacja %1$d, wydanie zawiera kompilację %2$d.\n\nInstaluje się na obecnej: twoje pliki gry, zapisy i ustawienia zostaną zachowane.</string>

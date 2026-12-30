@@ -28,6 +28,7 @@
 #include "update.h"
 #include "maps.h"
 #include "single.h"
+#include "../runtime/game_name.h"
 #include "../runtime/install/spawn.h"
 
 #ifdef _WIN32
@@ -1820,9 +1821,9 @@ namespace
             scale = std::min(1.0f, std::min(bounds.w / 1320.0f, bounds.h / 780.0f));
         App app;
         SDL_Renderer* renderer = nullptr;
-        if (!SDL_CreateWindowAndRenderer("Modern Warfare 2", int(1280 * scale), int(720 * scale), 0, &app.window, &renderer))
+        if (!SDL_CreateWindowAndRenderer(kGameName, int(1280 * scale), int(720 * scale), 0, &app.window, &renderer))
         {
-            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Modern Warfare 2", SDL_GetError(), nullptr);
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kGameName, SDL_GetError(), nullptr);
             return 1;
         }
         if (SDL_Surface* icon = SDL_LoadBMP_IO(SDL_IOFromConstMem(kIcon, kIconSize), true))

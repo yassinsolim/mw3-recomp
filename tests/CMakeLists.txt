@@ -51,6 +51,26 @@ find_package(Threads REQUIRED)
 target_link_libraries(durable-test PRIVATE Threads::Threads)
 add_test(NAME durable COMMAND durable-test)
 
+# ---- each game's window has the game's own name ------------------------------
+# Every game's window was called Modern Warfare 2. The name comes from the
+# defines the root CMakeLists.txt gives a game (runtime/game_name.h), and a game
+# has those of the ones it is built as too: one executable a game, with its set.
+function(mw2_game_name_test id expected)
+    add_executable(game-name-${id}-test "${CMAKE_CURRENT_SOURCE_DIR}/game_name_test.cpp")
+    target_include_directories(game-name-${id}-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_definitions(game-name-${id}-test PRIVATE "EXPECTED_NAME=\"${expected}\"" ${ARGN})
+    add_test(NAME game-name-${id} COMMAND game-name-${id}-test)
+endfunction()
+mw2_game_name_test(mw2 "Modern Warfare 2")
+mw2_game_name_test(mw3 "Modern Warfare 3" MW3_TITLE)
+mw2_game_name_test(cod4 "Call of Duty 4: Modern Warfare" MW3_TITLE COD4_TITLE)
+mw2_game_name_test(aw "Call of Duty: Advanced Warfare" MW3_TITLE AW_TITLE)
+mw2_game_name_test(bo3 "Call of Duty: Black Ops III" MW3_TITLE BO3_TITLE)
+mw2_game_name_test(ghosts "Call of Duty: Ghosts" MW3_TITLE AW_TITLE GHOSTS_TITLE)
+mw2_game_name_test(waw "Call of Duty: World at War" MW3_TITLE WAW_TITLE)
+mw2_game_name_test(bo1 "Call of Duty: Black Ops" MW3_TITLE BO1_TITLE)
+mw2_game_name_test(bo2 "Call of Duty: Black Ops II" MW3_TITLE BO1_TITLE BO2_TITLE)
+
 # ---- a checkpoint's file waits for its save to be whole --------------------
 # World at War's saves are made in two halves, the client's a frame or more
 # after the server's, and a script's SaveGame commits between them: a file

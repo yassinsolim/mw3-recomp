@@ -327,7 +327,7 @@
     <string name="floating_stick">Yüzen hareket çubuğu</string>
     <string name="floating_stick_hint">Hareket çubuğu, sol başparmağın ekranın sol tarafına ilk dokunduğu yerde belirir ve onu izler; tek bir yerde durmaz.</string>
     <string name="auto_sprint">Otomatik koşu</string>
-    <string name="auto_sprint_hint">Hareket çubuğunu bir an kenarda tutarsan koşu (sol çubuğa basma) senin yerine basılır; geri çekersen bırakılır.</string>
+    <string name="auto_sprint_hint">Hareket çubuğunu bir an sonuna kadar ileri itersen koşu (sol çubuğa basma) senin yerine basılır; geri çekersen veya yana çevirirsen bırakılır.</string>
     <string name="look_sprint">Koşmak için bakış alanına çift dokun</string>
     <string name="look_sprint_hint">Bakış alanına hızlıca iki kez dokunursan koşu (sol çubuğa basma) senin yerine basılır. İkinci dokunuş bakışı her zamanki gibi çevirmeye devam eder ve koşu düğmesi çalışmayı sürdürür. “Ateş etmek için bakış alanına dokun” açıkken bir şey yapmaz: oraya dokunmak ateş eder.</string>
     <string name="look_sprint_unavailable">“Ateş etmek için bakış alanına dokun” açıkken kullanılmaz</string>
@@ -538,6 +538,7 @@
     <string name="prestige_up">Prestij +1</string>
     <string name="cheats_done">%1$s: %2$d dosya değişti. Bunlarla oynamak için maçı yeniden başlat.</string>
     <string name="cheats_failed">Hile başarısız: %1$s</string>
+    <string name="cheats_no_stats">Bu cihazda henüz kayıtlı çok oyunculu ilerlemesi yok. Bir çok oyunculu maç oyna, oyunu kapat ve tekrar dene.</string>
     <string name="lan_peers">LAN oyuncuları: %1$d</string>
     <string name="update_title">Güncelleme var: %1$s</string>
     <string name="update_message">Bu kurulum %1$d derlemesi, yeni sürüm %2$d derlemesini içeriyor.\n\nBunun üzerine kurulur: oyun dosyaların, kayıtların ve ayarların korunur.</string>

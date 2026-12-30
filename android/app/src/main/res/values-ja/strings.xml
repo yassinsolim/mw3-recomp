@@ -327,7 +327,7 @@
     <string name="floating_stick">浮動式の移動スティック</string>
     <string name="floating_stick_hint">移動スティックは、左側を最初に触れた位置に現れ、親指に合わせて動きます。固定位置にはありません。</string>
     <string name="auto_sprint">オートダッシュ</string>
-    <string name="auto_sprint_hint">移動スティックを端に少し保つと、ダッシュ（左スティック押し込み）が自動で押されます。戻すと離されます。</string>
+    <string name="auto_sprint_hint">移動スティックを前にいっぱいまで少し倒し続けると、ダッシュ（左スティック押し込み）が自動で押されます。戻すか横に倒すと離されます。</string>
     <string name="look_sprint">視点エリアをダブルタップでダッシュ</string>
     <string name="look_sprint_hint">視点エリアをすばやく2回タップすると、ダッシュ（左スティック押し込み）が自動で押されます。2回目のタッチはいつもどおり視点を動かし、ダッシュボタンもそのまま使えます。「視点エリアをタップで射撃」がオンの間は働きません。そこでのタップは射撃になります。</string>
     <string name="look_sprint_unavailable">「視点エリアをタップで射撃」がオンの間は使われません</string>
@@ -537,6 +537,7 @@
     <string name="prestige_up">プレステージ +1</string>
     <string name="cheats_done">%1$s：%2$d個のファイルが変更されました。反映するには試合をやり直してください。</string>
     <string name="cheats_failed">チートに失敗しました：%1$s</string>
+    <string name="cheats_no_stats">この端末にはマルチプレイヤーの進行状況がまだ保存されていません。マルチプレイヤーの試合をプレイし、ゲームを終了してからもう一度お試しください。</string>
     <string name="lan_peers">LANプレイヤー：%1$d</string>
     <string name="update_title">アップデートがあります：%1$s</string>
     <string name="update_message">現在のビルドは%1$d、リリースはビルド%2$dです。\n\n上書きインストールされます。ゲームファイル、セーブデータ、設定はそのまま残ります。</string>

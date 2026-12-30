@@ -327,7 +327,7 @@
     <string name="floating_stick">浮动移动摇杆</string>
     <string name="floating_stick_hint">移动摇杆出现在左拇指第一次触碰屏幕左侧的位置，并跟随拇指，而不是固定在一处。</string>
     <string name="auto_sprint">自动冲刺</string>
-    <string name="auto_sprint_hint">把移动摇杆推到边缘停留片刻，就会替你按下冲刺（左摇杆按下）；拉回来就会松开。</string>
+    <string name="auto_sprint_hint">把移动摇杆向前推到底停留片刻，就会替你按下冲刺（左摇杆按下）；拉回或转向一侧就会松开。</string>
     <string name="look_sprint">双击视角区域冲刺</string>
     <string name="look_sprint_hint">快速轻点视角区域两次，就会替你按下冲刺（左摇杆按下）。第二次触摸照常转动视角，冲刺按钮也照常可用。“轻触视角区域开火”开启时不起作用：在那里轻点会开火。</string>
     <string name="look_sprint_unavailable">“轻触视角区域开火”开启时不使用</string>
@@ -537,6 +537,7 @@
     <string name="prestige_up">威望 +1</string>
     <string name="cheats_done">%1$s：%2$d 个文件已更改。重新开始比赛即可使用。</string>
     <string name="cheats_failed">作弊失败：%1$s</string>
+    <string name="cheats_no_stats">此设备上还没有保存的多人游戏进度。请先玩一场多人对战，关闭游戏后再试一次。</string>
     <string name="lan_peers">局域网玩家：%1$d</string>
     <string name="update_title">有可用更新：%1$s</string>
     <string name="update_message">当前安装的是构建 %1$d，发布版本为构建 %2$d。\n\n它会覆盖安装当前版本：你的游戏文件、存档和设置都会保留。</string>

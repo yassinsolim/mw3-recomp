@@ -327,7 +327,7 @@
     <string name="floating_stick">Schwebender Bewegungsstick</string>
     <string name="floating_stick_hint">Der Bewegungsstick erscheint dort, wo dein linker Daumen den linken Bildschirmteil zuerst berührt, und folgt ihm, statt an einem festen Ort zu sitzen.</string>
     <string name="auto_sprint">Automatisch sprinten</string>
-    <string name="auto_sprint_hint">Hältst du den Bewegungsstick kurz am Rand, wird das Sprinten (Klick des linken Sticks) für dich gedrückt; ziehst du zurück, wird es losgelassen.</string>
+    <string name="auto_sprint_hint">Drückst du den Bewegungsstick kurz ganz nach vorn, wird das Sprinten (Klick des linken Sticks) für dich gedrückt; ziehst du ihn zurück oder zur Seite, wird es losgelassen.</string>
     <string name="look_sprint">Zum Sprinten doppelt auf den Blickbereich tippen</string>
     <string name="look_sprint_hint">Tippst du zweimal schnell auf den Blickbereich, wird das Sprinten (Klick des linken Sticks) für dich gedrückt. Die zweite Berührung dreht die Sicht wie gewohnt weiter, und die Sprint-Taste funktioniert weiterhin. Solange „Zum Schießen auf den Blickbereich tippen“ an ist, bewirkt es nichts: Ein Tippen dort schießt stattdessen.</string>
     <string name="look_sprint_unavailable">Ohne Wirkung, solange „Zum Schießen auf den Blickbereich tippen“ an ist</string>
@@ -538,6 +538,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s: %2$d Datei(en) geändert. Starte das Match neu, um damit zu spielen.</string>
     <string name="cheats_failed">Cheat fehlgeschlagen: %1$s</string>
+    <string name="cheats_no_stats">Auf diesem Gerät ist noch kein Mehrspieler-Fortschritt gespeichert. Spiele eine Mehrspielerpartie, schließe das Spiel und versuche es erneut.</string>
     <string name="lan_peers">LAN-Spieler: %1$d</string>
     <string name="update_title">Update verfügbar: %1$s</string>
     <string name="update_message">Diese Installation ist Build %1$d, das Release enthält Build %2$d.\n\nEs wird über diese installiert: Deine Spieldateien, Spielstände und Einstellungen bleiben erhalten.</string>

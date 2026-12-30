@@ -4,6 +4,7 @@
 #include "next_title.h"
 #include "spawn.h"
 #include "../log.h"
+#include "../game_name.h"
 
 #include <cstdio>
 #include <cstdlib>
@@ -96,7 +97,7 @@ namespace
         LOGE("%s", text.c_str());
         std::fprintf(stderr, "%s\n", text.c_str());
 #ifdef MW2_USE_SDL
-        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Modern Warfare 2", text.c_str(), nullptr);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, kGameName, text.c_str(), nullptr);
 #endif
 #ifdef MW2_ANDROID
         android::SetStatus(text.c_str());
@@ -293,25 +294,20 @@ namespace
 #ifdef MW3_TITLE
 #if defined(BO3_TITLE)
     constexpr uint32_t kTitleId = 0x4156091D;
-    constexpr const char* kTitleName = "Call of Duty: Black Ops III";
 #elif defined(GHOSTS_TITLE)
     constexpr uint32_t kTitleId = 0x415608FC;
-    constexpr const char* kTitleName = "Call of Duty: Ghosts";
 #elif defined(AW_TITLE)
     constexpr uint32_t kTitleId = 0x41560914;
-    constexpr const char* kTitleName = "Call of Duty: Advanced Warfare";
 #elif defined(COD4_TITLE)
     constexpr uint32_t kTitleId = 0x415607E6;
-    constexpr const char* kTitleName = "Call of Duty 4: Modern Warfare";
 #elif defined(WAW_TITLE)
     constexpr uint32_t kTitleId = 0x4156081C;
-    constexpr const char* kTitleName = "Call of Duty: World at War";
+#elif defined(BO2_TITLE)
+    constexpr uint32_t kTitleId = 0x415608C3;
 #elif defined(BO1_TITLE)
     constexpr uint32_t kTitleId = 0x41560855;
-    constexpr const char* kTitleName = "Call of Duty: Black Ops";
 #else
     constexpr uint32_t kTitleId = 0x415608CB;
-    constexpr const char* kTitleName = "Modern Warfare 3";
 #endif
 #ifdef MW2_BOTH_TITLES
     // The app that carries both titles: one install puts both of the disc's
@@ -342,7 +338,6 @@ namespace
 #endif
 #else
     constexpr uint32_t kTitleId = 0x41560817;
-    constexpr const char* kTitleName = "Modern Warfare 2";
     // The app that carries both titles needs both, as Modern Warfare 3's
     // does; an app of one title takes the other's executable when the disc
     // has it and does without when not.
@@ -371,23 +366,23 @@ namespace
             return name + " is not an Xbox 360 executable.";
         char text[320];
         if (info.titleId != kTitleId)
-            std::snprintf(text, sizeof(text), "This is not %s (title %08X).", kTitleName, info.titleId);
+            std::snprintf(text, sizeof(text), "This is not %s (title %08X).", kGameName, info.titleId);
         else
 #if defined(MW3_TITLE)
             std::snprintf(text, sizeof(text),
                           "This is %s, but not a disc this build was made from (executable "
                           "version %u). Install from an image of the retail disc itself.",
-                          kTitleName, info.version);
+                          kGameName, info.version);
 #elif defined(MW2_VERSION_TU0)
             std::snprintf(text, sizeof(text),
                           "This is %s, but not the version this build was made from "
                           "(executable version %u, expected the disc's 10). A title update cannot be "
-                          "used: install from an image of the disc itself.", kTitleName, info.version);
+                          "used: install from an image of the disc itself.", kGameName, info.version);
 #else
             std::snprintf(text, sizeof(text),
                           "This is %s, but not the disc this build installs from "
                           "(executable version %u, expected the disc's 10). Install from an image of "
-                          "the disc itself; the update is applied afterwards.", kTitleName, info.version);
+                          "the disc itself; the update is applied afterwards.", kGameName, info.version);
 #endif
         return text;
     }
@@ -701,7 +696,7 @@ namespace
                 if (kEveryTitleNeeded || std::string(title.xex) == kXex)
                 {
                     error = std::string("There is no ") + title.xex + " in " + Utf8(from) +
-                            ": it is not a " + kTitleName + " disc.";
+                            ": it is not a " + kGameName + " disc.";
                     return false;
                 }
                 continue;
@@ -776,7 +771,7 @@ namespace
         const std::vector<Wanted> wanted = LanguageFilesOf(*source);
         if (!installDisc || wanted.empty())
         {
-            error = Utf8(from) + " is not the install disc of " + kTitleName + ": it has none of its language folders.";
+            error = Utf8(from) + " is not the install disc of " + kGameName + ": it has none of its language folders.";
             return false;
         }
         std::error_code ec;

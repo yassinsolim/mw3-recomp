@@ -1,6 +1,8 @@
 package com.mw2.recomp
 
 import java.io.File
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.util.zip.CRC32
 
 /**
@@ -11,6 +13,8 @@ import java.util.zip.CRC32
  * first version. Restart the match afterwards: the title reads stats at load.
  */
 internal object Cheats {
+    /** No stats file is there to change: the multiplayer has not saved one yet. */
+    class NoStatsYet : Exception()
 
     private fun u32le(b: ByteArray, at: Int): Int =
         (b[at].toInt() and 255) or ((b[at + 1].toInt() and 255) shl 8) or
@@ -20,17 +24,21 @@ internal object Cheats {
         for (i in 0 until 4) b[at + i] = (v ushr (8 * i)).toByte()
     }
 
+    // Not the copies patchAll leaves beside a file: a package's own are named mpdata_ and so would its .backup be.
     private fun statFiles(saves: File): List<File> {
         if (!saves.isDirectory) return emptyList()
         return saves.walkTopDown().filter {
-            it.isFile && (it.name == "mpdata" || it.name.startsWith("mpdata_"))
+            it.isFile && (it.name == "mpdata" || it.name.startsWith("mpdata_")) &&
+                it.extension != "backup" && it.extension != "part"
         }.toList()
     }
 
-    /** Patch every stats file found; returns files changed or throws. */
+    /** Patch every stats file found; returns files changed or throws ([NoStatsYet] when there is none). */
     private fun patchAll(saves: File, change: (ByteArray, Int) -> Unit): Int {
+        val files = statFiles(saves)
+        if (files.isEmpty()) throw NoStatsYet()
         var changed = 0
-        for (file in statFiles(saves)) {
+        for (file in files) {
             val bytes = file.readBytes()
             val lead = when (bytes.size) {
                 MpCheatsData.FILE_SIZE -> 0
@@ -49,10 +57,10 @@ internal object Cheats {
             if (!backup.exists()) file.copyTo(backup)
             val part = File(file.parent, file.name + ".part")
             part.writeBytes(bytes)
-            if (!part.renameTo(file)) throw IllegalStateException("Cannot write ${file.name}")
+            Files.move(part.toPath(), file.toPath(), StandardCopyOption.REPLACE_EXISTING)
             changed++
         }
-        if (changed == 0) throw IllegalStateException("No stats files under saves/")
+        if (changed == 0) throw IllegalStateException("${files.size} stats file(s) under saves/, none of this version of the game")
         return changed
     }
 

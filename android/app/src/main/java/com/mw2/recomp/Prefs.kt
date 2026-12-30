@@ -732,7 +732,7 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_FLOATING_STICK, false)
         set(value) = store.edit().putBoolean(KEY_FLOATING_STICK, value).apply()
 
-    /** The movement stick pushed to its edge for a moment presses the game's sprint, the left stick's click (AutoSprint). */
+    /** The movement stick held forward at its edge for a moment presses the game's sprint, the left stick's click (AutoSprint). */
     var autoSprint: Boolean
         get() = store.getBoolean(KEY_AUTO_SPRINT, false)
         set(value) = store.edit().putBoolean(KEY_AUTO_SPRINT, value).apply()

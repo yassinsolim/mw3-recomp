@@ -4,6 +4,15 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Auto-sprint is for running forward only (all titles, Android touch).** It pressed sprint for a movement stick held at its edge in any direction, so backing off or strafing pressed it too. Now only the forward part of the push counts: sprint is pressed after 0.3 seconds at 88% or more forward (within 28 degrees of straight ahead at the edge) and let go below 70%, also when the stick is turned aside. Still off unless it is turned on in Settings, Controls or the in-game menu.
+  Tested: `MoveStickTest`, and `TouchPadStateTest` with fingers on the real overlay.
+  Not tested: on a device in this change.
+- **Modern Warfare 2's stat cheats say what to do when there are no stats yet.** They answered "No stats files under saves/" in English; now they say, in the phone's language, that the multiplayer has saved no progress and to play a match first. A cheat used twice also no longer changes its own backup when a stats file is named `mpdata_…`. Black Ops III, which a player saw this message in, has not offered these cheats since C0459.
+  Tested: `CheatsTest`.
+  Not tested: on a device.
+- **Each game's window has the game's own name (PC).** The game's window, the launcher's and their error boxes said "Modern Warfare 2" for every game, and so did the guide and the friends screen.
+  Tested: `game-name-*`, one check a game.
+  Not tested: the windows themselves.
 - **Less memory in play, and memory given back before Android closes the game (all titles, Android; `MW2_TEXTURE_BUDGET_MB`, `MW2_MEMORY_LOW_MB`, `MW2_PREPARED_RELEASE_SECONDS`).** The texture budget goes by the phone's memory: 768 MB on one of 8 GB (it was 1024), 512 on 6 GB. It is halved or quartered while the phone is short of memory or after Android asks for some back, and returns by itself. Shaders made while a level loads and never drawn with are given back after a minute of play on phones of 8 GB too (6 GB before), a texture upload buffer that grew for a burst shrinks again, and emptied texture blocks go back to the device. On a Retroid Pocket Flip 2 over four levels of Modern Warfare 3 the game takes 1807 MB on average instead of 2124, and 2187 MB at the most instead of 2751, at the same frame rate ([docs/android.md](docs/android.md#dynamic-memory-management--texture-budget)).
   Tested: `memory-policy` and `texture-eviction` (ctest), `MemoryTrimTest`, two runs of each build in alternation on the Flip 2 (Android 13, textures unpacked as on a Mali), and three memory requests sent by hand, which took 308, 256 and 100 MB off with the picture whole. Not tested: a Mali or a 6 GB phone with this version, Android 14 and later, the other titles in a game. A run with an earlier version of this, giving shaders back after 30 seconds, lost the graphics device once; the version before this change does so now and then too, and the cause is open.
 
