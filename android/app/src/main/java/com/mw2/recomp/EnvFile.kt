@@ -21,7 +21,7 @@ object EnvFile {
     /** The value of [name] in [lines], or null where there is no line for it or its value is empty. */
     fun value(lines: List<String>, name: String): String? {
         for ((i, raw) in lines.withIndex()) {
-            val line = (if (i == 0) raw.removePrefix("﻿") else raw).trimEnd('\r', ' ')
+            val line = (if (i == 0) raw.removePrefix("\uFEFF") else raw).trimEnd('\r', ' ')
             if (!line.startsWith("MW2_")) continue
             val at = line.indexOf('=')
             if (at < 0 || line.substring(0, at) != name) continue
