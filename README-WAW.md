@@ -313,6 +313,11 @@ sources they hold.
 The app builds the game by itself; you need none of this to play. It is for
 building on a PC instead, and for the Windows game.
 
+- **Windows PC, with a window**: `waw-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/waw-recomp/releases)
+  (releases after v0.1.6). Choose your `.iso` and a folder, press Build, then
+  Play; it needs no Git and no command window
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - **Windows PC**: get the code (`git clone https://github.com/yassinsolim/waw-recomp.git C:\waw`,
   a short path without spaces), connect the phone over USB with USB debugging
   on, and run

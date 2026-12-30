@@ -397,6 +397,11 @@ building on a PC instead.
 <details>
 <summary><b>Other ways to install</b></summary>
 
+- **Windows PC, with a window**: `mw2-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/mw2-recomp/releases)
+  (releases after v0.1.23). Choose your `.iso` and a folder, press Build, then
+  Play; it needs no Git and no command window
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - **Windows PC**: get the code (`git clone https://github.com/yassinsolim/mw2-recomp.git C:\mw2`,
   a short path without spaces; no Git yet? `winget install --id Git.Git -e`,
   then a new window), connect the phone over USB with USB debugging
