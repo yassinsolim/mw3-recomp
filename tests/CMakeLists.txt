@@ -809,6 +809,21 @@ add_executable(prepared-release-test
 target_include_directories(prepared-release-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME prepared-release COMMAND prepared-release-test)
 
+# How much of a phone's memory the texture cache may hold, and when it gives
+# some back (runtime/memory_policy.h): the budget by the phone's memory, the
+# levels of onTrimMemory and of what the kernel has left, MW2_MEMORY_LOW_MB.
+add_executable(memory-policy-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/memory_policy_test.cpp")
+target_include_directories(memory-policy-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME memory-policy COMMAND memory-policy-test)
+
+# Which images go past the texture cache's budget, and how large the staging of
+# its uploads is (runtime/gpu/vulkan/texture_eviction.h, staging_size.h).
+add_executable(texture-eviction-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/texture_eviction_test.cpp")
+target_include_directories(texture-eviction-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME texture-eviction COMMAND texture-eviction-test)
+
 # Which devices reset the title's occlusion brackets' queries from the host and
 # which bracket does (runtime/occlusion_reset.h): MW2_HOST_QUERY_RESET, and
 # the bracket the title left open, which is reset in the recording.

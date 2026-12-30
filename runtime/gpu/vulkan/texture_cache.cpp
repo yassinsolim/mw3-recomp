@@ -64,6 +64,7 @@ void vk::textures::TakeLateRestages(std::vector<uint64_t>& ids) { ids.clear(); }
 uint64_t vk::textures::FrameNumber() { return 0; }
 uint64_t vk::textures::LiveBytes() { return 0; }
 uint64_t vk::textures::Budget() { return 0; }
+vk::textures::Memory vk::textures::Held() { return {}; }
 void vk::textures::SetBudget(uint64_t) {}
 void vk::textures::MemoryWritten(uint32_t, uint32_t) {}
 uint64_t vk::textures::Epoch() { return 0; }
@@ -91,6 +92,8 @@ void vk::textures::UploadAhead() {}
 #include <vulkan/vulkan.h>
 #include "util.h"
 #include "image_memory.h"
+#include "staging_size.h"
+#include "texture_eviction.h"
 
 namespace
 {
@@ -287,7 +290,8 @@ namespace
     // command buffer for each segment of the submission (EndSegment), each
     // submitted just ahead of its segment's draws. A submission's uploads are
     // sub-allocated from one buffer, grown for the next time round when they
-    // overflow it; what overflows gets a buffer of its own until then.
+    // overflow it and shrunk once play needs little of it (staging_size.h);
+    // what overflows gets a buffer of its own until then.
     struct UploadSlot
     {
         VkCommandPool pool = VK_NULL_HANDLE;
@@ -297,8 +301,9 @@ namespace
         StagingBuffer staging;
         VkDeviceSize used = 0, wanted = 0;
         std::vector<StagingBuffer> overflow;
+        vk::staging::Size size;
+        bool trim = false;                       // memory is short: shrink at the next begin
     };
-    constexpr VkDeviceSize kStagingLeast = 8ull << 20, kStagingMost = 256ull << 20;
 
     // Where an image's bytes are in guest memory, for the two walks that
     // ask every image whether a range touches it (MemoryWritten,
@@ -452,7 +457,11 @@ namespace
         uint32_t uploads = 0, failures = 0;
         uint64_t descriptorsWritten = 0;
         uint64_t uploadedBytes = 0;
-        uint64_t liveBytes = 0, budget = 0;   // what the uploaded images hold, and may
+        uint64_t liveBytes = 0;               // what the uploaded images hold
+        std::atomic<uint64_t> budget{ 0 };    // and may: set from any thread (SetBudget)
+        std::atomic<bool> trimAsked{ false }; // the budget was lowered since the last frame
+        // What Held answers any thread, as of the last frame.
+        std::atomic<uint64_t> heldImages{ 0 }, heldBlocks{ 0 }, heldStaging{ 0 };
         uint64_t evicted = 0, evictedBytes = 0, evictionPasses = 0;
         uint64_t stale = 0, staleBytes = 0;   // released because their memory was rewritten
         uint64_t staleNotReally = 0;          // kept: a page was written, their bytes were not
@@ -2317,21 +2326,20 @@ uint64_t vk::textures::FrameNumber() { return g.frame; }
 uint64_t vk::textures::LiveBytes() { return g.liveBytes; }
 uint64_t vk::textures::Budget() { return g.budget; }
 
-// A budget the system asked for. The eviction pass is left to the next frame
-// -- it waits for the device, and the caller is whichever thread Android
-// chose to warn us on.
+vk::textures::Memory vk::textures::Held()
+{
+    return { g.heldImages.load(std::memory_order_relaxed), g.heldBlocks.load(std::memory_order_relaxed),
+             g.heldStaging.load(std::memory_order_relaxed) };
+}
+
+// The eviction pass is left to the next frame, and so are the buffers only
+// the ring consumer may touch: the caller is whichever thread Android chose
+// to warn us on, or the one that watches the memory (android/perf.cpp).
 void vk::textures::SetBudget(uint64_t bytes)
 {
     const uint64_t floor = 48ull << 20;   // below this nothing would stay cached
-    // A smaller budget is a phone asking for memory back, so the decoder's own
-    // buffer goes with it, and the readers' at their next batch; the next
-    // restage allocates it again.
-    if (bytes < g.budget)
-    {
-        ReleaseScratch(DecodeScratch());
-        readers.trim.store(true);
-    }
-    g.budget = std::max(bytes, floor);
+    const uint64_t before = g.budget.exchange(std::max(bytes, floor));
+    if (bytes < before) g.trimAsked.store(true);
 }
 
 void vk::textures::MemoryWritten(uint32_t physicalAddress, uint32_t size)
@@ -2438,62 +2446,40 @@ namespace
         }
     }
 
-    // Past the budget, the idle images bound longest ago go, down to three
-    // quarters of it.
+    // Past the budget, the images bound longest ago go, down to three quarters
+    // of it.
     void Evict()
     {
-        const uint64_t target = g.budget / 4 * 3;
-        uint64_t count = 0, bytes = 0;
-
-        auto evictOldest = [&](uint64_t graceFrames) {
-            std::vector<std::pair<uint64_t, uint64_t>> candidates;
-            for (size_t i = 0; i < g.images.size(); i++)
-            {
-                const Image& img = g.images[i];
-                if (img.image && !img.borrowed && !img.pinned &&
-                    g.frame - img.lastBound >= graceFrames)
-                {
-                    candidates.push_back({ img.lastBound, uint64_t(i + 1) });
-                }
-            }
-            if (candidates.empty()) return;
-            std::sort(candidates.begin(), candidates.end());
-            for (const auto& [lastBound, id] : candidates)
-            {
-                if (g.liveBytes <= target) break;
-                bytes += g.images[size_t(id - 1)].bytes;
-                count++;
-                Release(id);
-            }
-        };
-
 #if defined(MW2_ANDROID) || defined(__ANDROID__)
-        // First pass: normal idle age
-        evictOldest(kUnusedFrames + kSweepFrames);
-
-        // Emergency pass: if still over budget (e.g. streaming rush), the
-        // images not bound in recent frames go too. "Recent" has to reach
+        // Everything not bound in recent frames may go. "Recent" has to reach
         // past every frame slot whose recorded commands can still name an
         // image -- a slot is reused only once the GPU is done with it, so
         // that is one frame a slot at most -- and then some.
-        constexpr uint64_t kEmergencyFrames = 8 * vk::textures::kUploadSlots;
-        static_assert(kEmergencyFrames > vk::textures::kUploadSlots);
-        if (g.liveBytes > target)
-        {
-            evictOldest(kEmergencyFrames);
-        }
+        constexpr uint64_t kGrace = 8 * vk::textures::kUploadSlots;
+        static_assert(kGrace > vk::textures::kUploadSlots);
 #else
         // The idle ones only (Idle): an id let go sooner could be given to
         // another image while a command yet to be made still names it.
-        evictOldest(kUnusedFrames);
+        constexpr uint64_t kGrace = kUnusedFrames;
 #endif
+        std::vector<vk::eviction::Candidate> held;
+        for (size_t i = 0; i < g.images.size(); i++)
+        {
+            const Image& image = g.images[i];
+            if (image.image && !image.borrowed && !image.pinned)
+                held.push_back({ image.lastBound, uint64_t(i + 1), image.bytes });
+        }
+        const uint64_t budget = g.budget, before = g.liveBytes;
+        const std::vector<uint64_t> chosen =
+            vk::eviction::Choose(std::move(held), g.frame, g.liveBytes, budget / 4 * 3, kGrace);
+        for (const uint64_t id : chosen) Release(id);
 
-        g.evicted += count;
-        g.evictedBytes += bytes;
+        g.evicted += chosen.size();
+        g.evictedBytes += before - g.liveBytes;
         if (g.evictionPasses++ < 4)
-            LOGI("textures: over the %llu MB budget; evicted %llu (%llu MB)",
-                 (unsigned long long)(g.budget >> 20), (unsigned long long)count,
-                 (unsigned long long)(bytes >> 20));
+            LOGI("textures: over the %llu MB budget; evicted %zu (%llu MB)",
+                 (unsigned long long)(budget >> 20), chosen.size(),
+                 (unsigned long long)((before - g.liveBytes) >> 20));
     }
 }
 
@@ -2537,9 +2523,28 @@ void vk::textures::NewFrame()
                  (unsigned long long)memory.blocks, (unsigned long long)(memory.blockBytes >> 20),
                  g.images.size());
         }
+    // A smaller budget is a phone asking for memory back, so what the decoder
+    // and its readers keep goes with it, and the staging a load grew; each is
+    // made again when it is next needed.
+    if (g.trimAsked.exchange(false))
+    {
+        ReleaseScratch(DecodeScratch());
+        readers.trim.store(true);
+        for (UploadSlot& slot : g.uploadSlots) slot.trim = true;
+    }
     if (g.frame % kSweepFrames == 0 && g.liveBytes > g.budget) Evict();
     SweepImages();
     DestroyDoomed();
+    uint64_t staging = 0;
+    for (const UploadSlot& slot : g.uploadSlots)
+    {
+        staging += slot.staging.size;
+        for (const StagingBuffer& extra : slot.overflow) staging += extra.size;
+    }
+    const vk::imagememory::Totals totals = vk::imagememory::Held();
+    g.heldImages.store(g.liveBytes, std::memory_order_relaxed);
+    g.heldBlocks.store(totals.blockBytes + totals.aloneBytes, std::memory_order_relaxed);
+    g.heldStaging.store(staging, std::memory_order_relaxed);
 }
 
 void vk::textures::BeginUploads(uint32_t index)
@@ -2550,17 +2555,13 @@ void vk::textures::BeginUploads(uint32_t index)
     for (StagingBuffer& extra : slot.overflow) FreeStaging(extra);
     const bool overflowed = !slot.overflow.empty();
     slot.overflow.clear();
-    if (overflowed || !slot.staging.buffer)
+    const VkDeviceSize size = slot.size.Next(slot.staging.size, slot.wanted, overflowed, slot.trim);
+    slot.trim = false;
+    if (size != slot.staging.size)
     {
-        const VkDeviceSize size =
-            std::clamp<VkDeviceSize>(std::max(slot.wanted, slot.staging.size * 2),
-                                     kStagingLeast, kStagingMost);
-        if (size != slot.staging.size)
-        {
-            FreeStaging(slot.staging);
-            if (!MakeStaging(slot.staging, size)) slot.staging = StagingBuffer{};
-            g.stagingPeak = std::max(g.stagingPeak, slot.staging.size);
-        }
+        FreeStaging(slot.staging);
+        if (!MakeStaging(slot.staging, size)) slot.staging = StagingBuffer{};
+        g.stagingPeak = std::max(g.stagingPeak, slot.staging.size);
     }
     vkResetCommandPool(g.device, slot.pool, 0);
     slot.recording = false;

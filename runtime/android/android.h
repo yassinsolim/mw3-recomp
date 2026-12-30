@@ -303,6 +303,9 @@ namespace android::perf
     void TrimMemory(int level);
     // The other half of it, when the run comes back.
     void RestoreMemory();
+    // What the process holds and the phone has left, for the log and the
+    // performance report.
+    std::string MemoryLine();
     // MW2_TEXTURE_BUDGET_MB under a running title (the app's in-game menu):
     // the texture cache's budget from now on, or with 0 the one this device
     // is given unasked.
