@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """A player's own downloadable content, as copied off the console's hard
-disk: what is in a folder, and Advanced Warfare's update's patch out of it.
+disk: what is in a folder, and a title update's patch out of it.
 
     tools/aw_dlc.py <folder>                 # the packages there, one a line
     tools/aw_dlc.py <folder> --title <id>    # another game's: 415608CB, 41560817, 415607E6
-    tools/aw_dlc.py <folder> --patch <file>  # and the title update's default_mp.xexp, written to <file>
+    tools/aw_dlc.py <folder> --patch <file>  # and the title update's file of that name (default_mp.xexp), written to <file>
 
 The folder is the console's Content\\0000000000000000\\<title id> (41560914,
 Advanced Warfare's, unless --title names another), or its 00000002 (the map
@@ -108,9 +108,10 @@ def main():
         if not updates:
             raise SystemExit(f"no title update's package is there (the console keeps it in Content\\0000000000000000\\{wanted:08X}\\000B0000)")
         package = stfs.Package(updates[0])
-        patch = next((entry for entry in package.entries if package.path(entry).lower() == "default_mp.xexp"), None)
+        name = os.path.basename(options["--patch"]).lower()
+        patch = next((entry for entry in package.entries if package.path(entry).lower() == name), None)
         if patch is None:
-            raise SystemExit(f"{updates[0]} has no default_mp.xexp")
+            raise SystemExit(f"{updates[0]} has no {name}")
         with open(options["--patch"], "wb") as out:
             out.write(package.read(patch))
 

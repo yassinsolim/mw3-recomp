@@ -38,6 +38,9 @@ Call of Duty 4 (docs/COD4-BRINGUP.md) is built for Android and Windows as
 Modern Warfare 3 is, with the published app (com.cod4.recomp).
 Advanced Warfare (docs/AW-BRINGUP.md) is built for Android and Windows too,
 with the published app (com.aw.recomp).
+Black Ops II and Black Ops III (bo2, bo3; docs/BO2-BRINGUP.md and
+docs/BO3-BRINGUP.md) are built for Windows only (-Build pc). Black Ops III needs
+its title update (-Dlc).
 .PARAMETER Iso
 The disc image. Asked for when not given.
 .PARAMETER InstallIso
@@ -53,6 +56,9 @@ docs/dlc.md. The packages are copied to the phone's app, and the Windows game
 is told where they are. Advanced Warfare's packs need its title update too
 (000B0000 in that folder): its multiplayer is then built a second time, as
 the update makes it, which is the one the map packs and Exo Zombies are for.
+Black Ops II's map packs need title update 18 in the same way, and both of its
+executables are then the update's; Black Ops III is always built with its title
+update 5 (415608C3 and 4156091D).
 The folder is only read.
 .PARAMETER Title
 both (default), sp (campaign and Special Ops) or mp (multiplayer): which
@@ -122,7 +128,7 @@ setup\setup.cmd -Game mw2 -Iso "D:\Games\MW2.iso" -Install
 #>
 [CmdletBinding()]
 param(
-    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1', 'ghosts')][string]$Game = 'mw3',
+    [ValidateSet('mw3', 'mw2', 'cod4', 'aw', 'waw', 'bo1', 'ghosts', 'bo2', 'bo3')][string]$Game = 'mw3',
     [string]$Iso,
     [string]$InstallIso,
     [string]$Dlc,
@@ -216,10 +222,16 @@ $Ghosts = $Game -eq 'ghosts'
 $Aw = $Game -eq 'aw' -or $Ghosts
 $Waw = $Game -eq 'waw'
 $Bo1 = $Game -eq 'bo1'
-$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Ghosts) { 'Call of Duty: Ghosts' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } else { 'Modern Warfare 3' }
+# Black Ops II and Black Ops III are built here for Windows alone: their
+# Android apps build the game code on the phone.
+$Bo2 = $Game -eq 'bo2'
+$Bo3 = $Game -eq 'bo3'
+$GameName = if ($Mw2) { 'Modern Warfare 2' } elseif ($Cod4) { 'Call of Duty 4: Modern Warfare' } elseif ($Ghosts) { 'Call of Duty: Ghosts' } elseif ($Aw) { 'Call of Duty: Advanced Warfare' } elseif ($Waw) { 'Call of Duty: World at War' } elseif ($Bo1) { 'Call of Duty: Black Ops' } elseif ($Bo2) { 'Call of Duty: Black Ops II' } elseif ($Bo3) { 'Call of Duty: Black Ops III' } else { 'Modern Warfare 3' }
 $Disc = "$Game/tu0"
 # Name is what the build calls the title (MW2_TITLE), Lib its library's name
-# (CMakeLists.txt, MW2_LIBRARY_NAME).
+# (CMakeLists.txt, MW2_LIBRARY_NAME). Sha is the executable's SHA-256 where no
+# tools/check_*_xex.py lists it; a title made by an update has a Folder of its
+# own, and DiscSha is then the disc's executable the update is applied to.
 $Titles = if ($Mw2) { @{
     sp = @{ Name = 'sp'; Lib = 'mw2'; Label = 'campaign and Special Ops'; Xex = 'default'; Ppc = 'ppc_tu0'; Toml = 'MW2.tu0.toml'
             Tables = 'mw2_switch_tables.tu0.toml'; Files = 113; Jump = 100
@@ -254,6 +266,36 @@ $Titles = if ($Mw2) { @{
             Tables = 'ghosts_switch_tables.toml'; Files = 188; Jump = 182; Stepped = 412 }
     mp = @{ Name = 'ghostsmp'; Lib = 'ghostsmp'; Label = 'multiplayer and Extinction'; Xex = 'default_mp'; Ppc = 'ppc_ghosts_mp'; Toml = 'GHOSTSMP.toml'
             Tables = 'ghostsmp_switch_tables.toml'; Files = 209; Jump = 218; Stepped = 412 }
+} } elseif ($Bo2 -and $Dlc) { @{
+    # With title update 18, which the map packs need. It replaces both of the
+    # disc's executables: the two versions share a profile, and one of each
+    # would not agree on it (docs/BO2-BRINGUP.md).
+    sp = @{ Name = 'bo2tu18'; Lib = 'bo2tu18'; Label = 'campaign with title update 18'; Xex = 'default'; Folder = 'bo2/tu18'; Ppc = 'ppc_bo2_tu18'; Toml = 'BO2.tu18.toml'
+            Tables = 'bo2_switch_tables.tu18.toml'; Files = 141; Jump = 228; Stepped = 441
+            Sha = 'd849dd55a4fa1d561b2851e8e7f54cf94ddbbbb4566d341b3e94a3cc384eb89e'
+            DiscSha = '3b679d48bfee1d2fdd6fdb826bd30481607c45307fd74aaa949045182ab3b3f4' }
+    mp = @{ Name = 'bo2mptu18'; Lib = 'bo2mptu18'; Label = 'multiplayer and Zombies with title update 18'; Xex = 'default_mp'; Folder = 'bo2/tu18'; Ppc = 'ppc_bo2_mp_tu18'; Toml = 'BO2MP.tu18.toml'
+            Tables = 'bo2mp_switch_tables.tu18.toml'; Files = 179; Jump = 280; Stepped = 655
+            Sha = 'cb5021562b4ce6fb64d66b3e7bc2cf0e68b02288a4268bd32177228e4781c17a'
+            DiscSha = 'f6827cbbef86b18728097114f772f48961a84e4d67f3aa754df37c0284ee74f6' }
+} } elseif ($Bo2) { @{
+    sp = @{ Name = 'bo2'; Lib = 'bo2'; Label = 'campaign'; Xex = 'default'; Ppc = 'ppc_bo2'; Toml = 'BO2.toml'
+            Tables = 'bo2_switch_tables.toml'; Files = 140; Jump = 222; Stepped = 441
+            Sha = '3b679d48bfee1d2fdd6fdb826bd30481607c45307fd74aaa949045182ab3b3f4' }
+    mp = @{ Name = 'bo2mp'; Lib = 'bo2mp'; Label = 'multiplayer and Zombies'; Xex = 'default_mp'; Ppc = 'ppc_bo2_mp'; Toml = 'BO2MP.toml'
+            Tables = 'bo2mp_switch_tables.toml'; Files = 160; Jump = 240; Stepped = 437
+            Sha = 'f6827cbbef86b18728097114f772f48961a84e4d67f3aa754df37c0284ee74f6' }
+} } elseif ($Bo3) { @{
+    # The disc has no campaign; both executables are title update 5's
+    # (docs/BO3-BRINGUP.md). 'sp' is the Zombies.
+    sp = @{ Name = 'bo3zm'; Lib = 'bo3zm'; Label = 'Zombies'; Launcher = 'Zombies'; Xex = 'default_zm'; Folder = 'bo3/tu5'; Ppc = 'ppc_bo3_zm'; Toml = 'BO3ZM.toml'
+            Tables = 'bo3zm_switch_tables.toml'; Files = 202; Jump = 168; Stepped = 921
+            Sha = '59554cd7fc42ab53aa8be4515564d1614fe418a05f32d610eaee0869c07a02ea'
+            DiscSha = 'd0eb63c97f69cf14ecaf5171429fa4afcce6f0fd5ca3d774c7a0af343f33fe4e' }
+    mp = @{ Name = 'bo3'; Lib = 'bo3'; Label = 'multiplayer'; Xex = 'default'; Folder = 'bo3/tu5'; Ppc = 'ppc_bo3'; Toml = 'BO3.toml'
+            Tables = 'bo3_switch_tables.toml'; Files = 203; Jump = 168; Stepped = 921
+            Sha = '27a027958219689df5aed505c0f7262d86c176a794071552c9b62985da74f096'
+            DiscSha = 'e64ed5fa25ca8c97d3970efc9b0d17bc32253cc43dbf9f5f96637aada064d8bb' }
 } } elseif ($Aw) { @{
     # Stepped: 415 instructions of twelve kinds in each executable, which the
     # configuration steps over (config/AW.toml, tools/extra_instructions.py).
@@ -368,12 +410,22 @@ function Test-Tree($t) {
 # the title's own (the one an update makes).
 function XexOf($t) { "$(if ($t.Folder) { $t.Folder } else { $Disc })/$($t.Xex).xex" }
 
+# The title as the disc has it, for its executable to be read and checked: the
+# title itself, or for one an update makes, the executable the update is
+# applied to. Nothing for Advanced Warfare's third, whose disc executable is
+# the multiplayer's.
+function DiscOf($t) {
+    if (-not $t.Folder) { return $t }
+    if ($t.DiscSha) { $d = $t.Clone(); $d.Remove('Folder'); $d.Sha = $t.DiscSha; return $d }
+}
+
 # Whether an extracted executable is a disc build this port supports, as one
 # line of text; throws when it is not. Modern Warfare 3's builds are listed by
 # tools/check_mw3_xex.py, Call of Duty 4's by tools/check_cod4_xex.py,
 # Advanced Warfare's by tools/check_aw_xex.py, World at War's by
 # tools/check_waw_xex.py and Black Ops' by tools/check_bo1_xex.py;
-# Modern Warfare 2 has the one disc (CMakeLists.txt, MW2_XEX_SHA256_SP/MP).
+# Modern Warfare 2 has the one disc (CMakeLists.txt, MW2_XEX_SHA256_SP/MP), and
+# Black Ops II and III the one each, with their updates' (the titles' Sha).
 function Test-Xex($python, $t) {
     $xexRel = XexOf $t
     if ($Cod4) { return Exec $python @('tools/check_cod4_xex.py', $xexRel) -Cwd $Repo }
@@ -381,10 +433,10 @@ function Test-Xex($python, $t) {
     if ($Aw) { return Exec $python @('tools/check_aw_xex.py', $xexRel) -Cwd $Repo }
     if ($Waw) { return Exec $python @('tools/check_waw_xex.py', $xexRel) -Cwd $Repo }
     if ($Bo1) { return Exec $python @('tools/check_bo1_xex.py', $xexRel) -Cwd $Repo }
-    if (-not $Mw2) { return Exec $python @('tools/check_mw3_xex.py', $xexRel) -Cwd $Repo }
+    if (-not $t.Sha) { return Exec $python @('tools/check_mw3_xex.py', $xexRel) -Cwd $Repo }
     $sha = Sha256Of (Join-Path $Repo $xexRel)
-    if ($sha -ne $t.Sha) { throw "${xexRel}: SHA-256 $sha is not the Modern Warfare 2 disc's ($($t.Sha))" }
-    "${xexRel}: the Modern Warfare 2 disc's (1.0.557)"
+    if ($sha -ne $t.Sha) { throw "${xexRel}: SHA-256 $sha is not the $GameName executable this port is for ($($t.Sha))" }
+    "${xexRel}: the $GameName executable this port is for"
 }
 
 # MSVC/Windows SDK include and library paths, for this process only.
@@ -768,12 +820,12 @@ if ($Check) {
     Note "Android SDK packages: $(if ($missing) { "would install $($missing -join ', ')" } else { 'present' })"
     Note "XenonRecomp: $(if (Test-Path $XenonExe) { 'built' } else { "would clone hedge-dev/XenonRecomp at $($XenonCommit.Substring(0, 12)), patch and build it" })"
     foreach ($key in 'sp', 'mp') {
-        $t = $Titles[$key]; $xex = Join-Path $Repo "$Disc\$($t.Xex).xex"
+        $t = $Titles[$key]; $d = DiscOf $t; $xex = Join-Path $Repo "$Disc\$($t.Xex).xex"
         $state = 'not extracted yet'
         if (Test-Path $xex) {
             if ($py) {
                 $old = $ErrorActionPreference; $ErrorActionPreference = 'Continue'
-                $verdict = try { Test-Xex $py $t } catch { $_.Exception.Message }
+                $verdict = try { Test-Xex $py $d } catch { $_.Exception.Message }
                 $ErrorActionPreference = $old
                 $state = "extracted; $verdict"
             } else { $state = 'extracted (no Python to check it)' }
@@ -799,10 +851,12 @@ if ($memGb -lt 16) { Warn "$memGb GB of memory: the recompiled code is large, an
 # ---- 1. what to build --------------------------------------------------------
 if ($Mw2 -and $Instance -gt 1) { throw '-Instance is for Modern Warfare 3.' }
 if (-not $Title) { $Title = Choose 'Which part of the game for Windows: both, sp (campaign and Special Ops) or mp (multiplayer)? The Android app always holds both.' @('both', 'sp', 'mp') 'both' }
+if (-not $Build -and ($Bo2 -or $Bo3)) { $Build = 'pc' }
 if (-not $Build) { $Build = Choose 'Build for android, pc (Windows) or both?' @('android', 'pc', 'both') 'android' }
 if ($Instance -gt 1 -and $Title -ne 'mp') { throw '-Instance is for -Title mp' }
 $ForAndroid = $Build -in 'android', 'both'
 $ForPc = $Build -in 'pc', 'both'
+if ($ForAndroid -and ($Bo2 -or $Bo3)) { throw "$GameName is built here for Windows alone (-Build pc): its Android app builds the game on the phone." }
 $TestCopy = $Instance -gt 1
 # The Android app is published without the game's code, which is built here
 # into a package of its own (docs/game-library.md). The multiplayer test copy
@@ -825,9 +879,9 @@ if ($Dlc -and $Aw -and 'mp' -in $PcKeys) { $PcKeys = @($PcKeys) + 'mp17' }
 
 # Each game's Windows game has a folder of its own: the disc's files are copied
 # into its game\, and two games' discs there would mix.
-$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Ghosts) { 'pc-ghosts' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
+$PcFolder = Join-Path $Out $(if ($Cod4) { 'pc-cod4' } elseif ($Ghosts) { 'pc-ghosts' } elseif ($Aw) { 'pc-aw' } elseif ($Waw) { 'pc-waw' } elseif ($Bo1) { 'pc-bo1' } elseif ($Bo2) { 'pc-bo2' } elseif ($Bo3) { 'pc-bo3' } elseif ($Mw2) { 'pc-mw2' } else { 'pc' })
 $needIso = ($ForPc -and -not (Test-PcGameCopied)) -or
-           @($Keys | Where-Object { -not $Titles[$_].Folder -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
+           @($Keys | Where-Object { (DiscOf $Titles[$_]) -and -not (Test-Path (Join-Path $Repo "$Disc\$($Titles[$_].Xex).xex")) }).Count -gt 0 -or $PushIso
 while ($needIso -and -not ($Iso -and (Test-Path -LiteralPath $Iso -PathType Leaf))) {
     if ($Iso) { Warn "no file at $Iso" }
     if (-not $Interactive) { throw 'Give the disc image with -Iso <path>.' }
@@ -865,6 +919,12 @@ if ($InstallIso) { $InstallIso = (Resolve-Path -LiteralPath $InstallIso).Path }
 # packages (the install disc's two among them are skipped: aw\install has
 # them), $DlcUpdate the title update's.
 $DlcRoot = $null; $DlcFiles = @(); $DlcUpdate = $null
+# Black Ops III is played with its title update, which a console downloaded.
+while ($Bo3 -and -not ($Dlc -and (Test-Path -LiteralPath $Dlc -PathType Container))) {
+    if ($Dlc) { Warn "no folder at $Dlc" }
+    if (-not $Interactive) { throw 'Black Ops III needs its title update: give the folder that has it with -Dlc <folder> (docs\dlc.md).' }
+    $Dlc = (Read-Answer 'Path to the folder with Black Ops III''s title update and packs (Content\0000000000000000\4156091D from your console)').Trim('"')
+}
 if ($Dlc) {
     if ($TestCopy) { throw '-Dlc is not for -Instance.' }
     if (-not (Test-Path -LiteralPath $Dlc -PathType Container)) { throw "-Dlc: no folder at $Dlc" }
@@ -939,9 +999,9 @@ if ($ForAndroid) {
 # ---- 3. the executables, out of the disc image -------------------------------
 if ($Aw -and $InstallIso) { Copy-InstallDisc $needInstallIso }
 foreach ($key in @($Keys)) {
-    $t = $Titles[$key]
-    # One an update makes is made in step 4, with the recompiler's patcher.
-    if ($t.Folder) { continue }
+    $t = DiscOf $Titles[$key]
+    # Advanced Warfare's third is made in step 4 of the multiplayer's.
+    if (-not $t) { continue }
     Read-DiscXex $t
     try { Test-Xex $Python $t }
     catch {
@@ -955,7 +1015,7 @@ if ('mp' -notin $Keys) { $Keys = @($Keys | Where-Object { $_ -ne 'mp17' }) }
 $PcKeys = @($PcKeys | Where-Object { $_ -in $Keys })
 if ($Dlc) {
     Step 'look at the downloadable content (read-only)'
-    $dlcTitle = if ($Ghosts) { '415608FC' } elseif ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Mw2) { '41560817' } else { '415608CB' }
+    $dlcTitle = if ($Ghosts) { '415608FC' } elseif ($Aw) { '41560914' } elseif ($Cod4) { '415607E6' } elseif ($Waw) { '4156081C' } elseif ($Bo1) { '41560855' } elseif ($Bo2) { '415608C3' } elseif ($Bo3) { '4156091D' } elseif ($Mw2) { '41560817' } else { '415608CB' }
     foreach ($line in @(Exec $Python @('tools/aw_dlc.py', $Dlc, '--title', $dlcTitle) -Cwd $Repo)) {
         if ("$line" -match '^root (.+)$') { $DlcRoot = $Matches[1] }
         elseif ("$line" -match '^update (.+)$') { if (-not $DlcUpdate) { $DlcUpdate = $Matches[1] } }
@@ -966,14 +1026,14 @@ if ($Dlc) {
         # game would call it a corrupt content pack, so it is left out and said.
         elseif ("$line" -match '^bad ([^\t]+)\t(.*)$') { Warn "$($Matches[2]). It is not copied or used ($($Matches[1]))." }
     }
-    if ($Aw) {
+    if ($Aw -or $Bo2 -or $Bo3) {
         if (-not $DlcUpdate) {
-            throw "No title update is in $Dlc. The map packs are for the updated game: copy Content\0000000000000000\41560914\000B0000 off the console as well (docs\dlc.md)."
+            throw "No title update is in $Dlc. $(if ($Bo3) { 'The game is played with it' } else { 'The map packs are for the updated game' }): copy Content\0000000000000000\$dlcTitle\000B0000 off the console as well (docs\dlc.md)."
         }
         Note "title update: $(Split-Path -Leaf $DlcUpdate)"
         $DlcFiles += $DlcUpdate
     } else {
-        # The other three games play the disc's executables, which read the
+        # The other games play the disc's executables, which read the
         # packs themselves; a title update's files are for the executable
         # it makes.
         if (-not $DlcFiles.Count) { throw "No map pack of $GameName is in ${Dlc}: its packages are in Content\0000000000000000\$dlcTitle\00000002 on the console's hard disk (docs\dlc.md)." }
@@ -1006,11 +1066,34 @@ if ($toRecompile.Count -and -not ((Test-Path $XenonExe) -and (Test-Path $Analyse
     $vcvars = Find-VsTools
     if (-not $vcvars) {
         Warn 'the recompiler is built with Microsoft''s C++ Build Tools (its libraries and the Windows SDK), which are not installed.'
-        $winget = Get-Command winget -ErrorAction SilentlyContinue
-        if ($winget -and (Ask 'Install Visual Studio Build Tools with the C++ workload now (about 3 GB, asks for administrator rights)?' $true)) {
-            Exec $winget.Source @('install', '--id', 'Microsoft.VisualStudio.BuildTools', '-e', '--accept-package-agreements', '--accept-source-agreements',
-                                  '--override', '--passive --wait --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended')
-            $vcvars = Find-VsTools
+        if (Ask 'Install Visual Studio Build Tools with the C++ workload now (about 3 GB, asks for administrator rights)?' $true) {
+            $workload = '--passive --wait --norestart --add Microsoft.VisualStudio.Workload.VCTools --includeRecommended'
+            $winget = Get-Command winget -ErrorAction SilentlyContinue
+            if ($winget) {
+                try {
+                    Exec $winget.Source @('install', '--id', 'Microsoft.VisualStudio.BuildTools', '-e', '--accept-package-agreements', '--accept-source-agreements',
+                                          '--override', $workload)
+                } catch { Warn "winget could not install them: $($_.Exception.Message)" }
+                $vcvars = Find-VsTools
+            }
+            # Without winget, or with one that failed: Microsoft's own installer,
+            # which changes with every release, so it is checked by who signed it.
+            if (-not $vcvars) {
+                $installer = Join-Path $Dl 'vs_BuildTools.exe'
+                Step 'download Microsoft''s installer of the Build Tools'
+                Exec "$env:SystemRoot\System32\curl.exe" @('-fL', '--retry', '3', '-sS', '-o', $installer, 'https://aka.ms/vs/17/release/vs_BuildTools.exe')
+                $signature = Get-AuthenticodeSignature -LiteralPath $installer
+                if ($signature.Status -ne 'Valid' -or $signature.SignerCertificate.Subject -notmatch 'O=Microsoft Corporation') {
+                    Remove-Item -LiteralPath $installer -Force
+                    throw 'The download of the Build Tools'' installer is not signed by Microsoft; run setup again.'
+                }
+                Step 'install the Build Tools (Microsoft''s own window shows how far it is)'
+                $exit = (Start-Process -FilePath $installer -ArgumentList $workload -Verb RunAs -Wait -PassThru).ExitCode
+                Remove-Item -LiteralPath $installer -Force
+                # 3010: installed, and Windows wants a restart some time.
+                if ($exit -notin 0, 3010) { throw "Microsoft's installer of the Build Tools stopped with code $exit." }
+                $vcvars = Find-VsTools
+            }
         }
         if (-not $vcvars) {
             throw 'Install "Build Tools for Visual Studio" with "Desktop development with C++" (https://visualstudio.microsoft.com/downloads/), then run setup again.'
@@ -1050,15 +1133,16 @@ if ($toRecompile.Count -and -not ((Test-Path $XenonExe) -and (Test-Path $Analyse
     Exec $CMake @('--build', "$Xenon\build", '--target', 'XenonAnalyse', 'XenonRecomp') -Log 'xenon_build.log' -Quiet
 }
 
-# The executable the title update makes of the disc's multiplayer: the
-# update's own patch applied to it by XenonRecomp's patcher (tools/xexpatch.cpp),
-# as a console does when it starts an updated game. Kept in the git-ignored
-# aw\tu17, for the recompiler; the game itself makes it again at every start.
-if ('mp17' -in $Keys) {
-    $t = $Titles['mp17']
+# The executables a title update makes of the disc's: the update's own patch
+# applied to each by XenonRecomp's patcher (tools/xexpatch.cpp), as a console
+# does when it starts an updated game. Kept in a git-ignored folder of the
+# update's (aw\tu17), for the recompiler; the game itself makes them again at
+# every start.
+foreach ($key in @($Keys | Where-Object { $Titles[$_].Folder })) {
+    $t = $Titles[$key]
     $updated = Join-Path $Repo (XexOf $t)
     if (-not (Test-Path $updated)) {
-        Step 'apply the title update''s patch to default_mp.xex'
+        Step "apply the title update's patch to $($t.Xex).xex"
         New-Item -ItemType Directory -Force (Split-Path -Parent $updated) | Out-Null
         $patcher = Join-Path $Xenon 'build\xexpatch.exe'
         if (-not (Test-Path $patcher)) {
@@ -1072,15 +1156,15 @@ if ('mp17' -in $Keys) {
                                               "/I$Xenon\XenonUtils", "/I$Xenon\thirdparty\simde", (Join-Path $Repo 'tools\xexpatch.cpp')) + $libraries +
                                             @("/Fe$patcher", "/Fo$Xenon\build\")) -Log 'xexpatch_build.log' -Quiet
         }
-        $patch = Join-Path (Split-Path -Parent $updated) 'default_mp.xexp'
-        Exec $Python @('tools/aw_dlc.py', $Dlc, '--patch', $patch) -Cwd $Repo -Log 'extract_update_patch.log' -Quiet
-        Exec $patcher @((Join-Path $Repo "$Disc\default_mp.xex"), $patch, "$updated.part") -Log 'xexpatch.log' -Quiet
+        $patch = Join-Path (Split-Path -Parent $updated) "$($t.Xex).xexp"
+        Exec $Python @('tools/aw_dlc.py', $Dlc, '--title', $dlcTitle, '--patch', $patch) -Cwd $Repo -Log 'extract_update_patch.log' -Quiet
+        Exec $patcher @((Join-Path $Repo "$Disc\$($t.Xex).xex"), $patch, "$updated.part") -Log 'xexpatch.log' -Quiet
         Move-Item -Force "$updated.part" $updated
     }
     try { Test-Xex $Python $t }
     catch {
         Remove-Item -Force $updated
-        throw "That title update does not make the executable this port is for (title update 17's): $($_.Exception.Message)"
+        throw "That title update does not make the executable this port is for: $($_.Exception.Message)"
     }
 }
 
@@ -1099,7 +1183,7 @@ foreach ($key in @($Keys)) {
         # Call of Duty 4 has a kind of jump table the analyser does not
         # recognise. Its own alone: the other games' tables are part of what
         # their game code is checked against, and stay as the analyser writes them.
-        if ($Cod4 -or $Aw -or $Waw -or $Bo1) { Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet }
+        if ($Cod4 -or $Aw -or $Waw -or $Bo1 -or $Bo2 -or $Bo3) { Exec $Python @('tools/intext_switch_tables.py') -Cwd $Repo -Log "$($t.Name)_intext_tables.log" -Quiet }
         # XenonRecomp crashes, rather than complaining, when its output directory is missing.
         # The tree of the run before is kept beside it until this one is
         # whole, to tell which files come out as they were; a tree without
@@ -1343,7 +1427,7 @@ if ($ForPc) {
         $built = if ($Mw2) { 'mw2.exe' } else { "$($t.Name).exe" }
         $exe = "$($t.Lib).exe"
         Copy-Item (Join-Path $buildDir $built) (Join-Path $pc $exe) -Force
-        $launcher = if ($key -eq 'mp17') { 'Multiplayer with map packs.cmd' } elseif ($key -eq 'mp') { 'Multiplayer.cmd' } else { 'Campaign.cmd' }
+        $launcher = if ($key -eq 'mp17') { 'Multiplayer with map packs.cmd' } elseif ($t.Launcher) { "$($t.Launcher).cmd" } elseif ($key -eq 'mp') { 'Multiplayer.cmd' } else { 'Campaign.cmd' }
         $lines = '@echo off', "rem Settings are in .env beside this file (docs/switches.md); the log is $Game.log.",
                  'cd /d "%~dp0"', "$exe game\$($t.Xex).xex game"
         [IO.File]::WriteAllText((Join-Path $pc $launcher), (($lines -join "`r`n") + "`r`n"))
@@ -1355,6 +1439,14 @@ if ($ForPc) {
             $lines = '@echo off', 'rem Exo Zombies: the multiplayer with the title update, started in its zombies mode.',
                      'cd /d "%~dp0"', "set MW2_LAUNCH_DATA=$data", "$exe game\$($t.Xex).xex game"
             [IO.File]::WriteAllText((Join-Path $pc 'Exo Zombies.cmd'), (($lines -join "`r`n") + "`r`n"))
+        }
+        if ($Bo2 -and $key -eq 'mp') {
+            # Zombies is the multiplayer's executable in another mode, which the
+            # campaign's menu names in the launch data (docs/BO2-BRINGUP.md).
+            $data = '0000000b' + ('00' * 856) + '01' + ('00' * 139)
+            $lines = '@echo off', 'rem Zombies: the multiplayer''s executable, started in its Zombies mode.',
+                     'cd /d "%~dp0"', "set MW2_LAUNCH_DATA=$data", "$exe game\$($t.Xex).xex game"
+            [IO.File]::WriteAllText((Join-Path $pc 'Zombies.cmd'), (($lines -join "`r`n") + "`r`n"))
         }
     }
     if ($Game -eq 'mw3' -and @($Keys) -contains 'mp') { Install-CamoPacks (Join-Path $pcGame 'camos') }
@@ -1382,6 +1474,7 @@ if ($ForPc) {
                     elseif ($Bo1) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=bo1.log`n" }
                     # No relay: its play over one has not been run.
                     elseif ($Ghosts) { "MW2_NAME=$name`nMW2_FULLSCREEN=0`nMW2_LOG_FILE=ghosts.log`nMW2_DLC_DIR=$InstallFolder`n" }
+                    elseif ($Bo2 -or $Bo3) { $online + "MW2_LOG_FILE=$Game.log`n" }
                     elseif ($Aw) { $online + "MW2_LOG_FILE=aw.log`nMW2_DLC_DIR=$InstallFolder`n" }
                     elseif ($Mw2) { $online + "MW2_LOG_FILE=mw2.log`n" }
                     else { $online + "MW2_LOG_FILE=mw3.log`n" }
@@ -1503,8 +1596,8 @@ if ($ForAndroid -and $Apks.Count -and $NoInstall) {
 Step 'done'
 foreach ($item in $Apks) { Note "APK: $($item.Apk)" }
 if ($ForPc) {
-    Note "Windows game: $PcFolder (start Campaign.cmd or Multiplayer.cmd; settings in .env)"
-    if ('mp' -in $PcKeys) { Note "Split screen: two controllers (the keyboard and mouse are the first one's), Multiplayer.cmd, then $(if ($Aw) { 'LOCAL PLAY' } else { 'SPLIT SCREEN' }) in its menu and A at each controller." }
+    Note "Windows game: $PcFolder (start $(@(Get-ChildItem $PcFolder -Filter *.cmd | ForEach-Object { $_.Name }) -join ' or '); settings in .env)"
+    if ('mp' -in $PcKeys -and -not ($Bo2 -or $Bo3)) { Note "Split screen: two controllers (the keyboard and mouse are the first one's), Multiplayer.cmd, then $(if ($Aw) { 'LOCAL PLAY' } else { 'SPLIT SCREEN' }) in its menu and A at each controller." }
     if ('mp17' -in $PcKeys) { Note 'With your map packs: "Multiplayer with map packs.cmd" and "Exo Zombies.cmd" (docs\dlc.md).' }
     elseif ($DlcRoot) { Note 'Your map packs are read from where they are (MW2_DLC_DIR in .env; docs\dlc.md).' }
 }
