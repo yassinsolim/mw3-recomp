@@ -8,6 +8,7 @@
     <string name="entry_mods">MODS</string>
     <string name="entry_tu6">OBTENER VERSIÓN TU6</string>
     <string name="entry_tu0">OBTENER VERSIÓN TU0</string>
+    <string name="mods_own_files">La app no incluye mods ni los descarga. Esto es solo para archivos de mods compatibles que ya tengas.</string>
     <string name="mods_detail_phone">Mapas, armas y modos extra para la versión del juego de esta instalación: sus archivos .ff, .pak y .bik se copian en la carpeta del juego. Los mods de scripts (Modern Warfare 3) van en la carpeta mods de la carpeta del juego, una carpeta por mod con sus scripts .gsc, y se ejecutan cuando el mods.txt de ahí incluye el nombre de la carpeta; borra la línea para desactivar un mod. Los plugins para la consola no se tocan.</string>
     <string name="tu6_detail_phone">La actualización 6 (TU6), que necesitan los mods, como app propia junto a esta (MW2 Campaña TU6 / MW2 Multijugador TU6) en la página de versiones. TU6 solo juega con TU6, nunca con esta compilación de la versión de disco (TU0). La app TU6 se instala desde el mismo disco y luego descarga la actualización por sí sola.</string>
     <string name="tu0_detail_phone">La compilación de la versión de disco, con la que empezaron los móviles y el juego cruzado, como app propia junto a esta en la página de versiones. Solo juega con copias de la versión de disco, nunca con esta de la actualización.</string>
@@ -113,6 +114,8 @@
     <string name="dlc_remove_ask">¿Quitar este paquete del teléfono (%1$.2f GB)? Tu copia de la consola no se toca.</string>
     <string name="dlc_check_damaged">%1$s está dañado: su cabecera no coincide con su propia suma de comprobación (una copia que se rompió, o un archivo que se modificó). Si el mismo archivo se rechaza otra vez, el problema está en el propio archivo: haz una copia nueva desde tu consola.</string>
     <string name="dlc_check_block_source">%1$s está dañado: un bloque no coincide con su hash (una copia que se rompió, o un archivo que se modificó). No se ha añadido. Si el mismo archivo se rechaza otra vez, el problema está en el propio archivo: haz una copia nueva desde tu consola.</string>
+    <string name="dlc_add_anyway">Añadir de todos modos</string>
+    <string name="dlc_add_anyway_ask">Aún puedes añadir esto tal como está: %1$s. El paquete puede estar modificado o roto: el juego puede cerrarse o pueden faltar partes, y aquí seguirá marcado como dañado. Lo seguro es una copia nueva desde tu consola.</string>
     <string name="dlc_check_incomplete">%1$s está incompleto: vuelve a copiarlo desde tu consola.</string>
     <string name="dlc_check_other_game">%1$s es de otro juego (%2$s), no de este.</string>
     <string name="dlc_check_other_kind">%1$s no es un paquete de mapas ni una actualización de este juego.</string>
@@ -232,7 +235,7 @@
     <string name="fov_hint">Se recomiendan 85° para pantallas móviles panorámicas 20:9. (65° era el FOV original de consola en 16:9).</string>
     <string name="fps_limit">Límite de FPS: %1$d FPS</string>
     <string name="fps_limit_auto">Límite de FPS: Auto (%1$d, o lo máximo que mantenga este dispositivo)</string>
-    <string name="fps_limit_hint">Auto empieza a la frecuencia de la pantalla y se ajusta a lo que mantiene este dispositivo; un número se mantiene pase lo que pase. El modo de energía puede fijar una frecuencia menor. Solo se ofrecen las frecuencias que esta pantalla puede mostrar.</string>
+    <string name="fps_limit_hint">Auto empieza a la frecuencia de la pantalla y se ajusta a lo que mantiene este dispositivo; un número se mantiene pase lo que pase. El modo de energía puede fijar una frecuencia menor. Solo se ofrecen las frecuencias que esta pantalla puede mostrar. 40 se ve uniforme en una pantalla de 120 Hz y 45 en una de 90 Hz; en otras se ven menos uniformes.</string>
     <string name="section_power_mode">Modo de energía</string>
     <string name="power_balanced">Equilibrado</string>
     <string name="power_balanced_line">60 fotogramas por segundo si el límite de FPS está en Auto; los menús, a %1$d</string>

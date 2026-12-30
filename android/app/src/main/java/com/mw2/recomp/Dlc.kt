@@ -6,6 +6,8 @@ import android.provider.DocumentsContract
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -386,15 +388,20 @@ object Dlc {
         return Source(uri, name, size)
     }
 
+    /** A map pack [add] did not keep for its blocks' hashes alone, by the [name] it is shown under. */
+    class Damaged(val source: Source, val name: String)
+
     /**
      * What [add] did with the files it was given: [refused] has a sentence for
      * each package that was not kept, and [repaired] names those of [copied]
      * that took the place of a copy already there that was damaged (a block
-     * of it was not what its hash says, or it could not be read).
+     * of it was not what its hash says, or it could not be read). [damaged]
+     * are those of the refused that the game would open all the same: the
+     * player may have them added as they are ([add]'s keepDamaged).
      */
     class Added(
         val copied: List<String>, val already: Int, val notPackages: Int, val refused: List<String>,
-        val repaired: List<String> = emptyList(),
+        val repaired: List<String> = emptyList(), val damaged: List<Damaged> = emptyList(),
     )
 
     /**
@@ -411,8 +418,18 @@ object Dlc {
      * bytes there are; [cancelled] ends it between blocks. Throws an
      * [IOException] that says what went wrong. What was refused is in [LOG]
      * with the check and its values, and what came of the whole in one line.
+     *
+     * [keepDamaged] is the player's answer to [Added.damaged]: a map pack
+     * with a block that is not what its hash says is kept then. The runtime
+     * checks a header's hash and the file table and no block's
+     * (runtime/kernel/volume.cpp, OpenPackage), so it opens such a pack.
+     * Everything it would refuse is refused here still, and so are a title
+     * update (the game code is built from it) and a pack with a part that
+     * never arrived.
      */
-    fun add(context: Context, sources: List<Source>, progress: (Long, Long) -> Unit, cancelled: () -> Boolean): Added {
+    fun add(
+        context: Context, sources: List<Source>, progress: (Long, Long) -> Unit, cancelled: () -> Boolean, keepDamaged: Boolean = false,
+    ): Added {
         val folder = folder(context)
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("the dlc folder could not be made: $folder")
         val refused = ArrayList<String>()
@@ -450,6 +467,8 @@ object Dlc {
         }
         var done = 0L
         val copied = ArrayList<String>()
+        val offered = ArrayList<Damaged>()
+        val repaired = ArrayList<String>()
         val buffer = ByteArray(1 shl 20)
         for ((source, found) in wanted) {
             val target = File(folder, safeName(source.name))
@@ -472,14 +491,27 @@ object Dlc {
                         }
                     }
                 }
-                if (!blocks.whole) {
+                val name = found.name.ifEmpty { source.name }
+                var kept = blocks.whole
+                if (!kept) {
                     val problem = if (length < found.bytes) PackageCheck.Problem.INCOMPLETE else PackageCheck.Problem.DAMAGED_BLOCK
-                    refused.add(sentence(context, source.name, PackageCheck.Header(problem, found.name)))
-                    log(context, "add: refused ${logName(source.name, found.name)}, $length bytes copied: ${blocks.detail}")
-                    continue
+                    val opens = problem == PackageCheck.Problem.DAMAGED_BLOCK && !found.update && blocks.missing == 0 &&
+                        StfsPackage.unreadable(partial) == null
+                    kept = opens && keepDamaged
+                    if (kept) {
+                        log(context, "add: kept ${logName(source.name, found.name)} though it is damaged or modified, as the player chose, $length bytes copied: ${blocks.detail}")
+                    } else {
+                        refused.add(sentence(context, source.name, PackageCheck.Header(problem, found.name)))
+                        if (opens) offered.add(Damaged(source, name))
+                        log(context, "add: refused ${logName(source.name, found.name)}, $length bytes copied: ${blocks.detail}")
+                        continue
+                    }
                 }
-                if (!partial.renameTo(target)) throw IOException("${source.name} could not be kept")
-                copied.add(found.name.ifEmpty { source.name })
+                Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                // Read whole just now: the DLC screen need not read it again to say what it is.
+                synchronized(integrityCache) { integrityCache[integrityKey(target)] = blocks.whole }
+                copied.add(name)
+                if (blocks.whole && name in damaged) repaired.add(name)
             } catch (error: Exception) {
                 if (!cancelled()) {
                     log(context, "add: the copy of ${logName(source.name, found.name)} stopped: ${PackageCheck.failure(error)} after $length of ${found.bytes} bytes")
@@ -492,7 +524,7 @@ object Dlc {
         val already = packages.size - wanted.size
         log(context, "add: ${sources.size} files chosen: ${copied.size} kept, $already already there, ${refused.size} refused, $notPackages no packages")
         TitleUpdate.refresh(context)
-        return Added(copied, already, notPackages, refused, copied.filter { it in damaged })
+        return Added(copied, already, notPackages, refused, repaired, offered)
     }
 
     /**

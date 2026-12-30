@@ -644,6 +644,7 @@ int main()
         {
             uint64_t backing = (block + kPerTable) / kPerTable + block;
             if (block >= kPerTable) backing += (block + 0x70E4) / 0x70E4;
+            if (block >= 0x70E4) backing++;  // the one third-level table
             return 0xB000 + backing * kBlock;
         };
         const std::string big = Pattern(0xB0 * kBlock - 100), odd = Pattern(2 * kBlock - 7), even(kBlock, 'e');
@@ -818,6 +819,15 @@ int main()
             const auto computed = install::crypto::Sha1(raw + 0x344, 0xB000 - 0x344);
             assert(error.find("SHA-1 stored " + hex(raw + 0x32C) + ", computed " + hex(computed.data())) != std::string::npos);
         }
+        // A block that is not what its hash says is not looked for here: Add
+        // DLC does, and may keep such a pack when the player says so.
+        {
+            std::string modified = package;
+            modified[size_t(blockAt(1)) + 5] ^= 0x10;
+            { std::ofstream(base / "modified", std::ios::binary) << modified; }
+            error.clear();
+            assert(ReadVolume::OpenPackage(base / "modified", error) && error.empty());
+        }
         // The newer of two copies of a pack is told by the version in the header.
         std::string newer = package;
         newer[0x35B] = 3;
@@ -858,6 +868,65 @@ int main()
         // A range that is not a package, and one past the file's end.
         assert(!ReadVolume::OpenPackage(holder.string(), 0, before, error) && !error.empty());
         assert(!ReadVolume::OpenPackage(holder.string(), uint64_t(1) << 40, package.size(), error));
+
+#ifndef _WIN32
+        // Packages as long as Black Ops II's two largest map packs, Vengeance
+        // and Apocalypse (two gigabytes, more than seventeen second-level
+        // tables' worth of blocks), as sparse files. One file's chain goes
+        // from the first group to the first block past the first second-level
+        // table and to the package's last block.
+        struct LongPack { uint32_t blocks; uint64_t size; };
+        for (const LongPack& pack : { LongPack{ 506397, 2086526976 }, LongPack{ 516601, 2128568320 } })
+        {
+            const uint32_t blocks = pack.blocks, chain[] = { 1, 0x70E4, blocks - 1 };
+            assert(blockAt(blocks - 1) + kBlock == pack.size);
+            std::string head = package.substr(0, size_t(blockAt(1)));
+            std::fill(head.begin() + ptrdiff_t(blockAt(0)), head.end(), '\0');
+            char* const entry = &head[size_t(blockAt(0))];
+            std::memcpy(entry, "far.bin", 7);
+            entry[0x28] = 7;
+            entry[0x2F] = char(chain[0]);
+            entry[0x32] = entry[0x33] = char(0xFF);
+            entry[0x36] = char(3 * kBlock >> 8);
+            for (int i = 0; i < 4; i++) head[0x395 + i] = char(blocks >> (24 - 8 * i));
+            const auto hash = install::crypto::Sha1(head.data() + 0x344, 0xB000 - 0x344);
+            std::memcpy(&head[0x32C], hash.data(), hash.size());
+
+            const fs::path path = base / "long-pack";
+            std::string want;
+            {
+                std::ofstream out(path, std::ios::binary);
+                out << head;
+                for (int i = 0; i < 3; i++)
+                {
+                    const std::string data(kBlock, char('a' + i));
+                    out.seekp(std::streamoff(blockAt(chain[i])));
+                    out << data;
+                    want += data;
+                    if (i == 2) break;
+                    const uint32_t after = chain[i + 1], within = chain[i] % kPerTable;
+                    out.seekp(std::streamoff(blockAt(chain[i] - within) - kBlock + within * 0x18 + 0x15));
+                    out.put(char(after >> 16)).put(char(after >> 8)).put(char(after));
+                }
+                assert(out.good());
+            }
+            assert(fs::file_size(path) == pack.size);
+            {
+                const auto far = ReadVolume::OpenPackage(path, error);
+                assert(far);
+                const ReadVolume::Entry* file = far->Find("far.bin");
+                assert(file && file->size == want.size());
+                std::string read(want.size(), '\0');
+                const int descriptor = far->Acquire();
+                assert(far->Read(descriptor, *file, 0, read.data(), read.size()) == want.size());
+                far->Release(descriptor);
+                assert(read == want);
+            }
+            fs::resize_file(path, pack.size - 1);
+            assert(!ReadVolume::OpenPackage(path, error) && error.find("is incomplete") == 0);
+            fs::remove(path);
+        }
+#endif
     }
 
     // ---- the disc image under the game folder --------------------------------

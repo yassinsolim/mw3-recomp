@@ -8,6 +8,8 @@ package files from your console's hard disk**: copy them off the console
 **Add DLC → Choose a folder**. The app copies them beside the game and the
 game mounts them as the console did. Nothing is unlocked for anybody: a
 player without the pack's file has not got the map.
+A pack that never came out on the Xbox 360 has no such file: Black Ops III's
+Zombies Chronicles is one, and cannot be added.
 
 | game | folder on the console's hard disk | state |
 |---|---|---|
@@ -467,6 +469,23 @@ folder has one line there, not one for each start, and **Clear logs** empties
 it. The game's own log says the same of a header it refuses at its start
 (`content: … is damaged: …`).
 
+**A map pack whose only fault is a block's hash can be added all the same.**
+Add DLC and the setup's DLC step say what is wrong and offer **Add anyway**. The
+app was stricter than the game here: the runtime checks the header's hash, the
+length and the file table at its start and never a block's hash
+(`ReadVolume::OpenPackage`), so it opens a pack Add DLC threw away (Black Ops II's
+Vengeance and Apocalypse, bo2-recomp#1; which check refused those players' files
+is not known, as v0.1.0 kept no record of it). The pack may be modified or
+broken: the game can crash with it or miss parts of it. It stays marked as
+damaged on the DLC screen, a whole copy added later takes its place, and
+`dlc.log` has `add: kept … though it is damaged or modified, as the player
+chose` with the hashes. Not offered, because the game would refuse the pack or
+it is not all there: a changed header, another game's package, a file cut
+short, a block that is all zeros where its hash says otherwise (a download that
+did not finish), a file table that cannot be read. A title update is not
+offered either: the game code is built from it. `tools/aw_dlc.py`, the PC
+setup's list, has no such choice.
+
 **A pack's file name does not matter, and every one is listed.** The title
 lists a package as an `XCONTENT_DATA` record whose file name is 42 bytes with
 its end and mounts it by giving that name back, so the runtime names each
@@ -494,12 +513,16 @@ take it; the project is for packages as the console wrote them.
 
 Tested with packages made by the tests, never a game's:
 `tests/content_route_test.cpp` (the table above, duplicates, versions),
-`tests/kernel_files_test.cpp` (a damaged header, two kinds of cut-short
-file, the version), `PackageCheckTest.kt` (every row of the second table
-that Add DLC tells), `tests/content_names_test.cpp` (the names of two packs
+`tests/kernel_files_test.cpp` (a damaged header, a changed block that is let
+through, two kinds of cut-short
+file, the version, two packages as long as Vengeance and Apocalypse read at
+their last block), `PackageCheckTest.kt` (every row of the second table
+that Add DLC tells, and every block of two packages that long),
+`tests/content_names_test.cpp` (the names of two packs
 under one long prefix, the case that dropped the second) and
 `StfsPackageTest.kt` (a pack whose file leaves its end, one with no readable
-file table).
+file table). `DlcLogTest.kt` has Add anyway: what is offered, kept and
+recorded, and all that is not.
 
 ### The owner's packages (read only, never copied into the repository)
 

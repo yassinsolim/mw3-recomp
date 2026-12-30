@@ -12,7 +12,7 @@
     <string name="build_name_campaign">multigiocatore</string>
     <string name="build_name_multiplayer">zombi</string>
     <string name="install_mode_copy_hint">Circa 4 GB nella memoria interna del dispositivo, e un paio di minuti. Dopo, l\'immagine o la cartella non servono più.</string>
-    <string name="dlc_detail_update">Il tuo title update, i Compatibility Pack e i map pack, copiati dal disco rigido della tua Xbox 360. L\'app non ne contiene e non ne scarica.</string>
+    <string name="dlc_detail_update">Il tuo title update, i Compatibility Pack e i map pack, copiati dal disco rigido della tua Xbox 360. L\'app non ne contiene e non ne scarica. Zombies Chronicles non è mai uscito per Xbox 360, quindi non può essere aggiunto.</string>
     <string name="dlc_hint_update">Copia la cartella Content\\0000000000000000\\4156091D dal disco rigido della console (un\'unità USB Xbox 360 o il disco collegato a un PC) e sceglila qui, oppure scegli i file al suo interno: il title update più recente (il file tu00000005_00000000, esattamente 116.740.096 byte) è in 000B0000, e i Compatibility Pack 1 e 2, che servono anch\'essi al gioco, sono in 00000002 con i map pack (The Giant, Awakening). I file restano tuoi e vengono solo letti. Tieni premuta una voce per rimuoverla.</string>
     <string name="dlc_none">Non c\'è ancora niente. Il gioco richiede il title update più recente (esattamente 116.740.096 byte) e i Compatibility Pack 1 e 2.</string>
     <string name="dlc_ready">Ci sono %1$d pacchetti e l\'aggiornamento del titolo, e il codice del gioco è compilato: il gioco si avvia dal launcher. I map pack aggiunti qui compariranno nei menu del gioco al prossimo avvio; non serve ricompilare nulla.</string>

@@ -8,6 +8,7 @@
     <string name="entry_mods">MOD</string>
     <string name="entry_tu6">TU6 ビルドを入手</string>
     <string name="entry_tu0">TU0 ビルドを入手</string>
+    <string name="mods_own_files">このアプリにMODは含まれておらず、ダウンロードもしません。お手持ちの対応MODファイル専用です。</string>
     <string name="mods_detail_phone">このインストールのゲームバージョン用の追加マップ・武器・モードです。.ff、.pak、.bikファイルがゲームフォルダにコピーされます。スクリプトMOD（Modern Warfare 3）はゲームフォルダ内のmodsフォルダに、MODごとに1フォルダずつ.gscスクリプトと一緒に入れます。そこにあるmods.txtにフォルダ名が書かれていると実行されます。MODをオフにするにはその行を削除してください。コンソール用プラグインには手を加えません。</string>
     <string name="tu6_detail_phone">MODに必要なタイトルアップデート 6は、このアプリとは別のアプリ（MW2 キャンペーン TU6 / MW2 マルチプレイヤー TU6）としてリリースページにあります。TU6はTU6同士でのみプレイでき、このディスク版（TU0）ビルドとは遊べません。TU6アプリは同じディスクからインストールし、アップデートは自動でダウンロードします。</string>
     <string name="tu0_detail_phone">スマホ対応とクロスプレイの始まりとなったディスク版ビルドは、このアプリとは別のアプリとしてリリースページにあります。ディスク版同士でのみプレイでき、このタイトルアップデート版とは遊べません。</string>
@@ -113,6 +114,8 @@
     <string name="dlc_remove_ask">このパッケージをスマホから削除しますか？（%1$.2f GB）本体にあるデータはそのままです。</string>
     <string name="dlc_check_damaged">%1$s が破損しています。ヘッダーが自身のチェックサムと一致しません（コピーが壊れたか、ファイルが変更されました）。同じファイルがもう一度拒否される場合は、ファイル自体に問題があります。本体から新しくコピーしてください。</string>
     <string name="dlc_check_block_source">%1$s が破損しています。ブロックの1つがハッシュと一致しません（コピーが壊れたか、ファイルが変更されました）。追加されませんでした。同じファイルがもう一度拒否される場合は、ファイル自体に問題があります。本体から新しくコピーしてください。</string>
+    <string name="dlc_add_anyway">それでも追加</string>
+    <string name="dlc_add_anyway_ask">このまま追加することもできます: %1$s。パックが変更されているか破損している可能性があります。ゲームがクラッシュしたり、内容の一部が欠けたりすることがあり、ここでは破損として表示されたままになります。本体から新しくコピーするのが安全です。</string>
     <string name="dlc_check_incomplete">%1$s が不完全です。本体からもう一度コピーしてください。</string>
     <string name="dlc_check_other_game">%1$s は別のゲーム（%2$s）用です。このゲームには使えません。</string>
     <string name="dlc_check_other_kind">%1$s はこのゲームのマップパックまたはタイトルアップデートではありません。</string>
@@ -232,7 +235,7 @@
     <string name="fov_hint">20:9の縦長スマホ画面には85°がおすすめです（コンソール版の16:9での元のFOVは65°）。</string>
     <string name="fps_limit">フレームレート上限: %1$d FPS</string>
     <string name="fps_limit_auto">フレームレート上限：自動（%1$d、またはこの端末で維持できる最大値）</string>
-    <string name="fps_limit_hint">「自動」は画面のリフレッシュレートから始まり、この端末で維持できる値に落ち着きます。数値を選ぶと常にその値に固定されます。電源モードによって、これより低いレートになることがあります。この画面で表示できるレートのみ選べます。</string>
+    <string name="fps_limit_hint">「自動」は画面のリフレッシュレートから始まり、この端末で維持できる値に落ち着きます。数値を選ぶと常にその値に固定されます。電源モードによって、これより低いレートになることがあります。この画面で表示できるレートのみ選べます。40は120 Hz、45は90 Hzの画面で均等に表示されます。それ以外の画面では少し不均等に見えます。</string>
     <string name="section_power_mode">電源モード</string>
     <string name="power_balanced">バランス</string>
     <string name="power_balanced_line">FPS 上限が「自動」のとき毎秒 60 フレーム。メニューは %1$d フレーム</string>

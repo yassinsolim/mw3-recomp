@@ -8,6 +8,7 @@
     <string name="entry_mods">MODS</string>
     <string name="entry_tu6">OBTENIR LA VERSION TU6</string>
     <string name="entry_tu0">OBTENIR LA VERSION TU0</string>
+    <string name="mods_own_files">L\'application ne contient aucun mod et n\'en télécharge aucun. Ceci sert uniquement aux fichiers de mod compatibles que vous avez déjà.</string>
     <string name="mods_detail_phone">Cartes, armes et modes supplémentaires pour la version du jeu de cette installation : leurs fichiers .ff, .pak et .bik sont copiés dans le dossier du jeu. Les mods de script (Modern Warfare 3) vont dans le dossier mods du dossier du jeu, un dossier par mod avec ses scripts .gsc, et s\'exécutent quand le fichier mods.txt de ce dossier contient le nom du dossier ; supprimez la ligne pour désactiver un mod. Les plugins pour la console ne sont pas touchés.</string>
     <string name="tu6_detail_phone">La Title Update 6, nécessaire aux mods, est une app séparée à côté de celle-ci (MW2 Campagne TU6 / MW2 Multijoueur TU6) sur la page des versions. TU6 ne joue qu\'avec TU6, jamais avec cette version disque (TU0). L\'app TU6 s\'installe depuis le même disque, puis télécharge elle-même la mise à jour.</string>
     <string name="tu0_detail_phone">La version disque, celle des débuts sur téléphone et du crossplay, est une app séparée à côté de celle-ci sur la page des versions. Elle ne joue qu\'avec des copies en version disque, jamais avec cette version mise à jour.</string>
@@ -113,6 +114,8 @@
     <string name="dlc_remove_ask">Supprimer ce paquet du téléphone (%1$.2f GB) ? Votre copie sur la console n\'est pas touchée.</string>
     <string name="dlc_check_damaged">%1$s est endommagé : son en-tête ne correspond pas à sa propre somme de contrôle (une copie abîmée, ou un fichier modifié). Si le même fichier est encore refusé, c\'est le fichier lui-même qui est en cause : faites une nouvelle copie depuis votre console.</string>
     <string name="dlc_check_block_source">%1$s est endommagé : un de ses blocs ne correspond pas à son empreinte (une copie abîmée, ou un fichier modifié). Il n\'a pas été ajouté. Si le même fichier est encore refusé, c\'est le fichier lui-même qui est en cause : faites une nouvelle copie depuis votre console.</string>
+    <string name="dlc_add_anyway">Ajouter quand même</string>
+    <string name="dlc_add_anyway_ask">Vous pouvez quand même ajouter ceci en l\'état : %1$s. Le pack est peut-être modifié ou abîmé : le jeu peut planter ou il peut en manquer des parties, et il reste signalé ici comme endommagé. Une nouvelle copie depuis votre console est la solution sûre.</string>
     <string name="dlc_check_incomplete">%1$s est incomplet : copiez-le à nouveau depuis votre console.</string>
     <string name="dlc_check_other_game">%1$s est destiné à un autre jeu (%2$s), pas à celui-ci.</string>
     <string name="dlc_check_other_kind">%1$s n\'est ni un pack de cartes ni une mise à jour de ce jeu.</string>
@@ -232,7 +235,7 @@
     <string name="fov_hint">85° est recommandé pour les écrans mobiles ultra-larges 20:9. (65° était le FOV d\'origine sur console en 16:9).</string>
     <string name="fps_limit">Limite d\'images/s : %1$d FPS</string>
     <string name="fps_limit_auto">Limite d\'images par seconde : Auto (%1$d, ou le maximum que cet appareil tient)</string>
-    <string name="fps_limit_hint">Auto démarre à la fréquence de l\'écran puis se cale sur ce que cet appareil tient ; un nombre est maintenu quoi qu\'il arrive. Le mode d\'énergie peut imposer une fréquence plus basse. Seules les fréquences que cet écran peut afficher sont proposées.</string>
+    <string name="fps_limit_hint">Auto démarre à la fréquence de l\'écran puis se cale sur ce que cet appareil tient ; un nombre est maintenu quoi qu\'il arrive. Le mode d\'énergie peut imposer une fréquence plus basse. Seules les fréquences que cet écran peut afficher sont proposées. 40 est régulier sur un écran 120 Hz et 45 sur un écran 90 Hz ; sur les autres, ils paraissent moins réguliers.</string>
     <string name="section_power_mode">Mode d\'énergie</string>
     <string name="power_balanced">Équilibré</string>
     <string name="power_balanced_line">60 images par seconde quand la limite de FPS est sur Auto ; les menus à %1$d</string>
