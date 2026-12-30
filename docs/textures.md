@@ -241,12 +241,12 @@ describes, uploading it the first time it is seen.
     read again anyway. This is what keeps the cache near what the level is
     using: without it a streaming level left two gigabytes of such copies in
     seven minutes.
-  - Past the budget (half the device-local memory clamped between 256 MB – 2 GB on desktop,
-    or **128 MB on Android**, overridable via `MW2_TEXTURE_BUDGET_MB`), a **two-pass
-    eviction** drops idle images down to three quarters of budget:
-    1. *Normal Pass*: Evicts images idle past the sweep window.
-    2. *Emergency Pass*: If still exceeding budget after a streaming rush, drops
-       images unbound for 16 frames (outside the active GPU ring buffer depth).
+  - Past the budget (half the device-local memory within 256 MB to 2 GB on
+    desktop; on Android by the phone's memory, 768 MB on one of 8 GB,
+    [android.md](android.md#dynamic-memory-management--texture-budget);
+    `MW2_TEXTURE_BUDGET_MB` over either), the images bound longest ago go, down
+    to three quarters of it (`texture_eviction.h`): on desktop the idle ones, on
+    Android any not bound in the last 32 frames.
   - A descriptor set not handed out for `kUnusedFrames` is freed back to its pool.
     A set is used no later than its images are bound, so an idle image has no
     set left.

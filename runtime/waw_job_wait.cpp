@@ -15,9 +15,8 @@
 // own check refused for now), and the threads that help with jobs while they
 // wait for one (sub_8242CCA8) are left as they are.
 //
-// The multiplayer's executable has the same loop, and has its lap hooked for
-// one thing only: a game that is held (runtime/away.h) holds its workers at
-// the first line of a lap, in both executables. Without that the multiplayer's
+// A game that is held (runtime/away.h) holds its workers at the first line of
+// a lap, in both executables. Without that, and without the wait above, the multiplayer's
 // two workers went round at 99% of a core each for as long as the game was
 // held, in a match, and in the menu after leaving it, with the screen off
 // (AYN Thor, 6 December 2026); the campaign's stopped only because its idle

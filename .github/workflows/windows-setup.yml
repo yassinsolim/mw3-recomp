@@ -1,0 +1,66 @@
+# The Windows setup program (setup/gui, docs/windows-setup.md): built, tested
+# and checked to need nothing but Windows.
+#
+# Each game's release workflow calls it with its game and tag, once it has
+# drafted the release, and gets <game>-windows-setup.exe added to that draft:
+# a program for that game which builds the source of that tag. It contains no
+# game file and no recompiled code; the player's PC makes those from their
+# disc. On a pull request that changes the program it is only built and tested.
+name: Windows setup
+
+on:
+  workflow_call:
+    inputs:
+      game:
+        type: string
+        required: true
+  pull_request:
+    paths:
+      - "setup/gui/**"
+      - ".github/workflows/windows-setup.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Build and test
+        shell: pwsh
+        env:
+          GAME: ${{ inputs.game }}
+          TAG: ${{ inputs.game && github.ref_name || '' }}
+        run: setup/gui/build.ps1 -Game "$env:GAME" -Tag "$env:TAG"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-setup
+          path: out/setup-gui/*.exe
+          if-no-files-found: error
+
+  attach:
+    if: inputs.game
+    needs: build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: windows-setup
+
+      - name: Add it to the drafted release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GAME: ${{ inputs.game }}
+        run: |
+          gh release upload "${GITHUB_REF_NAME}" "${GAME}-windows-setup.exe" \
+            --repo "${GITHUB_REPOSITORY}" --clobber

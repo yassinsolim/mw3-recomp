@@ -317,8 +317,11 @@ the repositories differ only in which app their releases carry.
   [CHANGELOG.md](CHANGELOG.md).
 - `tools/check_no_game_files.py` refuses commits that carry game data. Never
   commit or publish anything from `bo3/`, `ppc_*/`, `out/` or a build folder.
-- Building on a PC (`setup.ps1 -Game bo3`) does not exist for this game yet:
-  the app builds it.
+- The Windows game: `bo3-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/bo3-recomp/releases)
+  (releases after v0.1.7) builds it from your `.iso` and title update 5
+  ([docs/windows-setup.md](docs/windows-setup.md)); from a clone,
+  `setup\setup.cmd -Game bo3 -Build pc -Iso <disc> -Dlc <the folder 4156091D>`.
 
 </details>
 

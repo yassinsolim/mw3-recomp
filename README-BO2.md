@@ -238,6 +238,11 @@ the repositories differ only in which app their releases carry.
   [CHANGELOG.md](CHANGELOG.md).
 - `tools/check_no_game_files.py` refuses commits that carry game data. Never
   commit or publish anything from `bo2/`, `ppc_*/`, `out/` or a build folder.
+- The Windows game: `bo2-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/bo2-recomp/releases)
+  (releases after v0.1.1) builds it from your `.iso`
+  ([docs/windows-setup.md](docs/windows-setup.md)); from a clone,
+  `setup\setup.cmd -Game bo2 -Build pc -Iso <disc>`.
 
 </details>
 

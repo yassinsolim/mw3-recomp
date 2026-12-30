@@ -277,6 +277,10 @@ the repositories differ only in which app their releases carry.
   [docs/runtime.md](docs/runtime.md), [docs/rendering.md](docs/rendering.md).
   The game is built as Advanced Warfare is: that game's Xbox 360 build is a
   later build of the same engine.
+- The Windows game: `ghosts-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/ghosts-recomp/releases)
+  (releases after v0.1.4) builds it from your two `.iso` files
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - Building on a PC: `setup\setup.cmd -Game ghosts -Iso <game disc> -InstallIso <install disc>`
   (Windows, 5 min 44 s) or `bash setup/setup.sh --game ghosts --iso <game disc> --install-iso <install disc>`
   (Linux; 7 min 4 s from a fresh clone under WSL).

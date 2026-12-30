@@ -381,7 +381,7 @@ Open on Android:
   matches of 3,400 to 4,400 frames on the Flip, two in 12,100 frames on
   Windows (above).
 - The copied install was not run on a device.
-- Setup on a PC (`setup.ps1 -Game bo3`) does not exist.
+- Setup on a PC (`setup.ps1 -Game bo3`) makes the Windows game only.
 
 ## Past 60 frames a second (27 November 2026)
 
