@@ -17,6 +17,8 @@ Zombies Chronicles is one, and cannot be added.
 | Advanced Warfare | `Content\0000000000000000\41560914` (`00000002` and the title update in `000B0000`) | **works with real packs**, and needs the title update ([Advanced Warfare](#advanced-warfare-map-packs-and-exo-zombies)) |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | **untested with a real pack**: a test package made from the disc's own files is listed, mounted and played from ([what is tested](#what-is-tested)) |
 | Call of Duty 4 | `Content\0000000000000000\415607E6` (`00000002`, and `000B0000` for the optional title update 4) | **untested with a real pack**: the same, with a test package. Title update 4 is optional and changes the multiplayer alone ([title-updates.md](title-updates.md#call-of-duty-4)) |
+| World at War | `Content\0000000000000000\4156081C` (`00000002`, and `000B0000` for title update 7) | **untested with a real pack**, and with less evidence than the two above: the rules are tested, no package was mounted by the game. The packs are for the game as title update 7 makes it, which the app builds from your package ([World at War](#world-at-war-map-packs-and-the-later-zombie-maps)) |
+| Ghosts | `Content\0000000000000000\415608FC\00000002` | **not offered by the app**: the runtime mounts the packs, none was at hand to play ([Ghosts](#ghosts-map-packs)) |
 
 **Online, everybody needs the map.** A pack's map is played in a private
 match, System Link or Local Play, and each player in it needs the pack's
@@ -38,21 +40,23 @@ disk under
 | Modern Warfare 3 | `415608CB` | `dlc1:` to `dlc5:` | `dlc1.id` to `dlc26.id`, one in each package |
 | Call of Duty 4 | `415607E6` | `mappack1:` ..., closed again at once | none |
 | Advanced Warfare | `41560914` | `dlc1:` ... | `dlc1.id` to `dlc5.id`, `dlccompat1.id` to `dlccompat6.id`, `seasonpass.id` |
+| World at War | `4156081C` | `mappack1:` ... | with title update 7 `dlcmappack1.id` to `dlcmappack3.id`, `dlcbundle.id` and `mappack1.id`; on the disc's version `mappack1.id` and `mappack2.id` alone. Any other is closed again at once |
+| Ghosts | `415608FC` | `dlc1:` (the install disc), `dlc2:` ... | `dlc1.id` (the install disc) to `dlc17.id`, `key1.id` to `key4.id` |
 
 Copy the package off your own console's disk
 ([below](#copying-your-packs-off-an-xbox-360-hard-drive)), and give it to
 the game in one of these ways:
 
-- **In the app: Add DLC** (in the launcher of all four games, once the game
+- **In the app: Add DLC** (in the launcher of these games but Ghosts, once the game
   files are installed), then **Choose a folder** and pick the folder you
   copied (the game's `415608CB` or the like, its `00000002`, or any folder
   above them: wherever it is, on the phone, an SD card or a USB drive), or
   **Choose files** and pick the packages in the Files app. The app copies
   those that are this game's into `Android/data/<the app>/files/dlc/`,
   beside its `game` folder, and lists them with their names and sizes; hold
-  an entry to remove it. Nothing is built and no PC is needed, except for
-  Advanced Warfare's and Call of Duty 4's title updates, whose multiplayer
-  the app builds on the phone by itself.
+  an entry to remove it. Nothing is built and no PC is needed, except for the
+  title updates of Advanced Warfare, Call of Duty 4 and World at War, whose
+  code the app builds on the phone by itself.
 - **With setup, from a PC with the phone on USB:**
   `setup\setup.cmd -Game mw3 -Dlc <the folder>` on Windows (`-Game mw2`,
   `cod4`, `aw`), `bash setup/setup.sh --game mw3 --dlc <the folder>` on
@@ -106,6 +110,7 @@ above it):
 | Modern Warfare 3 | `Content\0000000000000000\415608CB\00000002` | one file for each Collection, Elite drop or free map: 7 MB to 190 MB each, 2.6 GB for all 26 |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | the Stimulus and Resurgence packages |
 | Call of Duty 4 | `Content\0000000000000000\415607E6` | `00000002` (the Variety Map Pack) and, if you want the multiplayer of title update 4, `000B0000` (the title update, 1.4 MB) |
+| World at War | `Content\0000000000000000\4156081C` | `00000002` (Map Packs 1 to 3) **and** `000B0000` (title update 7, 3.7 MB) |
 | Advanced Warfare | `Content\0000000000000000\41560914` | `00000002` (the packs and the Compatibility Packs) **and** `000B0000` (the title update), 5.4 GB with all of the owner's |
 
 The files have no extension and names of letters and digits. A package
@@ -445,8 +450,8 @@ file and not by the game:
 | no title update | no package of type `000B0000` | Add DLC, setup | the map packs are listed and the multiplayer stays the disc's; Add DLC and setup say which folder to copy. Call of Duty 4's is optional: Add DLC says it may be added or left out |
 | a title update of another number than the app needs (Black Ops III: the newest update, `tu00000005_00000000`; the package's version at `0x358`, which says 5 in every one of its updates) | the header's version against `UpdateNeeds` | Add DLC, setup, the build | "… is title update 8, but this app needs title update 5 (the file named tu00000005_00000000)." The package is not kept as the update, and the disc is not blamed. Advanced Warfare's two pressings' packages are not told apart by that number: it names title update 17 and its files after a failure |
 | a known older Black Ops III title update (every one of them is the file `tu00000005_00000000` and says version 5 in its header, so the number cannot tell them apart; `UpdateNeeds.Need.older`: the package's block count in the header, `0x395`, against the table of the updates seen: Title Update 2 13,114 blocks (54,083,584 bytes), 3 14,394 (59,355,136), 4 25,580 (105,443,328), 5 30,082 (123,998,208), 6 30,079 (123,985,920); the one the app needs is 28,322 blocks, **116,740,096 bytes**, which download sites call Title Update 8) | the header's block count, read as the package is added | Add DLC, setup, the build | "… is an older Black Ops III title update (123,998,208 bytes; download sites list it as Title Update 5). … This app needs the newest one: the file named tu00000005_00000000 that is exactly 116,740,096 bytes." The package is not kept. A package of another size is not refused here: the patch decides, and after a failure the build says which size it needs and the size of what was added |
-| a title update for a game that needs none (Modern Warfare 2 and 3, World at War, Black Ops, Ghosts) | the content type `000B0000` | Add DLC | "… is a title update. This game needs none …" |
-| a Call of Duty 4 title update of another number than 4 (the header's version is 1 in title update 4, the disc's, so the number is read from the end of the package's name, "… Title Update #4"; a name without a number is taken and the patch decides) | the name's number against `UpdateNeeds` | Add DLC | "… is title update 3, but this app needs title update 4 (the file named TU_10LC1V6_0000004000000.0000000000101)." That is the name the package was read under; a console's own name for it was not seen |
+| a title update for a game that needs none (Modern Warfare 2 and 3, Black Ops, Ghosts) | the content type `000B0000` | Add DLC | "… is a title update. This game needs none …" |
+| a Call of Duty 4 title update of another number than 4 (the header's version is 1 in title update 4, the disc's, so the number is read from the end of the package's name, "… Title Update #4"; a name without a number is taken and the patch decides) | the name's number against `UpdateNeeds` | Add DLC | "… is title update 3, but this app needs title update 4 (the file named TU_10LC1V6_0000004000000.0000000000101)." That is the name the package was read under; a console's own name for it was not seen. World at War's is told the same way: version 8 in title update 7 as on the disc, "… Title Update #7" |
 | a title update that does not fit the disc | the executable it makes, by its SHA-256 | the game's start, the build on the phone | the next update is tried; with none that fits, "No title update in the dlc folder fits this disc …" |
 | a Compatibility Pack missing | the markers present | Add DLC, the launcher | "Still missing: Compatibility Pack 3" (as before) |
 | a pack whose header and blocks are whole that the runtime still cannot open | the file table and each file's chain of blocks, walked as `ReadVolume::OpenPackage` walks them (`StfsPackage.unreadable`) | Add DLC, setup, the launcher's count, the log's `map packs:` line | "Compatibility Pack 2 is listed but could not be used: its file table cannot be read" (or "… <file> ends past the end of the package"). The pack counts as missing until it is copied again |
@@ -726,10 +731,73 @@ In [AW-BRINGUP.md](AW-BRINGUP.md#map-packs-and-exo-zombies-25-november-2026).
   Compatibility Packs of Advanced Warfare were missing; only Advanced
   Warfare's app looks for them now (`Dlc.kt`).
 
+## World at War: map packs and the later zombie maps
+
+No map pack of this game was at hand: not Map Pack 1, 2 or 3. A real title
+update 7 was. What follows was read in the disc's two executables and in the
+two that update makes of them; the packs' part is tested with folders and
+packages made for the tests.
+
+- **The packs are for title update 7.** The disc's executables look for
+  `mappack1.id` and `mappack2.id` on a content package (campaign
+  `sub_82293170`, multiplayer `sub_822D3268`) and close any other. The updated
+  ones look for `dlcmappack1.id`, `dlcmappack2.id`, `dlcmappack3.id` and
+  `dlcbundle.id` too, and list the three packs' maps under them. The updated
+  campaign also has 14 script functions that the disc's lacks
+  (`setelectrified`, `settransported`, `setperk`, `hasperk` ...), and the
+  multiplayer six; a script that calls one cannot run on the disc's version.
+  The fastfile version is `0x183` in both, so that is no obstacle. A pack's own
+  marker and scripts were not seen: that the packs *need* the update is
+  inferred from this.
+- **What the app does.** **Add DLC** takes the packs and the title update, and
+  builds the updated campaign and multiplayer on the device
+  ([title-updates.md](title-updates.md#world-at-war)). Without the update the
+  game stays the disc's version and the packs' zombie maps are not listed.
+- **Which map is in which pack**, as the updated executables list them:
+
+  | pack | marker | Nazi Zombies | multiplayer |
+  |---|---|---|---|
+  | Map Pack 1 | `dlcmappack1.id` | `nazi_zombie_asylum` (Verrückt) | `mp_nachtfeuer`, `mp_subway`, `mp_kwai` |
+  | Map Pack 2 | `dlcmappack2.id` | `nazi_zombie_sumpf` (Shi No Numa) | `mp_stalingrad`, `mp_docks`, `mp_bgate` |
+  | Map Pack 3 | `dlcmappack3.id` | `nazi_zombie_factory` (Der Riese) | `mp_vodka`, `mp_drum` |
+
+- **Loading.** The disc's fastfile loaders (`sub_821566D8`, `sub_821E5150`)
+  open `game:\<language>\<zone>.ff` and never a pack's drive. The runtime
+  answers a file that the disc lacks from the packs, as it does for Call of
+  Duty 4 (`DeviceOf` in `runtime/kernel/files.cpp`,
+  `tests/disc_packs_test.cpp`), with the update as without. The disc's own
+  file always wins, and a closed pack is still read.
+- **Nazi Zombies.** The app reads the added packages for `nazi_zombie_*`
+  fastfiles and its **NAZI ZOMBIES** entry then lists those maps, which start
+  as Nacht der Untoten does (`Dlc.kt`, `PackLevelsTest`, `MW2_CONTENT_LEVEL`).
+  A map of another name than the three above is listed by that name.
+
+**Only a real pack can say** whether its marker is the one above, whether its
+maps load, and whether the game's menus list them.
+
+## Ghosts: map packs
+
+The multiplayer executable looks for `dlc1.id` to `dlc17.id`
+(`sub_8250D9C0`) and `key1.id` to `key4.id` (`sub_8250E258`), and loads a
+pack's zones from the pack's own drive. `dlc1.id` is the install disc's
+package. The runtime takes the others for map packs and extras
+(`content_route.h` under `GHOSTS_TITLE`, `tests/content_route_test.cpp`), so
+packages in the `dlc` folder are mounted.
+
+The app does not offer **Add DLC** for this game (`Dlc.offered`): no Onslaught,
+Devastation, Invasion or Nemesis package and no title update was at hand, so
+nothing shows that the disc's version plays one. Needed to go on: one real pack
+from `Content\0000000000000000\415608FC\00000002` and the title update from
+`000B0000` beside it.
+
 ## What is untested
 
 - **A real map pack of Modern Warfare 2 or Call of Duty 4.** The owner has
   none.
+- **Any map pack of World at War or Ghosts**
+  ([above](#world-at-war-map-packs-and-the-later-zombie-maps)): none was at
+  hand, and none was mounted by either game. World at War's title update 7 is a
+  real one.
 - **A map of a pack played from the package on a phone** in Modern Warfare
   2 or Call of Duty 4: the phones play from the disc image, which has the
   test packages' maps itself, so the title had no need of the package

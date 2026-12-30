@@ -249,4 +249,14 @@ if(MW2_BOTH_TITLES AND (MW2_TITLE STREQUAL "mw3" OR MW2_TITLE STREQUAL "sp" OR M
         mw2_other_library(campaign_update_library "bo2tu18" "bo2tu18")
         add_dependencies(campaign_update_library multiplayer_update_library)
     endif()
+    # World at War's two executables a second time, as title update 7 makes
+    # them, which the map packs are for (docs/WAW-BRINGUP.md). Started
+    # instead of the disc's when the update's package is in the dlc folder.
+    if(MW2_IS_WAW AND (MW2_SPLIT STREQUAL "runtime" OR (EXISTS "${CMAKE_SOURCE_DIR}/ppc_waw_tu7/ppc_func_mapping.cpp"
+            AND EXISTS "${CMAKE_SOURCE_DIR}/ppc_waw_mp_tu7/ppc_func_mapping.cpp")))
+        mw2_other_library(multiplayer_update_library "wawmptu7" "wawmptu7")
+        add_dependencies(multiplayer_update_library multiplayer_library)
+        mw2_other_library(campaign_update_library "wawtu7" "wawtu7")
+        add_dependencies(campaign_update_library multiplayer_update_library)
+    endif()
 endif()

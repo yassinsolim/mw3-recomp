@@ -90,6 +90,14 @@ WAW = dict(xex="waw/tu0/default.xex", image="waw/tu0/default.pe", ppc="ppc_waw",
 WAWMP = dict(xex="waw/tu0/default_mp.xex", image="waw/tu0/default_mp.pe", ppc="ppc_waw_mp",
              toml="config/WAWMP.toml", tables="config/wawmp_switch_tables.toml", build="build-wawmp",
              syms="config/wawmp_symbols.txt")
+# And the same as title update 7 makes them (the update's default.xexp and default_mp.xexp applied to the
+# disc's executables, docs/title-updates.md), which know the three map packs.
+WAWTU7 = dict(xex="waw/tu7/default.xex", image="waw/tu7/default.pe", ppc="ppc_waw_tu7",
+              toml="config/WAW.tu7.toml", tables="config/waw_switch_tables.tu7.toml", build="build-wawtu7",
+              syms="config/wawtu7_symbols.txt")
+WAWMPTU7 = dict(xex="waw/tu7/default_mp.xex", image="waw/tu7/default_mp.pe", ppc="ppc_waw_mp_tu7",
+                toml="config/WAWMP.tu7.toml", tables="config/wawmp_switch_tables.tu7.toml", build="build-wawmptu7",
+                syms="config/wawmptu7_symbols.txt")
 # Call of Duty: Black Ops' campaign with its Zombies (default.xex) and its
 # multiplayer (default_mp.xex), Treyarch's engine, the disc's executables
 # (docs/BO1-BRINGUP.md).
@@ -153,6 +161,8 @@ TITLES["waw"] = WAW
 TITLES["bo1"] = BO1
 TITLES["bo1mp"] = BO1MP
 TITLES["wawmp"] = WAWMP
+TITLES["wawtu7"] = WAWTU7
+TITLES["wawmptu7"] = WAWMPTU7
 TITLES["ghosts"] = GHOSTS
 TITLES["ghostsmp"] = GHOSTSMP
 TITLES["bo2"] = BO2

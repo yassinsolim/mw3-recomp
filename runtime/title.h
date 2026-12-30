@@ -949,6 +949,12 @@
 // pushes the value).
 #define T_Squad_Lua_GetPlayerData         821D4BB0
 #define T_Squad_Lua_GetPlayerDataEx       821D4E88
+// Extinction's menus work its locks out themselves: a class, pistol or
+// ability opens at the rank its table row names (the Lua TableLookup), the
+// relics with the player's prestige (GetPlayerDataEx). Whether the mode is
+// offered at all is the profile's (UnlockedAliens, the table at 82010E40).
+#define T_Squad_Lua_TableLookup           821D8E10
+#define T_Squad_Lua_UnlockedAliens        821D2600
 
 // The server's patience and the player's (aw_server.cpp). sv_timeout
 // (8203F5F0) and sv_connectTimeout (8203F588) are registered in sub_8248EF00
@@ -1484,6 +1490,217 @@
 #define T_AimAssist_TurnByStick 82107FC8   // (input, output)
 #define T_AIM_INPUT_PITCH_AXIS    12u
 #define T_AIM_INPUT_YAW_AXIS      24u
+
+#elif defined(WAW_TITLE) && defined(WAW_TITLE_MP) && defined(WAW_TU7)
+
+// The two executables of the USA/Europe disc as title update 7 makes them
+// (image SHA-256 af787cf5...b296 here and 4aa38971...de48 for the campaign;
+// docs/title-updates.md), for ppc_waw_mp_tu7/ and ppc_waw_tu7/. Both blocks
+// list what the disc's two list, in the same order; what an entry is and how
+// it was read stands there. Each address is the disc's function or datum
+// found again in the update's image, by its instructions, by a signature that
+// is there once, or by what the same instruction of the same function forms.
+// What the update moved inside its structures: a dvar's value is at +16 (+12
+// on the disc), the menus' configstrings begin at 0x894, a weapon's model is
+// at +0x11E0 of the player state, and a save says version 296. The menus read
+// a stat through a function the disc has not: (controller, index), which goes
+// on into the reader with a third argument.
+// The protocol is the update's own (92 and 54 on the disc), which keeps its
+// relay sessions apart from the disc's.
+
+#define MW2_TITLE_NAME  "WaW multiplayer TU7"
+#define T_PROTOCOL_LOW           104u
+#define T_ENTRY_POINT                0x82398D80u   // the XEX header's ENTRY_POINT
+#define T_IW3_LIVE                   1
+#define T_Com_Error                  82272068
+#define T_Cbuf_AddText               8226FF08
+#define T_Com_Printf                 82271BE0
+#define T_R_VideoSizes               823F1970
+#define T_D3D_Present                820DEEF8   // the one caller of VdSwap
+#define T_D3D_ArenaWait              820D4EF0
+#define T_Bink_Open                  82464DB0
+#define T_Bink_DoFrame               824667A0
+#define T_Bink_NextFrame             82466D38
+#define T_DEV_PresentInterval        13596u
+#define T_DEV_ProgressBlock          10896u
+#define T_DATA_TimeStampBundlePtr    0x820007D0u
+#define T_DATA_DebugMonitorPtr       0x82000940u
+#define T_DATA_ModuleHandlePtr       0x820007ACu
+#define T_DATA_DeviceTable           0u
+#define T_DATA_ClientStates          0u
+#define T_CLIENT_STRIDE              0u
+#define T_CLIENT_VALID               0u
+#define T_CLIENT_ORIGIN              0u
+#define T_CLIENT_ANGLES              0u
+#define T_SV_BotUserMoves            8228AD78
+#define T_SV_BotFrameBegin           82286510   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar   0x827358ACu
+#define T_DVAR_CURRENT               16u
+#define T_SV_DirectConnect           822853C8
+#define T_SV_PROTOCOL                104u
+#define T_SV_SendClientGameState     82283E90   // (client): state 3; EXE_NEEDSTATS without the flag
+#define T_SV_ClientThink             82284D50   // (client, usercmd*)
+#define T_SV_ClientEnterWorld        822843A8   // (client, usercmd*): state 4 and ClientBegin
+#define T_SV_DropClient              82283BF0   // (client, reason, tell); "Going to CS_ZOMBIE from %i for %s"
+#define T_SV_ExecuteClientCommand    82284A78
+#define T_SV_Cmd_TokenizeString      82270800
+#define T_SV_Cmd_EndTokenizedString  82270820
+#define T_SV_GetConfigstring         82287388   // (index, buffer, size)
+#define T_CS_MENUS                   0x894u
+#define T_DATA_ServerIdDvar          0x84F44BC8u
+#define T_SV_SightTrace              82291F58
+#define T_SV_SIGHT_TRACE_NO_BOUNDS   1
+#define T_ENTITYNUM_NONE             0x3FFu
+#define T_DATA_Svs                   0x83008C80u
+#define T_SVS_TIME                   0xB8004u
+#define T_SVS_CLIENTS                0xB8010u
+#define T_DATA_MaxClientsDvar        0x83008C08u
+#define T_SVCLIENT_SIZE              0xB762Cu
+#define T_SVCLIENT_ACTIVE            4u
+#define T_SV_MAX_CLIENTS             24
+#define T_SVCLIENT_DELTA_MESSAGE     0x8u
+#define T_SVCLIENT_NETCHAN           0x10u
+#define T_SVCLIENT_ADDRESS           0x20u
+#define T_SVCLIENT_GENTITY           0x21324u
+#define T_SVCLIENT_TEST_CLIENT       0xB561Cu
+#define T_DATA_FirstPublicSlotDvar   0x83008C04u
+#define T_GENTITY_CLIENT             0x184u
+#define T_GENTITY_HEALTH             0x1D4u
+#define T_GCLIENT_SESSION_STATE      0x39ACu
+#define T_GCLIENT_ARCHIVE_TIME       0x39BCu
+#define T_GCLIENT_TEAM               0x3A80u
+#define T_GCLIENT_NAME               0x3AB8u
+#define T_PS_ORIGIN                  0x20u
+#define T_PS_DELTA_ANGLES            0x7Cu
+#define T_PS_VIEW_ANGLES             0x124u
+#define T_PS_VIEW_HEIGHT             0x134u
+#define T_PS_WEAPON                  0x104u
+#define T_BG_AmmoMax                 821450F8   // (player state, weapon, 0)
+#define T_G_AddAmmo                  8221AA40   // (gentity, weapon, model, rounds, fill the clip)
+#define T_DATA_WeaponDefs            0x824C6CF8u
+#define T_WEAPONDEF_AMMO_TYPE        0x3F4u
+#define T_PS_AMMO                    0x178u
+#define T_PS_WEAPON_MODELS           0x11E0u
+#define T_USERCMD_SIZE               0x2Cu
+#define T_USERCMD_BUTTONS            0x4u
+#define T_USERCMD_ANGLES             0x8u
+#define T_USERCMD_WEAPON             0x14u
+#define T_USERCMD_WEAPON_SHIFT       24u
+#define T_USERCMD_MOVE               0x16u
+#define T_AimAssist_UpdateInput      82125270   // (input, output)
+#define T_AIM_INPUT_LOCAL_CLIENT     40u
+#define T_DATA_AimAssistState        0x824AEB90u
+#define T_AIMASSIST_FOV_SCALE        96u
+#define T_CL_ControllerOf            821B47E8   // (local client) -> its controller, -1 for none
+#define T_Gamepad_Settings           822DAB58   // (controller) -> its settings, the Sensitivity option at +4
+#define T_UI_RunOperator             82295F08
+#define T_UI_StatRead                822EBAB8   // (controller, index) -> value
+#define T_UI_StatWrite               822EBC50   // (controller, index, value)
+#define T_Stats_Init                 822EE1C0   // (controller)
+#define T_CG_ServerCommand           8218C780
+#define T_UI_OpDvarInt               82293CE0   // (operand, result)
+#define T_UI_OpDvarBool              82293BF8
+#define T_UI_RunStatement            82298848   // (controller, statement, result)
+#define T_Scr_GetStat                8223CE88   // (the player's entity reference)
+#define T_SV_GetClientStat           822836B8   // (client, index) -> value
+#define T_DATA_ScrVmFrame            0x85AF2FA4u
+#define T_SCR_OP_UnsignedShort       0x06u
+#define T_D3D_GetCounter             820DD338
+#define T_R_SetEffectLimit           822014F0
+#define T_DATA_EffectLimitShare      0x82B68004u
+#define T_DATA_EffectLimitPixels     0x85CFA9D4u
+#define T_Job_WorkerLap              8241D688
+#define T_Job_Add                    8241DA28
+#define T_Job_Help                   8241D758
+#define T_JOB_QUEUES                 0x85F2B380u
+#define T_JOB_QUEUE_COUNT            27u
+#define T_JOB_QUEUE_BYTES            128u
+#define T_JOB_QUEUE_READY            16u
+#define T_DB_LoadTechniqueSet        821DADF8
+#define T_DB_TechniqueSetRecord      0x82756A14u
+
+#elif defined(WAW_TITLE) && defined(WAW_TU7)
+
+// The campaign and Nazi Zombies as title update 7 makes them; the block of
+// its multiplayer above says what both blocks are.
+
+#define MW2_TITLE_NAME  "WaW campaign TU7"
+#define T_PROTOCOL_LOW           66u
+#define T_ENTRY_POINT                0x823A0198u   // the XEX header's ENTRY_POINT
+#define T_DATA_PausedDvar            0x8459D3E8u
+#define T_DVAR_PAUSED_VALUE          16u
+#define T_COOP_ONLINE                1
+#define T_IW3_LIVE                   1
+#if defined(__ANDROID__)
+#define T_POLL_YIELD                 2
+#define T_YIELD_SLEEP_US             100
+#define T_SLEEP0_YIELDS              1
+#endif
+#define T_Com_Error                  8224FC70
+#define T_Cbuf_AddText               8224D8E0
+#define T_Com_Printf                 8224F7A0
+#define T_R_VideoSizes               82415528
+#define T_D3D_Present                8237A730
+#define T_D3D_ArenaWait              823704B8
+#define T_D3D_QueryWait              82421EA0
+#define T_D3D_GetCounter             82377028
+#define T_R_SetEffectLimit           82182F68
+#define T_DATA_EffectLimitShare      0x828F6BD4u
+#define T_DATA_EffectLimitPixels     0x84D0AED4u
+#define T_Job_WorkerLap              824497C0
+#define T_Job_Add                    82449B60
+#define T_Job_Help                   82449890
+#define T_JOB_UNTIL_RETIRED          0x82441FD0u
+#define T_JOB_QUEUES                 0x84F46680u
+#define T_JOB_QUEUE_COUNT            27u
+#define T_JOB_QUEUE_BYTES            128u
+#define T_JOB_QUEUE_READY            16u
+#define T_Bink_Open                  82490BB0
+#define T_Bink_DoFrame               824925A0
+#define T_Bink_NextFrame             82492B38
+#define T_DEV_PresentInterval        13596u
+#define T_DEV_ProgressBlock          10896u
+#define T_SaveMemory_Commit          8222B3D8
+#define T_G_FinishSaveRequest        821E1A58
+#define T_SAVE_REQUEST_FLAGS         392u
+#define T_SAVE_REQUEST_WRITE         4u
+#define T_SAVE_NAME_KEPT_IN_MEMORY   "autosave\\nazi_zombie"
+#define T_SAVE_NAME_CREDITS_KEPT_IN_MEMORY "autosave\\credits"
+#define T_CL_SaveClientPart          822DFD10
+#define T_SAVE_CLIENT_PART_DONE      0x10500u
+#define T_SAVE_FILE_NAME             "savegame.svg"
+#define T_SAVE_FILE_VERSION          296u
+#define T_SAVE_FILE_HEADER           1112u
+#define T_SAVE_FILE_LENGTH_A         1104u
+#define T_SAVE_FILE_LENGTH_B         1108u
+#define T_SAVE_FILE_MAX_A            0x140000u
+#define T_SAVE_FILE_MAX_B            0x100000u
+#define T_DATA_TimeStampBundlePtr    0x820007D8u   // the KeTimeStampBundle import record
+#define T_DATA_DebugMonitorPtr       0x82000948u   // the KeDebugMonitorData import record
+#define T_DATA_ModuleHandlePtr       0x820007B4u   // the XexExecutableModuleHandle import record
+#define T_DATA_DeviceTable           0u
+#define T_DATA_ClientStates          0u
+#define T_CLIENT_STRIDE              0u
+#define T_CLIENT_VALID               0u
+#define T_CLIENT_ORIGIN              0u
+#define T_CLIENT_ANGLES              0u
+#define T_AimAssist_UpdateInput      820E24F0   // (input, output)
+#define T_AIM_INPUT_LOCAL_CLIENT     40u
+#define T_DATA_AimAssistState        0x824DE810u
+#define T_AIMASSIST_FOV_SCALE        96u
+#define T_CL_ControllerOf            822E5A08   // (local client) -> its controller, -1 for none
+#define T_Gamepad_Settings           822ABBD8   // (controller) -> its settings, the Sensitivity option at +4
+#define T_UI_RunOperator             82262B20
+#define T_UI_StatRead                822BBEC0   // (controller, index) -> value
+#define T_UI_StatWrite               822BC058   // (controller, index, value)
+#define T_Stats_Init                 822BE3B8   // (controller)
+#define T_CG_ServerCommand           821362F8
+#define T_UI_OpDvarInt               82260D08   // (operand, result)
+#define T_UI_OpDvarBool              82260C20
+#define T_Dvar_GetIntByName          8228B488   // (name) -> value
+#define T_DATA_MissionUnlockName     0x82033F48u
+#define T_DB_LoadTechniqueSet        8215BE68
+#define T_DB_TechniqueSetRecord      0x8253F604u
 
 #elif defined(WAW_TITLE) && defined(WAW_TITLE_MP)
 

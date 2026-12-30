@@ -123,6 +123,25 @@ class KitDiscsTest {
         assertEquals(setOf("bo2", "bo2mp", "bo2tu18", "bo2mptu18"), titles.map { it.library }.toSet())
     }
 
+    /** Title update 7's two are made on the device from the disc's executables, as Black Ops III's are. */
+    @Test
+    fun worldAtWarMakesTheUpdatesTwoExecutablesFromTheDiscs() {
+        val titles = kit("waw").titles
+        assertEquals(setOf("waw", "wawmp", "wawtu7", "wawmptu7"), titles.map { it.library }.toSet())
+        for ((library, executable) in listOf("wawtu7" to "default.xex", "wawmptu7" to "default_mp.xex")) {
+            val title = titles.single { it.library == library }
+            assertTrue(library, title.fromUpdate)
+            assertEquals(executable, title.executable)
+            assertEquals("waw/tu7", title.folder)
+            assertTrue(title.sha256.isEmpty())
+            assertTrue(title.discSha256.isEmpty())
+            val recorded = File("../../config/abi/$library/generated_code.sha256").readText().trim()
+            assertTrue(title.expectedAbi, title.expectedAbi.startsWith("title $library\ngenerated-code $recorded\n"))
+            assertTrue(title.defines.contains("WAW_TU7=1"))
+        }
+        for (library in listOf("waw", "wawmp")) assertFalse(titles.single { it.library == library }.fromUpdate)
+    }
+
     @Test
     fun modernWarfare3TakesTheDiscThePublishedAppInstallsAndNoOther() {
         assumeTrue(!mw3IsChosenHere())

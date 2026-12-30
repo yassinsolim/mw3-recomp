@@ -18,15 +18,15 @@ title update or any game file.
 | Call of Duty 4 | Disc; multiplayer at TU4 if the player adds it | TU4, optional | Multiplayer | None | `cod4`, `cod4mp`, `cod4mptu4` |
 | Advanced Warfare | Disc; multiplayer at TU17 if the player adds it | TU17, optional | Multiplayer | 1 to 6 | `aw`, `awmp`, `awmp17` |
 | Black Ops III | Its newest update only | Required | Multiplayer, Zombies (the disc has no campaign) | 1 and 2 | `bo3`, `bo3zm` |
-| World at War | Disc | Not supported | None | None | `waw`, `wawmp` |
+| World at War | Disc; campaign and multiplayer at TU7 if the player adds it | TU7, optional; the map packs are for it | Campaign (with Nazi Zombies), multiplayer | None | `waw`, `wawmp`, `wawtu7`, `wawmptu7` |
 | Black Ops | Disc | Not supported | None | None | `bo1`, `bo1mp` |
 | Ghosts | Disc | Not supported | None | None | `ghosts`, `ghostsmp` |
 | Black Ops II | Disc; campaign and multiplayer at TU18 if the player adds it | TU18, optional | Campaign, multiplayer (with Zombies) | None | `bo2`, `bo2mp`, `bo2tu18`, `bo2mptu18` |
 
 ## How a title update is used
 
-This applies to Call of Duty 4, Advanced Warfare, Black Ops III and Black Ops
-II. Modern Warfare 2's TU6 builds are described in its own section.
+This applies to Call of Duty 4, Advanced Warfare, Black Ops III, World at War
+and Black Ops II. Modern Warfare 2's TU6 builds are described in its own section.
 
 1. **The player's package.** The player copies the package from their own
    console, from `Content\0000000000000000\<title id>\000B0000`, into the
@@ -163,10 +163,53 @@ Otherwise the disc's game runs (`TitleUpdate` in
 
 ### World at War
 
-- Not supported: the port plays the disc's executables, and the app does not
-  offer **Add DLC** (`README-WAW.md`, `Dlc.kt`).
-- The later Nazi Zombies maps were paid map packs with a title update
-  (`README-WAW.md`). They are not supported.
+- Title update 7 is optional and changes both executables. The disc's version
+  stays the default; without the package nothing changes. The map packs are for
+  the updated game
+  ([dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)).
+- **The package** is the player's own (title id `4156081C`, media id
+  `17723718`, content type `000B0000`), through **Add DLC**. No Compatibility
+  Packs are needed. It holds `default.xexp`, `default_mp.xexp`, `default.ff`,
+  `patch.ff`, `patch_mp.ff`, `patch_ui.ff` and `patch_ui_mp.ff`, which the
+  updated game reads through `update:` (`runtime/kernel/content.cpp`).
+- **The package that was read** is 3,698,688 bytes (885 blocks), SHA-256
+  `72cc828ce20141f6616c5c0c2766ca7ee21d0bd64edf0746d58a22e21f392597`, under
+  the name `TU_10LC20S_0000010000000.00000000001O8`. The name a console's hard
+  disk gives it was not seen.
+- **Which update a package is.** The header says version 8, as the disc's does.
+  The name says it: "Call of Duty: World at War Title Update #7", read as Call
+  of Duty 4's is (`UpdateNeeds.kt`).
+- **Image SHA-256** (`runtime/install/install.cpp`): campaign
+  `ce74b2f5970ed1ed1c0a0021e880436d38c8ebbb6f1a7a3d1d8ab3c360fe6371`,
+  multiplayer
+  `9463e1e3b4f36e67044e3ec51c98ce2d64f67405f3167385384d194a9940d9e8`, version
+  `0x1800`. The disc's executables are stored without compression and the
+  updated multiplayer's image is smaller than the disc's: the patched file
+  keeps the rest of the old one behind it, which `install::xex::Image` and
+  `tools/exe_report.py` cut off at the header's image size.
+- **The builds** are `wawtu7` and `wawmptu7` (`config/WAW.tu7.toml`,
+  `config/WAWMP.tu7.toml`, `config/abi/wawtu7`, `config/abi/wawmptu7`, the
+  `WAW_TU7` blocks of `runtime/title.h`).
+- **How the addresses were found.** As Call of Duty 4's: each function and
+  datum of the disc's blocks was found again in the updated executable by its
+  instructions, callers and the code that loads it. The weakest is the
+  campaign's `T_DATA_EffectLimitPixels`, which one place alone vouches for.
+- **Saves.** The updated campaign writes save version 296, the disc's 294. By
+  its code it reads the disc's saves; the disc's version refuses the updated
+  ones. Neither was tried with a save of the other version.
+- **Matches.** The network protocol is 104 in the updated multiplayer (92 on
+  the disc) and 66 in the updated campaign (54), so the two versions do not
+  meet.
+- **What was verified**, on Windows (30 December 2026, NVIDIA GeForce RTX 5080),
+  with the disc image, the real package in `MW2_DLC_DIR` and both executables
+  made from it: the update's image is accepted and `update:` is mounted; the
+  title screen; Nacht der Untoten started with `MW2_CONTENT_LEVEL` (round 1,
+  500 points, a zombie at the barrier; no round was played); Semper Fi through
+  its opening scene to where the player holds a gun on the beach, with two checkpoints
+  written; a System Link match on Dome with seven bots, a class chosen, 82
+  kills in 170 s at 58 to 60 presents a second.
+- **What was not**: a map pack, a device, the build of the two executables on a
+  phone, a match between two copies, co-op, resuming a checkpoint.
 
 ### Black Ops
 
@@ -180,8 +223,10 @@ Otherwise the disc's game runs (`TitleUpdate` in
 
 - Not supported: the port plays the disc's executables (`README-GHOSTS.md`).
   The app takes the discs' content only.
-- Missing: the update and the map packs. No title update of this game was at
-  hand during the bring-up ([GHOSTS-BRINGUP.md](GHOSTS-BRINGUP.md)).
+- Missing: the update and the map packs. No package of either was at hand
+  ([GHOSTS-BRINGUP.md](GHOSTS-BRINGUP.md)). The runtime mounts the packs the
+  disc's version asks for ([dlc.md](dlc.md#ghosts-map-packs)); the app does
+  not offer them.
 
 ### Black Ops II
 

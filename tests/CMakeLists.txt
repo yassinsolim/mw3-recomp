@@ -1239,9 +1239,12 @@ add_test(NAME bots-compile-cod4mptu4
 set_tests_properties(bots-compile-mw2mp bots-compile-mw3mp bots-compile-cod4mp bots-compile-cod4mptu4
     PROPERTIES RESOURCE_LOCK bots_compile)
 mw2_bots_compile_object(wawmp MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1)
+mw2_bots_compile_object(wawmptu7 MW3_TITLE=1 WAW_TITLE=1 WAW_TITLE_MP=1 WAW_TU7=1)
 add_test(NAME bots-compile-wawmp
     COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-wawmp)
-set_tests_properties(bots-compile-wawmp PROPERTIES RESOURCE_LOCK bots_compile)
+add_test(NAME bots-compile-wawmptu7
+    COMMAND "${CMAKE_COMMAND}" --build "${CMAKE_BINARY_DIR}" --target bots-compile-wawmptu7)
+set_tests_properties(bots-compile-wawmp bots-compile-wawmptu7 PROPERTIES RESOURCE_LOCK bots_compile)
 
 # ---- a game left in the background ------------------------------------------
 # The gate the frame loop and the mixer stop at while the app is not in front

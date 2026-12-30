@@ -408,3 +408,38 @@ that run.
 
 **Not seen**: a public match with such a loadout or member, a profile with
 purchases of its own, Android.
+
+### Extinction
+
+The same switch, for Local Play and online alike: the loadout menu works its
+locks out itself (`ui/lui/mp_menus/aliens.lua`, `aliensloadout.lua` on the
+disc) from three things it reads, and those are answered.
+
+- Classes, pistols and the four abilities: the rank a row opens at, column 2
+  of `mp/alien/perks_tree.csv` and `mp/alien/dpad_tree.csv`, reads as 0. The
+  rank, the experience and the prices of the upgrades are left alone.
+- Relics: as many as the player has prestiges, so none before the first. The
+  prestige reads as 5, the title's highest, and all five can be taken. The
+  menus therefore show the fifth prestige's badge beside your real rank and
+  write "Max Rank" where "Next Rank" stands.
+- Whether Extinction is open at all (`UnlockedAliens`) reads as yes.
+- The upgrades of a class or ability are bought in a match with that match's
+  skill points. No lock on them was found in the menus and none is changed.
+
+Nothing is written to the stats. What you choose in the loadout is yours and
+is saved by the title as always, so it stays when the switch is turned off.
+**Take the relics off first**: with `0` the menus do not show the relics until
+the first prestige, and they make the game harder.
+
+Seen on Windows, a new profile at rank 1 without experience or prestige, in
+Local Play. On: the four classes (ranks 3, 5 and 10 for three of them), the
+four pistols and the ammo types without a padlock; the .44 Magnum (rank 6 in
+the table), Incendiary Ammo (11) and all five relics chosen; a match started with the
+Magnum in hand and the Incendiary Ammo on the D-pad. `0` with the same
+profile: the padlocks 3, 5 and 10 are back, the badge is the first rank's, no
+relics are listed, the Magnum and the ammo are still in the loadout, and that
+run left every file of the save as it was.
+
+**Not seen**: whether a match applies the relics of a player without a
+prestige, an online match, a profile with a rank or a prestige of its own,
+Android.

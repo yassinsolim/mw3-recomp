@@ -162,7 +162,6 @@ class UpdateNeedsTest {
         val none = buildList {
             add(mw2)
             add(mw3)
-            add(waw)
             add(bo1)
             add(ghosts)
         }
@@ -177,7 +176,7 @@ class UpdateNeedsTest {
     }
 
     @Test
-    fun onlyTheThreeGamesThatPlayAnUpdateNeedOne() {
+    fun aGameWithoutAnUpdateHereNeedsNone() {
         assertNotNull(UpdateNeeds.need(aw))
         assertNotNull(UpdateNeeds.need(bo3))
         assertNotNull(UpdateNeeds.need(cod4))
@@ -197,6 +196,15 @@ class UpdateNeedsTest {
         // No number in the name: the package cannot be told apart here, and the patch decides when the code is built.
         assertTrue(UpdateNeeds.verdict(cod4, 1, "Title Update") is UpdateNeeds.Verdict.Unverified)
         assertTrue(UpdateNeeds.verdict(cod4, 1) is UpdateNeeds.Verdict.Unverified)
+    }
+
+    @Test
+    fun worldAtWarReadsItsUpdateNumberFromThePackageName() {
+        // Title update 7's header carries version 8, the disc's.
+        assertEquals(7, UpdateNeeds.need(waw)!!.number)
+        assertTrue(UpdateNeeds.verdict(waw, 8, "Call of Duty: World at War Title Update #7") is UpdateNeeds.Verdict.Fits)
+        assertTrue(UpdateNeeds.verdict(waw, 8, "Call of Duty: World at War Title Update #6") is UpdateNeeds.Verdict.Wrong)
+        assertTrue(UpdateNeeds.verdict(waw, 8, "Title Update") is UpdateNeeds.Verdict.Unverified)
     }
 
     @Test

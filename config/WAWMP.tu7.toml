@@ -1,0 +1,91 @@
+# Call of Duty: World at War, the multiplayer as title update 7 makes it
+# (the update's default_mp.xexp applied to the disc's default_mp.xex,
+# docs/title-updates.md). Every address was found from the disc's executable
+# (config/WAWMP.toml): each helper is the function of the same instructions in
+# the update's image but for linker-filled immediates and branch targets.
+# The image's SHA-256: af787cf52d564915242cf5c02ad6a0ad7785a575f6d9ac1e0ff20370f794b296
+# (the executable's, as the patch makes it of that disc:
+# 9c0e88028c827add9f97ff34c8f01b46695e49f84ea24b205f2130965911a2a9).
+
+[main]
+file_path = "../waw/tu7/default_mp.xex"
+out_directory_path = "../ppc_waw_mp_tu7"
+switch_table_file_path = "wawmp_switch_tables.tu7.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+
+# Functions with an exception handler have two words in front of them: the
+# handler's address and the address of its scope table. They are data, and the
+# recompiler, which takes whatever lies between two functions for code, made a
+# function of each pair that ran on into the next one's jump tables
+# (docs/AW-BRINGUP.md). The handlers are the two addresses that stand eight
+# bytes before the most functions .pdata describes.
+invalid_instructions = [
+    { data = 0x82444458, size = 8 },
+    { data = 0x824637E4, size = 8 },
+]
+
+# The C runtime's register save/restore helpers.
+restgprlr_14_address = 0x8243E650
+savegprlr_14_address = 0x8243E600
+restfpr_14_address   = 0x8243E6FC
+savefpr_14_address   = 0x8243E6B0
+restvmx_14_address   = 0x82440B38
+savevmx_14_address   = 0x824408A0
+restvmx_64_address   = 0x82440BCC
+savevmx_64_address   = 0x82440934
+
+# The C runtime's setjmp and longjmp (Com_Error leaves an error by longjmp).
+setjmp_address  = 0x82441120
+longjmp_address = 0x824413F0
+
+# Leaf functions (no stack frame, hence absent from .pdata) that contain jump
+# tables. The analyser ends them early because a table dispatch looks like a
+# tail call. Extents derived by tools/fixbounds.py (MW2_TITLE=wawmptu7) from bl
+# targets, padding runs and the tables' own case labels.
+functions = [
+    { address = 0x8211A360, size = 0xA8 },
+    { address = 0x82143248, size = 0x8C },
+    { address = 0x82165028, size = 0x138 },
+    { address = 0x82169560, size = 0x84 },
+    { address = 0x82179CB8, size = 0x6C },
+    { address = 0x82179D28, size = 0x58 },
+    { address = 0x82183118, size = 0x9C },
+    { address = 0x821D6808, size = 0xE8 },
+    { address = 0x821D68F0, size = 0xE8 },
+    { address = 0x821D69D8, size = 0x2D8 },
+    { address = 0x821E7990, size = 0x134 },
+    { address = 0x82209AB8, size = 0x88 },
+    { address = 0x82209C50, size = 0x88 },
+    { address = 0x8224BEF0, size = 0xCC },
+    { address = 0x8224D868, size = 0x13C },
+    { address = 0x82256F58, size = 0x114 },
+    { address = 0x82275328, size = 0xB4 },
+    { address = 0x82293310, size = 0x2C0 },
+    { address = 0x8229DB38, size = 0xD4 },
+    { address = 0x822AC230, size = 0x74 },
+    { address = 0x822B3680, size = 0x80 },
+    { address = 0x822BD090, size = 0x1BC },
+    { address = 0x822BD250, size = 0x198 },
+    { address = 0x822C4DA0, size = 0x98 },
+    { address = 0x822C4E60, size = 0xA8 },
+    { address = 0x822C4F08, size = 0x8C },
+    { address = 0x822C4F98, size = 0x80 },
+    { address = 0x822E4BF8, size = 0x420 },
+    { address = 0x822E7F88, size = 0xC0 },
+    { address = 0x8230A498, size = 0x50C },
+    { address = 0x8230A9A8, size = 0x598 },
+    { address = 0x823192D0, size = 0x68 },
+    { address = 0x823339C0, size = 0x26C },
+    { address = 0x823552B8, size = 0x88 },
+    { address = 0x823637A8, size = 0x98 },
+    { address = 0x82373160, size = 0x78 },
+    { address = 0x823F23A8, size = 0x284 },
+]

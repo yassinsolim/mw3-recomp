@@ -90,6 +90,31 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME kernel_files_ghosts_test COMMAND kernel_files_ghosts_test)
     set_tests_properties(kernel_files_ghosts_test PROPERTIES TIMEOUT 60)
+    # Which package is which to Ghosts' executables, by the same rules.
+    add_executable(content_route_ghosts_test tests/content_route_test.cpp)
+    target_include_directories(content_route_ghosts_test PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_compile_definitions(content_route_ghosts_test PRIVATE GHOSTS_TITLE=1)
+    add_test(NAME content_route_ghosts_test COMMAND content_route_ghosts_test)
+    # A map pack's fastfiles asked for on the disc: found in the packages for
+    # the titles that ask there alone, and for no other.
+    set(discPacksTests plain cod4)
+    list(APPEND discPacksTests waw)
+    foreach(discPacks ${discPacksTests})
+        set(discPacksTest disc_packs_${discPacks}_test)
+        add_executable(${discPacksTest} tests/disc_packs_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
+                       ${MW2_OBJECTS_SOURCES} runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+        target_include_directories(${discPacksTest} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+        target_compile_definitions(${discPacksTest} PRIVATE DISC_PACKS_NAME="${discPacks}")
+        if(NOT discPacks STREQUAL "plain")
+            string(TOUPPER ${discPacks} discPacksTitle)
+            target_compile_definitions(${discPacksTest} PRIVATE ${discPacksTitle}_TITLE=1 DISC_PACKS_JOINED=1)
+        endif()
+        if(Threads_FOUND)
+            target_link_libraries(${discPacksTest} PRIVATE Threads::Threads)
+        endif()
+        add_test(NAME ${discPacksTest} COMMAND ${discPacksTest})
+        set_tests_properties(${discPacksTest} PROPERTIES TIMEOUT 60)
+    endforeach()
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)
@@ -271,7 +296,7 @@ endif()
 # default_mp.xex (the multiplayer). Each is recompiled into its own tree by
 # build.sh (TITLE=sp|mp), and the runtime names the title's functions through
 # runtime/title.h, which this definition selects.
-set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18")
+set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, wawtu7, wawmptu7, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18")
 # Modern Warfare 3's two executables are titles of their own: mw3 is its
 # campaign (default.xex) and mw3mp its multiplayer (default_mp.xex,
 # docs/MW3-MP-BRINGUP.md). MW2_IS_MW3 is set for both.
@@ -292,7 +317,9 @@ set(MW2_TITLE "sp" CACHE STRING "Which executable to build: sp, mp, mw3, mw3mp, 
 # BO3_TITLE (BO3_TITLE_ZM).
 # World at War's are waw (default.xex: the campaign and Nazi Zombies) and
 # wawmp (default_mp.xex; docs/WAW-BRINGUP.md), the disc's, built the same
-# way, with MW2_IS_WAW and WAW_TITLE (WAW_TITLE_MP).
+# way, with MW2_IS_WAW and WAW_TITLE (WAW_TITLE_MP). wawtu7 and wawmptu7 are
+# the same two as title update 7 makes them (WAW_TU7), which the map packs
+# are for.
 # Black Ops' are bo1 (default.xex: the campaign and Zombies) and bo1mp
 # (default_mp.xex; docs/BO1-BRINGUP.md), the disc's, built the same way, with
 # MW2_IS_BO1 and BO1_TITLE (BO1_TITLE_MP).
@@ -384,18 +411,22 @@ elseif(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
     else()
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo3")
     endif()
-elseif(MW2_TITLE STREQUAL "waw" OR MW2_TITLE STREQUAL "wawmp")
+elseif(MW2_TITLE MATCHES "^waw(mp)?(tu7)?$")
     set(MW2_IS_MW3 ON)
     set(MW2_IS_WAW ON)
     if(NOT MW3_RECOMP_ONLY)
         message(FATAL_ERROR "World at War configures as Modern Warfare 3 does: -DMW3_RECOMP_ONLY=ON -DMW3_LINK_PROBE=ON")
     endif()
     add_compile_definitions(MW3_TITLE=1 WAW_TITLE=1)
-    if(MW2_TITLE STREQUAL "wawmp")
+    if(MW2_TITLE MATCHES "^wawmp")
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_waw_mp")
         add_compile_definitions(WAW_TITLE_MP=1)
     else()
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_waw")
+    endif()
+    if(MW2_TITLE MATCHES "tu7$")
+        string(APPEND MW2_PPC_DIR "_tu7")
+        add_compile_definitions(WAW_TU7=1)
     endif()
 elseif(MW2_TITLE STREQUAL "bo1" OR MW2_TITLE STREQUAL "bo1mp")
     set(MW2_IS_MW3 ON)
@@ -446,7 +477,7 @@ elseif(MW2_TITLE STREQUAL "bo2" OR MW2_TITLE STREQUAL "bo2mp" OR MW2_TITLE STREQ
         set(MW2_PPC_DIR "${CMAKE_SOURCE_DIR}/ppc_bo2")
     endif()
 else()
-    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18, not '${MW2_TITLE}'")
+    message(FATAL_ERROR "MW2_TITLE must be sp, mp, mw3, mw3mp, cod4, cod4mp, cod4mptu4, aw, awmp, awmp17, bo3, bo3zm, waw, wawmp, wawtu7, wawmptu7, bo1, bo1mp, ghosts, ghostsmp, bo2, bo2mp, bo2tu18, or bo2mptu18, not '${MW2_TITLE}'")
 endif()
 if(MW2_EXTRA_GENERAL)
     add_compile_definitions(PPC_EXTRA_GENERAL=1)
@@ -784,7 +815,7 @@ if(ANDROID)
     # apply the update on the device after copying the disc.
     list(APPEND RUNTIME_SOURCES "${CMAKE_SOURCE_DIR}/launcher/package.cpp")
 endif()
-if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4" OR MW2_IS_BO3 OR MW2_TITLE MATCHES "tu18$")
+if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4" OR MW2_IS_BO3 OR MW2_TITLE MATCHES "tu(7|18)$")
     # XenonRecomp's patcher, which turns the disc's executables into the
     # update's. Present when the tree was recompiled on this machine (build.sh
     # clones it); absent for a bare checkout, where TU6 apps report that the
@@ -805,7 +836,7 @@ if(ANDROID OR MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4" OR M
             "${XENON}/thirdparty/libmspack/libmspack/mspack"
             "${XENON}/thirdparty/tiny-AES-c"
             "${XENON}/thirdparty/TinySHA1")
-    elseif(MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4")
+    elseif(MW2_TITLE STREQUAL "awmp17" OR MW2_TITLE STREQUAL "cod4mptu4" OR MW2_TITLE MATCHES "tu7$")
         # It makes its executable from the disc's and the update's patch at
         # every start (runtime/install/install.cpp).
         message(FATAL_ERROR "${MW2_TITLE} needs XenonRecomp/ for its patcher (setup/setup.ps1 or android/fetch_deps.sh clones it)")
@@ -888,7 +919,7 @@ elseif(MW2_TITLE STREQUAL "bo3" OR MW2_TITLE STREQUAL "bo3zm")
 elseif(MW2_TITLE STREQUAL "ghostsmp")
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_ghosts.info")
 # Its campaign executable reads the same file for Cooperative and Nazi Zombies.
-elseif(MW2_TITLE STREQUAL "wawmp" OR MW2_TITLE STREQUAL "waw")
+elseif(MW2_IS_WAW)
     set(playlists_path "${CMAKE_SOURCE_DIR}/relay/playlists_waw.info")
 # Its campaign executable reads the same file for Zombies.
 elseif(MW2_TITLE STREQUAL "bo1mp" OR MW2_TITLE STREQUAL "bo1")

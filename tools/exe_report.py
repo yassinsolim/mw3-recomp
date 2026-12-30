@@ -44,8 +44,9 @@ REPORT = 1
 #   disc    the file on the supported disc: the one the app takes (android/app/build.gradle.kts, kitGames)
 #   update  the executable a title update makes of the disc's, which the runtime recompiles (Advanced
 #           Warfare's multiplayer with title update 17, Call of Duty 4's with title update 4, Black Ops
-#           III's two with title update 5); its file differs with the pressing the update was made for, its
-#           image is what runtime/install/install.cpp checks (kUpdateImageSha256)
+#           III's two with title update 5, World at War's two with title update 7); its file differs with the
+#           pressing the update was made for, its image is what runtime/install/install.cpp checks
+#           (kUpdateImageSha256)
 #   other   an executable of a supported game's disc set that the app does not take (an install disc's)
 # A variant a player reports is one more row: `tools/exe_report.py --table <its files>` prints it, to be put
 # in here by hand with the library and kind it is for.
@@ -233,6 +234,44 @@ KNOWN = (
            .idata     86030000 0000045A 95da625ad602527a
            .XBLD      86040000 000000B0 796d88e2d89b3772
            .reloc     86040200 00051574 768ac42daf8befe6
+"""),
+    _row("wawtu7", 0x4156081C, "default.xex", "update", "17723718", 1800, 1800,
+         "ef02e78232e863e7586130844eb745cadf16410837311e3853f6ed7cd1e7a381",
+         "ce74b2f5970ed1ed1c0a0021e880436d38c8ebbb6f1a7a3d1d8ab3c360fe6371",
+         """
+           (headers)  82000000 00000600 46b662009613ce47
+           .rdata     82000600 000B8804 8c210c58151c34ff
+           .pdata     820B9000 00015208 0558916db1e296f7
+           BINKBSS    820CE400 000028E0 8559f24b6b9923e1
+           .text      820E0000 003B012C 9883258586482da2  code
+           BINK       82490200 000106C4 5250d2a2f44e1921  code
+           .data      824B0000 02AC185C cb320e0f4499c49d
+           .tls       84F71A00 0000005D 1eefd23eeb05a98e
+           .XBMOVIE   84F71C00 0000000C 2a44b8f1c527ae2c
+           BINKDATA   84F71E00 00003D88 63b854cc44e1815b
+           .XEXID     84F75C00 00000004 df3f619804a92fdb  zeros
+           .idata     84F80000 0000045E 412c262aedba0d9a
+           .XBLD      84F90000 000000B0 19f818d8172fbf63
+           .reloc     84F90200 0005775C 9473e6376085fbd3
+"""),
+    _row("wawmptu7", 0x4156081C, "default_mp.xex", "update", "17723718", 1800, 1800,
+         "9c0e88028c827add9f97ff34c8f01b46695e49f84ea24b205f2130965911a2a9",
+         "9463e1e3b4f36e67044e3ec51c98ce2d64f67405f3167385384d194a9940d9e8",
+         """
+           (headers)  82000000 00000600 b74d47f01c690c89
+           .rdata     82000600 000B3154 28d6cbd2a9f336b6
+           .pdata     820B3800 00014138 8763dc0825ea2bd5
+           BINKBSS    820C7A00 000028E0 8559f24b6b9923e1
+           .text      820D0000 003943E4 b0f3d37950b317ee  code
+           BINK       82464400 000106C4 97d73af93ab8fcee  code
+           .data      82480000 03ADCE84 79d9973161de255f
+           .tls       85F5D000 00000039 5c9dba1160958fbb
+           BINKDATA   85F5D200 00003D88 986fcd9af287210a
+           .XBMOVIE   85F61000 0000000C 2a44b8f1c527ae2c
+           .XEXID     85F61200 00000004 df3f619804a92fdb  zeros
+           .idata     85F70000 0000045A c049db5f02f1fa50
+           .XBLD      85F80000 000000B0 19f818d8172fbf63
+           .reloc     85F80200 00053138 1cd2b34197f89a24
 """),
     _row("bo1", 0x41560855, "default.xex", "disc", "0AEB2159", 3, 3,
          "6027bd4fa4edc750fc60f544ef51feca766290f8a2785e91ebdda6368f281851",
@@ -1000,7 +1039,7 @@ class Xex:
             padding = (-len(payload)) % 16
             payload = cbc_decrypt(session, payload + bytes(padding))[:len(payload)]
         if self.compression == 0:
-            image = payload
+            image = payload[:self.image_size]
         else:
             out = bytearray()
             at = 0
