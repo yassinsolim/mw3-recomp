@@ -124,8 +124,8 @@ if(BUILD_TESTING)
     # update on its own 10 ms timer) while the game is held: the real wait imports against a fake guest.
     mw3_runtime_test(kernel_wait_hold_test runtime/kernel/sync_objects.cpp ${MW2_OBJECTS_SOURCES})
     # World at War's job workers while the game is held (runtime/waw_job_wait.cpp), in each of its
-    # two executables, with the idle wait off (the multiplayer's, and the test's default) and on
-    # (the campaign's on a phone): the real hook against a fake guest, a thread that goes round.
+    # two executables, with the idle wait off (the test's default) and on (both on a phone): the
+    # real hook against a fake guest, a thread that goes round.
     foreach(wawExe sp mp)
         add_executable(waw_job_wait_${wawExe}_test tests/waw_job_wait_test.cpp runtime/waw_job_wait.cpp ${MW2_OBJECTS_SOURCES})
         target_include_directories(waw_job_wait_${wawExe}_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
