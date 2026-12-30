@@ -20,6 +20,10 @@ a workflow that runs only there:
 | Call of Duty: World at War | `yassinsolim/waw-recomp` | `android-release-waw.yml` | `com.waw.recomp` (`assembleWawTu0Release`) | `waw-recomp-<tag>.apk`, `waw-recomp-<tag>-game-abi.txt` |
 | Call of Duty: Black Ops | `yassinsolim/bo1-recomp` | `android-release-bo1.yml` | `com.bo1.recomp` (`assembleBo1Tu0Release`) | `bo1-recomp-<tag>.apk`, `bo1-recomp-<tag>-game-abi.txt` |
 
+Each release also gets `<game>-windows-setup.exe`, the program that builds the
+Windows game of that tag ([windows-setup.md](windows-setup.md)): the
+workflow's second job, `windows-setup.yml`, adds it to the draft.
+
 ## Once: the key and the secrets
 
 Every release has to be signed with the same key: Android refuses an update

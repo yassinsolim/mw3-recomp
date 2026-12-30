@@ -518,6 +518,11 @@ building on a PC instead, and for the Windows game.
 <details>
 <summary><b>Other ways to install</b></summary>
 
+- **Windows PC, with a window**: `aw-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/aw-recomp/releases)
+  (releases after v0.1.18). Choose your two `.iso` files and a folder, press
+  Build, then Play; it needs no Git and no command window
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - **Windows PC**: get the code (`git clone https://github.com/yassinsolim/aw-recomp.git C:\aw`,
   a short path without spaces), connect the phone over USB with USB debugging
   on, and run

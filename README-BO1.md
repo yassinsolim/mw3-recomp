@@ -253,6 +253,10 @@ the repositories differ only in which app their releases carry.
 - How it works: [docs/BO1-BRINGUP.md](docs/BO1-BRINGUP.md),
   [docs/ANDROID-ARCHITECTURE.md](docs/ANDROID-ARCHITECTURE.md),
   [docs/runtime.md](docs/runtime.md), [docs/rendering.md](docs/rendering.md).
+- The Windows game: `bo1-windows-setup.exe` from the
+  [releases page](https://github.com/yassinsolim/bo1-recomp/releases)
+  (releases after v0.1.6) builds it from your `.iso`
+  ([docs/windows-setup.md](docs/windows-setup.md)).
 - Building on a PC: `setup\setup.cmd -Game bo1` (Windows, 4 min 16 s with
   the recompiled code there) or `bash setup/setup.sh --game bo1` (Linux;
   5 min 26 s from a fresh clone under WSL). `-Build pc` was not tried.
