@@ -9,7 +9,8 @@ import java.io.File
  * `files/game/.env`: that one takes only the graphics driver's variables and
  * the diagnostic switches. A line is `MW2_NAME=value` with trailing spaces and
  * carriage returns dropped; the first line of a name is the one that counts,
- * and an empty value is none.
+ * and an empty value is none. A byte order mark before the first line (a
+ * file saved as "UTF-8 with BOM") is not part of it.
  *
  * The app needs it for the one setting it decides for itself before the
  * runtime starts: whether the picture is drawn for a small graphics chip
@@ -19,8 +20,8 @@ import java.io.File
 object EnvFile {
     /** The value of [name] in [lines], or null where there is no line for it or its value is empty. */
     fun value(lines: List<String>, name: String): String? {
-        for (raw in lines) {
-            val line = raw.trimEnd('\r', ' ')
+        for ((i, raw) in lines.withIndex()) {
+            val line = (if (i == 0) raw.removePrefix("﻿") else raw).trimEnd('\r', ' ')
             if (!line.startsWith("MW2_")) continue
             val at = line.indexOf('=')
             if (at < 0 || line.substring(0, at) != name) continue
