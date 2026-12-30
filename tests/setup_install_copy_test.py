@@ -98,7 +98,7 @@ def image_bytes(files):
 
 
 DRIVER = r"""
-param([string]$Setup, [string]$Repo, [string]$Mode, [string]$InstallIso, [string]$Python)
+param([string]$Setup, [string]$Repo, [string]$Mode, [string]$InstallIso, [string]$Python, [switch]$GameOnly)
 $ErrorActionPreference = 'Stop'
 $ast = [System.Management.Automation.Language.Parser]::ParseFile($Setup, [ref]$null, [ref]$null)
 foreach ($f in $ast.FindAll({ param($n) $n -is [System.Management.Automation.Language.FunctionDefinitionAst] }, $true)) {
@@ -113,8 +113,8 @@ $InstallPackages = @('41560914051BF3C0', '4156091407406280')
 $LanguageFolder = Join-Path $Repo 'aw\languages'
 $Languages = @('french', 'german', 'italian', 'polish', 'portuguese', 'russian', 'spanish', 'spanishna')
 $InstallPath = 'content/0000000000000000/41560914/00000002/'
-# As the script asks for the image: $Aw is true and -GameOnly not given here.
-$needInstallIso = -not (Test-InstallCopied)
+# As the script asks for the image: $Aw is true.
+$needInstallIso = -not $GameOnly -and -not (Test-InstallCopied)
 if ($Mode -eq 'copy') {
     # As step 3 does it.
     Copy-InstallDisc $needInstallIso
@@ -139,11 +139,11 @@ class UnfinishedInstallCopyTest(unittest.TestCase):
         self.install = self.repo / "aw/install" / PACKAGES
         self.languages = self.repo / "aw/languages"
 
-    def drive(self, mode, iso=None):
+    def drive(self, mode, iso=None, game_only=False):
         run = subprocess.run(
             [POWERSHELL, "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", str(self.driver),
              "-Setup", str(ROOT / "setup/setup.ps1"), "-Repo", str(self.repo), "-Mode", mode,
-             "-Python", sys.executable, *(("-InstallIso", str(iso)) if iso else ())],
+             "-Python", sys.executable, *(("-InstallIso", str(iso)) if iso else ()), *(("-GameOnly",) if game_only else ())],
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, timeout=120)
         return run.returncode, run.stdout
 
@@ -205,6 +205,15 @@ class UnfinishedInstallCopyTest(unittest.TestCase):
             if path.startswith(PACKAGES):
                 (self.repo / "aw/install" / path).write_bytes(data)
         self.assertFalse(self.asks_for_the_image())
+
+    def test_a_game_only_run_with_the_image_leaves_a_cut_package_marked(self):
+        # setup.cmd -GameOnly -InstallIso <image> after the cut copy: -GameOnly copies no packages, so the half
+        # one is still half, and the next full run must still ask for the image to finish it.
+        self.cut_short()
+        code, output = self.drive("copy", self.iso, game_only=True)
+        self.assertEqual(code, 0, output)
+        self.assertNotEqual((self.install / "4156091407406280").read_bytes(), FILES[PACKAGES + "4156091407406280"])
+        self.assertTrue(self.asks_for_the_image())
 
     def test_the_install_folder_holds_only_the_packages(self):
         self.cut_short()

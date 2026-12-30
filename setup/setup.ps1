@@ -457,9 +457,12 @@ function Test-InstallCopied {
 
 # The install disc's content packages ($packages: when they are not there yet)
 # and its language folders, read out of its image (files already there are
-# skipped, a half-copied one is copied again).
+# skipped, a half-copied one is copied again). A run that copies no packages
+# (-GameOnly) leaves the mark of an earlier copy cut short: its package is
+# still half.
 function Copy-InstallDisc($packages) {
     $unfinished = "$InstallFolder-copy-unfinished.txt"
+    $cutBefore = Test-Path -LiteralPath $unfinished
     New-Item -ItemType Directory -Force (Split-Path -Parent $unfinished) | Out-Null
     Set-Content -LiteralPath $unfinished -Value 'The copy of the install disc from its image did not finish; setup.cmd -InstallIso <image> finishes it.'
     if ($packages) {
@@ -470,7 +473,7 @@ function Copy-InstallDisc($packages) {
     }
     Step 'copy the install disc''s language folders from its image (read-only; about 60 MB)'
     Exec $Python (@('tools/xdvdfs.py', $InstallIso, $LanguageFolder) + @($Languages | ForEach-Object { "$_/" })) -Cwd $Repo -Log 'extract_languages.log' -Quiet
-    Remove-Item -LiteralPath $unfinished -Force
+    if ($packages -or -not $cutBefore) { Remove-Item -LiteralPath $unfinished -Force }
 }
 
 function Use-VsTools($vcvars) {
