@@ -65,7 +65,9 @@ PPC_FUNC_IMPL(GUEST_ORIG(T_Job_WorkerLap))
 PPC_FUNC_IMPL(GUEST_ORIG(T_Job_Add)) { g_adds.fetch_add(1); }
 
 // The title's own wait for jobs: one round of looking and helping, which its wait loop calls for ever.
-PPC_FUNC_IMPL(GUEST_ORIG(T_Job_Help)) { g_helps.fetch_add(1); }
+// It answers whether the predicate is met: `g_met`.
+std::atomic<bool> g_met{ false };
+PPC_FUNC_IMPL(GUEST_ORIG(T_Job_Help)) { g_helps.fetch_add(1); ctx.r3.u64 = g_met.load(); }
 
 // The hooks, as the runtime defines them.
 PPC_FUNC(GUEST_FUNC(T_Job_WorkerLap));
@@ -156,8 +158,11 @@ int main(int argc, char** argv)
     // Decided once, at the first lap: this executable's idle wait on a phone (100 us), or none.
 #ifdef _WIN32
     _putenv_s("MW2_JOB_IDLE_WAIT_US", idleWait ? "100" : "0");
+    _putenv_s("MW2_YIELD_SLEEP_US", idleWait ? "100" : "0");
 #else
     setenv("MW2_JOB_IDLE_WAIT_US", idleWait ? "100" : "0", 1);
+    // The campaign's yields sleep on a phone: asked for with the idle wait, as it has both there.
+    setenv("MW2_YIELD_SLEEP_US", idleWait ? "100" : "0", 1);
 #endif
 #ifdef _WIN32
     VirtualAlloc(guest::Base() + (T_JOB_QUEUES & ~0xFFFFu), 0x10000, MEM_COMMIT, PAGE_READWRITE);
@@ -298,6 +303,32 @@ int main(int argc, char** argv)
         Front();
     }
     SetQueued(false);
+
+#ifdef T_JOB_UNTIL_RETIRED
+    // The back end's wait for the graphics chip: a round that found nothing sleeps where yields sleep, and the round
+    // that finds it met, a wait for anything else and a run whose yields do not sleep go on at once.
+    {
+        std::printf("-- the wait for the graphics chip\n");
+        Front();
+        const auto roundsTakeUs = [](uint32_t predicate, bool met) {
+            g_met.store(met);
+            PPCContext ctx{};
+            const auto began = Clock::now();
+            for (int i = 0; i < 200; i++)
+            {
+                ctx.r3.u64 = predicate;
+                GUEST_FUNC(T_Job_Help)(ctx, guest::Base());
+                assert((ctx.r3.u32 != 0) == met && "the title's answer stands");
+            }
+            return std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - began).count();
+        };
+        const auto waits = roundsTakeUs(T_JOB_UNTIL_RETIRED, false);
+        if (idleWait) assert(waits >= 199 * 100 && "each round after the first sleeps");
+        else assert(waits < 199 * 100);
+        assert(roundsTakeUs(T_JOB_UNTIL_RETIRED, true) < 199 * 100);
+        assert(roundsTakeUs(T_JOB_UNTIL_RETIRED + 4, false) < 199 * 100);
+    }
+#endif
     std::printf("job worker lap: ok\n");
     return 0;
 }

@@ -1770,6 +1770,9 @@
 // what the queues hold the way a lap does and answers whether the predicate is met. No call of that loop waits, sleeps or
 // yields, so the thread is in it for as long as the jobs it waits for are not done.
 #define T_Job_Help             8242CCA8
+// The predicate the render back end gives that wait each frame (sub_82425708): the device's frames submitted less its
+// frames retired is 0. No job ends it, only the graphics chip.
+#define T_JOB_UNTIL_RETIRED    0x824256A8u
 #define T_JOB_QUEUES           0x84E72880u
 #define T_JOB_QUEUE_COUNT      27u
 #define T_JOB_QUEUE_BYTES      128u

@@ -6,5 +6,5 @@
 
 namespace crash
 {
-    const char* CurrentThreadName() { return nullptr; }
+    const char* CurrentThreadName() { return "a test's thread"; }
 }
