@@ -83,3 +83,6 @@ jobs:
 
       - name: Test that the device report checker's floors are the runtime's
         run: python3 -B tests/check_device_report_test.py
+
+      - name: Test that setup.sh finishes a copy of the install disc that was cut short
+        run: python3 -B tests/setup_install_copy_sh_test.py
