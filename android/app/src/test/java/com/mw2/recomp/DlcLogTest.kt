@@ -68,13 +68,20 @@ class DlcLogTest {
 
     private fun changed(at: Int) = pack().also { it[at] = (it[at] + 1).toByte() }
 
-    private fun add(name: String, size: Int, open: () -> InputStream): Dlc.Added {
+    private fun add(name: String, size: Int, keepDamaged: Boolean = false, open: () -> InputStream): Dlc.Added {
         val uri = Uri.parse("content://documents/Someone/$name")
         shadowOf(context.contentResolver).registerInputStreamSupplier(uri) { open() }
-        return Dlc.add(context, listOf(Dlc.Source(uri, name, size.toLong())), { _, _ -> }, { false })
+        return Dlc.add(context, listOf(Dlc.Source(uri, name, size.toLong())), { _, _ -> }, { false }, keepDamaged)
     }
 
-    private fun add(name: String, data: ByteArray) = add(name, data.size) { data.inputStream() }
+    private fun add(name: String, data: ByteArray, keepDamaged: Boolean = false) = add(name, data.size, keepDamaged) { data.inputStream() }
+
+    /** The header's own hash made again, after [change]. */
+    private fun resealed(data: ByteArray, change: (ByteArray) -> Unit): ByteArray {
+        change(data)
+        sha1(data, 0x344, PackageCheck.HEADER - 0x344).copyInto(data, 0x32C)
+        return data
+    }
 
     private fun log() = File(context.filesDir, Dlc.LOG).takeIf { it.exists() }?.readText().orEmpty()
 
@@ -105,6 +112,52 @@ class DlcLogTest {
         assertEquals(context.getString(R.string.dlc_check_block_source, "Vengeance"), added.refused[0])
         assertTrue(log(), "check failed: block hash (1 of 3 blocks" in log() && "the first is block 1 at 0xD000" in log())
         assertEquals(0, Dlc.folder(context).listFiles().orEmpty().size)
+    }
+
+    @Test
+    fun aPackWithAChangedBlockIsAddedWhenThePlayerSaysSoAndStaysMarked() {
+        val data = changed(PackageCheck.offset(1).toInt())
+        val target = File(Dlc.folder(context), vengeance)
+        val first = add(vengeance, data)
+        assertEquals(listOf("Vengeance"), first.damaged.map { it.name })
+        assertFalse(target.exists())
+
+        val again = Dlc.add(context, first.damaged.map { it.source }, { _, _ -> }, { false }, keepDamaged = true)
+        assertEquals(listOf("Vengeance"), again.copied)
+        assertEquals(emptyList<String>(), again.refused)
+        assertEquals(0, again.damaged.size)
+        assertArrayEquals(data, target.readBytes())
+        assertTrue(log(), "add: kept \"Vengeance\" ($vengeance) though it is damaged or modified, as the player chose" in log())
+        assertTrue(log(), "check failed: block hash (1 of 3 blocks" in log().substringAfter("add: kept"))
+        // Listed for the game, and still said to be damaged.
+        assertEquals(listOf("Vengeance"), Dlc.installed(context).map { it.header.name })
+        assertEquals(listOf(context.getString(R.string.dlc_check_block, "Vengeance")), Dlc.refused(context))
+
+        // A whole copy takes its place, and is said to.
+        val whole = add(vengeance, pack())
+        assertEquals(listOf("Vengeance"), whole.repaired)
+        assertEquals(emptyList<String>(), Dlc.refused(context))
+    }
+
+    /** What the game would refuse, or what is no more than a part of a pack, is not to be had by asking twice. */
+    @Test
+    fun nothingButAChangedBlockCanBeAddedAnyway() {
+        val second = PackageCheck.offset(1).toInt()
+        val packs = mapOf(
+            "a changed header" to changed(0x420),
+            "a block that never arrived" to pack().also { it.fill(0, second, second + block) },
+            "a file cut short" to pack().let { it.copyOf(it.size - 1) },
+            "another game's" to resealed(changed(second)) { put(it, 0x360, 0x41560000) },
+            "a console-signed one" to changed(second).also { "CON ".toByteArray().copyInto(it) },
+            "a file table past the end" to resealed(changed(second)) { it[0x37C] = 1; it[0x37E] = 9 },
+            "a title update" to resealed(changed(second)) { put(it, 0x344, 0x000B0000) },
+        )
+        for ((what, data) in packs) for (keepDamaged in listOf(false, true)) {
+            val added = add(vengeance, data, keepDamaged)
+            assertEquals(what, 0, added.copied.size)
+            assertEquals(what, 0, added.damaged.size)
+            assertEquals(what, 0, Dlc.folder(context).listFiles().orEmpty().size)
+        }
     }
 
     @Test
