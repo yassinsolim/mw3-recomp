@@ -3,4 +3,10 @@
 <resources>
     <string name="title_campaign">战役</string>
     <string name="game_code_refused">此设备上的游戏代码与当前版本的应用不匹配：%1$s。\n\n请重新构建：在电脑上更新项目文件夹（git pull），用 USB 连接此设备后运行 setup\\setup.cmd -Game cod4 -GameOnly。如果你是在线构建的：在你的私有仓库中依次进入 Actions、Build my game package、Run workflow。你的游戏文件和存档会保留。</string>
+    <string name="dlc_hint_update">从主机硬盘（设为 Xbox 360 存储的 U 盘，或连接到电脑上的硬盘）中复制 Content\\0000000000000000\\%1$s 文件夹，然后在这里选择该文件夹，或选择其中的文件：地图包在 00000002 里，游戏更新 4（可加可不加，只改动多人游戏）在 000B0000 里。文件仍归你所有，只会被读取。长按某一项即可移除。</string>
+    <string name="dlc_update_missing">已有 %1$d 个内容包，但没有游戏更新 4，它可加可不加：它是主机硬盘上 Content\\0000000000000000 下游戏文件夹 000B0000 中的文件。不添加时，游戏为光盘版：战役和多人游戏照常游玩，多人游戏会像主机一样列出并加载地图包。这款游戏的地图包还没有用真实的包测试过，用起来怎么样请告诉我们。</string>
+    <string name="dlc_ready">已有 %1$d 个内容包和游戏更新。多人游戏现在会以更新后的版本（游戏更新 4）启动；战役仍是光盘版，因为更新不会改动它。更新后的多人游戏只能与同样已更新的玩家一起玩；如需再玩光盘版多人游戏，在这里移除游戏更新即可。</string>
+    <string name="dlc_code_missing">已有 %1$d 个内容包和游戏更新，但还没有更新后多人游戏的游戏代码，这些代码需要用你的光盘和更新来构建：点击下方的“立即构建”在本设备上构建（需要几分钟，在后台进行）。在此之前，多人游戏为光盘版。</string>
+    <string name="dlc_building">已有 %1$d 个内容包和游戏更新，更新后多人游戏的游戏代码正在本设备上构建：%2$s。你可以离开此页面，在此期间玩战役或光盘版多人游戏；构建完成后，多人游戏会以更新后的版本启动。</string>
+    <string name="dlc_build_failed">已有 %1$d 个内容包和游戏更新，但更新后多人游戏的游戏代码构建失败：%2$s 多人游戏仍为光盘版。</string>
 </resources>

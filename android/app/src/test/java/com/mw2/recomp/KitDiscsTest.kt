@@ -71,7 +71,26 @@ class KitDiscsTest {
     fun modernWarfare2TakesItsOneDisc() = assertEquals(mw2, accepted("mw2"))
 
     @Test
-    fun callOfDuty4TakesItsOneDisc() = assertEquals(cod4, accepted("cod4"))
+    fun callOfDuty4TakesItsOneDiscAndNothingForTheTitleUpdatesExecutable() {
+        assertEquals(cod4, accepted("cod4"))
+        // The multiplayer of title update 4 is made on the device, from the multiplayer above and the update's patch:
+        // none is taken from a disc under its own name, and it is checked by the image the patch makes (install.cpp).
+        val titles = kit("cod4").titles
+        assertEquals(setOf("cod4", "cod4mp", "cod4mptu4"), titles.map { it.library }.toSet())
+        val title = titles.single { it.library == "cod4mptu4" }
+        assertTrue(title.fromUpdate)
+        assertEquals("default_mp.xex", title.executable)
+        assertEquals("cod4/tu4", title.folder)
+        assertTrue(title.sha256.isEmpty())
+        assertTrue(title.discSha256.isEmpty())
+        // The statement the app takes is the one recorded for that tree (config/abi, made by -DMW2_ABI_RECORD=ON).
+        val recorded = File("../../config/abi/cod4mptu4/generated_code.sha256").readText().trim()
+        assertTrue(title.expectedAbi, title.expectedAbi.startsWith("title cod4mptu4\ngenerated-code $recorded\n"))
+        assertTrue(title.defines.contains("COD4_TU4=1"))
+        // The update makes no other campaign: the disc's two are the only titles without it.
+        assertFalse(titles.single { it.library == "cod4" }.fromUpdate)
+        assertFalse(titles.single { it.library == "cod4mp" }.fromUpdate)
+    }
 
     @Test
     fun advancedWarfareTakesItsDiscAndNothingForTheTitleUpdatesExecutable() {

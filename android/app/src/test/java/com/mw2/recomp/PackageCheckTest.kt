@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
 import java.io.File
+import java.io.InputStream
 import java.security.MessageDigest
 
 /**
@@ -138,6 +139,58 @@ class PackageCheckTest {
     }
 
     /**
+     * Call of Duty 4's title update 4 says 1 in its header, the disc's version; the name the console shows ends in
+     * the update's number, which is what a package of another update is refused by. A name without a number is
+     * taken: the patch decides when the code is built.
+     */
+    @Test
+    fun callOfDuty4sTitleUpdateIsToldByTheNumberItsNameEndsIn() {
+        val callOfDuty4 = 0x415607E6
+        val right = header(pack(3, title = callOfDuty4, type = update, version = 1, name = "Call of Duty 4 Modern Warfare Title Update #4"), title = callOfDuty4)
+        assertNull(right.problem)
+        assertTrue(right.update)
+        for (number in listOf(1, 2, 3, 5)) {
+            val name = "Call of Duty 4 Modern Warfare Title Update #$number"
+            val found = header(pack(3, title = callOfDuty4, type = update, version = 1, name = name), title = callOfDuty4)
+            assertEquals(name, PackageCheck.Problem.WRONG_UPDATE, found.problem)
+            assertEquals(name, found.name)
+        }
+        // The version says nothing either way.
+        for (version in listOf(0, 1, 4)) {
+            assertNull(header(pack(3, title = callOfDuty4, type = update, version = version, name = "Title Update"), title = callOfDuty4).problem)
+            assertNull(header(pack(3, title = callOfDuty4, type = update, version = version, name = "Call of Duty 4 Modern Warfare Title Update #4"), title = callOfDuty4).problem)
+        }
+        // A map pack of the game is no update, whatever its name ends in.
+        val map = header(pack(3, title = callOfDuty4, name = "Variety Map Pack #1"), title = callOfDuty4)
+        assertNull(map.problem)
+        assertFalse(map.update)
+        assertEquals(PackageCheck.Problem.OTHER_GAME, header(pack(3, title = callOfDuty4, type = update, version = 1), title = game).problem)
+    }
+
+    /**
+     * The owner's own title update 4 package, read in place and never copied into the repository: set
+     * MW2_TEST_COD4_TU4 to its path to run this (skipped otherwise). Its header says version 1 and its name ends in
+     * #4; the whole file is the package its hashes say.
+     */
+    @Test
+    fun aRealCallOfDuty4TitleUpdateIsTakenAndIsWholeByItsOwnHashes() {
+        val path = System.getenv("MW2_TEST_COD4_TU4")
+        Assume.assumeTrue("MW2_TEST_COD4_TU4 is not set", !path.isNullOrEmpty() && File(path).isFile)
+        val callOfDuty4 = 0x415607E6
+        val file = File(path!!)
+        val head = file.inputStream().use { it.readNBytes(PackageCheck.HEADER) }
+        val real = PackageCheck.header(head, file.length(), callOfDuty4, true)
+        assertNull(real.problem)
+        assertTrue(real.update)
+        assertEquals(1, real.version)
+        assertEquals("Call of Duty 4 Modern Warfare Title Update #4", real.name)
+        assertEquals(UpdateNeeds.Verdict.Fits, UpdateNeeds.verdict(callOfDuty4.toLong(), real.version, real.name))
+        val blocks = PackageCheck.readBlocks({ file.inputStream() }, real.blocks)
+        assertTrue("${file.name}: ${blocks?.detail}", blocks?.whole == true)
+        assertEquals(PackageCheck.Problem.OTHER_GAME, PackageCheck.header(head, file.length(), game, true).problem)
+    }
+
+    /**
      * Black Ops II's title update 18 says 2 in its header, as the disc's version: it is taken whatever the version
      * (UpdateNeeds says so), and a game with no update refuses it as one.
      */
@@ -204,6 +257,77 @@ class PackageCheckTest {
             val blocks = PackageCheck.readBlocks({ file.inputStream() }, real.blocks)
             assertTrue("${file.name}: ${blocks?.detail}", blocks?.whole == true)
             println("taken: ${real.name}, ${file.length()} bytes, ${real.blocks} blocks")
+        }
+    }
+
+    /**
+     * A package of [blocks] data blocks behind [head], two gigabytes of it made as it is read. Its layout is written
+     * out here by what lies between the groups of 170 blocks, not by [PackageCheck.offset]: a hash table before each
+     * group, one of the second level at the second group and at every 170th, one of the third at the first of those.
+     * Data blocks are zeros but [changed], and the higher tables hold bytes that no check may take for a hash or data.
+     */
+    private inner class LongPack(private val head: ByteArray, private val blocks: Int, private val changed: Int = -1) : InputStream() {
+        private val zeros = ByteArray(block)
+        private val other = ByteArray(block) { 1 }
+        private val higher = ByteArray(block) { 0x5A }
+        private val table = ByteArray(block).also { for (i in 0 until 170) sha1(zeros, 0, block).copyInto(it, i * 0x18) }
+        private val parts = sequence {
+            yield(head)
+            for (number in 0 until blocks) {
+                val group = number / 170
+                if (number % 170 == 0) {
+                    if (group == 170) yield(higher)
+                    if (group == 1 || (group > 0 && group % 170 == 0)) yield(higher)
+                    yield(table)
+                }
+                yield(if (number == changed) other else zeros)
+            }
+        }.iterator()
+        private var part = ByteArray(0)
+        private var at = 0
+
+        override fun read(): Int = throw UnsupportedOperationException()
+
+        override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+            var done = 0
+            while (done < length) {
+                if (at == part.size) {
+                    if (!parts.hasNext()) break
+                    part = parts.next()
+                    at = 0
+                }
+                val take = minOf(length - done, part.size - at)
+                part.copyInto(bytes, offset + done, at, at + take)
+                at += take
+                done += take
+            }
+            return if (done == 0) -1 else done
+        }
+    }
+
+    /**
+     * Vengeance and Apocalypse, the two largest map packs, by their block counts and lengths (the owner's own files have
+     * them): each is past the 28,900 blocks that one table of the second level covers. A pack of that shape is taken,
+     * by its header and by every block, and one with its last block changed is not.
+     */
+    @Test
+    fun packsAsLongAsVengeanceAndApocalypseAreReadToTheirLastBlock() {
+        for ((name, blocks, size) in listOf(Triple("Vengeance", 506_397, 2_086_526_976L), Triple("Apocalypse", 516_601, 2_128_568_320L))) {
+            val head = pack(1, title = 0x415608C3, name = name).copyOf(PackageCheck.HEADER)
+            put(head, 0x395, blocks)
+            seal(head)
+            val found = PackageCheck.header({ LongPack(head, blocks) }, size, 0x415608C3, true)
+            assertNull("$name: ${found.detail}", found.problem)
+            assertEquals(name, size, found.bytes)
+            assertEquals(PackageCheck.Problem.INCOMPLETE, PackageCheck.header(head, size - 1, 0x415608C3, true).problem)
+            var length = 0L
+            val whole = PackageCheck.readBlocks({ LongPack(head, blocks) }, found.blocks, progress = { length = it })!!
+            assertTrue("$name: ${whole.detail}", whole.whole)
+            assertEquals(name, size, length)
+            val changed = PackageCheck.readBlocks({ LongPack(head, blocks, changed = blocks - 1) }, found.blocks)!!
+            assertFalse(name, changed.whole)
+            val place = "the first is block ${blocks - 1} at 0x${"%X".format(java.util.Locale.US, size - block)},"
+            assertTrue(changed.detail, place in changed.detail)
         }
     }
 

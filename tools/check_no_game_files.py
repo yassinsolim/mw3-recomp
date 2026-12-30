@@ -22,7 +22,8 @@ FORBIDDEN_SUFFIXES = {
     ".ppc_dump",
 }
 FORBIDDEN_DIRS = {"mw2", "mw3", "cod4", "ppc", "ppc_mw3", "ppc_mw3_mp", "ppc_mp", "ppc_tu0", "ppc_mp_tu0",
-                  "ppc_cod4", "ppc_cod4_mp", "aw", "ppc_aw", "ppc_aw_mp", "bo3", "ppc_bo3", "ppc_bo3_zm",
+                  "ppc_cod4", "ppc_cod4_mp", "ppc_cod4_mp_tu4", "aw", "ppc_aw", "ppc_aw_mp", "ppc_aw_mp_tu17",
+                  "bo3", "ppc_bo3", "ppc_bo3_zm",
                   "waw", "ppc_waw", "ppc_waw_mp", "bo1", "ppc_bo1", "ppc_bo1_mp",
                   "ghosts", "ppc_ghosts", "ppc_ghosts_mp"}
 FORBIDDEN_DIRS |= {"bo2", "ppc_bo2", "ppc_bo2_mp"}

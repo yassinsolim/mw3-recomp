@@ -142,7 +142,7 @@ class DlcActivity : PadActivity() {
         status.text = if (progress.visibility == View.VISIBLE) getString(R.string.dlc_copying) else when {
             packages.isEmpty() -> getString(R.string.dlc_none)
             // The disc's executables read the packs themselves. Modern Warfare 3's
-            // were played from real ones; the other two games' never were (docs/dlc.md).
+            // were played from real ones; Modern Warfare 2's never were (docs/dlc.md).
             !Dlc.takesUpdate -> getString(
                 when {
                     !Title.isMw3 -> R.string.dlc_packs_untested
@@ -226,8 +226,8 @@ class DlcActivity : PadActivity() {
     /** [sentences] as a paragraph after what else is said: one a line, or nothing. */
     private fun paragraph(sentences: List<String>): String = if (sentences.isEmpty()) "" else "\n\n" + sentences.joinToString("\n")
 
-    /** Copies what [find] names, off the main thread: a pack is a gigabyte and more. */
-    private fun add(find: () -> List<Dlc.Source>) {
+    /** Copies what [find] names, off the main thread: a pack is a gigabyte and more. [keepDamaged]: Dlc.add's. */
+    private fun add(keepDamaged: Boolean = false, find: () -> List<Dlc.Source>) {
         cancelled = false
         addFolder.isEnabled = false
         addFiles.isEnabled = false
@@ -235,12 +235,14 @@ class DlcActivity : PadActivity() {
         progress.visibility = View.VISIBLE
         status.text = getString(R.string.dlc_copying)
         thread(name = "add-dlc") {
+            var damaged = emptyList<Dlc.Damaged>()
             val message = try {
                 val added = Dlc.add(
                     this, find(),
                     { done, total -> runOnUiThread { progress.progress = if (total > 0) (done * 1000 / total).toInt() else 0 } },
-                    { cancelled },
+                    { cancelled }, keepDamaged,
                 )
+                damaged = added.damaged
                 // The update's package is new here and its game code is not:
                 // the player asked for the map packs, so it is built now.
                 if (TitleUpdate.codeMissing && GameBuild.offered(this) && !GameBuildService.State(this).wanted) {
@@ -268,7 +270,14 @@ class DlcActivity : PadActivity() {
                 addFolder.isEnabled = true
                 addFiles.isEnabled = true
                 refresh()
-                PadScreens.dialog(this).setTitle(R.string.dlc_title).setMessage(message).setPositiveButton(R.string.close, null).show()
+                val dialog = PadScreens.dialog(this).setTitle(R.string.dlc_title).setPositiveButton(R.string.close, null)
+                if (damaged.isEmpty()) {
+                    dialog.setMessage(message)
+                } else {
+                    dialog.setMessage(message + "\n\n" + getString(R.string.dlc_add_anyway_ask, damaged.joinToString(", ") { it.name }))
+                        .setNegativeButton(R.string.dlc_add_anyway) { _, _ -> add(keepDamaged = true) { damaged.map { it.source } } }
+                }
+                dialog.show()
             }
         }
     }

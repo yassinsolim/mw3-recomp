@@ -113,6 +113,8 @@
     <string name="dlc_remove_ask">Supprimer ce paquet du téléphone (%1$.2f GB) ? Votre copie sur la console n\'est pas touchée.</string>
     <string name="dlc_check_damaged">%1$s est endommagé : son en-tête ne correspond pas à sa propre somme de contrôle (une copie abîmée, ou un fichier modifié). Si le même fichier est encore refusé, c\'est le fichier lui-même qui est en cause : faites une nouvelle copie depuis votre console.</string>
     <string name="dlc_check_block_source">%1$s est endommagé : un de ses blocs ne correspond pas à son empreinte (une copie abîmée, ou un fichier modifié). Il n\'a pas été ajouté. Si le même fichier est encore refusé, c\'est le fichier lui-même qui est en cause : faites une nouvelle copie depuis votre console.</string>
+    <string name="dlc_add_anyway">Ajouter quand même</string>
+    <string name="dlc_add_anyway_ask">Vous pouvez quand même ajouter ceci en l\'état : %1$s. Le pack est peut-être modifié ou abîmé : le jeu peut planter ou il peut en manquer des parties, et il reste signalé ici comme endommagé. Une nouvelle copie depuis votre console est la solution sûre.</string>
     <string name="dlc_check_incomplete">%1$s est incomplet : copiez-le à nouveau depuis votre console.</string>
     <string name="dlc_check_other_game">%1$s est destiné à un autre jeu (%2$s), pas à celui-ci.</string>
     <string name="dlc_check_other_kind">%1$s n\'est ni un pack de cartes ni une mise à jour de ce jeu.</string>

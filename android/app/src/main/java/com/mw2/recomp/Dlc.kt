@@ -6,13 +6,16 @@ import android.provider.DocumentsContract
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
 /**
  * A player's own downloadable content (docs/dlc.md): the map packs, and for
- * Advanced Warfare and Black Ops III the title update they need, each one
+ * Advanced Warfare and Black Ops III the title update they need, and for
+ * Call of Duty 4 the title update its multiplayer may be played as, each one
  * file as the console keeps it on its hard disk, copied into the dlc folder
  * beside the game folder, where the game looks for a title's content
  * (runtime/kernel/content.cpp) and where Advanced Warfare's install disc's
@@ -30,11 +33,12 @@ object Dlc {
 
     /**
      * Whether this game is played as its title update makes it, once the
-     * player has the update's package: Advanced Warfare, and Black Ops III,
-     * which is nothing else (TitleUpdate.required). The others play the
-     * disc's executables, which read the packs themselves.
+     * player has the update's package: Advanced Warfare, Call of Duty 4
+     * (its multiplayer, as title update 4 makes it; docs/title-updates.md),
+     * and Black Ops III, which is nothing else (TitleUpdate.required). The
+     * others play the disc's executables, which read the packs themselves.
      */
-    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isBo3 || Title.isBo2
+    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isCod4 || Title.isBo3 || Title.isBo2
 
     /**
      * How many Compatibility Packs the updated game asks for: Advanced
@@ -44,9 +48,10 @@ object Dlc {
      * and does without). Each is a package with the marker
      * `dlccompat<n>.id` at its root, which is what the title tells it by
      * (docs/dlc.md); the name the console shows is another in another
-     * language.
+     * language. Call of Duty 4 has no such packs: its title update 4
+     * carries what it adds (patch_mp.ff).
      */
-    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isBo2) 0 else 6
+    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isCod4 || Title.isBo2) 0 else 6
 
     /** A content package of this game: its name as the console shows it, and whether it is the title update. */
     class Header(val name: String, val update: Boolean)
@@ -335,7 +340,7 @@ object Dlc {
         // The packages the runtime passes over, whatever the game: the log says which and why.
         val passed = packages.mapNotNull { item -> unreadable(item.file)?.let { "${item.header.name.ifEmpty { item.file.name }} (${reason(it)})" } }
             .let { if (it.isEmpty()) "" else "; unusable: " + it.joinToString(", ") }
-        // Only Advanced Warfare's packs are for an updated game.
+        // The games whose packs are read by the disc's executables alone have no update to speak of.
         if (!takesUpdate) return count + passed + not
         val missing = missingCompatibilityPacks(packages)
         return "$count and " +
@@ -382,15 +387,20 @@ object Dlc {
         return Source(uri, name, size)
     }
 
+    /** A map pack [add] did not keep for its blocks' hashes alone, by the [name] it is shown under. */
+    class Damaged(val source: Source, val name: String)
+
     /**
      * What [add] did with the files it was given: [refused] has a sentence for
      * each package that was not kept, and [repaired] names those of [copied]
      * that took the place of a copy already there that was damaged (a block
-     * of it was not what its hash says, or it could not be read).
+     * of it was not what its hash says, or it could not be read). [damaged]
+     * are those of the refused that the game would open all the same: the
+     * player may have them added as they are ([add]'s keepDamaged).
      */
     class Added(
         val copied: List<String>, val already: Int, val notPackages: Int, val refused: List<String>,
-        val repaired: List<String> = emptyList(),
+        val repaired: List<String> = emptyList(), val damaged: List<Damaged> = emptyList(),
     )
 
     /**
@@ -407,8 +417,18 @@ object Dlc {
      * bytes there are; [cancelled] ends it between blocks. Throws an
      * [IOException] that says what went wrong. What was refused is in [LOG]
      * with the check and its values, and what came of the whole in one line.
+     *
+     * [keepDamaged] is the player's answer to [Added.damaged]: a map pack
+     * with a block that is not what its hash says is kept then. The runtime
+     * checks a header's hash and the file table and no block's
+     * (runtime/kernel/volume.cpp, OpenPackage), so it opens such a pack.
+     * Everything it would refuse is refused here still, and so are a title
+     * update (the game code is built from it) and a pack with a part that
+     * never arrived.
      */
-    fun add(context: Context, sources: List<Source>, progress: (Long, Long) -> Unit, cancelled: () -> Boolean): Added {
+    fun add(
+        context: Context, sources: List<Source>, progress: (Long, Long) -> Unit, cancelled: () -> Boolean, keepDamaged: Boolean = false,
+    ): Added {
         val folder = folder(context)
         if (!folder.isDirectory && !folder.mkdirs()) throw IOException("the dlc folder could not be made: $folder")
         val refused = ArrayList<String>()
@@ -446,6 +466,8 @@ object Dlc {
         }
         var done = 0L
         val copied = ArrayList<String>()
+        val offered = ArrayList<Damaged>()
+        val repaired = ArrayList<String>()
         val buffer = ByteArray(1 shl 20)
         for ((source, found) in wanted) {
             val target = File(folder, safeName(source.name))
@@ -468,14 +490,27 @@ object Dlc {
                         }
                     }
                 }
-                if (!blocks.whole) {
+                val name = found.name.ifEmpty { source.name }
+                var kept = blocks.whole
+                if (!kept) {
                     val problem = if (length < found.bytes) PackageCheck.Problem.INCOMPLETE else PackageCheck.Problem.DAMAGED_BLOCK
-                    refused.add(sentence(context, source.name, PackageCheck.Header(problem, found.name)))
-                    log(context, "add: refused ${logName(source.name, found.name)}, $length bytes copied: ${blocks.detail}")
-                    continue
+                    val opens = problem == PackageCheck.Problem.DAMAGED_BLOCK && !found.update && blocks.missing == 0 &&
+                        StfsPackage.unreadable(partial) == null
+                    kept = opens && keepDamaged
+                    if (kept) {
+                        log(context, "add: kept ${logName(source.name, found.name)} though it is damaged or modified, as the player chose, $length bytes copied: ${blocks.detail}")
+                    } else {
+                        refused.add(sentence(context, source.name, PackageCheck.Header(problem, found.name)))
+                        if (opens) offered.add(Damaged(source, name))
+                        log(context, "add: refused ${logName(source.name, found.name)}, $length bytes copied: ${blocks.detail}")
+                        continue
+                    }
                 }
-                if (!partial.renameTo(target)) throw IOException("${source.name} could not be kept")
-                copied.add(found.name.ifEmpty { source.name })
+                Files.move(partial.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+                // Read whole just now: the DLC screen need not read it again to say what it is.
+                synchronized(integrityCache) { integrityCache[integrityKey(target)] = blocks.whole }
+                copied.add(name)
+                if (blocks.whole && name in damaged) repaired.add(name)
             } catch (error: Exception) {
                 if (!cancelled()) {
                     log(context, "add: the copy of ${logName(source.name, found.name)} stopped: ${PackageCheck.failure(error)} after $length of ${found.bytes} bytes")
@@ -488,7 +523,7 @@ object Dlc {
         val already = packages.size - wanted.size
         log(context, "add: ${sources.size} files chosen: ${copied.size} kept, $already already there, ${refused.size} refused, $notPackages no packages")
         TitleUpdate.refresh(context)
-        return Added(copied, already, notPackages, refused, copied.filter { it in damaged })
+        return Added(copied, already, notPackages, refused, repaired, offered)
     }
 
     /**
@@ -616,6 +651,13 @@ object Dlc {
  * multiplayer starts as while the update's package and every Compatibility
  * Pack are in the dlc folder and its game code is on the device; otherwise
  * the disc's.
+ *
+ * Call of Duty 4's multiplayer likewise (docs/title-updates.md): title
+ * update 4 makes another executable of it and leaves the campaign's as the
+ * disc has it, so there is one library of the update (cod4mptu4) and the
+ * campaign is the disc's with or without the package. The update is the
+ * player's choice and asks for no Compatibility Pack; it plays only with
+ * others who have it, and the disc's multiplayer is what starts without it.
  *
  * A game whose update makes both of its executables another has two
  * libraries ([LIBRARY_SP] and [LIBRARY]), both built from the disc and the
