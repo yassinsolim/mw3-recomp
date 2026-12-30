@@ -181,6 +181,8 @@ namespace
     // The disc version and the update do not play together either.
 #ifdef COD4_TU4
     std::string ListingVersion() { return std::to_string(version::Network()) + "-tu4"; }
+#elif defined(WAW_TU7)
+    std::string ListingVersion() { return std::to_string(version::Network()) + "-tu7"; }
 #elif defined(MW2_VERSION_TU0)
     std::string ListingVersion() { return std::to_string(version::Network()) + "-tu0"; }
 #else

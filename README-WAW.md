@@ -118,7 +118,8 @@ and attach that file. See [Known limits](#known-limits) and
 - **Your own *Call of Duty: World at War* Xbox 360 disc as an `.iso`**
   (7.8 GB; 7,835,492,352 bytes for the disc this was made with).
 - **The version:** the USA/Europe disc of 2008, as it is on the disc (no
-  title update). Its two executables are checked by their SHA-256
+  title update; the map packs' is added in the app, see
+  [Known limits](#known-limits)). Its two executables are checked by their SHA-256
   (`default.xex` `a2ab3112…`, `default_mp.xex` `d0559721…`); any other disc
   is refused rather than built wrong. Other regions' discs and the Platinum
   Hits pressing were not tried: if yours is refused, tell us which it is.
@@ -179,7 +180,7 @@ This is a first release. What has **not** been shown:
   comes back with Resume Game on both phones after the app was closed; no
   other level's was tried, and Mission Select after a finished level was not.
 - **Nazi Zombies is the disc's one map**, Nacht der Untoten, unless you add
-  the map packs that hold Verrückt, Shi No Numa and Der Riese. On the phones
+  title update 7 and the map packs that hold Verrückt, Shi No Numa and Der Riese. On the phones
   only the first rounds were played; a wall weapon and the mystery box were
   not tried anywhere.
 - **Online play was seen on Windows, and once with a phone.** With the
@@ -192,12 +193,17 @@ This is a first release. What has **not** been shown:
   Without a relay, co-op is split screen on one device, which needs a second
   controller; it was tried with a scripted one.
 - **Map packs were never tried with a real one.** **Add DLC** takes your own
-  packages (`Content\0000000000000000\4156081C\00000002` on the console's
-  disk), and a pack's zombie maps then appear under **NAZI ZOMBIES**. The
-  packs came out for an updated game and the app plays the disc's version, so
-  a map may refuse to load, and most multiplayer maps of the packs are
-  probably missing from the game's menus. The title update is not supported
-  ([docs/dlc.md](docs/dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)).
+  packages: the console's folder `Content\0000000000000000\4156081C`, with the
+  packs in `00000002` and the game's title update 7 in `000B0000` (3.7 MB). The
+  packs are for the updated game, so add both. The app then builds the updated
+  campaign and multiplayer on your device, and a pack's zombie maps appear
+  under **NAZI ZOMBIES**. Without the update, or with it removed again, the
+  game is the disc's version. The updated game writes its saves in a newer
+  form: it reads your saves of the disc's version, but the disc's version does
+  not read the ones it writes. Matches between the two versions are not
+  possible
+  ([docs/dlc.md](docs/dlc.md#world-at-war-map-packs-and-the-later-zombie-maps),
+  [docs/title-updates.md](docs/title-updates.md#world-at-war)).
 - **The frame rate is not locked.** The Flip 2 holds 57 to 60. The Thor
   runs Semper Fi's village fight at about 103 to 110 and the rest at 116 to
   118: the game's own worker threads keep the processor busy there, not the

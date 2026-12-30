@@ -98,6 +98,22 @@ else()
     endif()
 endif()
 
+# World at War's title update 7, as Black Ops II's title update 18: the image each of its patches makes is named
+# twice in install.cpp, and the kit names no SHA-256 for the executables made from the disc's.
+read_text(install "runtime/install/install.cpp")
+capture(waw_update_mp "${install}" "WAW_TU7\\) && defined\\(WAW_TITLE_MP\\)[^\"]*kUpdateImageSha256 = \"([0-9a-f]+)\"" "install.cpp kUpdateImageSha256 (wawmptu7)")
+capture(waw_update_sp "${install}" "#elif defined\\(WAW_TU7\\)\n[^\"]*kUpdateImageSha256 = \"([0-9a-f]+)\"" "install.cpp kUpdateImageSha256 (wawtu7)")
+capture(waw_made_mp "${install}" "name == \"default_mp\\.xex\"\n[ ]*\\? \"([0-9a-f]+)\"\n[ ]*: \"[0-9a-f]+\";\n[ ]*const char\\* update = \"title update 7\"" "install.cpp MakeUpdatedExecutable (World at War's default_mp.xex)")
+capture(waw_made_sp "${install}" "name == \"default_mp\\.xex\"\n[ ]*\\? \"[0-9a-f]+\"\n[ ]*: \"([0-9a-f]+)\";\n[ ]*const char\\* update = \"title update 7\"" "install.cpp MakeUpdatedExecutable (World at War's default.xex)")
+same("install.cpp: World at War's multiplayer's update image, kUpdateImageSha256 and MakeUpdatedExecutable" "${waw_update_mp}" "${waw_made_mp}")
+same("install.cpp: World at War's campaign's update image, kUpdateImageSha256 and MakeUpdatedExecutable" "${waw_update_sp}" "${waw_made_sp}")
+if(waw_update_mp STREQUAL waw_update_sp)
+    problem("install.cpp: the two executables of title update 7 have the same image hash ${waw_update_mp}")
+endif()
+if(NOT gradle MATCHES "KitTitle\\(\"wawtu7\", \"default\\.xex\", emptyList\\(\\)" OR NOT gradle MATCHES "KitTitle\\(\"wawmptu7\", \"default_mp\\.xex\", emptyList\\(\\)")
+    problem("build.gradle.kts: the kit's wawtu7 and wawmptu7 are no longer titles with no SHA-256 of their own (made by the update's patch)")
+endif()
+
 # CMakeLists.txt's defaults, in the order its branches come: Call of Duty 4,
 # World at War, Black Ops, Ghosts, Advanced Warfare, Black Ops III, Modern
 # Warfare 3 (campaign, then the multiplayer; Black Ops III's second is the

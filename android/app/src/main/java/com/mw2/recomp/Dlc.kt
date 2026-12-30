@@ -35,10 +35,11 @@ object Dlc {
      * Whether this game is played as its title update makes it, once the
      * player has the update's package: Advanced Warfare, Call of Duty 4
      * (its multiplayer, as title update 4 makes it; docs/title-updates.md),
+     * World at War (both its executables, as title update 7 makes them),
      * and Black Ops III, which is nothing else (TitleUpdate.required). The
      * others play the disc's executables, which read the packs themselves.
      */
-    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isCod4 || Title.isBo3 || Title.isBo2
+    val takesUpdate: Boolean = (Title.isAw && !Title.isGhosts) || Title.isCod4 || Title.isWaw || Title.isBo3 || Title.isBo2
 
     /**
      * How many Compatibility Packs the updated game asks for: Advanced
@@ -49,9 +50,10 @@ object Dlc {
      * `dlccompat<n>.id` at its root, which is what the title tells it by
      * (docs/dlc.md); the name the console shows is another in another
      * language. Call of Duty 4 has no such packs: its title update 4
-     * carries what it adds (patch_mp.ff).
+     * carries what it adds (patch_mp.ff), as World at War's title update 7
+     * does.
      */
-    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isCod4 || Title.isBo2) 0 else 6
+    private val COMPATIBILITY_PACKS = if (Title.isBo3) 2 else if (Title.isCod4 || Title.isWaw || Title.isBo2) 0 else 6
 
     /** A content package of this game: its name as the console shows it, and whether it is the title update. */
     class Header(val name: String, val update: Boolean)
@@ -66,8 +68,8 @@ object Dlc {
     // Black Ops' port plays the disc alone (docs/BO1-BRINGUP.md), and so does
     // Ghosts' in the app: the runtime mounts its packs, but no pack was here
     // to show that the disc's version plays one (docs/dlc.md). World at War's
-    // disc version tells its packs itself; none was tried either, and the
-    // packs' screen says so (dlc_packs_untested).
+    // packs are for its title update 7, which the player adds with them; no
+    // pack was here to be tried, and the packs' screen says so.
     val offered: Boolean = !Title.isBo1 && !Title.isGhosts
 
     /** The dlc folder: beside the game folder, wherever that is. */

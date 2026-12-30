@@ -53,10 +53,10 @@ class SetupStepsTest {
     }
 
     @Test
-    fun worldAtWarTakesItsPacksAndNoUpdate() {
+    fun worldAtWarTakesItsPacksAndAnOptionalUpdate() {
         if (!BuildConfig.APPLICATION_ID.startsWith("com.waw.")) return
         assertEquals(true, Dlc.offered)
-        assertEquals(false, Dlc.takesUpdate)
+        assertEquals(true, Dlc.takesUpdate)
         assertEquals(3, Setup.STEPS)
     }
 

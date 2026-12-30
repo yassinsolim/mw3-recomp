@@ -5,7 +5,11 @@
     <string name="game_code_refused">此设备上的游戏代码与当前版本的应用不匹配：%1$s。\n\n请重新构建：在电脑上更新项目文件夹（git pull），用 USB 连接此设备后运行 setup\\setup.cmd -Game waw -GameOnly。你的游戏文件和存档会保留。</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">Nazi Zombies 的第一张地图 Nacht der Untoten，来自你的光盘。在主机上，完成战役后它出现在任务选择的末尾；在这里从此项启动。你的战役进度不会改变。</string>
-    <string name="dlc_packs_untested">已有 %1$d 个内容包。多人游戏会像主机一样列出并加载它们，可以在游戏自带菜单中提供地图的地方选择它们；比赛中的每个人都需要拥有该地图所在的地图包。其中的 Nazi Zombies 地图在启动器的 NAZI ZOMBIES 中。这款游戏的地图包还没有用真实的包测试过，用起来怎么样请告诉我们。</string>
+    <string name="dlc_update_missing">已有 %1$d 个内容包，但缺少地图包所需的游戏更新 7：它是主机硬盘上 Content\\0000000000000000 中游戏文件夹 000B0000 里的文件。在添加之前，游戏是不含地图包的光盘版：战役、多人游戏和Nazi Zombies照常运行。</string>
+    <string name="dlc_ready">已有 %1$d 个内容包和游戏更新。战役、多人游戏和Nazi Zombies现在以更新后的游戏（游戏更新 7）启动，地图包的多人地图位于私人比赛或系统链接的地图列表中；在此处移除游戏更新即可再次游玩光盘版。其中的 Nazi Zombies 地图在启动器的 NAZI ZOMBIES 中。这款游戏的地图包还没有用真实的包测试过，用起来怎么样请告诉我们。</string>
+    <string name="dlc_code_missing">已有 %1$d 个内容包和游戏更新，但还没有更新后游戏的游戏代码，它由你的光盘和更新构建：在本设备上点击下方的“立即构建”（需几分钟，在后台进行）。在此之前，游戏是不含地图包的光盘版。</string>
+    <string name="dlc_building">已有 %1$d 个内容包和游戏更新，更新后游戏的游戏代码正在本设备上构建：%2$s。你可以离开此页面，在此期间游玩光盘版；构建完成后，地图包就会出现在游戏中。</string>
+    <string name="dlc_build_failed">已有 %1$d 个内容包和游戏更新，但更新后游戏的游戏代码构建失败：%2$s 游戏仍为光盘版。</string>
     <string name="disclaimer">非官方应用。与 ACTIVISION、TREYARCH 或 MICROSOFT 无关。</string>
     <string name="multiplayer_detail_bots_only">由此设备主持的系统连线对战，可加入机器人：见下方的条目。本游戏中两台设备之间的对战尚未测试。</string>
 </resources>

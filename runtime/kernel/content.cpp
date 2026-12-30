@@ -231,7 +231,7 @@ namespace
         }
         if (header.contentType == kTitleUpdate)
         {
-#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
+#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(WAW_TU7) || defined(BO2_TITLE_TU18)
             packages.updates.push_back(volume);
 #else
             LOGI("content: %s is a title update, whose files are for the executable it makes; this is the disc's",
@@ -589,7 +589,7 @@ namespace
 #endif
 }
 
-#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
+#if defined(AW_TITLE_TU17) || defined(COD4_TU4) || defined(BO3_TITLE) || defined(WAW_TU7) || defined(BO2_TITLE_TU18)
 // The executable is made from the disc's and the update's patch before the
 // kernel starts (install.cpp), so the packages are looked for then, beside
 // the game folder it names. No disc image is mounted yet: this title is not
@@ -621,7 +621,7 @@ bool kernel::NextTitleUpdate(const fs::path& gameRoot)
 
 #endif
 
-#if defined(COD4_TU4) || defined(BO3_TITLE) || defined(BO2_TITLE_TU18)
+#if defined(COD4_TU4) || defined(BO3_TITLE) || defined(WAW_TU7) || defined(BO2_TITLE_TU18)
 // The title update's package as the drive `update:`, where the console has it
 // for a title whose update brings files besides the executable's patch. Black
 // Ops III's brings the menus' fastfiles and newer ones of the disc's own, and
@@ -634,8 +634,8 @@ void kernel::MountTitleUpdate()
     const auto& update = InstalledPackages().Update();
     if (!update)
     {
-#if defined(COD4_TU4)
-        LOGW("content: no title update package for %08X in the dlc folder: the title has no patch_mp.ff without it", T_TITLE_ID);
+#if defined(COD4_TU4) || defined(WAW_TU7)
+        LOGW("content: no title update package for %08X in the dlc folder: the title has not the update's fastfiles without it", T_TITLE_ID);
 #else
         LOGW("content: no title update package for %08X in the dlc folder: the title has no menus without it", T_TITLE_ID);
 #endif

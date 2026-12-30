@@ -965,7 +965,7 @@ class MainActivity : PadActivity() {
         dlcButton.text = TitleUpdate.missingPacks.size.let { missing ->
             if (missing == 0) getString(R.string.entry_dlc) else getString(R.string.entry_dlc_missing, missing)
         }
-        zombiesButton.visibility = if (installed && ((TitleUpdate.inUse && !Title.isCod4) || (Title.isGhosts && Title.MULTIPLAYER.installed(gameDirectory)) || ((Title.isWaw || Title.isBo1) && Title.CAMPAIGN.installed(gameDirectory)))) android.view.View.VISIBLE else android.view.View.GONE
+        zombiesButton.visibility = if (installed && ((TitleUpdate.inUse && !Title.isCod4 && !Title.isWaw) || (Title.isGhosts && Title.MULTIPLAYER.installed(gameDirectory)) || ((Title.isWaw || Title.isBo1) && Title.CAMPAIGN.installed(gameDirectory)))) android.view.View.VISIBLE else android.view.View.GONE
         if (Title.isBo2) zombiesButton.visibility = if (installed && Title.MULTIPLAYER.installed(gameDirectory)) android.view.View.VISIBLE else android.view.View.GONE
         // Modern Warfare 3's Special Ops levels of the packs, which the
         // disc's menus have no entries for (docs/dlc.md).
@@ -1218,9 +1218,13 @@ class MainActivity : PadActivity() {
         return File(directory).name
     }
 
-    /** Black Ops' and World at War's Zombies entry: the disc's levels of the campaign's executable and, for World at War, the packs'. */
+    /**
+     * Black Ops' and World at War's Zombies entry: the disc's levels of the campaign's executable and, for World at
+     * War with its title update in use, the packs' (they are for that version, docs/dlc.md).
+     */
     private fun pickZombies() {
-        val levels = if (Title.isWaw) listOf(Dlc.Level("nazi_zombie_prototype", "Nacht der Untoten")) + Dlc.levels(this)
+        val packs = if (Title.isWaw && TitleUpdate.inUse) Dlc.levels(this) else emptyList()
+        val levels = if (Title.isWaw) listOf(Dlc.Level("nazi_zombie_prototype", "Nacht der Untoten")) + packs
         else listOf(Dlc.Level("zombie_theater", "Kino der Toten"), Dlc.Level("zombie_pentagon", "\"Five\""), Dlc.Level("zombietron", "Dead Ops Arcade"))
         if (levels.size == 1) return startGame(Title.CAMPAIGN, level = levels[0].level)
         PadScreens.dialog(this)
