@@ -119,10 +119,17 @@ Otherwise the disc's game runs (`TitleUpdate` in
 - **Matches:** the TU4 multiplayer's network protocol is 153, the disc's is
   84, and the two are listed apart (`runtime/online/steam.cpp`), so TU4 and
   disc builds cannot join each other's matches.
+- **On a device.** On an AYN Thor (Adreno 740, 30 December 2026) the app
+  checked the package, built `cod4mptu4` in 70 seconds and played Crash with
+  six bots, which join with protocol 153, for a minute at 60 frames a second.
+  With the package taken out again the disc's multiplayer played the same
+  match. A match between two devices was not tried.
+- **The main menu.** The update puts *Download Maps* first, where the disc has
+  *Xbox LIVE*. The runtime has no marketplace, so it does nothing. A scripted
+  run goes one down before it confirms; without a mode entered, `map` ends in
+  `EXE_LOSTCONNECTION` ([gameplay.md](gameplay.md)).
 - **Not done:** the PC setup scripts (`setup/setup.sh`, `setup/setup.ps1`) do
   not prepare the update's library; only the app's build on the device does.
-  The updated multiplayer was recompiled and compiled, and was not run on a
-  device.
 
 ### Advanced Warfare
 
