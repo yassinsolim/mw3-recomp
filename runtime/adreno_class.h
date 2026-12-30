@@ -14,6 +14,7 @@
 #pragma once
 
 #include <cstdint>
+#include <string>
 
 namespace adreno
 {
@@ -70,5 +71,32 @@ namespace adreno
         if (totalMB >= 8000 && fastCores >= 4) return { 40, 600 };
         if (totalMB >= 6000) return { 25, 400 };
         return { 15, 250 };
+    }
+
+    // Whether Turnip is opened with TU_DEBUG=syncdraw on the chip: the Adreno
+    // 650 alone. On the Retroid Pocket Flip 2 (SM8250, kernel 4.19) Turnip
+    // v27.0.0-R2 hung the GPU (kgsl "GPU hang detected", status 00E59005) 7
+    // times in 75 minutes of Modern Warfare 3's ten-minute loop; Mesa 483aff363b
+    // and main 2f8478ce08 of 30 December hung too. With syncdraw, which has the
+    // command processor wait for the GPU to be idle and its memory written at
+    // each draw's flush, it ran 60 minutes without a hang, at 58.4 frames a
+    // second against 58.9 and 12.0 ms of GPU time a frame against 10.6. Not
+    // measured on another 6xx, so they are left as they were.
+    inline bool TurnipSyncsDraws(const char* model) { return Number(model) == 650; }
+
+    // `flags`, a TU_DEBUG list (Mesa splits it at commas and spaces), with
+    // `flag` added at its end, unless one of its flags is already that one.
+    inline std::string WithFlag(std::string flags, const char* flag)
+    {
+        const std::string wanted = flag;
+        for (size_t at = 0; at <= flags.size();)
+        {
+            size_t end = flags.find_first_of(", ", at);
+            if (end == std::string::npos) end = flags.size();
+            if (flags.compare(at, end - at, wanted) == 0) return flags;
+            at = end + 1;
+        }
+        if (!flags.empty()) flags += ',';
+        return flags + wanted;
     }
 }

@@ -175,6 +175,43 @@ int main()
     std::memcpy(&read64, bytes + 8, 8);
     Check(read64 == 0x78, "sched_flags is at byte 8");
 
+    // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp): the Flip 2 hung
+    // the GPU 7 times in 75 minutes of Modern Warfare 3 without it and 0 in 60 with it. The 6xx
+    // around it, the 740 and a Mali are left as they were.
+    for (const char* model : { "Adreno650", "Adreno650v3", "Adreno 650", "adreno650v2" })
+        Check(adreno::TurnipSyncsDraws(model), std::string("\"") + model + "\" has Turnip sync its draws");
+    for (const char* model : { "Adreno618", "Adreno630", "Adreno640", "Adreno642L", "Adreno660", "Adreno6500",
+                               "Adreno65", "Adreno740", "Adreno830", "Mali-G57 1 cores r0p1 0x9091", "650", "" })
+        Check(!adreno::TurnipSyncsDraws(model), std::string("\"") + model + "\" leaves Turnip's draws as they were");
+    Check(!adreno::TurnipSyncsDraws(nullptr), "no model leaves Turnip's draws as they were");
+
+    // A flag is added to TU_DEBUG's comma-separated list once, at its end, and only where no
+    // flag of the list is that one: what MW2_DRIVER_ENV or a game folder's .env asked stays.
+    const struct
+    {
+        const char* flags;
+        const char* flag;
+        const char* wanted;
+    } lists[] = {
+        { "", "noubwc", "noubwc" },
+        { "noubwc", "syncdraw", "noubwc,syncdraw" },
+        { "noubwc,syncdraw", "syncdraw", "noubwc,syncdraw" },
+        { "syncdraw,nolrz", "syncdraw", "syncdraw,nolrz" },
+        { "nolrz,syncdraw", "syncdraw", "nolrz,syncdraw" },
+        { "nolrz, syncdraw", "syncdraw", "nolrz, syncdraw" },
+        { "nolrz", "noubwc", "nolrz,noubwc" },
+        // A flag that only begins or ends with the name is another one.
+        { "syncdrawx", "syncdraw", "syncdrawx,syncdraw" },
+        { "nosyncdraw", "syncdraw", "nosyncdraw,syncdraw" },
+        { "noubwcx,flushall", "noubwc", "noubwcx,flushall,noubwc" },
+    };
+    for (const auto& list : lists)
+    {
+        const std::string got = adreno::WithFlag(list.flags, list.flag);
+        Check(got == list.wanted, std::string("\"") + list.flags + "\" with " + list.flag + ": \"" + got +
+                                      "\", wanted \"" + list.wanted + "\"");
+    }
+
     if (g_failures)
     {
         std::printf("%d check(s) failed\n", g_failures);
