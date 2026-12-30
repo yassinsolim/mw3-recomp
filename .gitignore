@@ -49,6 +49,8 @@
 /ppc_ghosts_mp/
 /ppc_bo2/
 /ppc_bo2_mp/
+/ppc_bo2_tu18/
+/ppc_bo2_mp_tu18/
 /ppc_aw_mp_tu17/
 /ppc_cod4_mp_tu4/
 
@@ -70,6 +72,8 @@ config/ghosts_switch_tables.toml
 config/ghostsmp_switch_tables.toml
 config/bo2_switch_tables.toml
 config/bo2mp_switch_tables.toml
+config/bo2_switch_tables.tu18.toml
+config/bo2mp_switch_tables.tu18.toml
 config/awmp_switch_tables.tu17.toml
 config/cod4mp_switch_tables.tu4.toml
 mw3_candidates.h

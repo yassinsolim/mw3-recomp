@@ -146,3 +146,11 @@ jobs:
           gh release create "${GITHUB_REF_NAME}" "${RUNNER_TEMP}/${APK_NAME}" "${RUNNER_TEMP}/${APK_NAME%.apk}-game-abi.txt" \
             --repo "${GITHUB_REPOSITORY}" --draft --verify-tag --generate-notes \
             --title "Modern Warfare 3 for Android ${GITHUB_REF_NAME}"
+
+  # <game>-windows-setup.exe, which builds the Windows game from this tag.
+  windows-setup:
+    needs: release
+    if: github.repository == 'yassinsolim/mw3-recomp'
+    uses: ./.github/workflows/windows-setup.yml
+    with:
+      game: mw3

@@ -317,6 +317,7 @@ which are one executable), the second built beside the first by `MW2_BOTH_TITLES
   hand), a branch for `launcher/report.cpp` (reports would go to the default repository), the issue form's game option and the flavour's 13 translations.
   (The note that stood here, that the on-device kit lacks `tools/ctr_branch_extents.py` so that the game package has to be built on the PC, is out of date: the
   kit's statement check passed for the disc's two titles and the update's two on the Thor, which built all four libraries itself: "Title update 18, run on the AYN Thor" below.)
+  (`setup.ps1 -Game bo2` exists since 30 December 2026, for the Windows game only.)
 - **The first touch-hook runs (Windows, no window)**: the look as an angle and the field of view are in both title blocks (the
   table above). Scripted turns through the phones' look path (`MW2_TOUCH_LOOK=1`, counts times 0.11 degrees times the sight's scale), the
   client's angles read back before and after: the campaign's first level 13 of 13 within 0.1 degree (400 counts from the hip 44.0139 of
