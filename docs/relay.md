@@ -33,7 +33,8 @@ so a copy with one set still joins.
       -e MW2_RELAY_PASSWORD=<password> ghcr.io/paulcombal/mw2-relay:<release>
 
 The `/udp` matters: without it Docker forwards TCP, which the relay does not
-use. The image runs as an unprivileged user and holds the binary alone.
+use. The image runs as an unprivileged user and holds the binary alone: the
+playlists are in it.
 
 With Compose:
 
@@ -53,7 +54,7 @@ To build the image yourself: `docker build -t mw2-relay relay/`.
     ./mw2-relay --port 3074 (--public | --password <password>) [--max 64]
                 [--per-address 16] [--sessions-per-address 4] [--rate 1000]
                 [--total-rate 20000] [--max-payload 2048]
-                [--playlists [<title>=]<file>]... [--log-file <file>]
+                [--playlists [<title>=]<file>]... [--no-playlists] [--log-file <file>]
                 [--status-port <port>] [--status-address 127.0.0.1]
                 [--perf-port <port> --perf-db <file> [--perf-address 127.0.0.1]]
                 [--stats-port <port> [--stats-address 127.0.0.1] [--stats-every 30]]
@@ -103,12 +104,16 @@ those lines and `DynamicUser` and write `User=nobody` instead. Forward UDP 3074
 from the router to the container; the players' SERVER is the router's public
 name and that port.
 
-`--playlists` is the file Find Game offers (below); the image starts with
-Modern Warfare 2's. A title the relay has no file for is offered the playlists
-each copy was built with, the same in every copy of a release.
-`<title>=` before the file, the title's id in hexadecimal, makes it that
-title's alone, and the option can be given once for each: `--playlists
-41560817=mw2.info --playlists 415608cb=mw3.info`. `--log-file` also writes
+The relay serves each title the playlists Find Game offers (below): those of
+the release it was built from, which are in the binary, so a relay that is
+updated gives every copy the newest whatever release the copy is of.
+`--playlists` is a file to serve instead. `<title>=` before the file, the
+title's id in hexadecimal, makes it that title's alone, and the option can
+be given once for each: `--playlists 41560817=mw2.info --playlists
+415608cb=mw3.info`; a file with no title is for every title not named.
+`--no-playlists` leaves out the release's: a title the relay then has no
+file for is offered the playlists each copy was built with, the same in
+every copy of a release. `--log-file` also writes
 the log to a file, for a Docker that shows no container output: mount a folder
 that user 65534 can write to, and name a file in it. `--status-port` answers
 any TCP connection with what the relay holds, as JSON: who is connected and as
@@ -216,7 +221,7 @@ is what it holds:
 | other packets a second from such an address | 5, 10 at once | each is answered Unknown |
 | answers a second to all such addresses | 500, 1000 at once | a flood of forged addresses gets no more Challenges than that |
 | such addresses told apart | 4096, each for 10 s | past it the line above alone holds |
-| playlists | 8 files of 128 KB | one a title |
+| playlists | 16 files of 128 KB named with `--playlists` | one a title, and one for the others |
 | requests for the live counts | 10 at once, then one every 10 s, from one address; 20 a second, 100 at once, in all | the dashboard asks once a minute; each answer is the last sample, already made |
 
 A packet from an address that has not joined, or without its copy's token,
@@ -235,36 +240,111 @@ hundred such pages open all month some 7 GB.
 
 ## Playlists
 
-The file is the title's own format. It lists the game types, then the
-playlists numbered from 0 with no gap, of at most 24, and is at most 128 KB,
-which is what the title has room for. Every copy on a relay fetches it as it
-connects, so all have the same bytes; the title compares `version` when a player
-joins a party, so raise it when the file changes.
+What Find Game offers a title is one file, `relay/playlists*.info`, in the
+title's own format. The relay holds the release's nine and serves each copy
+its title's, whatever release the copy is of; `--playlists` names a file to
+serve instead. A copy fetches the file once, as it starts, so all the copies
+started on a relay since its last update have the same bytes, and a copy
+that is running keeps the list it fetched.
 
-    version 1
+The lists are few on purpose. A relay has some tens of players of a title of
+an evening, and a lobby fills only where they look: each title has the four
+to six game types that are played most and one to three playlists that go
+through several in one lobby (a Moshpit, Hardcore, Party Games), and no
+more. A game type is there when the disc has its script and the map what the
+script looks for; what a title's own menu keeps for private matches is said
+in the file's first lines.
 
-    gametype tdm                       // any name, used below
+    version 3
+
+    gametype tdm                       // any name of 15 letters, used below
     name english "Team Deathmatch"     // quoted; a word alone stops at the space
     script war                         // the script game type
     teambased
 
+    gametype hc_tdm
+    name english "Hardcore Team Deathmatch"
+    script war
+    teambased
+    rule set g_hardcore 1              // a console command, run when the lobby
+                                       // takes a map of this game type
     playlist 0
     name english "Team Deathmatch"
     description english "Two teams, most kills wins."
     minparty 1                         // smallest group of friends it accepts
     maxparty 9                         // largest
-    rule party_minplayers 2            // a dvar, set when the playlist is
     mp_afghan,tdm,1                    // map, game type, weight: no spaces
+    mp_afghan,hc_tdm,1                 // a second game type makes a Moshpit
 
-A flag `ranked` on a playlist makes it arbitrated, which nothing here answers.
-Advanced Warfare's file also has categories, which say which of its menus
-lists a playlist
-([AW-BRINGUP.md](AW-BRINGUP.md#exo-survival-under-xbox-live-combat-readiness-program-24-november-2026-windows)).
-`rule party_hostmigration 0` keeps a lobby's first host, so a match ends when it
-leaves ([host migration](multiplayer.md#host-migration)).
+The titles read the same words with different bounds, and the release's
+files keep to them:
+
+- Modern Warfare 2 (`playlists.info`): playlists numbered from 0 with no gap,
+  24 at most, 2048 bytes of rules in each; a file of 128 KB.
+- Call of Duty 4 (`playlists_cod4.info`): numbered from 0, 32 at most, and no
+  `minparty`, which it reads as a map; 64 KB.
+- Modern Warfare 3 (`playlists_mw3.info`): numbered from 1, for its menu
+  never lists playlist 0, and lists twenty; 60,397 bytes.
+- Advanced Warfare (`playlists_aw.info`): numbered from 1 to 40. Categories
+  say which of its menus lists a playlist: TOP includes the multiplayer's
+  playlists by number and the other menus' categories by letter
+  ([AW-BRINGUP.md](AW-BRINGUP.md#exo-survival-under-xbox-live-combat-readiness-program-24-november-2026-windows)).
+  A map's line stands straight under a line of its playlist: an empty line
+  or a comment above one counts as a mistake. 60,397 bytes.
+- Black Ops III (`playlists_bo3.info`): numbered from 1 to 249. A `maplist`
+  names maps once for every playlist, a playlist names its one `category`,
+  and a category the executable (`sessionmode`) and the menu (`filter`) that
+  list it. A game type has no `teambased`. 65,444 bytes.
+- World at War (`playlists_waw.info`): the multiplayer reads `playlist` and
+  `category`, the campaign's executable `playlistCoop` and `categoryCoop`,
+  each numbered from 0 with no gap, 32 at most; a playlist names its
+  `categories`, and there is no `minparty`. Team Deathmatch is the script
+  `tdm`: `war` is another game there. 64 KB.
+- Black Ops (`playlists_bo1.info`): numbered from 0 to 63; the Zombies
+  executable reads `playlistCoop`. 32 KB.
+- Ghosts (`playlists_ghosts.info`): as Advanced Warfare, but TOP includes
+  categories alone: a playlist straight under it opens an empty list.
+  60,397 bytes.
+- Black Ops II (`playlists_bo2.info`): numbered from 0 to 199; 16 KB. Its
+  Zombies reads a file of its own (`playlists_bo2_zm.info`) under the same
+  title id, which the relay does not serve: each copy has its release's.
+
+A rule is a console command, and what it sets stays set until something
+sets it back. Call of Duty 4 and Modern Warfare 2 and 3 run their
+`default_xboxlive.cfg` before a playlist's rules, and a Hardcore game type
+there sets only what that file puts back, so the playlist chosen next is
+the disc's again. Where nothing is known to put a dvar back
+(`party_minplayers` in Advanced Warfare), every playlist says its value, and
+the files of the other titles have no rule that changes a match.
+`rule party_hostmigration 0` keeps a lobby's first host, so a match ends
+when it leaves ([host migration](multiplayer.md#host-migration)). A flag
+`ranked` on a playlist makes it arbitrated, which nothing here answers.
 
 An error in the file does not stop anything: the title drops the line, or the
-playlist. A diagnostic build logs why with `MW2_ENGINE_LOG=1`.
+playlist. A diagnostic build logs why with `MW2_ENGINE_LOG=1`. The tests read
+every file as its title does, with the title's bounds, its disc's scripts
+and maps: `cargo test --test playlists` in `relay/`, and `playlists` and
+`demonware*` of `tests/`.
+
+### Changing them
+
+1. Change the file and raise its `version`. A title compares it when a
+   player joins a party and refuses one of another version: the players who
+   started before the relay's update and those who started after it find
+   each other's lobbies and cannot share one until the first start again.
+2. Run the tests above.
+3. Update the relay to that commit: build `relay/` (or take the release's
+   image), put the binary in the place of the old one and restart it. That
+   is the whole step. The playlists are in the binary, so there is no file
+   to copy beside it and no option to add. The first log line then ends in
+   `9 playlists`, and `--status-port` lists each title's with its size:
+
+       $ curl -s 127.0.0.1:3075
+       { ..., "playlists": [{ "title": "41560817", "bytes": 6620 }, ...] }
+
+The copies need no update: each has the new list at its next start. An app
+built from the same commit has the list too, and offers it on a relay that
+serves none (`--no-playlists`).
 
 ## What players on a relay should know
 

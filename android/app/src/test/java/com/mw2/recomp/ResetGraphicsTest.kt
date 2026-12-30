@@ -24,7 +24,7 @@ class ResetGraphicsTest {
 
     @Before
     fun anEmptyFile() {
-        context.getSharedPreferences("mw2", Context.MODE_PRIVATE).edit().clear().commit()
+        SettingsFile.of(context).edit().clear().commit()
     }
 
     /** The Advanced page's rows by their names on the page, and the preset. */

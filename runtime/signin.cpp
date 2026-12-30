@@ -2,6 +2,7 @@
 #include "signin.h"
 #include "log.h"
 #include "kernel/kernel.h"
+#include "kernel/durable.h"
 #include "env.h"
 #include "screen.h"
 #include "online/service.h"
@@ -93,17 +94,20 @@ namespace
     {
         std::error_code ec;
         std::filesystem::create_directories(kernel::SaveRoot(), ec);
-        std::ofstream out(File(), std::ios::trunc);
+        // Built whole and put in place in one step: a write cut short (the disk is
+        // full, the game is closed in the middle) leaves the old book, not one that
+        // has lost its last profiles -- and with the numbers, their stats.
         char line[64];
         std::snprintf(line, sizeof line, "machine %016llx\nfirst %012llx\n", (unsigned long long)book.machine,
                       (unsigned long long)book.first);
-        out << line;
+        std::string text = line;
         for (const Profile& profile : book.profiles)
         {
             std::snprintf(line, sizeof line, "%012llx %s\n", (unsigned long long)profile.id, profile.name.c_str());
-            out << line;
+            text += line;
         }
-        if (!out) LOGE("signin: cannot write %s", File().string().c_str());
+        if (!kernel::WriteFileAtomically(File(), text.data(), text.size()))
+            LOGE("signin: cannot write %s", File().string().c_str());
     }
 
     // A number no profile of the book has.
@@ -199,13 +203,11 @@ namespace
         book.profiles = profiles;
         made.id = NewId(book);
 
-        std::error_code ec;
-        std::filesystem::create_directories(kernel::SaveRoot(), ec);
-        char line[64];
-        std::snprintf(line, sizeof line, "%012llx %s\n", (unsigned long long)made.id, made.name.c_str());
-        std::ofstream out(File(), std::ios::app);
-        out << line;
-        if (!out) LOGE("signin: cannot write %s", File().string().c_str());
+        // The whole book again with the new profile last, put in place in one step,
+        // as a line added to the end of the file could be cut short.
+        Book whole = Read();
+        whole.profiles.push_back(made);
+        Write(whole);
         return made;
     }
 

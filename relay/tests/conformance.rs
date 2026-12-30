@@ -628,13 +628,105 @@ fn gives_the_playlists_with_chunks_lost() {
     let _ = std::fs::remove_dir_all(dir);
 }
 
+/// The whole file a copy is given, asked for chunk by chunk as the game does.
+fn playlists_of(client: &Client) -> Vec<u8> {
+    let mut held = Vec::new();
+    loop {
+        client.say(FILE_ASK, 0, &(held.len() as u32).to_be_bytes());
+        let chunk = client.expect(FILE_CHUNK, Duration::from_secs(1)).unwrap();
+        let total = u32::from_be_bytes(chunk.body[0..4].try_into().unwrap()) as usize;
+        assert_eq!(u32::from_be_bytes(chunk.body[4..8].try_into().unwrap()) as usize, held.len());
+        held.extend(&chunk.body[8..]);
+        if held.len() >= total {
+            assert_eq!(held.len(), total);
+            return held;
+        }
+    }
+}
+
+/// The playlists files of the repository by title: the nine games', and
+/// Black Ops II's Zombies under an id no title has (a relay serves one file
+/// a title, and that title's is its multiplayer's).
+const FILES: [(u32, &str); 10] = [
+    (0x41560817, "playlists.info"),
+    (0x415608CB, "playlists_mw3.info"),
+    (0x415607E6, "playlists_cod4.info"),
+    (0x41560914, "playlists_aw.info"),
+    (0x4156091D, "playlists_bo3.info"),
+    (0x4156081C, "playlists_waw.info"),
+    (0x41560855, "playlists_bo1.info"),
+    (0x415608FC, "playlists_ghosts.info"),
+    (0x415608C3, "playlists_bo2.info"),
+    (0x0B020000, "playlists_bo2_zm.info"),
+];
+
+fn file_of(name: &str) -> Vec<u8> {
+    std::fs::read(std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(name)).unwrap()
+}
+
 #[test]
 fn says_it_has_no_playlists() {
-    let relay = Relay::start(&[]);
+    let relay = Relay::start(&["--no-playlists"]);
     let a = Client::join(&relay);
     a.say(FILE_ASK, 0, &0u32.to_be_bytes());
     let chunk = a.expect(FILE_CHUNK, Duration::from_secs(1)).unwrap();
     assert_eq!(chunk.body, [0; 8]);
+}
+
+/// What a relay started with no option serves: each game the playlists of
+/// the release the relay was built from, and a title it knows none for
+/// nothing, so that its copies keep their own.
+#[test]
+fn serves_each_title_the_release_s_playlists() {
+    let relay = Relay::start(&[]);
+    for (title, name) in &FILES[..9] {
+        let held = playlists_of(&Client::join_as(&relay, (*title, 1)));
+        assert!(held == file_of(name), "{name} is what title {title:x} gets");
+    }
+    assert!(playlists_of(&Client::join_as(&relay, (FILES[9].0, 1))).is_empty());
+    let listed = status_of(&relay)["playlists"].as_array().unwrap().len();
+    assert_eq!(listed, 9);
+}
+
+/// Every playlists file of the repository held by one relay, each given whole
+/// to its title's copies while the others' are being fetched too.
+#[test]
+fn serves_all_ten_playlists_files_at_once() {
+    let named: Vec<String> = FILES
+        .iter()
+        .map(|(title, name)| {
+            format!("{title:x}={}", std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(name).to_str().unwrap())
+        })
+        .collect();
+    let mut arguments = vec!["--no-playlists", "--max", "32", "--per-address", "32"];
+    for value in &named {
+        arguments.extend(["--playlists", value.as_str()]);
+    }
+    let relay = Relay::start(&arguments);
+    let status = status_of(&relay);
+    let listed = status["playlists"].as_array().unwrap();
+    assert_eq!(listed.len(), FILES.len());
+    for (title, name) in &FILES {
+        let entry = listed.iter().find(|entry| entry["title"] == format!("{title:08x}")).unwrap();
+        assert_eq!(entry["bytes"].as_u64().unwrap() as usize, file_of(name).len());
+    }
+    // Two copies of each title, all asking at the same time.
+    let relay = &relay;
+    thread::scope(|scope| {
+        let asking: Vec<_> = FILES
+            .iter()
+            .flat_map(|file| [file, file])
+            .map(|(title, name)| {
+                scope.spawn(move || {
+                    let held = playlists_of(&Client::join_as(relay, (*title, 1)));
+                    assert!(held == file_of(name), "{name} is what title {title:x} gets");
+                })
+            })
+            .collect();
+        for one in asking {
+            one.join().unwrap();
+        }
+    });
 }
 
 #[test]
@@ -908,9 +1000,14 @@ fn each_title_gets_its_own_playlists() {
         assert_eq!(total(&Client::join_as(&relay, MW2)), (100, Some(1)));
         assert_eq!(total(&Client::join_as(&relay, MW3)), (200, Some(2)));
     }
+    {
+        let relay = Relay::start(&["--no-playlists", "--playlists", &named]);
+        assert_eq!(total(&Client::join_as(&relay, MW2)), (100, Some(1)));
+        assert_eq!(total(&Client::join_as(&relay, MW3)), (0, None), "a title without a file has none");
+    }
     let relay = Relay::start(&["--playlists", &named]);
     assert_eq!(total(&Client::join_as(&relay, MW2)), (100, Some(1)));
-    assert_eq!(total(&Client::join_as(&relay, MW3)), (0, None), "a title without a file has none");
+    assert!(playlists_of(&Client::join_as(&relay, MW3)) == file_of("playlists_mw3.info"), "or the release's");
     let _ = std::fs::remove_dir_all(dir);
 }
 

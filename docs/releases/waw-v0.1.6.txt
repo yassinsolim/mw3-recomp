@@ -9,6 +9,7 @@ New
 - Anti-aliasing: off (as before), FXAA, 2x or 4x. 2x and 4x are for Adreno chips only.
 - Screen: one setting for shape and fit (16:9 or 4:3, fit or fill).
 - Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.

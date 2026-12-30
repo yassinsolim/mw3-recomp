@@ -2,7 +2,13 @@
 // format (docs/relay.md, "Playlists"). Written for this project: the maps and
 // the script game types are the disc's own names, nothing else is the
 // publisher's. Raise `version` when the file changes.
-version 1
+//
+// Few lists, so that the players of an evening meet: the six that are
+// played most, and Party Games, which goes through the disc's four in one
+// lobby. Sticks and Stones is the disc's `sas`. Every map of the disc has
+// what each of these scripts looks for. The title starts each match from the
+// disc's settings for its game type, so no list needs a rule.
+version 2
 
 gametype tdm
 name english "Team Deathmatch"
@@ -13,9 +19,45 @@ gametype ffa
 name english "Free-for-all"
 script dm
 
+gametype dom
+name english "Domination"
+script dom
+teambased
+
+gametype hp
+name english "Hardpoint"
+script koth
+teambased
+
+gametype kc
+name english "Kill Confirmed"
+script conf
+teambased
+
+gametype sd
+name english "Search and Destroy"
+script sd
+teambased
+
+gametype gun
+name english "Gun Game"
+script gun
+
+gametype oic
+name english "One in the Chamber"
+script oic
+
+gametype sas
+name english "Sticks and Stones"
+script sas
+
+gametype shrp
+name english "Sharpshooter"
+script shrp
+
 category player
 name english "Player Match"
-description english "Team Deathmatch and Free-for-all on the disc's maps."
+description english "Seven playlists on the disc's maps."
 filter playermatch
 
 playlist 1
@@ -59,3 +101,150 @@ mp_slums,ffa,1
 mp_socotra,ffa,1
 mp_turbine,ffa,1
 mp_village,ffa,1
+
+playlist 3
+categories player
+name english "Domination"
+description english "Two teams hold three flags for points."
+minparty 1
+maxparty 6
+mp_carrier,dom,1
+mp_dockside,dom,1
+mp_drone,dom,1
+mp_express,dom,1
+mp_hijacked,dom,1
+mp_la,dom,1
+mp_meltdown,dom,1
+mp_nightclub,dom,1
+mp_overflow,dom,1
+mp_raid,dom,1
+mp_slums,dom,1
+mp_socotra,dom,1
+mp_turbine,dom,1
+mp_village,dom,1
+
+playlist 4
+categories player
+name english "Hardpoint"
+description english "Two teams hold a zone that moves about the map."
+minparty 1
+maxparty 6
+mp_carrier,hp,1
+mp_dockside,hp,1
+mp_drone,hp,1
+mp_express,hp,1
+mp_hijacked,hp,1
+mp_la,hp,1
+mp_meltdown,hp,1
+mp_nightclub,hp,1
+mp_overflow,hp,1
+mp_raid,hp,1
+mp_slums,hp,1
+mp_socotra,hp,1
+mp_turbine,hp,1
+mp_village,hp,1
+
+playlist 5
+categories player
+name english "Kill Confirmed"
+description english "Two teams. A kill counts once its dog tag is collected."
+minparty 1
+maxparty 6
+mp_carrier,kc,1
+mp_dockside,kc,1
+mp_drone,kc,1
+mp_express,kc,1
+mp_hijacked,kc,1
+mp_la,kc,1
+mp_meltdown,kc,1
+mp_nightclub,kc,1
+mp_overflow,kc,1
+mp_raid,kc,1
+mp_slums,kc,1
+mp_socotra,kc,1
+mp_turbine,kc,1
+mp_village,kc,1
+
+playlist 6
+categories player
+name english "Search and Destroy"
+description english "One team plants the bomb, the other defends. One life a round."
+minparty 1
+maxparty 6
+mp_carrier,sd,1
+mp_dockside,sd,1
+mp_drone,sd,1
+mp_express,sd,1
+mp_hijacked,sd,1
+mp_la,sd,1
+mp_meltdown,sd,1
+mp_nightclub,sd,1
+mp_overflow,sd,1
+mp_raid,sd,1
+mp_slums,sd,1
+mp_socotra,sd,1
+mp_turbine,sd,1
+mp_village,sd,1
+
+playlist 7
+categories player
+name english "Party Games"
+description english "Gun Game, One in the Chamber, Sticks and Stones and Sharpshooter in turn. Every player for themselves."
+minparty 1
+maxparty 8
+mp_carrier,gun,1
+mp_carrier,oic,1
+mp_carrier,sas,1
+mp_carrier,shrp,1
+mp_dockside,gun,1
+mp_dockside,oic,1
+mp_dockside,sas,1
+mp_dockside,shrp,1
+mp_drone,gun,1
+mp_drone,oic,1
+mp_drone,sas,1
+mp_drone,shrp,1
+mp_express,gun,1
+mp_express,oic,1
+mp_express,sas,1
+mp_express,shrp,1
+mp_hijacked,gun,1
+mp_hijacked,oic,1
+mp_hijacked,sas,1
+mp_hijacked,shrp,1
+mp_la,gun,1
+mp_la,oic,1
+mp_la,sas,1
+mp_la,shrp,1
+mp_meltdown,gun,1
+mp_meltdown,oic,1
+mp_meltdown,sas,1
+mp_meltdown,shrp,1
+mp_nightclub,gun,1
+mp_nightclub,oic,1
+mp_nightclub,sas,1
+mp_nightclub,shrp,1
+mp_overflow,gun,1
+mp_overflow,oic,1
+mp_overflow,sas,1
+mp_overflow,shrp,1
+mp_raid,gun,1
+mp_raid,oic,1
+mp_raid,sas,1
+mp_raid,shrp,1
+mp_slums,gun,1
+mp_slums,oic,1
+mp_slums,sas,1
+mp_slums,shrp,1
+mp_socotra,gun,1
+mp_socotra,oic,1
+mp_socotra,sas,1
+mp_socotra,shrp,1
+mp_turbine,gun,1
+mp_turbine,oic,1
+mp_turbine,sas,1
+mp_turbine,shrp,1
+mp_village,gun,1
+mp_village,oic,1
+mp_village,sas,1
+mp_village,shrp,1

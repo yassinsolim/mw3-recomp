@@ -8,8 +8,9 @@ New
 - Native memory copies (not with the title update).
 - Faster on Mali: The Enemy of My Enemy went from 24.1 to 43.3 FPS (Skyth K56).
 - Field of view kept after a respawn; split screen turns at the right speed; movies no longer split at 30 FPS.
-- One Screen setting for shape and fit, with Ultrawide (only simulated). Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places.
+- One Screen setting for shape and fit, with Ultrawide (only simulated). Anti-aliasing: off (default), FXAA, 2x or 4x.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.
