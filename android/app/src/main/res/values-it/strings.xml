@@ -114,6 +114,8 @@
     <string name="dlc_remove_ask">Rimuovere questo pacchetto dal telefono (%1$.2f GB)? La tua copia sulla console non viene toccata.</string>
     <string name="dlc_check_damaged">%1$s è danneggiato: la sua intestazione non corrisponde al proprio checksum (una copia che si è rotta, o un file modificato). Se lo stesso file viene rifiutato di nuovo, il problema è nel file stesso: fai una nuova copia dalla console.</string>
     <string name="dlc_check_block_source">%1$s è danneggiato: un blocco non corrisponde al suo hash (una copia che si è rotta, o un file modificato). Non è stato aggiunto. Se lo stesso file viene rifiutato di nuovo, il problema è nel file stesso: fai una nuova copia dalla console.</string>
+    <string name="dlc_add_anyway">Aggiungi comunque</string>
+    <string name="dlc_add_anyway_ask">Puoi comunque aggiungere questo così com\'è: %1$s. Il pacchetto potrebbe essere modificato o rotto: il gioco può bloccarsi o possono mancarne delle parti, e qui resta segnato come danneggiato. La via sicura è una nuova copia dalla console.</string>
     <string name="dlc_check_incomplete">%1$s è incompleto: copialo di nuovo dalla console.</string>
     <string name="dlc_check_other_game">%1$s è per un altro gioco (%2$s), non per questo.</string>
     <string name="dlc_check_other_kind">%1$s non è un map pack né un aggiornamento di questo gioco.</string>

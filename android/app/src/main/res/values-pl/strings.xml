@@ -114,6 +114,8 @@
     <string name="dlc_remove_ask">Usunąć ten pakiet z telefonu (%1$.2f GB)? Twoja kopia na konsoli pozostanie nietknięta.</string>
     <string name="dlc_check_damaged">Plik %1$s jest uszkodzony: jego nagłówek nie zgadza się z własną sumą kontrolną (kopia się zepsuła albo plik został zmieniony). Jeśli ten sam plik znowu zostanie odrzucony, problem tkwi w samym pliku: zrób nową kopię z konsoli.</string>
     <string name="dlc_check_block_source">Plik %1$s jest uszkodzony: jeden z jego bloków nie zgadza się ze swoim skrótem (kopia się zepsuła albo plik został zmieniony). Nie został dodany. Jeśli ten sam plik znowu zostanie odrzucony, problem tkwi w samym pliku: zrób nową kopię z konsoli.</string>
+    <string name="dlc_add_anyway">Dodaj mimo to</string>
+    <string name="dlc_add_anyway_ask">Nadal możesz dodać to w obecnej postaci: %1$s. Pakiet może być zmieniony lub zepsuty: gra może się z nim zawieszać albo może brakować jego części, a tutaj pozostanie oznaczony jako uszkodzony. Bezpiecznym sposobem jest nowa kopia z konsoli.</string>
     <string name="dlc_check_incomplete">Plik %1$s jest niekompletny: skopiuj go ponownie z konsoli.</string>
     <string name="dlc_check_other_game">%1$s jest do innej gry (%2$s), nie do tej.</string>
     <string name="dlc_check_other_kind">%1$s nie jest pakietem map ani aktualizacją tej gry.</string>

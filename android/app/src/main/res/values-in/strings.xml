@@ -114,6 +114,8 @@
     <string name="dlc_remove_ask">Hapus paket ini dari ponsel (%1$.2f GB)? Salinan Anda di konsol tidak akan terpengaruh.</string>
     <string name="dlc_check_damaged">%1$s rusak: header-nya tidak sesuai dengan checksum-nya sendiri (salinan yang rusak, atau berkas yang diubah). Jika berkas yang sama ditolak lagi, masalahnya ada pada berkas itu sendiri: buat salinan baru dari konsol Anda.</string>
     <string name="dlc_check_block_source">%1$s rusak: satu bloknya tidak sesuai dengan hash-nya (salinan yang rusak, atau berkas yang diubah). Berkas ini tidak ditambahkan. Jika berkas yang sama ditolak lagi, masalahnya ada pada berkas itu sendiri: buat salinan baru dari konsol Anda.</string>
+    <string name="dlc_add_anyway">Tetap tambahkan</string>
+    <string name="dlc_add_anyway_ask">Anda masih bisa menambahkan ini apa adanya: %1$s. Paket ini mungkin diubah atau rusak: game bisa mogok atau sebagian isinya hilang, dan paket tetap ditandai rusak di sini. Cara yang aman adalah salinan baru dari konsol Anda.</string>
     <string name="dlc_check_incomplete">%1$s tidak lengkap: salin lagi dari konsol Anda.</string>
     <string name="dlc_check_other_game">%1$s untuk game lain (%2$s), bukan game ini.</string>
     <string name="dlc_check_other_kind">%1$s bukan map pack atau title update untuk game ini.</string>
