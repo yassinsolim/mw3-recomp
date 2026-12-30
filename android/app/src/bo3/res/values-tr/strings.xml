@@ -12,7 +12,7 @@
     <string name="build_name_campaign">çok oyunculu</string>
     <string name="build_name_multiplayer">zombiler</string>
     <string name="install_mode_copy_hint">Cihazın kendi depolama alanında yaklaşık 4 GB ve bir iki dakika. Sonrasında kalıba ya da klasöre gerek kalmaz.</string>
-    <string name="dlc_detail_update">Xbox 360\'ının sabit diskinden kopyalanan kendi oyun güncellemen, Compatibility Pack\'lerin ve harita paketlerin. Uygulamada bunlar yoktur ve hiçbirini indirmez.</string>
+    <string name="dlc_detail_update">Xbox 360\'ının sabit diskinden kopyalanan kendi oyun güncellemen, Compatibility Pack\'lerin ve harita paketlerin. Uygulamada bunlar yoktur ve hiçbirini indirmez. Zombies Chronicles, Xbox 360 için hiç çıkmadı; bu yüzden eklenemez.</string>
     <string name="dlc_hint_update">Content\\0000000000000000\\4156091D klasörünü konsolunun sabit diskinden (bir Xbox 360 USB sürücüsü ya da bilgisayara takılı disk) kopyala ve burada seç ya da içindeki dosyaları seç: en yeni oyun güncellemesi (tu00000005_00000000 dosyası, tam olarak 116.740.096 bayt) 000B0000 içinde; oyunun ayrıca ihtiyaç duyduğu Compatibility Pack 1 ve 2 ise harita paketleriyle (The Giant, Awakening) birlikte 00000002 içinde. Dosyalar senin kalır ve yalnızca okunur. Bir girişi kaldırmak için basılı tut.</string>
     <string name="dlc_none">Burada henüz bir şey yok. Oyun için en yeni başlık güncellemesi (tam olarak 116.740.096 bayt) ile 1. ve 2. Uyumluluk Paketleri gerekiyor.</string>
     <string name="dlc_ready">%1$d paket ve başlık güncellemesi burada, oyun kodu da derlendi: oyun başlatıcıdan açılıyor. Buraya eklenen harita paketleri, oyun bir sonraki açılışında kendi menülerinde görünür; bunlar için yeniden bir şey derlenmez.</string>

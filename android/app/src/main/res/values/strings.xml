@@ -13,6 +13,7 @@
     <string name="entry_mods">MODS</string>
     <string name="entry_tu6">GET TU6 BUILD</string>
     <string name="entry_tu0">GET TU0 BUILD</string>
+    <string name="mods_own_files">The app includes no mods and downloads none. This is only for compatible mod files you already have.</string>
     <string name="mods_detail_phone">Extra maps, weapons and modes for this install\'s game version: their .ff, .pak and .bik files are copied into the game folder. Script mods (Modern Warfare 3) go in the game folder\'s mods folder, one folder per mod with its .gsc scripts, and run when mods.txt there lists the folder\'s name; remove the line to turn a mod off. Plugins for the console are left alone.</string>
     <string name="tu6_detail_phone">Title Update 6, which mods need, as its own app beside this one (MW2 Campaign TU6 / MW2 Multiplayer TU6) on the releases page. TU6 plays only with TU6, never with this disc-version (TU0) build. The TU6 app installs from the same disc, then downloads the update itself.</string>
     <string name="tu0_detail_phone">The disc-version build, which phones and crossplay started with, as its own app beside this one on the releases page. It plays only with disc-version copies, never with this title-update one.</string>
@@ -129,6 +130,8 @@
     <string name="dlc_remove_ask">Remove this package from the phone (%1$.2f GB)? Your copy on the console is not touched.</string>
     <string name="dlc_check_damaged">%1$s is damaged: its header is not what its own checksum says (a copy that broke, or a file that was changed). If the same file is refused again, the file itself is at fault: make a new copy from your console.</string>
     <string name="dlc_check_block_source">%1$s is damaged: a block of it is not what its hash says (a copy that broke, or a file that was changed). It was not added. If the same file is refused again, the file itself is at fault: make a new copy from your console.</string>
+    <string name="dlc_add_anyway">Add anyway</string>
+    <string name="dlc_add_anyway_ask">You can still add this as it is: %1$s. The pack may be modified or broken: the game can crash with it or miss parts of it, and it stays marked as damaged here. A new copy from your console is the safe way.</string>
     <string name="dlc_check_incomplete">%1$s is incomplete: copy it again from your console.</string>
     <string name="dlc_check_other_game">%1$s is for another game (%2$s), not this one.</string>
     <string name="dlc_check_other_kind">%1$s is not a map pack or title update of this game.</string>
@@ -261,7 +264,7 @@
     <string name="fov_hint">85° is recommended for ultrawide 20:9 mobile displays. (65° was original 16:9 console FOV).</string>
     <string name="fps_limit">Frame-rate limit: %1$d FPS</string>
     <string name="fps_limit_auto">Frame-rate limit: Auto (%1$d, or the fastest this device keeps)</string>
-    <string name="fps_limit_hint">Auto starts at the screen\'s rate and settles on what this device keeps; a number is held whatever happens. The power mode may set a lower rate. Only the rates this screen can show are offered.</string>
+    <string name="fps_limit_hint">Auto starts at the screen\'s rate and settles on what this device keeps; a number is held whatever happens. The power mode may set a lower rate. Only the rates this screen can show are offered. 40 is even on a 120 Hz screen and 45 on a 90 Hz one; on other screens they look less even.</string>
     <!-- the power mode (PowerMode.kt): a name, and one line saying what it does -->
     <string name="section_power_mode">Power mode</string>
     <string name="power_balanced">Balanced</string>
@@ -430,6 +433,9 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">All bots against the players</string>
+    <string name="bot_backfill">Backfill empty online lobbies with bots</string>
+    <string name="bot_backfill_hint">When you host a public match and too few players join within about 12 seconds, computer players with ordinary-looking names fill it and the match starts. One leaves for every player who joins, and comes back when a player leaves. Rank and unlocks stay as the game gives them. Takes effect the next time the game starts.</string>
+    <string name="bot_backfill_players">Fill up to %1$d players</string>
     <string name="section_match_options">Match options</string>
     <string name="match_options_hint">For the matches this device hosts: everybody in them plays by these, and a match somebody else hosts is played by that host\'s. Game Setup in the game has the rest, and now shows its Alternate Modes (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). They take effect the next time the game starts.</string>
     <string name="match_gravity">Gravity: %1$d</string>
@@ -564,6 +570,16 @@
     <string name="lobby_code_looking">Looking for the lobby\u2026</string>
     <string name="lobby_code_found">Lobby found: joining.</string>
     <string name="lobby_code_not_found">Nobody has a lobby open with this code.</string>
+    <string name="live_lobbies">Live lobbies</string>
+    <string name="live_lobbies_hint">Choose a lobby to join it. The number is its players and its places; bots make room for players.</string>
+    <string name="live_lobbies_asking">Asking the server\u2026</string>
+    <string name="live_lobbies_none">No open lobby in this game right now. Look for a match in the game, and yours is listed here for others.</string>
+    <string name="live_lobbies_silent">This server has no list of open lobbies.</string>
+    <string name="live_lobbies_gone">This lobby is full or closed.</string>
+    <!-- %1$d is how many people play a game -->
+    <string name="live_lobbies_players">Playing: %1$d</string>
+    <!-- %1$s is "3/12", players and places -->
+    <string name="live_lobbies_bots">%1$s, bots: %2$d</string>
     <string name="max_rank">Max rank 70</string>
     <string name="unlock_all">Unlock everything</string>
     <string name="prestige_up">Prestige +1</string>

@@ -895,6 +895,50 @@ MW2_NATIVE(jint, nativeLobbyCodeState)(JNIEnv*, jobject)
     return service ? jint(service->CodeState()) : 0;
 }
 
+// The relay's open lobbies of this game: asked for, and as they are known now
+// (LiveLobbies.kt reads it): OpenLobbies::State's place and this title's id;
+// then a line "g", title, players, open lobbies for each game and a line "l",
+// token, people, slots, bots, 1 in a match, map, mode for each lobby, with
+// tabs between. The transport leaves no control character in the words.
+MW2_NATIVE(void, nativeBrowseLobbies)(JNIEnv*, jobject)
+{
+    if (auto* service = online::Started()) service->BrowseLobbies();
+}
+
+MW2_NATIVE(jbyteArray, nativeLiveLobbies)(JNIEnv* env, jobject)
+{
+    auto* service = online::Started();
+    const online::OpenLobbies open = service ? service->LobbiesOpen() : online::OpenLobbies{};
+    char line[96];
+    std::snprintf(line, sizeof line, "%d\t%08X", int(open.state), unsigned(online::TitleId()));
+    std::string out = line;
+    for (const online::GamePlayers& game : open.games)
+    {
+        std::snprintf(line, sizeof line, "\ng\t%08X\t%u\t%u", unsigned(game.title), unsigned(game.players), unsigned(game.lobbies));
+        out += line;
+    }
+    for (const online::OpenLobby& lobby : open.lobbies)
+    {
+        std::snprintf(line, sizeof line, "\nl\t%016llX\t%u\t%u\t%u\t%d\t", static_cast<unsigned long long>(lobby.token),
+                      unsigned(lobby.now.people), unsigned(lobby.now.slots), unsigned(lobby.now.bots), lobby.now.playing ? 1 : 0);
+        out += line + lobby.now.map + '\t' + lobby.mode;
+    }
+    return ToBytes(env, out);
+}
+
+MW2_NATIVE(jboolean, nativeEnterLobby)(JNIEnv*, jobject, jlong token)
+{
+    auto* service = online::Started();
+    return service && service->EnterLobby(uint64_t(token)) ? JNI_TRUE : JNI_FALSE;
+}
+
+// online::CodeSearch's place.
+MW2_NATIVE(jint, nativeEnterState)(JNIEnv*, jobject)
+{
+    auto* service = online::Started();
+    return service ? jint(service->EnterState()) : 0;
+}
+
 // ---- installing ------------------------------------------------------------
 
 MW2_NATIVE(jboolean, nativeGameInstalled)(JNIEnv* env, jobject, jstring gameDirectory)

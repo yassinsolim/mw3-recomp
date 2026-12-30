@@ -26,6 +26,11 @@
 // to the relay is measured once in a while: every packet of a match goes through
 // it, so the round trip between two players is the sum of their two ways. The
 // playlists are fetched once, before the title can ask for them.
+//
+// A player can also look through the open lobbies (relay/src/lobbies.rs): the
+// relay gives pages of what is played where, with a token for each lobby and
+// nobody's id or address, and turns the token of the one chosen into its
+// session. What this copy's own lobby is doing goes with its listing.
 #include "transport.h"
 #include "service.h"
 #include "lookup.h"
@@ -254,11 +259,31 @@ namespace
 
     struct PendingSearch
     {
+        relay::Kind kind = relay::Kind_Search;   // or Kind_Enter: both are answered with Results
         std::vector<uint8_t> packet;
         Clock::time_point started{}, sent{};
         int total = -1;   // -1 until the first page
         std::map<uint32_t, online::SessionFound> found;   // by place in the answer
     };
+
+    // The answer to one Browse, as its pages come.
+    struct Pages
+    {
+        uint32_t number = 0;
+        Clock::time_point started{}, sent{};
+        int total = -1;   // -1 until the first page
+        std::map<uint32_t, online::OpenLobby> lobbies;   // by place in the answer
+        std::vector<online::GamePlayers> games;
+    };
+
+    // A field of a row: text up to its first NUL, with nothing a menu could not show.
+    template <size_t N>
+    std::string Field(const uint8_t (&bytes)[N])
+    {
+        std::string text;
+        for (size_t i = 0; i < N && bytes[i]; i++) text += bytes[i] < ' ' || bytes[i] > '~' ? '?' : char(bytes[i]);
+        return text;
+    }
 
     class Server final : public online::Transport
     {
@@ -491,12 +516,7 @@ namespace
         uint32_t Search(const online::SessionSearch& search) override
         {
             std::lock_guard g(matchLock_);
-            // A search the title cancelled is never asked for again.
-            const auto now = Clock::now();
-            for (auto it = searches_.begin(); it != searches_.end();)
-                it = now - it->second.started >= 2 * kSearchWithin ? searches_.erase(it) : std::next(it);
-
-            const uint32_t id = ++searchId_;
+            const uint32_t id = NextSearchLocked();
             const size_t count = std::min(search.wants.size(), relay::MOST_ATTRIBUTES);
             const relay::Search head{ relay::Big32(id), relay::Big32(search.room),
                                       relay::Big16(uint16_t(std::min<size_t>(search.most, relay::MOST_RESULTS))),
@@ -510,9 +530,7 @@ namespace
                 const relay::Want wire{ relay::Big32(want.id), relay::Big32(want.value), uint8_t(want.atLeast), {} };
                 std::memcpy(pending.packet.data() + sizeof head + i * sizeof wire, &wire, sizeof wire);
             }
-            pending.started = pending.sent = now;
-            Say(relay::Kind_Search, 0, pending.packet.data(), pending.packet.size());
-            searches_[id] = std::move(pending);
+            AskLocked(id, std::move(pending));
             return id;
         }
 
@@ -529,7 +547,7 @@ namespace
                 if (now - pending.sent >= kSearchAgainAfter)
                 {
                     pending.sent = now;
-                    Say(relay::Kind_Search, 0, pending.packet.data(), pending.packet.size());
+                    Say(pending.kind, 0, pending.packet.data(), pending.packet.size());
                 }
                 return false;
             }
@@ -543,6 +561,74 @@ namespace
             }
             searches_.erase(it);
             return true;
+        }
+
+        void Describe(const online::LobbyNow& now) override
+        {
+            std::vector<relay::Attribute> said;
+            const auto put = [&](uint32_t id, uint32_t value) { said.push_back({ relay::Big32(id), relay::Big32(value) }); };
+            if (now.slots)
+            {
+                put(relay::HUMANS, now.people);
+                put(relay::SLOTS, now.slots);
+            }
+            if (now.bots) put(relay::BOTS, now.bots);
+            if (now.playing) put(relay::PLAYING, 1);
+            // The name's bytes, four to a number, in the order they are read in.
+            uint8_t name[4 * relay::MAP_WORDS]{};
+            std::memcpy(name, now.map.data(), std::min(now.map.size(), sizeof name));
+            for (uint32_t i = 0; i < relay::MAP_WORDS && name[4 * i]; i++)
+            {
+                uint32_t word;
+                std::memcpy(&word, name + 4 * i, sizeof word);
+                said.push_back({ relay::Big32(relay::MAP_NAME + i), word });
+            }
+            std::lock_guard g(matchLock_);
+            // The listing takes it along when it is next said, within
+            // ADVERTISE_EVERY_SECONDS.
+            described_ = std::move(said);
+        }
+
+        void BrowseLobbies() override
+        {
+            std::lock_guard g(matchLock_);
+            const auto now = Clock::now();
+            if (browsing_ && now - pages_.started < kSearchWithin) return;
+            pages_ = {};
+            pages_.number = ++browse_;
+            pages_.started = now;
+            browsing_ = true;
+            if (open_.state == online::OpenLobbies::State::None) open_.state = online::OpenLobbies::State::Looking;
+            SayBrowseLocked(now);
+        }
+
+        online::OpenLobbies LobbiesOpen() override
+        {
+            std::lock_guard g(matchLock_);
+            const auto now = Clock::now();
+            if (browsing_ && now - pages_.started >= kSearchWithin)
+            {
+                LOGW("online: server %s did not say which lobbies are open", where_.c_str());
+                browsing_ = false;
+                open_ = {};
+                open_.state = online::OpenLobbies::State::Silent;
+            }
+            else if (browsing_ && now - pages_.sent >= kSearchAgainAfter)
+                SayBrowseLocked(now);
+            return open_;
+        }
+
+        uint32_t Enter(uint64_t token) override
+        {
+            std::lock_guard g(matchLock_);
+            const uint32_t id = NextSearchLocked();
+            const relay::Enter enter{ relay::Big64(token), relay::Big32(id), {} };
+            PendingSearch pending;
+            pending.kind = relay::Kind_Enter;
+            pending.packet.resize(sizeof enter);
+            std::memcpy(pending.packet.data(), &enter, sizeof enter);
+            AskLocked(id, std::move(pending));
+            return id;
         }
 
         bool TitleFile(const std::string& name, std::vector<uint8_t>& out) override
@@ -572,6 +658,9 @@ namespace
                 }
                 case relay::Kind_Results:
                     HeardResults(packet, size_t(got));
+                    break;
+                case relay::Kind_Lobbies:
+                    HeardLobbies(packet, size_t(got));
                     break;
                 case relay::Kind_Pong:
                     HeardPong(relay::Big64(header.peer));
@@ -789,6 +878,74 @@ namespace
             }
         }
 
+        // A search's number. One the title cancelled is never asked for again,
+        // and is forgotten here.
+        uint32_t NextSearchLocked()
+        {
+            const auto now = Clock::now();
+            for (auto it = searches_.begin(); it != searches_.end();)
+                it = now - it->second.started >= 2 * kSearchWithin ? searches_.erase(it) : std::next(it);
+            return ++searchId_;
+        }
+
+        void AskLocked(uint32_t id, PendingSearch pending)
+        {
+            pending.started = pending.sent = Clock::now();
+            Say(pending.kind, 0, pending.packet.data(), pending.packet.size());
+            searches_[id] = std::move(pending);
+        }
+
+        void SayBrowseLocked(Clock::time_point now)
+        {
+            pages_.sent = now;
+            const relay::Browse browse{ relay::Big32(pages_.number) };
+            Say(relay::Kind_Browse, 0, &browse, sizeof browse);
+        }
+
+        void HeardLobbies(const std::vector<uint8_t>& packet, size_t size)
+        {
+            relay::LobbiesPage page;
+            if (size < sizeof page) return;
+            std::memcpy(&page, packet.data(), sizeof page);
+            const size_t total = relay::Big16(page.total), first = relay::Big16(page.first), count = relay::Big16(page.count);
+            if (count > relay::LOBBIES_PER_PAGE || total > relay::MOST_LOBBIES || first + count > total ||
+                size != sizeof page + page.games * sizeof(relay::GameCount) + count * sizeof(relay::LobbyRow))
+                return;
+            std::lock_guard g(matchLock_);
+            if (!browsing_ || relay::Big32(page.browse) != pages_.number) return;
+            // Asked twice, the second answer may be of another moment, and the
+            // places of the first are another list's.
+            if (pages_.total != int(total)) pages_.lobbies.clear();
+            pages_.total = int(total);
+            const uint8_t* at = packet.data() + sizeof page;
+            if (page.games) pages_.games.clear();
+            for (size_t i = 0; i < page.games; i++, at += sizeof(relay::GameCount))
+            {
+                relay::GameCount wire;
+                std::memcpy(&wire, at, sizeof wire);
+                pages_.games.push_back({ relay::Big32(wire.title), relay::Big16(wire.players), relay::Big16(wire.lobbies) });
+            }
+            for (size_t i = 0; i < count; i++, at += sizeof(relay::LobbyRow))
+            {
+                relay::LobbyRow wire;
+                std::memcpy(&wire, at, sizeof wire);
+                online::OpenLobby& lobby = pages_.lobbies[uint32_t(first + i)];
+                lobby.token = relay::Big64(wire.token);
+                lobby.now.map = Field(wire.map);
+                lobby.now.people = wire.humans;
+                lobby.now.slots = wire.slots;
+                lobby.now.bots = wire.bots;
+                lobby.now.playing = wire.playing != 0;
+                lobby.mode = Field(wire.mode);
+            }
+            if (pages_.lobbies.size() < total) return;
+            browsing_ = false;
+            open_.state = online::OpenLobbies::State::Listed;
+            open_.games = std::move(pages_.games);
+            open_.lobbies.clear();
+            for (auto& [place, lobby] : pages_.lobbies) open_.lobbies.push_back(std::move(lobby));
+        }
+
         // The listing as it stands, under a new number; or, after a withdrawal,
         // that again.
         void SayListingLocked()
@@ -805,13 +962,16 @@ namespace
             }
             relay::Advert advert;
             std::memcpy(&advert, listing_.data(), sizeof advert);
+            const size_t numbers = advert.attributes;
+            const size_t more = std::min(described_.size(), size_t(relay::MOST_ATTRIBUTES) - numbers);
             advert.sequence = relay::Big32(++sequence_);
             advert.rtt = relay::Big16(uint16_t(WayToRelayLocked()));
-            std::memcpy(listing_.data(), &advert, sizeof advert);
-            Say(relay::Kind_Advertise, 0, listing_.data(), listing_.size());
-            advert.sequence = 0;
-            advert.rtt = 0;
-            std::memcpy(listing_.data(), &advert, sizeof advert);
+            advert.attributes = uint8_t(numbers + more);
+            std::vector<uint8_t> packet = listing_;
+            packet.resize(listing_.size() + more * sizeof(relay::Attribute));
+            std::memcpy(packet.data(), &advert, sizeof advert);
+            if (more) std::memcpy(packet.data() + listing_.size(), described_.data(), more * sizeof(relay::Attribute));
+            Say(relay::Kind_Advertise, 0, packet.data(), packet.size());
         }
 
         // Alive whenever a second went by with nothing said, and what must be
@@ -863,11 +1023,16 @@ namespace
 
         std::mutex matchLock_;                   // everything below
         std::vector<uint8_t> listing_;           // the Advert and its Attributes; empty when nothing is listed
+        std::vector<relay::Attribute> described_;   // what the listed session is doing, said with it
         int withdrawals_ = 0;                    // times left to say it was withdrawn
         uint32_t sequence_ = 0;
         Clock::time_point listed_{};             // when it was last said
         uint32_t searchId_ = 0;
         std::map<uint32_t, PendingSearch> searches_;
+        uint32_t browse_ = 0;
+        bool browsing_ = false;                  // pages_ is still coming
+        Pages pages_;
+        online::OpenLobbies open_;               // the last whole answer
         std::array<uint16_t, 8> ways_{};         // the last round trips to the relay, in ms
         size_t wayNext_ = 0;
     };

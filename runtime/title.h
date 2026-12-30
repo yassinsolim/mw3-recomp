@@ -409,6 +409,12 @@
 #define T_MATCHRULES_BOT_CONNECT    0x20u
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
+// party_minplayers, here and in the other titles that have bots: the pointer
+// is where the call that registers the dvar puts it, and T_DVAR_CURRENT the
+// value in the dvar, as the party's code reads it (bot_backfill.cpp). The
+// dvar's first word is its name in every one.
+#define T_DATA_PartyMinPlayersDvar  0x82B86AA8u
+#define T_DVAR_CURRENT              12u
 
 // Seven of the users of "mp/unlocktable.csv" call the second (controller,
 // table, row), which fetches the controller's stats and calls the first
@@ -880,6 +886,8 @@
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
 #define T_MATCHRULES_DEFAULTED      0x25u
+#define T_DATA_PartyMinPlayersDvar  0x82B32CF0u   // registered at 822CA904
+#define T_DVAR_CURRENT              12u
 
 // The field of view (field_of_view.cpp, MW2_FOV), as Advanced Warfare's
 // multiplayer has it. cg_fovScale's pointer is at 82A3A0D8, cg_fov's at
@@ -1133,6 +1141,8 @@
 #define T_MATCHRULES_BOT_CONNECT    0x20u
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
+#define T_DATA_PartyMinPlayersDvar  0x82B94854u   // registered at 825DF8EC
+#define T_DVAR_CURRENT              12u
 
 // Unlocks (aw_unlock_all.cpp, MW2_UNLOCK_ALL). The four users of
 // "mp/unlocktable.csv" at 823C9D30..823CA2B8 are the menu's item checks (the
@@ -1522,6 +1532,8 @@
 // address type 0, called first thing every server frame (sub_82287400).
 #define T_SV_BotUserMoves       82286F48
 #define T_SV_BotFrameBegin      822826E0   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x82729DB0u   // registered at 821C3700
+#define T_DVAR_CURRENT          12u
 // (the address by value in r3:r4), `connect "<userinfo>"` in the server's
 // argv ("Going from CS_FREE to CS_CONNECTED"). The userinfo's protocol must
 // be 92 (cmpwi at 82281634, and the literal SV_AddTestClient formats).
@@ -2343,6 +2355,7 @@
 // at 82206B2C. The client loop strides by 0xA2C88 and sets +0xA0C78.
 #define T_SV_BotUserMoves         82200C88
 #define T_SV_BotFrameBegin        82204148
+#define T_DATA_PartyMinPlayersDvar 0x8243C2A4u   // registered at 822C1D4C
 #define T_SV_DirectConnect        82206AA0
 #define T_SV_PROTOCOL             153u
 #define T_SV_SendClientGameState  82207690
@@ -2499,6 +2512,8 @@
 // first thing every server frame (sub_821FE7D0).
 #define T_SV_BotUserMoves       821FE6D8
 #define T_SV_BotFrameBegin      82201B90   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x8244B270u   // the lobby's "waiting for" number is this less the people in it
+#define T_DVAR_CURRENT          12u
 // (the address by value in r3:r4), `connect "<userinfo>"` in the server's
 // argv. The userinfo's protocol must be 84 (cmpwi at 8220474C, and the
 // literal SV_AddTestClient formats); no checksum and no stats version here.
@@ -3161,6 +3176,8 @@
 // SV_AddTestClient, which bots.cpp rebuilds from these.
 #define T_SV_BotUserMoves       822C87B0
 #define T_SV_BotFrameBegin      822C34A0   // what SV_BotUserMoves calls first: restarts a per-frame arena
+#define T_DATA_PartyMinPlayersDvar 0x826FA4B4u   // registered at 8218DADC
+#define T_DVAR_CURRENT          8u
 #define T_SV_DirectConnect      822C2520
 #define T_SV_ClientThink        822C18A8   // (client, usercmd*)
 #define T_SV_ClientEnterWorld   822C0C18   // (client, usercmd*): state 5 and ClientBegin
@@ -4241,6 +4258,8 @@
 // called every server frame from sub_822C2C48 and sub_822C2D70.
 #define T_SV_BotUserMoves       822C2BD8
 #define T_SV_BotFrameBegin      822BDDE8   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x825B1054u
+#define T_DVAR_CURRENT          12u
 #define T_SV_DirectConnect      822BC9D0   // (the address by value in r3:r4), `connect <id> "<userinfo>"` in the server's argv
 #define T_SV_SendClientGameState 822BB260  // (client): state 4
 #define T_SV_ClientThink        822BBF30   // (client, usercmd*)

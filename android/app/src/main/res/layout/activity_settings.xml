@@ -1443,6 +1443,41 @@
                     android:layout_height="wrap_content"
                     android:text="@string/bots_against_players" />
 
+                <!-- The games whose bots can join a public lobby (Title.hasBotBackfill). -->
+                <LinearLayout
+                    android:id="@+id/bot_backfill_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/bot_backfill"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/bot_backfill" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/bot_backfill_hint" />
+
+                <TextView
+                    android:id="@+id/bot_backfill_players_label"
+                    style="@style/SettingLabel"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                <SeekBar
+                    android:id="@+id/bot_backfill_players"
+                    style="@style/SettingSeek"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content" />
+
+                </LinearLayout>
+
                 </LinearLayout>
 
                 <!-- Every game: everything unlocked (MW2_UNLOCK_ALL, docs/unlocks.md). -->
@@ -1703,6 +1738,11 @@
                     android:layout_marginTop="10dp"
                     android:text="@string/install_mods" />
 
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/mods_own_files" />
                 <TextView
                     style="@style/SettingHint"
                     android:layout_width="match_parent"

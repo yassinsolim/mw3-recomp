@@ -263,6 +263,14 @@ object PackageCheck {
         private var bad = 0                 // blocks that are not what their hash says
         private var firstBad = ""           // the first of them, for the log
 
+        /**
+         * Blocks that are all zeros where their hash says otherwise: a part
+         * of the file that never arrived (a download keeps the full length
+         * from its start), and no change someone made to it.
+         */
+        var missing = 0
+            private set
+
         fun feed(bytes: ByteArray, offset: Int, length: Int) {
             var from = offset
             val end = offset + length
@@ -288,10 +296,12 @@ object PackageCheck {
                 val entry = (next % PER_TABLE) * TABLE_ENTRY
                 val hash = digest.digest(bytes)
                 if (table.size != BLOCK || (0 until DIGEST).any { hash[it] != table[entry + it] }) {
+                    val zeros = bytes.all { it.toInt() == 0 }
+                    if (zeros) missing++
                     if (bad++ == 0) {
                         val stored = if (table.size == BLOCK) hex(table.copyOfRange(entry, entry + DIGEST)) else "nothing"
                         firstBad = "the first is block $next at 0x%X, SHA-1 stored %s computed %s%s".format(
-                            Locale.US, at, stored, hex(hash), if (bytes.all { it.toInt() == 0 }) ", all zeros" else "",
+                            Locale.US, at, stored, hex(hash), if (zeros) ", all zeros" else "",
                         )
                     }
                 }
@@ -308,7 +318,10 @@ object PackageCheck {
         val detail: String
             get() = listOfNotNull(
                 if (next < blocks) "check failed: length (it ends after $next of $blocks blocks, ${at + filled} of ${length(blocks)} bytes)" else null,
-                if (bad > 0) "check failed: block hash ($bad of $next blocks are not what their hash says; $firstBad)" else null,
+                if (bad > 0) {
+                    "check failed: block hash ($bad of $next blocks are not what their hash says" +
+                        (if (missing > 0) ", $missing of them all zeros" else "") + "; $firstBad)"
+                } else null,
             ).joinToString(", ")
     }
 }

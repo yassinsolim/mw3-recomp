@@ -276,6 +276,7 @@ with what they were measured against.
 | `frozen` | in play, the picture does not change for two seconds while the log says frames were made; a `note` when the still picture is black in a level's opening fade (above), or comes after a Black Ops III zombies game ended (below) | |
 | `stall` | the log has a `STALL` (a second or more without a world frame) in play; a `note` after a Black Ops III zombies game ended | Call of Duty 4's first visit to The Bog: 9.9 s |
 | `unfinished` | the log has no closing report: the game stopped or was killed | |
+| `device-lost` | the log's `exiting:` line says the Vulkan device was lost (the driver reset the graphics chip after a GPU hang or fault); the closing report is still written, so `unfinished` does not see it; a failure in a run by hand as well | Modern Warfare 3's campaign on the Flip 2, 30 Dec 2026: 3 of 14 runs ended so at 54.7, 130.3 and 165.9 s and had passed |
 | `pacing` | after the first 30 seconds of play, more than 5% of the seconds have under half the frames the run is held to or a frame of 250 ms | |
 | `pop-in` | after the first 30 seconds of play, the renderer still stops to read new textures in more than half the seconds | a fresh install reads them in about a tenth |
 | `driver` | the run was not on the driver asked for (the Turnip the build carries, unless `--driver system`) | |

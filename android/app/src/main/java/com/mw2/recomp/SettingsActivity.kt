@@ -246,6 +246,21 @@ class SettingsActivity : PadActivity() {
                 }
             })
             switch(R.id.bots_against_players, prefs.botsAgainstPlayers) { prefs.botsAgainstPlayers = it }
+            if (Title.hasBotBackfill) {
+                findViewById<android.view.View>(R.id.bot_backfill_group).visibility = android.view.View.VISIBLE
+                switch(R.id.bot_backfill, prefs.botBackfill) { prefs.botBackfill = it }
+                val playersLabel: TextView = findViewById(R.id.bot_backfill_players_label)
+                val players: SeekBar = findViewById(R.id.bot_backfill_players)
+                players.max = BotBackfill.MOST - BotBackfill.FEWEST
+                players.progress = prefs.botBackfillPlayers - BotBackfill.FEWEST
+                playersLabel.text = getString(R.string.bot_backfill_players, prefs.botBackfillPlayers)
+                players.setOnSeekBarChangeListener(object : Simple() {
+                    override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                        playersLabel.text = getString(R.string.bot_backfill_players, value + BotBackfill.FEWEST)
+                        if (fromUser) prefs.botBackfillPlayers = value + BotBackfill.FEWEST
+                    }
+                })
+            }
         }
         // Everything unlocked, every game (UnlockSwitch, docs/unlocks.md).
         switch(R.id.unlock_everything, prefs.unlockEverything) { prefs.unlockEverything = it }

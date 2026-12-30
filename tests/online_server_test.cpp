@@ -56,6 +56,7 @@
 #include <string>
 #include <thread>
 #include <vector>
+#include <map>
 
 // What server.cpp asks of the service it is part of.
 uint32_t online::TitleId() { return 0x415608CB; }
@@ -137,6 +138,23 @@ namespace
         std::atomic<int> hellos{ 0 }, welcomes{ 0 }, byes{ 0 };
         static constexpr uint64_t kId = 0x00001234567890ABull;
 
+        // What the copy said that this relay has no answer of its own for: each packet's bytes past its header.
+        std::vector<std::vector<uint8_t>> Heard(relay::Kind kind)
+        {
+            std::lock_guard guard(heardLock_);
+            return heard_[kind];
+        }
+        // To the copy heard last, from the test's own thread.
+        void Tell(relay::Kind kind, const std::vector<uint8_t>& body)
+        {
+            std::lock_guard guard(heardLock_);
+            std::vector<uint8_t> out(sizeof(relay::Header));
+            const relay::Header header{ relay::Big32(relay::MAGIC), kind, {}, 0, 0 };
+            std::memcpy(out.data(), &header, sizeof header);
+            out.insert(out.end(), body.begin(), body.end());
+            udp::SendDatagram(socket_, out.data(), out.size(), last_);
+        }
+
     private:
         struct Pending
         {
@@ -193,7 +211,12 @@ namespace
                     byes++;
                     break;
                 default:
+                {
+                    std::lock_guard guard(heardLock_);
+                    last_ = from;
+                    heard_[header.kind].emplace_back(packet.begin() + sizeof header, packet.begin() + got);
                     break;
+                }
                 }
             }
         }
@@ -246,6 +269,9 @@ namespace
         const int delay_, drop_;
         int dropped_ = 0;
         std::vector<Pending> pending_;
+        std::mutex heardLock_;
+        std::map<int, std::vector<std::vector<uint8_t>>> heard_;
+        sockaddr_in last_{};
         udp::Socket socket_ = udp::kNoSocket;
         uint16_t port_ = 0;
         std::atomic<bool> stop_{ false };
@@ -787,6 +813,139 @@ namespace
         }
     };
 
+    // A page of the open lobbies: rows `first` to `first + count`, each with its place for a token and for its people.
+    std::vector<uint8_t> LobbiesPage(uint32_t number, uint16_t total, uint16_t first, uint16_t count, bool games)
+    {
+        std::vector<uint8_t> out;
+        const auto add = [&](const auto& wire) {
+            const auto* at = reinterpret_cast<const uint8_t*>(&wire);
+            out.insert(out.end(), at, at + sizeof wire);
+        };
+        add(relay::LobbiesPage{ relay::Big32(number), relay::Big16(total), relay::Big16(first), relay::Big16(count), uint8_t(games ? 2 : 0), {} });
+        if (games)
+        {
+            add(relay::GameCount{ relay::Big32(0x415608CB), relay::Big16(21), relay::Big16(13) });
+            add(relay::GameCount{ relay::Big32(0x41560817), relay::Big16(4), relay::Big16(0) });
+        }
+        for (uint16_t i = first; i < first + count; i++)
+        {
+            relay::LobbyRow row{};
+            row.token = relay::Big64(0xF000000000000000ull + i);
+            row.humans = uint8_t(20 - i);
+            row.slots = 18;
+            row.playing = i % 2;
+            row.bots = 3;
+            std::memset(row.mode, 'M', sizeof row.mode);   // as long as it can be: no NUL ends it
+            std::memcpy(row.map, "mp_\x01ome", 7);
+            add(row);
+        }
+        return out;
+    }
+
+    void TheOpenLobbiesAreReadAndEntered()
+    {
+        using State = online::OpenLobbies::State;
+        Relay relay(Relay::Mode::Welcomes);
+        auto name = std::make_shared<Name>();
+        name->port = relay.port();
+        UseName(name);
+        SetServer(relay.port());
+        auto transport = online::MakeServerTransport();
+        Check(transport->Open(), "open lobbies: the copy is on the relay");
+        std::vector<uint8_t> buffer(2048);
+        uint64_t from = 0;
+        const auto take = [&] { return transport->Next(buffer.data(), buffer.size(), from) < 0; };
+        const auto said = [&](relay::Kind kind, size_t times) {
+            return Eventually([&] { return relay.Heard(kind).size() >= times; });
+        };
+        Check(transport->LobbiesOpen().state == State::None, "nobody asked: no list");
+        transport->BrowseLobbies();
+        Check(transport->LobbiesOpen().state == State::Looking && said(relay::Kind_Browse, 1), "asked for, and the relay is asked");
+        relay::Browse browse;
+        std::memcpy(&browse, relay.Heard(relay::Kind_Browse).at(0).data(), sizeof browse);
+        const uint32_t number = relay::Big32(browse.browse);
+
+        relay.Tell(relay::Kind_Lobbies, LobbiesPage(number + 1, 0, 0, 0, true));   // another question's answer
+        std::vector<uint8_t> cut = LobbiesPage(number, 1, 0, 1, true);
+        cut.pop_back();
+        relay.Tell(relay::Kind_Lobbies, cut);
+        relay.Tell(relay::Kind_Lobbies, LobbiesPage(number, 0, 0, 1, false));       // more than there are
+        relay.Tell(relay::Kind_Lobbies, LobbiesPage(number, 13, 12, 1, false));     // the second page overtook the first
+        std::this_thread::sleep_for(milliseconds(50));
+        take();
+        Check(transport->LobbiesOpen().state == State::Looking, "half an answer, and what is none, is no list");
+        relay.Tell(relay::Kind_Lobbies, LobbiesPage(number, 13, 0, 12, true));
+        Check(Eventually([&] { return take() && transport->LobbiesOpen().state == State::Listed; }), "both pages are");
+        const online::OpenLobbies open = transport->LobbiesOpen();
+        Check(open.lobbies.size() == 13 && open.games.size() == 2, "every lobby and every game");
+        if (open.lobbies.size() == 13 && open.games.size() == 2)
+        {
+            Check(open.lobbies[0].token == 0xF000000000000000ull && open.lobbies[12].token == 0xF00000000000000Cull, "in the relay's order");
+            const online::OpenLobby& second = open.lobbies[1];
+            Check(second.now.people == 19 && second.now.slots == 18 && second.now.bots == 3 && second.now.playing, "its numbers");
+            Check(second.now.map == "mp_?ome" && second.mode == std::string(32, 'M'), "its words, fit to show and never past their field");
+            Check(open.games[0].title == 0x415608CB && open.games[0].players == 21 && open.games[0].lobbies == 13, "a game's players");
+        }
+
+        // Entering one is a search for that one.
+        const uint32_t entering = transport->Enter(open.lobbies.empty() ? 0 : open.lobbies[0].token);
+        std::vector<online::SessionFound> found;
+        Check(entering && !transport->SearchResults(entering, found) && said(relay::Kind_Enter, 1), "a token is taken to the relay");
+        relay::Enter enter;
+        std::memcpy(&enter, relay.Heard(relay::Kind_Enter).at(0).data(), sizeof enter);
+        Check(relay::Big64(enter.token) == 0xF000000000000000ull && relay::Big32(enter.search) == entering, "as it was given");
+        relay::ResultsPage page{};
+        page.search = enter.search;
+        page.total = page.count = relay::Big16(1);
+        relay::Found one{};
+        one.host = relay::Big64(0x0000AABBCCDDEEFFull);
+        one.session[0] = 0x5A;
+        std::vector<uint8_t> answer(sizeof page + sizeof one);
+        std::memcpy(answer.data(), &page, sizeof page);
+        std::memcpy(answer.data() + sizeof page, &one, sizeof one);
+        relay.Tell(relay::Kind_Results, answer);
+        Check(Eventually([&] { return take() && transport->SearchResults(entering, found); }), "the relay's answer is the search's");
+        Check(found.size() == 1 && found[0].host == 0x0000AABBCCDDEEFFull && found[0].session[0] == 0x5A, "with the session and whose it is");
+
+        // What the listing says of its lobby: with the title's own numbers, and never twice over.
+        online::SessionListing listing;
+        listing.openPublic = 8;
+        listing.numbers = { { 6, 2 }, { 7, 1 } };
+        online::LobbyNow now;
+        now.map = "mp_dome";
+        now.people = 3;
+        now.slots = 12;
+        now.bots = 2;
+        now.playing = true;
+        transport->Describe(now);
+        transport->List(&listing);
+        Check(said(relay::Kind_Advertise, 2), "listed, and said again");
+        for (const std::vector<uint8_t>& body : relay.Heard(relay::Kind_Advertise))
+        {
+            relay::Advert advert;
+            std::memcpy(&advert, body.data(), sizeof advert);
+            std::map<uint32_t, uint32_t> has;
+            for (size_t at = sizeof advert; at + sizeof(relay::Attribute) <= body.size(); at += sizeof(relay::Attribute))
+            {
+                relay::Attribute attribute;
+                std::memcpy(&attribute, body.data() + at, sizeof attribute);
+                has[relay::Big32(attribute.id)] = relay::Big32(attribute.value);
+            }
+            Check(advert.attributes == 8 && has.size() == 8 && has[6] == 2 && has[relay::HUMANS] == 3 && has[relay::SLOTS] == 12 &&
+                      has[relay::BOTS] == 2 && has[relay::PLAYING] == 1 && has[relay::MAP_NAME] == 0x6D705F64 &&
+                      has[relay::MAP_NAME + 1] == 0x6F6D6500, "the title's numbers and the lobby's, each once");
+        }
+        transport->List(nullptr);
+
+        // A relay from before the list: it never answers.
+        const size_t asked = relay.Heard(relay::Kind_Browse).size();
+        transport->BrowseLobbies();
+        Check(transport->LobbiesOpen().state == State::Listed, "the last list stands while the next is on its way");
+        Check(Eventually([&] { return transport->LobbiesOpen().state == State::Silent; }), "no answer is said to be none");
+        Check(transport->LobbiesOpen().lobbies.empty(), "with no lobby of before");
+        Check(relay.Heard(relay::Kind_Browse).size() == asked + 3, "asked again each second until then");
+    }
+
     int ExitWhileTheStartWaitsForWelcome()
     {
         Relay* relay = new Relay(Relay::Mode::Silent);   // never destroyed: the process ends under it
@@ -849,6 +1008,7 @@ int main(int argc, char** argv)
     PublicResolversThatDoNotAnswer();
     NoSuchNameEndsTheWaitForThePublicResolvers();
     ARelayGivenAsAnAddressIsNotAskedFor();
+    TheOpenLobbiesAreReadAndEntered();
     std::printf("online server: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures ? 1 : 0;
 }

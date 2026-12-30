@@ -8,6 +8,7 @@
     <string name="entry_mods">MOD</string>
     <string name="entry_tu6">SCARICA BUILD TU6</string>
     <string name="entry_tu0">SCARICA BUILD TU0</string>
+    <string name="mods_own_files">L\'app non include mod e non ne scarica. Questa sezione serve solo per i file di mod compatibili che hai già.</string>
     <string name="mods_detail_phone">Mappe, armi e modalità extra per la versione del gioco di questa installazione: i loro file .ff, .pak e .bik vengono copiati nella cartella del gioco. Le mod di script (Modern Warfare 3) vanno nella cartella mods della cartella del gioco, una cartella per mod con i suoi script .gsc, e si avviano quando il file mods.txt lì presente elenca il nome della cartella; togli la riga per disattivare una mod. I plugin per la console non vengono toccati.</string>
     <string name="tu6_detail_phone">Il Title Update 6, richiesto dalle mod, è un\'app a parte accanto a questa (MW2 Campagna TU6 / MW2 Multigiocatore TU6) nella pagina delle release. TU6 gioca solo con TU6, mai con questa build della versione disco (TU0). L\'app TU6 si installa dallo stesso disco, poi scarica da sola l\'aggiornamento.</string>
     <string name="tu0_detail_phone">La build della versione disco, quella con cui sono partiti telefoni e crossplay, è un\'app a parte accanto a questa nella pagina delle release. Gioca solo con copie della versione disco, mai con questa con title update.</string>
@@ -113,6 +114,8 @@
     <string name="dlc_remove_ask">Rimuovere questo pacchetto dal telefono (%1$.2f GB)? La tua copia sulla console non viene toccata.</string>
     <string name="dlc_check_damaged">%1$s è danneggiato: la sua intestazione non corrisponde al proprio checksum (una copia che si è rotta, o un file modificato). Se lo stesso file viene rifiutato di nuovo, il problema è nel file stesso: fai una nuova copia dalla console.</string>
     <string name="dlc_check_block_source">%1$s è danneggiato: un blocco non corrisponde al suo hash (una copia che si è rotta, o un file modificato). Non è stato aggiunto. Se lo stesso file viene rifiutato di nuovo, il problema è nel file stesso: fai una nuova copia dalla console.</string>
+    <string name="dlc_add_anyway">Aggiungi comunque</string>
+    <string name="dlc_add_anyway_ask">Puoi comunque aggiungere questo così com\'è: %1$s. Il pacchetto potrebbe essere modificato o rotto: il gioco può bloccarsi o possono mancarne delle parti, e qui resta segnato come danneggiato. La via sicura è una nuova copia dalla console.</string>
     <string name="dlc_check_incomplete">%1$s è incompleto: copialo di nuovo dalla console.</string>
     <string name="dlc_check_other_game">%1$s è per un altro gioco (%2$s), non per questo.</string>
     <string name="dlc_check_other_kind">%1$s non è un map pack né un aggiornamento di questo gioco.</string>
@@ -232,7 +235,7 @@
     <string name="fov_hint">85° è consigliato per i display mobili ultrawide 20:9. (65° era il FOV originale della console in 16:9).</string>
     <string name="fps_limit">Limite frame rate: %1$d FPS</string>
     <string name="fps_limit_auto">Limite frame rate: Auto (%1$d, o il massimo che questo dispositivo regge)</string>
-    <string name="fps_limit_hint">Auto parte dalla frequenza dello schermo e si assesta su ciò che questo dispositivo regge; un numero viene mantenuto in ogni caso. La modalità energetica può imporre una frequenza più bassa. Sono proposte solo le frequenze che questo schermo può mostrare.</string>
+    <string name="fps_limit_hint">Auto parte dalla frequenza dello schermo e si assesta su ciò che questo dispositivo regge; un numero viene mantenuto in ogni caso. La modalità energetica può imporre una frequenza più bassa. Sono proposte solo le frequenze che questo schermo può mostrare. 40 è regolare su uno schermo a 120 Hz e 45 su uno a 90 Hz; su altri schermi appaiono meno regolari.</string>
     <string name="section_power_mode">Modalità energetica</string>
     <string name="power_balanced">Bilanciata</string>
     <string name="power_balanced_line">60 fotogrammi al secondo se il limite FPS è su Auto; i menu a %1$d</string>
@@ -394,6 +397,9 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Tutti i bot contro i giocatori</string>
+    <string name="bot_backfill">Riempi di bot le lobby online vuote</string>
+    <string name="bot_backfill_hint">Quando ospiti una partita pubblica e in circa 12 secondi entrano troppi pochi giocatori, giocatori del computer con nomi comuni la riempiono e la partita comincia. Uno esce per ogni giocatore che entra e torna quando un giocatore esce. Grado e sblocchi restano quelli che dà il gioco. Vale dal prossimo avvio del gioco.</string>
+    <string name="bot_backfill_players">Riempi fino a %1$d giocatori</string>
     <string name="section_match_options">Opzioni partita</string>
     <string name="match_options_hint">Per le partite ospitate da questo dispositivo: tutti i partecipanti giocano con queste regole, mentre una partita ospitata da altri segue quelle del suo host. Il resto si trova in Impostazioni partita nel gioco, che ora mostra anche le Modalità alternative (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Hanno effetto al prossimo avvio del gioco.</string>
     <string name="match_gravity">Gravità: %1$d</string>
@@ -520,6 +526,14 @@
     <string name="lobby_code_looking">Ricerca della lobby…</string>
     <string name="lobby_code_found">Lobby trovata: accesso in corso.</string>
     <string name="lobby_code_not_found">Nessuno ha una lobby aperta con questo codice.</string>
+    <string name="live_lobbies">Lobby aperte</string>
+    <string name="live_lobbies_hint">Scegli una lobby per entrare. Il numero indica i suoi giocatori e i suoi posti; i bot fanno posto ai giocatori.</string>
+    <string name="live_lobbies_asking">Richiesta al server…</string>
+    <string name="live_lobbies_none">Al momento non c’è nessuna lobby aperta in questo gioco. Cerca una partita nel gioco e la tua comparirà qui per gli altri.</string>
+    <string name="live_lobbies_silent">Questo server non ha un elenco delle lobby aperte.</string>
+    <string name="live_lobbies_gone">Questa lobby è piena o chiusa.</string>
+    <string name="live_lobbies_players">In gioco: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bot: %2$d</string>
     <string name="max_rank">Grado massimo 70</string>
     <string name="unlock_all">Sblocca tutto</string>
     <string name="prestige_up">Prestigio +1</string>

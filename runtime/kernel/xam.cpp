@@ -15,6 +15,7 @@
 #include "../away.h"
 #include "../guest.h"
 #include "../achievements.h"
+#include "../bot_backfill.h"
 #include "../log.h"
 #include "../friends.h"
 #include "../presence.h"
@@ -635,10 +636,11 @@ namespace
     void PublishListing()
     {
         auto* service = online::Get();
-        if (!service || !service->Matchmaking()) return;
+        if (!service || !service->Matchmaking()) { backfill::SetLobby({}); return; }
         std::lock_guard a(g_listingLock);
         online::SessionListing listing;
         const Session* best = nullptr;
+        const Session* hosted = nullptr;   // also one that takes nobody any more
         bool playing = false;
         {
             std::lock_guard g(g_sessionLock);
@@ -646,10 +648,20 @@ namespace
             for (const auto& [object, s] : g_sessions)
             {
                 playing |= IsFindGame(s);
-                if (IsFindGame(s) && (s.flags & kListed) == kListed && !(s.on && (s.flags & kJoinInProgressDisabled)) &&
-                    (!best || s.made > best->made))
-                    best = &s;
+                if (!IsFindGame(s) || (s.flags & kListed) != kListed) continue;
+                if (!hosted || s.made > hosted->made) hosted = &s;
+                if (!(s.on && (s.flags & kJoinInProgressDisabled)) && (!best || s.made > best->made)) best = &s;
             }
+            backfill::Lobby lobby;
+            if (hosted)
+            {
+                lobby.hosting = true;
+                std::memcpy(&lobby.session, hosted->info.sessionId, sizeof lobby.session);
+                lobby.humans = int(hosted->members.size());
+                lobby.slots = int(hosted->publicSlots + hosted->privateSlots);
+                lobby.open = hosted->publicSlots > 0;
+            }
+            backfill::SetLobby(lobby);
             if (best)
             {
                 std::memcpy(listing.session, &best->info, sizeof listing.session);
@@ -1938,6 +1950,34 @@ void kernel::RepublishSessions()
     PublishHosted();
     PublishListing();
     PublishJoinable();
+}
+
+void kernel::ListedSession(const uint8_t* listed60, uint64_t host, uint8_t* session60)
+{
+    XSessionInfo info;
+#if defined(AW_TITLE_MP) || defined(BO3_TITLE) || defined(T_DW_SESSIONS)
+    // The publisher's servers list no address: the id, then the key
+    // (online/demonware.cpp, ListSession).
+    std::memcpy(info.sessionId, listed60, sizeof info.sessionId);
+    std::memcpy(info.keyExchangeKey, listed60 + sizeof info.sessionId, sizeof info.keyExchangeKey);
+    TitleXnAddr(info.hostAddress);
+#else
+    std::memcpy(&info, listed60, sizeof info);
+#endif
+    SetXnAddrPeer(info.hostAddress, host);
+    std::memcpy(session60, &info, sizeof info);
+}
+
+bool kernel::HostedFindGame(uint32_t& people, uint32_t& slots)
+{
+    std::lock_guard g(g_sessionLock);
+    const Session* hosted = nullptr;
+    for (const auto& [object, s] : g_sessions)
+        if (IsFindGame(s) && (s.flags & kHost) && (!hosted || s.made > hosted->made)) hosted = &s;
+    if (!hosted) return false;
+    people = uint32_t(hosted->members.size());
+    slots = hosted->publicSlots + hosted->privateSlots;
+    return true;
 }
 
 bool kernel::Playing()
