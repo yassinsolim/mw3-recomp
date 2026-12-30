@@ -957,6 +957,26 @@ class LogChecks(unittest.TestCase):
         log = log_of([(second, 60, 17) for second in range(11, 60)], "")
         self.assertEqual(log_checks(log, by_hand=True).get("unfinished"), detectors.NOTE)
 
+    def test_a_run_that_lost_the_device_fails(self):
+        # The game writes its closing report on the way out of a lost device too, so the run counts as finished;
+        # what tells it from a run that met its deadline is the exit's own line (runtime/main.cpp, "exiting: ...").
+        # On the Flip 2 (30 Dec 2026) two runs of mw3-campaign ended so at 54 and 130 s of 170 and passed.
+        tail = ("   54.675 [E] vulkan: the device was lost at a frame's submission -- the driver reset the graphics chip\n"
+                "   54.690 [i] --------------------------------------------------\n"
+                "   54.690 [i] exiting: the Vulkan device was lost\n"
+                "   54.900 [i] report: 3234 frames in 54 s, 1900 of them of the world")
+        log = log_of([(second, 60, 17) for second in range(11, 54)], tail)
+        self.assertTrue(log.finished)
+        self.assertEqual(log.exit_reason, "the Vulkan device was lost")
+        self.assertEqual(log_checks(log).get("device-lost"), detectors.FAIL)
+        # Nobody playing loses the device on purpose: a run by hand fails on it as well.
+        self.assertEqual(log_checks(log, by_hand=True).get("device-lost"), detectors.FAIL)
+        # A run that met its deadline does not.
+        ended = log_of([(second, 60, 17) for second in range(11, 100)],
+                       "  170.405 [i] exiting: the run deadline was reached\n[i] report: 5000 frames in 100 s, 4000 of them of the world")
+        self.assertEqual(ended.exit_reason, "the run deadline was reached")
+        self.assertNotIn("device-lost", log_checks(ended))
+
     def test_the_phones_own_driver_fails_a_run(self):
         text = LOG.format(seconds="", tail="[i] report: 5 frames in 1 s, 0 of them of the world")
         log = gamelog.parse(text + "[i] driver: the system's libvulkan.so\n")
