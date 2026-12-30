@@ -834,6 +834,13 @@ add_executable(frame-rate-test
 target_include_directories(frame-rate-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME frame-rate COMMAND frame-rate-test)
 
+# When a menu is drawn slower (runtime/menu_rate.h): never in play, never in a
+# match with others under the app's menu, and evenly.
+add_executable(menu-rate-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/menu_rate_test.cpp")
+target_include_directories(menu-rate-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME menu-rate COMMAND menu-rate-test)
+
 # A press shorter than a frame is a press (runtime/tap_latch.h): a tap between two
 # reads of the pad is seen once, a held button as long as it is held and no longer,
 # a trigger the same at its pulled point; and the Android pad itself

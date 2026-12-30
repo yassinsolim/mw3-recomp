@@ -232,7 +232,15 @@
     <string name="fov_hint">20:9 超宽手机屏幕推荐 85°。（主机原版 16:9 的 FOV 为 65°。）</string>
     <string name="fps_limit">帧率上限：%1$d FPS</string>
     <string name="fps_limit_auto">帧率上限：自动（%1$d，或本设备能稳住的最高帧率）</string>
-    <string name="fps_limit_hint">“自动”从屏幕刷新率开始，再稳定在本设备能保持的帧率；选择数字则始终固定不变。只列出本屏幕支持的刷新率。</string>
+    <string name="fps_limit_hint">“自动”从屏幕刷新率开始，再稳定在本设备能保持的帧率；选择数字则始终固定不变。电源模式可能会设定更低的帧率。只列出本屏幕支持的刷新率。</string>
+    <string name="section_power_mode">电源模式</string>
+    <string name="power_balanced">均衡</string>
+    <string name="power_balanced_line">帧率上限为“自动”时每秒 60 帧；菜单为 %1$d 帧</string>
+    <string name="power_saver">省电</string>
+    <string name="power_saver_line">每秒最多 %1$d 帧，3D 场景更小，玩得更久、发热更少</string>
+    <string name="power_performance">性能</string>
+    <string name="power_performance_line">屏幕的最高刷新率，菜单也一样</string>
+    <string name="power_mode_hint">在预设和下方设置的基础上生效，你的设置保持不变。下次启动游戏时生效。</string>
     <string name="held_to">已限制为 %1$d FPS：这是本设备在此能稳住的帧率</string>
     <string name="display_held">系统将屏幕锁定在 %1$d Hz：只有 %1$d FPS，而非 %2$d。详见启动器。</string>
     <string name="display_held_launcher">系统将屏幕锁定在 %1$d Hz，因此在 %2$d 的 FPS 上限下，游戏每秒只会显示 %1$d 帧。请在系统显示设置中将屏幕设为 %2$d Hz。</string>

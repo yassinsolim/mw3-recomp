@@ -54,10 +54,11 @@ namespace
 
     // ---- a game that is away ---------------------------------------------------
 
-    // title.h's constants on a phone: Black Ops' polls, yields and job workers' laps sleep on the measured class and are awake elsewhere
-    // (a Sleep(0) is the yield either way); Black Ops III's polls and yields sleep on every phone and its job workers never; Modern
-    // Warfare 3 has none of them.
+    // title.h's constants on a phone: Black Ops' multiplayer's polls, yields and job workers' laps sleep on the measured class and are
+    // awake elsewhere (a Sleep(0) is the yield either way); its campaign's sleep on every phone; Black Ops III's polls and yields sleep
+    // on every phone and its job workers never; Modern Warfare 3 has none of them.
     const waits::Title kBlackOps{ { 100, 2, true, 200 }, { 0, 0, true, 0 } };
+    const waits::Title kBlackOpsCampaign{ { 100, 2, true, 200 }, { 100, 2, true, 200 } };
     const waits::Title kBlackOps3{ { 100, 2, false, 0 }, { 100, 2, false, 0 } };
     const waits::Title kNothing{};
 
@@ -70,11 +71,14 @@ namespace
     {
         const waits::Asked unset;
         const waits::Set sleeps{ 100, 2, true, 200 }, awake{ 0, 0, true, 0 };
-        // Black Ops, the four states of (device of the measured class, game away).
-        Check(Same(waits::Choose(unset, kBlackOps, false, false), awake), "in front on another device (an AYN Thor): awake, as it was");
+        // Black Ops' multiplayer, the four states of (device of the measured class, game away).
+        Check(Same(waits::Choose(unset, kBlackOps, false, false), awake), "in front on another device: awake, as it was");
         Check(Same(waits::Choose(unset, kBlackOps, false, true), sleeps), "away on that device: the measured class's sleeps");
         Check(Same(waits::Choose(unset, kBlackOps, true, false), sleeps), "in front on the measured class: asleep, as it was");
         Check(Same(waits::Choose(unset, kBlackOps, true, true), sleeps), "away on the measured class: the same");
+        // Its campaign, in front on a device of any class.
+        for (const bool small : { false, true })
+            Check(Same(waits::Choose(unset, kBlackOpsCampaign, small, false), sleeps), "the campaign's waits sleep in front on every phone");
         // A title whose waits are the same either way is not changed by the state.
         for (const bool small : { false, true })
         {
@@ -117,7 +121,7 @@ namespace
             m_popped = now;
             bool again = false;
             for (const uint64_t had : m_had) again |= had == bytes;
-            if (!again) m_had[m_next++ % 8] = bytes;
+            if (!again) m_had[m_next++ % jq::Laps::kKept] = bytes;
             if (again && soon)
             {
                 if (m_row < rule.laps) m_row++;
@@ -126,7 +130,7 @@ namespace
         }
 
     private:
-        uint64_t m_had[8]{};
+        uint64_t m_had[jq::Laps::kKept]{};
         uint32_t m_next = 0, m_row = 0;
         uint64_t m_popped = 0;
     };
@@ -268,8 +272,10 @@ namespace
                                           " now is found a sleep later at most");
             // A worker that slept instead of spinning: in a second of its
             // clock, pops by the thousand and not by the million.
-            Check(worker.pops * worker.popCost * 20 < worker.now - 1'000'000'000,
-                  std::to_string(count) + " batches: the worker is asleep nineteen twentieths of the time");
+            // The more batches, the longer the lap between two sleeps.
+            const uint64_t share = count <= 8 ? 20 : 4;
+            Check(worker.pops * worker.popCost * share < worker.now - 1'000'000'000,
+                  std::to_string(count) + " batches: the worker is awake less than 1/" + std::to_string(share) + " of the time");
         }
     }
 

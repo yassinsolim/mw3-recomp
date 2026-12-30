@@ -232,7 +232,15 @@
     <string name="fov_hint">85° wird für breite 20:9-Handydisplays empfohlen. (65° war das ursprüngliche 16:9-FOV der Konsole.)</string>
     <string name="fps_limit">Bildratenlimit: %1$d FPS</string>
     <string name="fps_limit_auto">Bildratenlimit: Auto (%1$d oder das Maximum, das dieses Gerät hält)</string>
-    <string name="fps_limit_hint">Auto startet bei der Bildwiederholrate des Bildschirms und pendelt sich bei dem ein, was dieses Gerät hält; eine Zahl wird in jedem Fall gehalten. Angeboten werden nur Raten, die dieser Bildschirm darstellen kann.</string>
+    <string name="fps_limit_hint">Auto startet bei der Bildwiederholrate des Bildschirms und pendelt sich bei dem ein, was dieses Gerät hält; eine Zahl wird in jedem Fall gehalten. Der Energiemodus kann eine niedrigere Rate vorgeben. Angeboten werden nur Raten, die dieser Bildschirm darstellen kann.</string>
+    <string name="section_power_mode">Energiemodus</string>
+    <string name="power_balanced">Ausgewogen</string>
+    <string name="power_balanced_line">60 Bilder pro Sekunde, wenn das FPS-Limit auf Auto steht; Menüs mit %1$d</string>
+    <string name="power_saver">Akku sparen</string>
+    <string name="power_saver_line">Höchstens %1$d Bilder pro Sekunde und eine kleinere 3D-Szene, für längeres Spielen und weniger Wärme</string>
+    <string name="power_performance">Leistung</string>
+    <string name="power_performance_line">Die höchste Rate des Bildschirms, auch in Menüs</string>
+    <string name="power_mode_hint">Gilt zusätzlich zur Voreinstellung und zu den Einstellungen unten, die so bleiben, wie du sie gesetzt hast. Wirkt ab dem nächsten Start des Spiels.</string>
     <string name="held_to">Auf %1$d FPS gehalten: So viel schafft das Gerät hier</string>
     <string name="display_held">System hält Bildschirm auf %1$d Hz: %1$d FPS statt %2$d. Siehe Launcher.</string>
     <string name="display_held_launcher">Das System hält den Bildschirm auf %1$d Hz, daher zeigt das Spiel %1$d Bilder pro Sekunde statt seines FPS-Limits von %2$d. Stell den Bildschirm in den Anzeigeeinstellungen des Systems auf %2$d Hz.</string>

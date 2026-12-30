@@ -324,6 +324,60 @@ A preset is a value for each setting of the Advanced page and nothing else (`Gra
 
 **Lowest** (Black Ops only) is Battery saver without its limit of 30 (Auto), and with **Depth of field** Off (`MW2_DOF=0`), which every other preset leaves on: 70%, Auto, sun shadows Off, 1x, Always smaller. It is what was measured to spare the graphics chip in Black Ops on a Retroid Pocket Flip 2 and nothing else ([BO1-BRINGUP.md](BO1-BRINGUP.md)): the menu room went from 36 frames a second (23.6 ms of the chip a frame, the console's picture) to 57 (13.8 ms). It is preset 5, after Custom, so the numbers an older install saved keep their meaning; Settings shows it above Custom. The Advanced page and the game's menu have a **Depth of field** row (On, Off; live, `live::SetDepthOfField`) in the title that has the preset (`Title.hasDepthOfFieldSwitch`), and what Custom keeps is then six settings.
 
+**Power mode** (`PowerMode.kt`, `Prefs.powerMode`; Balanced on a fresh install and after an update) bounds what the settings above ask for and changes none of them. It acts through the runtime's switches, given at the start of a run, so `options.txt` can set each part alone:
+
+| Power mode | Frame-rate limit | 3D scene | Menus, pauses and the app's menu (`MW2_MENU_FPS`) |
+|---|---|---|---|
+| **Balanced** | Auto starts at 60, not at the screen's fastest; a chosen limit is kept | as the preset has it | 30 |
+| **Battery saver** | at most 40 (45 on a 90 Hz screen, 30 on a 60 Hz one, and 30 where the system holds a faster screen at a rate that does not show 40 evenly: `GameActivity.checkSaverRate`), and 30 from Android's "moderate" thermal status until it is "light" again, for two minutes at least (`HeatStep`) | at most 75% of its width (`MW2_SCENE_CEILING`, or `MW2_SCENE_SHARE` where the scene does not follow the load); HUD and menus stay whole | 30 |
+| **Performance** | as chosen; Auto starts at the screen's fastest | as the preset has it | as in play |
+
+What each mode took on an AYN Thor (Snapdragon 8 Gen 2, Android 13, its screen set to 60 Hz), 29 December 2026, two runs of each in alternation with the build before (`5f393aa2`), one value a run. Watts are USB input plus what the battery gave, on the charger with a full battery, screen and WiFi included; hours are worked out from their mean for the 5,937 mAh battery (22.9 Wh), not run down. The view was held still in play.
+
+| Call of Duty 4, The Bog | | Watts | Hours a charge | Hottest core, °C mean / peak | FPS | 1% low |
+|---|---|---|---|---|---|---|
+| Play | Before | 5.73, 5.37 | 4.1 | 67 / 73 | 60 | 45.1, 37.2 |
+| | Balanced | 5.25, 5.53 | 4.2 | 65 / 81 | 60 | 39.4, 45.3 |
+| | Battery saver | 4.05, 3.87 | 5.8 | 57 / 70 | 30 | 26.8, 26.5 |
+| Menu | Before | 3.02, 2.98 | 7.6 | 51 / 71 | 60 | 51.2, 51.2 |
+| | Balanced | 2.73, 2.64, 2.60 | 8.6 | 51 / 71 | 30 | 29.0, 28.7, 29.2 |
+| | Battery saver | 2.92, 2.70 | 8.1 | 50 / 70 | 30 | 26.4, 25.5 |
+| Pause | Before | 5.01, 5.53 | 4.3 | 62 / 69 | 60 | 52.5, 51.7 |
+| | Balanced | 3.74, 3.78 | 6.1 | 54 / 65 | 30 | 26.8, 27.7 |
+| | Battery saver | 4.41, 3.64 | 5.7 | 57 / 72 | 30 | 26.3, 22.4 |
+
+Balanced draws play at 60 as before, so what it saves in Call of Duty 4 is in menus and pauses; its runs in play overlap those before.
+
+| Black Ops, Cuba | | Watts | Hours a charge | Hottest core, °C mean / peak | FPS | 1% low |
+|---|---|---|---|---|---|---|
+| Play | Before | 9.15, 9.20 | 2.5 | 94 / 96 | 60 | 35.1, 35.3 |
+| | Balanced | 7.24, 6.66 | 3.3 | 76 / 92 | 60 | 47.4, 47.7 |
+| | Battery saver | 4.48, 4.62 | 5.0 | 60 / 80 | 30 | 26.3, 26.8 |
+| Menu | Before | 9.29, 9.50 | 2.4 | 90 / 94 | 59 | 29.9, 29.8 |
+| | Balanced | 4.76, 4.32 | 5.0 | 58 / 65 | 30 | 22.4, 22.6 |
+| | Battery saver | 3.97, 4.45 | 5.4 | 57 / 59 | 30 | 27.1, 25.7 |
+| Pause | Before | 8.16, 8.35 | 2.8 | 90 / 94 | 60 | 35.6, 35.1 |
+| | Balanced | 3.84, 3.93 | 5.9 | 57 / 73 | 31 | 26.3, 26.7 |
+| | Battery saver | 4.17, 4.18 | 5.5 | 58 / 75 | 30 | 26.7, 25.8 |
+
+Here the waits that sleep ([switches.md](switches.md)) are most of what Balanced saves in play. The runs before drew the sun's shadows less than the others (Auto measures them), so the saving in play is if anything larger.
+
+| World at War, Makin | | Watts | Hours a charge | Hottest core, °C mean / peak | FPS | 1% low |
+|---|---|---|---|---|---|---|
+| Play | Before | 7.67, 7.64 | 3.0 | 83 / 92 | 60 | 42.1, 47.5 |
+| | Balanced | 6.59, 6.57 | 3.5 | 74 / 80 | 60 | 51.2, 51.0 |
+| | Battery saver | 4.49, 4.47 | 5.1 | 60 / 67 | 30 | 27.2, 26.9 |
+| Menu | Before | 5.27, 4.91 | 4.5 | 68 / 73 | 60 | 54.0, 50.3 |
+| | Balanced | 2.85, 3.04 | 7.8 | 52 / 72 | 30 | 24.3, 24.3 |
+| | Battery saver | 3.17, 3.01 | 7.4 | 51 / 72 | 30 | 27.2, 25.9 |
+| Pause | Before | 7.77, 7.13 | 3.1 | 83 / 90 | 60 | 52.0, 50.3 |
+| | Balanced | 4.38, 4.38 | 5.2 | 60 / 67 | 30 | 26.3, 26.9 |
+| | Battery saver | 3.97, 4.02 | 5.7 | 57 / 63 | 30 | 27.6, 26.6 |
+
+Here too the waits that sleep are what Balanced saves in play.
+
+The run's log has the mode (`graphics: preset ..., power mode balanced`), and Android's thermal status with its headroom once a minute and each time the status changes (`heat: ...`).
+
 - **The player's choice always wins**, as before: a limit of 30 or 60 from a preset is a limit the player chose, which the runtime holds and does not step (`adaptive::PlayerSetLimit`), and shadows On or Off are not measured. Only Auto leaves a thing to `runtime/adaptive.h`.
 - **Custom.** Changing a setting of the Advanced page by itself, there or in the game's menu, makes the preset Custom (`Prefs.custom`). Choosing a preset writes all five settings in one edit; what the player had set by hand is kept and comes back when Custom is chosen again (`Prefs.choosePreset`). An install older than the presets is the preset its settings are: Automatic where nobody changed them, else Custom (`GraphicsPresets.matching`).
 - **Best looking at twice the size.** Twice the width and height costs the graphics chip about 2.25 times the time (Advanced Warfare on the Thor: 3.6 to 7.6 ms a frame in a match, 4.8 to 10.8 in the lobby). So the preset starts at 1x, and a run under it of a minute of play or more leaves the chip's time a frame behind (`GameActivity.measureBestLooking`, from `adaptive::Current`). The next start of that title draws at 2x only where 2.25 times that time is within 85% of a frame at the screen's fastest rate (`GraphicsPresets.twiceHolds`; 85% is where the runtime calls the chip late). A run at 2x of which more than a tenth came late, or which the runtime held to a slower rate, puts the title back to 1x for good (`twiceFailed`). The campaign and the multiplayer are measured apart. The log says each: `graphics: best looking measured the graphics chip at … ms a frame`, `graphics: best looking at 2x did not hold`.

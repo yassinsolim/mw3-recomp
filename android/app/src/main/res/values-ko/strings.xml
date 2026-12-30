@@ -232,7 +232,15 @@
     <string name="fov_hint">20:9 울트라와이드 모바일 화면에는 85°를 권장해요. (원래 16:9 콘솔 FOV는 65°였어요.)</string>
     <string name="fps_limit">프레임 제한: %1$d FPS</string>
     <string name="fps_limit_auto">프레임 제한: 자동(%1$d 또는 이 기기가 유지할 수 있는 최고 속도)</string>
-    <string name="fps_limit_hint">자동은 화면 주사율에서 시작해 이 기기가 유지할 수 있는 값으로 맞춰져요. 숫자를 고르면 어떤 상황에서도 그 값을 유지해요. 이 화면이 표시할 수 있는 주사율만 선택할 수 있어요.</string>
+    <string name="fps_limit_hint">자동은 화면 주사율에서 시작해 이 기기가 유지할 수 있는 값으로 맞춰져요. 숫자를 고르면 어떤 상황에서도 그 값을 유지해요. 전원 모드가 더 낮은 값을 정할 수 있어요. 이 화면이 표시할 수 있는 주사율만 선택할 수 있어요.</string>
+    <string name="section_power_mode">전원 모드</string>
+    <string name="power_balanced">균형</string>
+    <string name="power_balanced_line">FPS 제한이 자동이면 초당 60프레임, 메뉴는 %1$d프레임</string>
+    <string name="power_saver">배터리 절약</string>
+    <string name="power_saver_line">초당 최대 %1$d프레임과 더 작은 3D 장면으로 더 오래, 덜 뜨겁게 플레이해요</string>
+    <string name="power_performance">성능</string>
+    <string name="power_performance_line">메뉴에서도 화면의 최고 주사율</string>
+    <string name="power_mode_hint">프리셋과 아래 설정 위에 적용되며, 설정한 값은 그대로 유지돼요. 다음에 게임을 시작할 때부터 적용돼요.</string>
     <string name="held_to">%1$d FPS로 고정: 이 기기가 여기서 유지할 수 있는 값이에요</string>
     <string name="display_held">시스템이 화면을 %1$d Hz로 고정해서 %2$d가 아닌 %1$d FPS예요. 런처를 확인하세요.</string>
     <string name="display_held_launcher">시스템이 화면을 %1$d Hz로 고정하고 있어서, FPS 제한이 %2$d여도 게임은 초당 %1$d프레임으로 표시돼요. 시스템 디스플레이 설정에서 화면을 %2$d Hz로 설정하세요.</string>

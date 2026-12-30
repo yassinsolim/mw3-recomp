@@ -91,8 +91,10 @@ namespace jq
         }
 
         // How many distinct batches a worker is told apart by: one that goes
-        // round more than these never has a row, and never sleeps.
-        static constexpr uint32_t kKept = 8;
+        // round more than these never has a row, and never sleeps. With 8
+        // Black Ops' two workers stayed awake in its menu and on its pause
+        // screen, 94% of a core each on an AYN Thor; with 64 they take 18%.
+        static constexpr uint32_t kKept = 64;
 
     private:
         void NewLap()

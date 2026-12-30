@@ -261,7 +261,16 @@
     <string name="fov_hint">85° is recommended for ultrawide 20:9 mobile displays. (65° was original 16:9 console FOV).</string>
     <string name="fps_limit">Frame-rate limit: %1$d FPS</string>
     <string name="fps_limit_auto">Frame-rate limit: Auto (%1$d, or the fastest this device keeps)</string>
-    <string name="fps_limit_hint">Auto starts at the screen\'s rate and settles on what this device keeps; a number is held whatever happens. Only the rates this screen can show are offered.</string>
+    <string name="fps_limit_hint">Auto starts at the screen\'s rate and settles on what this device keeps; a number is held whatever happens. The power mode may set a lower rate. Only the rates this screen can show are offered.</string>
+    <!-- the power mode (PowerMode.kt): a name, and one line saying what it does -->
+    <string name="section_power_mode">Power mode</string>
+    <string name="power_balanced">Balanced</string>
+    <string name="power_balanced_line">60 frames a second where the FPS limit is Auto; menus are drawn at %1$d</string>
+    <string name="power_saver">Battery saver</string>
+    <string name="power_saver_line">At most %1$d frames a second and a smaller 3D scene, for longer play and less heat</string>
+    <string name="power_performance">Performance</string>
+    <string name="power_performance_line">The screen\'s fastest rate, in menus too</string>
+    <string name="power_mode_hint">Works on top of the preset and the settings below, which stay as you set them. It takes effect the next time the game starts.</string>
     <string name="held_to">Held to %1$d FPS: this is what the device keeps here</string>
     <!-- A toast, of which Android 12 and later show two lines: on the AYN Thor the sentence it was ended at "are sh…". -->
     <string name="display_held">Screen held at %1$d Hz by the system: %1$d FPS, not %2$d. See the launcher.</string>
