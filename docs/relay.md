@@ -162,6 +162,9 @@ times at once and then once every 10 s, everyone together 20 times a second;
 more get 429. Like the reports, it is plain HTTP on 127.0.0.1 behind a server
 that holds the certificate and names the asker in `X-Forwarded-For`, which
 only the limit uses. A relay without the option counts nothing.
+The counts are for a page outside the game. The game's own list of open
+lobbies ([multiplayer.md](multiplayer.md#live-lobbies)) is asked over the
+relay's protocol by a connected copy and needs no option.
 
 **Discord messages.** `relay/notify/relay_notify.py` (Python 3, nothing to
 install) reads the live counts and posts to the Discord webhook in
@@ -393,6 +396,9 @@ a token -- then what the kind carries, big-endian, 2048 bytes at most:
 | Pong | relay | the Ping's `peer` |
 | FileAsk | game | an offset in its title's playlists |
 | FileChunk | relay | the file's size, the offset, and up to 1 KB of it |
+| Browse | game | a number of the asker's, to tell the answers apart; counted with Search and Enter against one limit |
+| Lobbies | relay | a page of the open public lobbies of the asker's title and version, 12 to a page and 48 at most, most people first: a token, people, places, bots, whether it plays, mode and map; the first page also has every known title's players and open lobbies. No name, address, peer or session id |
+| Enter | game | a lobby's token; answered by Results with that listing, or with none when it has gone |
 
 UDP lets anyone write any sender address on a packet, so the relay keeps
 nothing for a Hello until the address has shown it receives what is sent to

@@ -394,6 +394,9 @@
         <item>Ветеран</item>
     </string-array>
     <string name="bots_against_players">Все боты против игроков</string>
+    <string name="bot_backfill">Заполнять пустые онлайн-лобби ботами</string>
+    <string name="bot_backfill_hint">Если вы хост открытого матча и примерно за 12 секунд вошло слишком мало игроков, его заполняют компьютерные игроки с обычными именами, и матч начинается. За каждого вошедшего игрока один из них уходит и возвращается, когда игрок выходит. Ранг и разблокировки остаются такими, какими их даёт игра. Вступает в силу при следующем запуске игры.</string>
+    <string name="bot_backfill_players">Заполнять до %1$d игроков</string>
     <string name="section_match_options">Настройки матча</string>
     <string name="match_options_hint">Для матчей, созданных на этом устройстве: все их участники играют по этим правилам, а в матче другого хоста действуют его правила. Остальное — в Game Setup в игре, где теперь видны Alternate Modes (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Вступают в силу при следующем запуске игры.</string>
     <string name="match_gravity">Гравитация: %1$d</string>
@@ -521,6 +524,14 @@
     <string name="lobby_code_looking">Поиск лобби…</string>
     <string name="lobby_code_found">Лобби найдено: подключение.</string>
     <string name="lobby_code_not_found">Ни у кого нет открытого лобби с этим кодом.</string>
+    <string name="live_lobbies">Открытые лобби</string>
+    <string name="live_lobbies_hint">Выберите лобби, чтобы войти. Число — это игроки и места; боты уступают место игрокам.</string>
+    <string name="live_lobbies_asking">Запрос к серверу…</string>
+    <string name="live_lobbies_none">Сейчас в этой игре нет открытых лобби. Начните поиск матча в игре, и ваше появится здесь для других.</string>
+    <string name="live_lobbies_silent">У этого сервера нет списка открытых лобби.</string>
+    <string name="live_lobbies_gone">Это лобби заполнено или закрыто.</string>
+    <string name="live_lobbies_players">Сейчас играют: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, боты: %2$d</string>
     <string name="max_rank">Макс. звание 70</string>
     <string name="unlock_all">Открыть всё</string>
     <string name="prestige_up">Престиж +1</string>

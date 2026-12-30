@@ -394,6 +394,9 @@
         <item>ベテラン</item>
     </string-array>
     <string name="bots_against_players">全ボットをプレイヤーの敵にする</string>
+    <string name="bot_backfill">空いているオンラインロビーをボットで埋める</string>
+    <string name="bot_backfill_hint">公開マッチのホストになり、約12秒以内に参加したプレイヤーが少なすぎるとき、普通の名前のコンピュータープレイヤーが加わってマッチが始まります。プレイヤーが1人参加するたびに1体抜け、プレイヤーが抜けると戻ります。ランクとアンロックはゲームが与えるとおりです。次にゲームを起動したときに有効になります。</string>
+    <string name="bot_backfill_players">%1$d人まで埋める</string>
     <string name="section_match_options">マッチ設定</string>
     <string name="match_options_hint">この端末がホストするマッチ用です。参加者全員がこのルールでプレイし、他の人がホストするマッチではそのホストのルールが使われます。その他はゲーム内の Game Setup で設定でき、Alternate Modes（Gun Game、Infected、One in the Chamber、Juggernaut、Team Juggernaut、Drop Zone）も表示されるようになります。次回ゲーム起動時に反映されます。</string>
     <string name="match_gravity">重力：%1$d</string>
@@ -518,6 +521,14 @@
     <string name="lobby_code_looking">ロビーを探しています…</string>
     <string name="lobby_code_found">ロビーが見つかりました。参加しています。</string>
     <string name="lobby_code_not_found">このコードでロビーを開いている人はいません。</string>
+    <string name="live_lobbies">公開中のロビー</string>
+    <string name="live_lobbies_hint">ロビーを選ぶと参加します。数字はプレイヤー数と定員です。ボットはプレイヤーに席を譲ります。</string>
+    <string name="live_lobbies_asking">サーバーに問い合わせています…</string>
+    <string name="live_lobbies_none">今このゲームに公開中のロビーはありません。ゲーム内でマッチを探すと、あなたのロビーがここに表示されます。</string>
+    <string name="live_lobbies_silent">このサーバーには公開中のロビーの一覧がありません。</string>
+    <string name="live_lobbies_gone">このロビーは満員か、閉じられています。</string>
+    <string name="live_lobbies_players">プレイ中: %1$d</string>
+    <string name="live_lobbies_bots">%1$s、ボット: %2$d</string>
     <string name="max_rank">最大ランク70</string>
     <string name="unlock_all">すべてアンロック</string>
     <string name="prestige_up">プレステージ +1</string>

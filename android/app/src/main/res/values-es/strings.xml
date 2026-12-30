@@ -394,6 +394,9 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Todos los bots contra los jugadores</string>
+    <string name="bot_backfill">Rellenar con bots las salas en línea vacías</string>
+    <string name="bot_backfill_hint">Cuando eres anfitrión de una partida pública y en unos 12 segundos se unen muy pocos jugadores, jugadores del ordenador con nombres corrientes la rellenan y la partida empieza. Uno se va por cada jugador que se une y vuelve cuando un jugador se va. El rango y los desbloqueos siguen siendo los que da el juego. Se aplica la próxima vez que se inicie el juego.</string>
+    <string name="bot_backfill_players">Rellenar hasta %1$d jugadores</string>
     <string name="section_match_options">Opciones de partida</string>
     <string name="match_options_hint">Para las partidas que organiza este dispositivo: todos los que participan juegan con estas reglas, y una partida que organiza otra persona se juega con las suyas. Game Setup, en el juego, tiene el resto y ahora muestra sus modos alternativos (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Se aplican la próxima vez que se inicie el juego.</string>
     <string name="match_gravity">Gravedad: %1$d</string>
@@ -520,6 +523,14 @@
     <string name="lobby_code_looking">Buscando la sala…</string>
     <string name="lobby_code_found">Sala encontrada: uniéndote.</string>
     <string name="lobby_code_not_found">Nadie tiene una sala abierta con este código.</string>
+    <string name="live_lobbies">Salas abiertas</string>
+    <string name="live_lobbies_hint">Elige una sala para unirte. El número indica sus jugadores y sus plazas; los bots dejan sitio a los jugadores.</string>
+    <string name="live_lobbies_asking">Preguntando al servidor…</string>
+    <string name="live_lobbies_none">Ahora mismo no hay ninguna sala abierta en este juego. Busca una partida en el juego y la tuya aparecerá aquí para los demás.</string>
+    <string name="live_lobbies_silent">Este servidor no tiene lista de salas abiertas.</string>
+    <string name="live_lobbies_gone">Esta sala está llena o cerrada.</string>
+    <string name="live_lobbies_players">Jugando: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bots: %2$d</string>
     <string name="max_rank">Rango máximo 70</string>
     <string name="unlock_all">Desbloquear todo</string>
     <string name="prestige_up">Prestigio +1</string>

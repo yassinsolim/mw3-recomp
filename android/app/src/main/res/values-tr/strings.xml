@@ -394,6 +394,9 @@
         <item>Kıdemli</item>
     </string-array>
     <string name="bots_against_players">Tüm botlar oyunculara karşı</string>
+    <string name="bot_backfill">Boş çevrimiçi lobileri botlarla doldur</string>
+    <string name="bot_backfill_hint">Herkese açık bir maça ev sahipliği yaptığında yaklaşık 12 saniye içinde çok az oyuncu katılırsa, sıradan adlı bilgisayar oyuncuları maçı doldurur ve maç başlar. Katılan her oyuncu için biri ayrılır, bir oyuncu ayrılınca geri gelir. Rütbe ve kilit açmalar oyunun verdiği gibi kalır. Oyun bir sonraki başlatıldığında geçerli olur.</string>
+    <string name="bot_backfill_players">%1$d oyuncuya kadar doldur</string>
     <string name="section_match_options">Maç seçenekleri</string>
     <string name="match_options_hint">Bu cihazın kurduğu maçlar için: içindeki herkes bu kurallarla oynar, başkasının kurduğu maç ise o kişinin kurallarıyla oynanır. Geri kalanı oyundaki Game Setup\'ta bulunur ve artık Alternate Modes\'u da gösterir (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Oyun bir sonraki başlatılışında etkinleşir.</string>
     <string name="match_gravity">Yerçekimi: %1$d</string>
@@ -519,6 +522,14 @@
     <string name="lobby_code_looking">Lobi aranıyor…</string>
     <string name="lobby_code_found">Lobi bulundu: katılınıyor.</string>
     <string name="lobby_code_not_found">Bu kodla açık lobisi olan kimse yok.</string>
+    <string name="live_lobbies">Açık lobiler</string>
+    <string name="live_lobbies_hint">Katılmak için bir lobi seç. Sayı, oyuncularını ve yerlerini gösterir; botlar oyunculara yer açar.</string>
+    <string name="live_lobbies_asking">Sunucuya soruluyor…</string>
+    <string name="live_lobbies_none">Bu oyunda şu anda açık lobi yok. Oyunda maç ara, seninki başkaları için burada listelenir.</string>
+    <string name="live_lobbies_silent">Bu sunucuda açık lobi listesi yok.</string>
+    <string name="live_lobbies_gone">Bu lobi dolu ya da kapalı.</string>
+    <string name="live_lobbies_players">Oynayan: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bot: %2$d</string>
     <string name="max_rank">Maks. rütbe 70</string>
     <string name="unlock_all">Her şeyin kilidini aç</string>
     <string name="prestige_up">Prestij +1</string>

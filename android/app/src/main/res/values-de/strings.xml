@@ -394,6 +394,9 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">Alle Bots gegen die Spieler</string>
+    <string name="bot_backfill">Leere Online-Lobbys mit Bots auffüllen</string>
+    <string name="bot_backfill_hint">Wenn du ein öffentliches Match hostest und in etwa 12 Sekunden zu wenige Spieler beitreten, füllen Computerspieler mit gewöhnlich aussehenden Namen es auf und das Match beginnt. Für jeden Spieler, der beitritt, geht einer, und er kommt zurück, wenn ein Spieler geht. Rang und Freischaltungen bleiben, wie das Spiel sie vergibt. Gilt ab dem nächsten Start des Spiels.</string>
+    <string name="bot_backfill_players">Auffüllen auf %1$d Spieler</string>
     <string name="section_match_options">Match-Optionen</string>
     <string name="match_options_hint">Für die Matches, die dieses Gerät hostet: Alle darin spielen nach diesen Regeln, und ein Match, das jemand anderes hostet, läuft nach dessen Regeln. Den Rest findest du unter Spiel-Setup im Spiel, das jetzt auch seine alternativen Modi zeigt (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Wirkt ab dem nächsten Spielstart.</string>
     <string name="match_gravity">Schwerkraft: %1$d</string>
@@ -519,6 +522,14 @@
     <string name="lobby_code_looking">Lobby wird gesucht…</string>
     <string name="lobby_code_found">Lobby gefunden: Beitritt läuft.</string>
     <string name="lobby_code_not_found">Mit diesem Code hat niemand eine Lobby geöffnet.</string>
+    <string name="live_lobbies">Offene Lobbys</string>
+    <string name="live_lobbies_hint">Wähle eine Lobby, um beizutreten. Die Zahl nennt ihre Spieler und ihre Plätze; Bots machen Spielern Platz.</string>
+    <string name="live_lobbies_asking">Der Server wird gefragt…</string>
+    <string name="live_lobbies_none">In diesem Spiel ist gerade keine Lobby offen. Suche im Spiel ein Match, dann steht deine hier für andere.</string>
+    <string name="live_lobbies_silent">Dieser Server hat keine Liste offener Lobbys.</string>
+    <string name="live_lobbies_gone">Diese Lobby ist voll oder geschlossen.</string>
+    <string name="live_lobbies_players">Spielen gerade: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, Bots: %2$d</string>
     <string name="max_rank">Max. Rang 70</string>
     <string name="unlock_all">Alles freischalten</string>
     <string name="prestige_up">Prestige +1</string>

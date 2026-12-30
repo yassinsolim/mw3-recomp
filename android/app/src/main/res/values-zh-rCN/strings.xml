@@ -394,6 +394,9 @@
         <item>资深老兵</item>
     </string-array>
     <string name="bots_against_players">所有机器人对抗玩家</string>
+    <string name="bot_backfill">用机器人填补空的在线大厅</string>
+    <string name="bot_backfill_hint">当你主持公开比赛，而约 12 秒内加入的玩家太少时，使用普通名字的电脑玩家会补足人数，比赛随即开始。每有一名玩家加入就离开一个，玩家离开时再回来。军衔和解锁仍按游戏本身的规则。下次启动游戏时生效。</string>
+    <string name="bot_backfill_players">补足到 %1$d 名玩家</string>
     <string name="section_match_options">对局选项</string>
     <string name="match_options_hint">适用于此设备主持的对局：所有参与者都按这些规则进行，别人主持的对局则按该主机的规则。其余选项在游戏内的“游戏设置”中，现在还会显示其替代模式（Gun Game、Infected、One in the Chamber、Juggernaut、Team Juggernaut、Drop Zone）。下次启动游戏时生效。</string>
     <string name="match_gravity">重力：%1$d</string>
@@ -518,6 +521,14 @@
     <string name="lobby_code_looking">正在查找大厅…</string>
     <string name="lobby_code_found">已找到大厅：正在加入。</string>
     <string name="lobby_code_not_found">没有人用此代码开着大厅。</string>
+    <string name="live_lobbies">开放的大厅</string>
+    <string name="live_lobbies_hint">选择一个大厅即可加入。数字是其玩家数和名额；机器人会给玩家让位。</string>
+    <string name="live_lobbies_asking">正在询问服务器…</string>
+    <string name="live_lobbies_none">目前此游戏没有开放的大厅。在游戏中寻找比赛，你的大厅就会列在这里供他人加入。</string>
+    <string name="live_lobbies_silent">此服务器没有开放大厅列表。</string>
+    <string name="live_lobbies_gone">此大厅已满或已关闭。</string>
+    <string name="live_lobbies_players">正在游玩：%1$d</string>
+    <string name="live_lobbies_bots">%1$s，机器人：%2$d</string>
     <string name="max_rank">满级 70</string>
     <string name="unlock_all">解锁全部</string>
     <string name="prestige_up">威望 +1</string>

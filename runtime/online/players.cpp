@@ -222,6 +222,7 @@ namespace
             const auto now = std::chrono::steady_clock::now();
             if (now - announced_ >= kAnnounceEvery) AnnounceLocked();
             KnockLocked(now);
+            EnterLocked();
             if (online::Invite wanted; online::social::Get().NextJoin(wanted))
             {
                 // The title is told the host's own number where the relay has said it.
@@ -266,6 +267,23 @@ namespace
                 Drain();
             }
             return transport_->SearchResults(search, out);
+        }
+        void Describe(const online::LobbyNow& now) override { transport_->Describe(now); }
+        void BrowseLobbies() override { transport_->BrowseLobbies(); }
+        online::OpenLobbies LobbiesOpen() override { return transport_->LobbiesOpen(); }
+        bool EnterLobby(uint64_t token) override
+        {
+            std::lock_guard g(lock_);
+            const uint32_t asked = transport_->Enter(token);
+            if (!asked) return false;
+            entering_ = asked;
+            entered_ = online::CodeSearch::Looking;
+            return true;
+        }
+        online::CodeSearch EnterState() override
+        {
+            std::lock_guard g(lock_);
+            return entered_;
         }
         bool TitleFile(const std::string& name, std::vector<uint8_t>& out) override
         {
@@ -431,6 +449,22 @@ namespace
         }
 
     private:
+        // The open lobby the player chose, once the relay has said which it is.
+        void EnterLocked()
+        {
+            if (entered_ != online::CodeSearch::Looking) return;
+            std::vector<online::SessionFound> found;
+            if (!transport_->SearchResults(entering_, found)) return;
+            if (found.empty()) { entered_ = online::CodeSearch::NotFound; return; }
+            entered_ = online::CodeSearch::Found;
+            const uint64_t host = found.front().host;
+            LOGI("online: %s joins an open lobby at %012llx", transport_->Name(), static_cast<unsigned long long>(host));
+            online::Invite invite;
+            if (const auto it = peers_.find(host); it != peers_.end()) invite.inviter = it->second.account;
+            kernel::ListedSession(found.front().session, host, invite.session);
+            invites_.push_back(invite);
+        }
+
         // Asks who has the code the player typed, every second until answered.
         void KnockLocked(std::chrono::steady_clock::time_point now)
         {
@@ -676,6 +710,8 @@ namespace
         online::lobby::Key wantKey_{};
         uint8_t wantNonce_[kNonce]{};
         std::chrono::steady_clock::time_point wantUntil_{}, knocked_{};
+        uint32_t entering_ = 0;                // the open lobby this player chose: the search that answers for it
+        online::CodeSearch entered_ = online::CodeSearch::Idle;
     };
 }
 

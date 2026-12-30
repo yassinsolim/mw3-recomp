@@ -430,6 +430,9 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">All bots against the players</string>
+    <string name="bot_backfill">Backfill empty online lobbies with bots</string>
+    <string name="bot_backfill_hint">When you host a public match and too few players join within about 12 seconds, computer players with ordinary-looking names fill it and the match starts. One leaves for every player who joins, and comes back when a player leaves. Rank and unlocks stay as the game gives them. Takes effect the next time the game starts.</string>
+    <string name="bot_backfill_players">Fill up to %1$d players</string>
     <string name="section_match_options">Match options</string>
     <string name="match_options_hint">For the matches this device hosts: everybody in them plays by these, and a match somebody else hosts is played by that host\'s. Game Setup in the game has the rest, and now shows its Alternate Modes (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). They take effect the next time the game starts.</string>
     <string name="match_gravity">Gravity: %1$d</string>
@@ -564,6 +567,16 @@
     <string name="lobby_code_looking">Looking for the lobby\u2026</string>
     <string name="lobby_code_found">Lobby found: joining.</string>
     <string name="lobby_code_not_found">Nobody has a lobby open with this code.</string>
+    <string name="live_lobbies">Live lobbies</string>
+    <string name="live_lobbies_hint">Choose a lobby to join it. The number is its players and its places; bots make room for players.</string>
+    <string name="live_lobbies_asking">Asking the server\u2026</string>
+    <string name="live_lobbies_none">No open lobby in this game right now. Look for a match in the game, and yours is listed here for others.</string>
+    <string name="live_lobbies_silent">This server has no list of open lobbies.</string>
+    <string name="live_lobbies_gone">This lobby is full or closed.</string>
+    <!-- %1$d is how many people play a game -->
+    <string name="live_lobbies_players">Playing: %1$d</string>
+    <!-- %1$s is "3/12", players and places -->
+    <string name="live_lobbies_bots">%1$s, bots: %2$d</string>
     <string name="max_rank">Max rank 70</string>
     <string name="unlock_all">Unlock everything</string>
     <string name="prestige_up">Prestige +1</string>

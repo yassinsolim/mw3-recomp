@@ -394,6 +394,9 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Todos os bots contra os jogadores</string>
+    <string name="bot_backfill">Preencher lobbies on-line vazios com bots</string>
+    <string name="bot_backfill_hint">Quando você hospeda uma partida pública e poucos jogadores entram em cerca de 12 segundos, jogadores do computador com nomes comuns a preenchem e a partida começa. Um sai para cada jogador que entra e volta quando um jogador sai. A patente e os desbloqueios continuam como o jogo os dá. Vale a partir da próxima vez que o jogo iniciar.</string>
+    <string name="bot_backfill_players">Preencher até %1$d jogadores</string>
     <string name="section_match_options">Opções da partida</string>
     <string name="match_options_hint">Para as partidas hospedadas por este aparelho: todos nelas jogam com estas regras, e uma partida hospedada por outra pessoa segue as regras desse host. O Game Setup do jogo tem o resto e agora mostra os Modos Alternativos (Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone). Valem a partir da próxima vez que o jogo iniciar.</string>
     <string name="match_gravity">Gravidade: %1$d</string>
@@ -520,6 +523,14 @@
     <string name="lobby_code_looking">Procurando o lobby…</string>
     <string name="lobby_code_found">Lobby encontrado: entrando.</string>
     <string name="lobby_code_not_found">Ninguém tem um lobby aberto com este código.</string>
+    <string name="live_lobbies">Lobbies abertos</string>
+    <string name="live_lobbies_hint">Escolha um lobby para entrar. O número são os jogadores e as vagas dele; os bots abrem espaço para os jogadores.</string>
+    <string name="live_lobbies_asking">Perguntando ao servidor…</string>
+    <string name="live_lobbies_none">Nenhum lobby aberto neste jogo agora. Procure uma partida no jogo e o seu aparecerá aqui para os outros.</string>
+    <string name="live_lobbies_silent">Este servidor não tem uma lista de lobbies abertos.</string>
+    <string name="live_lobbies_gone">Este lobby está cheio ou fechado.</string>
+    <string name="live_lobbies_players">Jogando: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, bots: %2$d</string>
     <string name="max_rank">Patente máxima 70</string>
     <string name="unlock_all">Desbloquear tudo</string>
     <string name="prestige_up">Prestígio +1</string>

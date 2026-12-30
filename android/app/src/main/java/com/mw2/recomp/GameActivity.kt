@@ -1702,6 +1702,8 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_BOTS", if (prefs.botCount > 0) prefs.botCount.toString() else "")
             NativeBridge.nativeSetOption("MW2_BOT_SKILL", prefs.botSkill.toString())
             NativeBridge.nativeSetOption("MW2_BOT_TEAMS", if (prefs.botsAgainstPlayers) "against" else "")
+            if (Title.hasBotBackfill)
+                BotBackfill.forRun(prefs.botBackfill, prefs.botBackfillPlayers).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         }
         // Everything unlocked, every title (docs/unlocks.md).
         UnlockSwitch.forRun(prefs.unlockEverything).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
@@ -1899,7 +1901,10 @@ class GameActivity : PadActivity(), NativeListener {
             rows.add(GameMenu.Entry(getString(R.string.join_game)) { menu.close(); pickNetworkPeer() })
             socialPages?.let { pages ->
                 if (social != null) rows.add(GameMenu.Entry(getString(R.string.social_title)) { pages.open() })
-                else rows.add(GameMenu.Entry(getString(R.string.lobby_code)) { pages.openLobby() })
+                else {
+                    if (prefs.networkBackend == "server") rows.add(GameMenu.Entry(getString(R.string.live_lobbies)) { pages.openLive() })
+                    rows.add(GameMenu.Entry(getString(R.string.lobby_code)) { pages.openLobby() })
+                }
             }
         }
         // Modern Warfare 2's stat cheats write that game's stats file

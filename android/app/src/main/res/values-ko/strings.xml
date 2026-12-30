@@ -394,6 +394,9 @@
         <item>베테랑</item>
     </string-array>
     <string name="bots_against_players">모든 봇이 플레이어와 대결</string>
+    <string name="bot_backfill">비어 있는 온라인 로비를 봇으로 채우기</string>
+    <string name="bot_backfill_hint">공개 매치를 호스트할 때 약 12초 안에 참가한 플레이어가 너무 적으면 평범한 이름의 컴퓨터 플레이어가 자리를 채우고 매치가 시작돼요. 플레이어가 한 명 들어올 때마다 하나가 나가고, 플레이어가 나가면 다시 들어와요. 계급과 잠금 해제는 게임이 주는 그대로예요. 다음에 게임을 시작할 때 적용돼요.</string>
+    <string name="bot_backfill_players">%1$d명까지 채우기</string>
     <string name="section_match_options">매치 옵션</string>
     <string name="match_options_hint">이 기기가 호스트하는 매치용이에요. 참여한 모두가 이 규칙으로 플레이하고, 다른 사람이 호스트하는 매치는 그 호스트의 규칙을 따라요. 나머지는 게임 안의 Game Setup에 있으며, 이제 대체 모드(Gun Game, Infected, One in the Chamber, Juggernaut, Team Juggernaut, Drop Zone)도 표시돼요. 다음에 게임을 시작할 때 적용돼요.</string>
     <string name="match_gravity">중력: %1$d</string>
@@ -518,6 +521,14 @@
     <string name="lobby_code_looking">로비를 찾는 중…</string>
     <string name="lobby_code_found">로비를 찾았어요. 참가하는 중이에요.</string>
     <string name="lobby_code_not_found">이 코드로 로비를 연 사람이 없어요.</string>
+    <string name="live_lobbies">열려 있는 로비</string>
+    <string name="live_lobbies_hint">로비를 선택하면 참가해요. 숫자는 플레이어 수와 자리 수예요. 봇은 플레이어에게 자리를 내줘요.</string>
+    <string name="live_lobbies_asking">서버에 묻는 중…</string>
+    <string name="live_lobbies_none">지금 이 게임에 열려 있는 로비가 없어요. 게임에서 매치를 찾으면 내 로비가 여기에 표시돼요.</string>
+    <string name="live_lobbies_silent">이 서버에는 열려 있는 로비 목록이 없어요.</string>
+    <string name="live_lobbies_gone">이 로비는 가득 찼거나 닫혔어요.</string>
+    <string name="live_lobbies_players">플레이 중: %1$d</string>
+    <string name="live_lobbies_bots">%1$s, 봇: %2$d</string>
     <string name="max_rank">최고 계급 70</string>
     <string name="unlock_all">모두 잠금 해제</string>
     <string name="prestige_up">프레스티지 +1</string>

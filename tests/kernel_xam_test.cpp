@@ -8,6 +8,7 @@
 #include "tests/fake_guest.h"
 #include "tests/fake_crash.h"
 #include "runtime/kernel/last_error.h"
+#include "runtime/bot_backfill.h"
 #include "runtime/friends.h"
 #include "runtime/online/service.h"
 #include "runtime/presence.h"
@@ -61,6 +62,8 @@ PPC_FUNC(__imp__XMsgStartIORequestEx);
 PPC_FUNC(__imp__XMsgInProcessCall);
 
 // ---- the fakes xam.cpp is linked against --------------------------------------
+void backfill::SetLobby(const Lobby&) {}
+
 namespace
 {
     struct FakeService : online::Service

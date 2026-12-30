@@ -2,9 +2,10 @@
 
 use crate::directory::{Directory, Listing, Realm, Tally, Wanted};
 use crate::limits::{About, Bucket, Quiet, Rate};
+use crate::lobbies;
 use crate::log::log;
 use crate::protocol::*;
-use crate::stats::Stats;
+use crate::stats::{self, Stats};
 use serde_json::{Map, Value, json};
 use siphasher::sip::SipHasher24;
 use std::collections::{BTreeMap, VecDeque};
@@ -15,6 +16,9 @@ use zerocopy::{FromBytes, IntoBytes};
 
 /// A search walks every listing: once a second is more than the title asks for.
 const SEARCH_EVERY: Duration = Duration::from_millis(900);
+/// A Browse and an Enter come from a page and a tap; each of them walks the
+/// listings as a search does, and counts among SEARCHES.
+const BROWSE_EVERY: Duration = SEARCH_EVERY;
 /// All the searches of a relay, whoever asks.
 const SEARCHES: Rate = Rate::of(200);
 /// A copy says its listing every ADVERTISE_EVERY_SECONDS, and when it changes.
@@ -39,6 +43,8 @@ struct GameCopy {
     realm: Realm,
     heard: Instant,
     searched: Option<Instant>,
+    browsed: Option<Instant>,
+    entered: Option<Instant>,
     packets: Bucket,
     adverts: Bucket,
 }
@@ -132,6 +138,7 @@ pub struct Relay {
     playlists: Playlists,
     directory: Directory,
     asked: VecDeque<Asked>, // the newest searches, for the status page
+    counted: Option<(Instant, Vec<u8>)>, // the GameCounts of a Browse, for stats::EVERY
     dropped: Dropped,
     quiet: Quiet,
     packet: Vec<u8>,
@@ -181,6 +188,7 @@ impl Relay {
             playlists,
             directory: Directory::default(),
             asked: VecDeque::new(),
+            counted: None,
             dropped: Dropped::default(),
             quiet: Quiet::new(now),
             packet: Vec::new(),
@@ -265,6 +273,8 @@ impl Relay {
             }
             Some(Kind::Advertise) => self.advertise(from, id, realm, body),
             Some(Kind::Search) => self.search(from, id, realm, body),
+            Some(Kind::Browse) => self.browse(from, id, realm, body),
+            Some(Kind::Enter) => self.enter(from, id, realm, body),
             Some(Kind::Ping) => self.say(from, Kind::Pong, header.peer.get(), &[], 0),
             Some(Kind::FileAsk) => self.send_chunk(from, realm.title, body),
             Some(Kind::Bye) => {
@@ -424,6 +434,16 @@ impl Relay {
         }
     }
 
+    /// What stands for a listed lobby in a Browse's answer. It changes with
+    /// the lobby and with every start of the relay, and says nothing of
+    /// either id it is made from.
+    fn token_of_lobby(&self, host: u64, listing: &Listing) -> u64 {
+        let mut hasher = SipHasher24::new_with_keys(self.keys.0, !self.keys.1);
+        hasher.write_u64(host);
+        hasher.write(&listing.session[..8]);
+        hasher.finish().max(1) // 0 is no lobby
+    }
+
     fn hello(&mut self, from: SocketAddrV4, had: u64, token: u64, body: &[u8]) {
         // Nothing is kept and nothing larger than the Hello goes back until
         // the address has shown it receives what is sent to it.
@@ -488,6 +508,8 @@ impl Relay {
             realm,
             heard: now,
             searched: None,
+            browsed: None,
+            entered: None,
             packets: Bucket::full(self.limits.copy, now),
             adverts: Bucket::full(ADVERTS, now),
         };
@@ -615,14 +637,125 @@ impl Relay {
             self.asked.pop_front();
         }
 
-        // Nothing fits still answers, or the asker would wait out its timeout
-        // for each failed search.
+        self.results(from, search.search, &found);
+    }
+
+    /// The lobbies of the asker's realm anyone may join now, those with the
+    /// most people first and the nearest of equals.
+    fn joinable(&self, realm: Realm, asker: u64) -> Vec<(u64, &Listing)> {
+        let mut open = self.directory.search(realm, asker, 1, &[], usize::MAX, &mut Tally::default());
+        open.sort_by_key(|(_, listing)| std::cmp::Reverse(lobbies::humans(listing)));
+        open
+    }
+
+    /// How many play each of the released games, as the public page says it
+    /// (stats.rs) and no fresher.
+    fn game_counts(&mut self, now: Instant) -> Vec<u8> {
+        if let Some((when, held)) = &self.counted
+            && now.duration_since(*when) < stats::EVERY
+        {
+            return held.clone();
+        }
+        let mut bytes = Vec::new();
+        for &(title, _, _) in stats::GAMES {
+            let players = self.copies.values().filter(|copy| copy.realm.title == title).count();
+            let listed = self.directory.listings().values().filter(|listing| listing.realm.title == title).count();
+            let count = GameCount {
+                title: Be32::new(title),
+                players: Be16::new(players.min(u16::MAX.into()) as u16),
+                lobbies: Be16::new(listed.min(u16::MAX.into()) as u16),
+            };
+            bytes.extend_from_slice(count.as_bytes());
+        }
+        self.counted = Some((now, bytes.clone()));
+        bytes
+    }
+
+    /// True when a Browse or an Enter may be answered: `last` is when the
+    /// copy's one before was.
+    fn may_look(&mut self, last: Option<Instant>, now: Instant) -> bool {
+        let soon = last.is_some_and(|last| now.duration_since(last) < BROWSE_EVERY);
+        if soon || !self.searches.take(SEARCHES, 1.0, now) {
+            self.dropped.searches += 1;
+            return false;
+        }
+        true
+    }
+
+    fn browse(&mut self, from: SocketAddrV4, id: u64, realm: Realm, body: &[u8]) {
+        let Ok(ask) = Browse::read_from_bytes(body) else { return };
+        let now = Instant::now();
+        let last = self.copies.get(&from).and_then(|copy| copy.browsed);
+        if !self.may_look(last, now) {
+            return;
+        }
+        if let Some(copy) = self.copies.get_mut(&from) {
+            copy.browsed = Some(now);
+        }
+        let games = self.game_counts(now);
+        let playlists = self.playlists.of(realm.title);
+        let rows: Vec<LobbyRow> = self
+            .joinable(realm, id)
+            .into_iter()
+            .take(MOST_LOBBIES)
+            .map(|(host, listing)| lobbies::row(self.token_of_lobby(host, listing), listing, playlists))
+            .collect();
+        let mut first = 0;
+        // Nobody there still answers, with the counts.
+        loop {
+            let page = &rows[first..rows.len().min(first + LOBBIES_PER_PAGE)];
+            let header = LobbiesPage {
+                browse: ask.browse,
+                total: Be16::new(rows.len() as u16),
+                first: Be16::new(first as u16),
+                count: Be16::new(page.len() as u16),
+                games: if first == 0 { stats::GAMES.len() as u8 } else { 0 },
+                pad: [0; 1],
+            };
+            let mut bytes = header.as_bytes().to_vec();
+            if first == 0 {
+                bytes.extend_from_slice(&games);
+            }
+            bytes.extend_from_slice(page.as_bytes());
+            self.say(from, Kind::Lobbies, 0, &bytes, 0);
+            first += page.len();
+            if first >= rows.len() {
+                break;
+            }
+        }
+    }
+
+    /// The lobby a token of a Browse stands for, if it is still open to join.
+    fn enter(&mut self, from: SocketAddrV4, id: u64, realm: Realm, body: &[u8]) {
+        let Ok(ask) = Enter::read_from_bytes(body) else { return };
+        let now = Instant::now();
+        let last = self.copies.get(&from).and_then(|copy| copy.entered);
+        if !self.may_look(last, now) {
+            return;
+        }
+        if let Some(copy) = self.copies.get_mut(&from) {
+            copy.entered = Some(now);
+        }
+        let token = ask.token.get();
+        let found: Vec<(u64, Listing)> = self
+            .joinable(realm, id)
+            .into_iter()
+            .find(|&(host, listing)| self.token_of_lobby(host, listing) == token)
+            .map(|(host, listing)| (host, listing.clone()))
+            .into_iter()
+            .collect();
+        self.results(from, ask.search, &found);
+    }
+
+    /// Nothing found still answers, or the asker would wait out its timeout
+    /// for each failed search.
+    fn results(&mut self, to: SocketAddrV4, search: Be32, found: &[(u64, Listing)]) {
         let pages: Vec<&[(u64, Listing)]> =
             if found.is_empty() { vec![&[]] } else { found.chunks(FOUND_PER_PAGE).collect() };
         let mut first = 0;
         for page in pages {
             let header = ResultsPage {
-                search: search.search,
+                search,
                 total: Be16::new(found.len() as u16),
                 first: Be16::new(first as u16),
                 count: Be16::new(page.len() as u16),
@@ -642,7 +775,7 @@ impl Relay {
                 };
                 bytes.extend_from_slice(one.as_bytes());
             }
-            self.say(from, Kind::Results, 0, &bytes, 0);
+            self.say(to, Kind::Results, 0, &bytes, 0);
             first += page.len();
         }
     }

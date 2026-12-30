@@ -123,6 +123,7 @@ sockets, ports -- and asks the service only for what a service does:
 | `LobbyCode`, `JoinCode`, `CodeState` | optional: a private lobby by a short code ([Friends and parties](#private-lobby-codes)); lan and server |
 | `Lobbies`, `SetJoinable`, `NextInvite` | optional: Xbox LIVE parties and private matches |
 | `Matchmaking`, `List`, `Search`, `SearchResults` | optional: Find Game |
+| `Describe`, `BrowseLobbies`, `LobbiesOpen`, `EnterLobby`, `EnterState` | optional: the open lobbies as a list, and one entered from it ([Live lobbies](#live-lobbies)); server only |
 | `TitleFile` | optional: a file of the title's every player must share (the playlists) |
 
     MW2_NETWORK=none     # default: system link on this machine
@@ -870,9 +871,10 @@ Combat Readiness Program is a Team Deathmatch of one player and bots, three
 a side unless the app's Bots says otherwise
 ([AW-BRINGUP.md](AW-BRINGUP.md#exo-survival-under-xbox-live-combat-readiness-program-24-november-2026-windows)).
 
-**Bots** (`runtime/bots.cpp`, `MW2_BOTS`) join the matches this copy hosts,
-a System Link game it created or a private match, and nothing else: in a
-match somebody else hosts they do not exist. Where to set them in the Android
+**Bots** (`runtime/bots.cpp`, `MW2_BOTS`) join the matches this copy hosts: a
+System Link game it created, a private match, or a public one nobody has come
+to ([below](#bots-in-a-public-lobby)). In a match somebody else hosts they do
+not exist. Where to set them in the Android
 app:
 
 | where | what |
@@ -930,6 +932,63 @@ weapon in the kill feed; 4 (Scout Sniper) made them answer `class3`, and the kil
 player shows a scoped sniper rifle. Modern Warfare 3's menu is not checked in a match yet (the numbers are the menu's order, not weapons); the
 log's `MW2_TRACE_BOTS` lines show each answer sent. The Advanced Warfare, Ghosts and
 Black Ops bots ignore it, and so does their `bots class` line.
+
+### Bots in a public lobby
+
+A title starts no public match with fewer than `party_minplayers` people (2 in
+most of the relay's playlists), so the only player on the relay waited in his
+lobby for ever. **Backfill empty online lobbies with bots** (Settings,
+Multiplayer; on by default; `MW2_BACKFILL`) ends that for the lobby this copy
+hosts (`runtime/bot_backfill.cpp`; the rules are `runtime/bot_backfill.h`):
+
+- The clock starts when the lobby takes strangers. The title first looks for
+  other lobbies and opens its own after some searches without a result, so the
+  wait a player sees is longer than the 12 seconds (`MW2_BACKFILL_WAIT`).
+- With fewer people than the target then (6, people and bots together;
+  `MW2_BACKFILL_PLAYERS`), the title may start with one person
+  (`party_minplayers` is 1 for as long as it is needed and the title's own
+  number again after) and bots make up the target. The lobby stays listed:
+  who searches later joins the running match.
+- One bot leaves for each person who joins and one comes back for each who
+  goes. At the target there are none. A person's slot is never a bot's: the
+  number stops at the match's slots less the people. A larger `MW2_BOTS` is
+  kept.
+- The match is the title's own public match: nothing about its experience
+  points or statistics is changed here.
+
+| title | filled | how | bots' names |
+|---|---|---|---|
+| Modern Warfare 3 | yes | `runtime/bots.cpp`: added and dropped by the server while it runs | ours, ordinary-looking (`NettleSting`) |
+| Modern Warfare 2, disc version | yes | the same | ours |
+| Modern Warfare 2, title update 6 | no | its bots are not hooked in that executable | |
+| Call of Duty 4 | yes | the same as Modern Warfare 3 | ours |
+| World at War | yes | the same | ours |
+| Advanced Warfare | yes | `runtime/aw_bots.cpp`: the title's own bots, through the match rules its scripts read; the scripts add and drop them. 11 at most; not Exo Survival | the title's |
+| Ghosts | yes | the same; not Extinction or Squads | the title's |
+| Black Ops | no | its bots are Combat Training's. Their number is read once as a match starts, and only in the Combat Training kind of match, which keeps other statistics: a public match would not stay one, and none could leave for a player | |
+| Black Ops II | no | the same | |
+| Black Ops III | no | this port has no bots for its multiplayer | |
+
+The bots are not passed off as people outside the match: the setting says they
+are computer players with ordinary-looking names, and [Live
+lobbies](#live-lobbies) counts people only, with the bots beside them.
+
+In a public match the scripts leave a client's side to the party, which has
+none for a bot, so `bots.cpp` asks for the smaller side by name and gives it to
+the server. Without that the bots of a team match were on no side there: they
+shot at everyone and no hit counted.
+
+Tested: `bot-backfill` (the clock, the target, one out for one in and back,
+the switch, the slots). Modern Warfare 3 in a game, on a Windows PC through a
+local relay, Team Deathmatch from **Find Match**: alone in the lobby, the title
+opened it about 16 seconds after it was made, bots filled it 12 seconds later,
+the match started after its own countdown with the player and five bots, three a
+side, and their kills scored. A second copy joined that match from the list of
+[live lobbies](#live-lobbies) and one bot left; in another run it lost the
+connection while it still loaded, and a bot came back. **Not run in a game**: the
+other titles, a phone, and experience points at the end of such a match. That
+Advanced Warfare's and Ghosts' scripts drop a bot in a public match as they do
+in System Link is read from their code.
 
 Black Ops and Black Ops II are the exception: their bots are Combat
 Training's, which their menus reach through Xbox LIVE only, so the runtime
@@ -1621,6 +1680,40 @@ network: the host opens a private match or a party lobby, reads out
 `XXXX-XXXX`, and another player of the same game and release types it. The code
 never travels: the question and the answer each carry a proof made with it
 (`lobby_code.h`). *Make a new code* ends the old one. Not on Steam.
+
+### Live lobbies
+
+*Live lobbies*, on the same page of the app's pause menu, lists the public
+lobbies of this game and release that are open on the relay: mode, map, people
+and places, bots beside them, waiting or playing. A press joins. It needs
+Network on Online and no friends sign-in. Below the list are the other games
+with players on the relay, as counts; one app cannot join another game's lobby.
+
+The relay answers with what the host's title advertises for Find Game, plus
+the map, the number of bots and whether it plays, which this port's host adds.
+An entry has no name, address, peer or session id: only a token, which the
+relay makes from the host and session under its own key and which means nothing
+to another relay or after a restart. A lobby that takes no strangers (a private
+match, a party) is never in the list. The press sends the token, and the relay
+answers with the listing that a search would have found, or with nothing when
+the lobby has gone; the join from there is the one of an invitation and of a
+lobby code (`kernel::AcceptInvite`).
+
+| title | what an entry lacks |
+|---|---|
+| Black Ops | the mode |
+| World at War, Black Ops II | the mode while the lobby has no map; Black Ops II's Zombies always |
+| a host with a release before this one | the map and the bots |
+
+A relay from before this one does not know the question: the page says so after
+three seconds. Tested: `relay/tests/conformance.rs`, `online-server`,
+`lobby-code`, and the app's `SocialPagesTest` and `LiveLobbiesTest`; and in
+Modern Warfare 3 with two copies on a Windows PC through a local relay, the
+second copy asking for the list and entering its first lobby with the two calls
+the app makes: it was in the first one's running match and stayed there. **Not
+run in a game**: the app's own page, a phone, the other titles. A private lobby
+code and a friend's *Join game* take the same way in Call of Duty 4
+([below](#two-devices)).
 
 ### Two devices
 
