@@ -34,6 +34,10 @@ class SocialPagesTest {
         val news = ArrayDeque<String>()
         val acts = mutableListOf<Pair<String, String>>()
         val joined = mutableListOf<String>()
+        var lobbies = "0\t415608CB"
+        var enters = 0
+        var browsed = 0
+        val entered = mutableListOf<Long>()
 
         fun set(key: String, value: Any) {
             state.put(key, value)
@@ -47,6 +51,10 @@ class SocialPagesTest {
         override fun lobbyCode(renew: Boolean) = if (renew) "NEW-CODE" else "OLD-CODE"
         override fun joinLobby(code: String): Boolean { joined += code; return code == "GOOD" }
         override fun lobbySearch() = search
+        override fun browseLobbies() { browsed++ }
+        override fun liveLobbies() = lobbies
+        override fun enterLobby(token: Long): Boolean { entered += token; enters = 1; return accepts }
+        override fun enterState() = enters
     }
 
     private val game = Game()
@@ -114,6 +122,63 @@ class SocialPagesTest {
         assertEquals(listOf("join" to price), game.acts)
         assertNull("the game needs the screen", menu.current)
         assertEquals(listOf(text(R.string.social_joining, "Price")), said)
+    }
+
+    private val twoLobbies = "2\t415608CB\ng\t41560817\t9\t2\ng\t415608CB\t4\t1\ng\t41560914\t0\t0" +
+        "\nl\tF000000000000001\t3\t12\t2\t1\tmp_dome\tTeam Deathmatch\nl\t0000000000000002\t1\t18\t0\t0\t\t"
+
+    @Test
+    fun theOpenLobbiesAreListedAndOneButtonJoins() {
+        pages.open()
+        press(R.string.live_lobbies)
+        assertEquals(1, game.browsed)
+        game.lobbies = twoLobbies
+        pages.tick()
+        val first = text(R.string.social_in_match, "Team Deathmatch \u00b7 Dome")
+        val second = text(R.string.social_in_lobby, text(R.string.game_mw3))
+        assertEquals(listOf(first, second, text(R.string.game_mw3), text(R.string.game_mw2)), labels)
+        assertEquals(text(R.string.live_lobbies_bots, "3/12", 2), value(first))
+        assertEquals("1/18", value(second))
+
+        press(first)
+        assertEquals("the token as the relay gave it", listOf(0xF000000000000001uL.toLong()), game.entered)
+        pages.tick()
+        assertEquals(text(R.string.lobby_code_looking), labels.first())
+        game.enters = 2
+        pages.tick()
+        assertNull("the game needs the screen", menu.current)
+        assertEquals(listOf(text(R.string.lobby_code_found)), said)
+    }
+
+    @Test
+    fun aLobbyThatFilledMeanwhileIsSaidToBeGone() {
+        game.lobbies = twoLobbies
+        pages.openLive()
+        press(text(R.string.social_in_lobby, text(R.string.game_mw3)))
+        game.enters = 3
+        pages.tick()
+        assertEquals(text(R.string.live_lobbies_gone), labels.first())
+        assertTrue(said.isEmpty())
+    }
+
+    @Test
+    fun theLobbiesAreAskedForAgainOnlyWhileTheyAreShown() {
+        pages.openLive()
+        repeat(10) { pages.tick() }
+        assertEquals(3, game.browsed)
+        menu.back()
+        repeat(10) { pages.tick() }
+        assertEquals(3, game.browsed)
+    }
+
+    @Test
+    fun aServerWithoutTheListAndAnEmptyOneAreToldApart() {
+        pages.openLive()
+        for ((state, words) in listOf(1 to R.string.live_lobbies_asking, 2 to R.string.live_lobbies_none, 3 to R.string.live_lobbies_silent)) {
+            game.lobbies = "$state\t415608CB"
+            pages.tick()
+            assertEquals(listOf(text(words)), labels)
+        }
     }
 
     @Test

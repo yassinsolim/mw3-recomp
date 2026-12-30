@@ -1170,6 +1170,15 @@ add_executable(bot-slot-test
 target_include_directories(bot-slot-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-slot COMMAND bot-slot-test)
 
+# ---- bots in a public lobby nobody joins -------------------------------------
+# When a lobby is filled, with how many bots, who makes room for whom and when
+# it stays as it was (runtime/bot_backfill.h). bot_backfill.cpp itself is built
+# beside bots.cpp below.
+add_executable(bot-backfill-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bot_backfill_test.cpp")
+target_include_directories(bot-backfill-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME bot-backfill COMMAND bot-backfill-test)
+
 # ---- which default class a bot asks for -------------------------------------
 # MW2_BOT_CLASS=<1-5|random> and the console's `bots class` (runtime/bot_class.h,
 # bots.cpp, C0436): a player's answer is read, one that is not an answer keeps
@@ -1193,7 +1202,8 @@ add_test(NAME bot-class COMMAND bot-class-test)
 # counts the lines), and share a lock: they build in one directory.
 function(mw2_bots_compile_object name)
     add_library(bots-compile-${name} OBJECT EXCLUDE_FROM_ALL
-        "${MW2_RUNTIME}/bots.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/bots_compile_guard.cpp")
+        "${MW2_RUNTIME}/bots.cpp" "${MW2_RUNTIME}/bot_backfill.cpp"
+        "${CMAKE_CURRENT_SOURCE_DIR}/bots_compile_guard.cpp")
     target_include_directories(bots-compile-${name} PRIVATE
         "${CMAKE_CURRENT_SOURCE_DIR}/stubs/bots" "${MW2_RUNTIME}")
     target_compile_definitions(bots-compile-${name} PRIVATE MW2_SPLIT_GAME=1 ${ARGN})

@@ -21,6 +21,7 @@
 #include <ppc_recomp_shared.h>
 #include "title.h"
 #include "bots.h"
+#include "bot_backfill.h"
 #include "env.h"
 #include "guest.h"
 #include "log.h"
@@ -64,19 +65,45 @@ namespace
         return settings;
     }
 
+    // The player's number, or what a public lobby is filled with.
+    int Count()
+    {
+        return std::max(Wanted().count.load(), backfill::Bots());
+    }
+
+    // The limits Store wrote last, both in one number; -1 before it wrote any.
+    int g_limits = -1;
+    int Limits(const uint8_t* rules)
+    {
+        return rules[T_MATCHRULES_BOT_LIMIT] << 8 | rules[T_MATCHRULES_BOT_LIMIT + 1];
+    }
+
     // The host is one of the friendly side, so with both teams filled the
-    // smaller half of the bots joins him.
+    // smaller half of the bots joins him. A lobby that was filled and has
+    // people enough keeps the connect type at a limit of none a side, so that
+    // the scripts go on counting bots against the limits and drop the rest.
     void Store(uint8_t* rules)
     {
         const Settings& wanted = Wanted();
-        const int count = wanted.count.load();
+        const int count = Count();
         const int friendly = wanted.against ? 0 : count / 2;
         const uint8_t skill = uint8_t(wanted.skill.load());
-        rules[T_MATCHRULES_BOT_CONNECT] = count > 0 ? kFillOpen : 0;
+        rules[T_MATCHRULES_BOT_CONNECT] = count > 0 || backfill::Target() > 0 ? kFillOpen : 0;
         rules[T_MATCHRULES_BOT_DIFFICULTY] = skill;
         rules[T_MATCHRULES_BOT_DIFFICULTY + 1] = skill;
         rules[T_MATCHRULES_BOT_LIMIT] = uint8_t(friendly);
         rules[T_MATCHRULES_BOT_LIMIT + 1] = uint8_t(count - friendly);
+        g_limits = Limits(rules);
+    }
+
+    // The rules of the lobby this copy made, or null while they hold nothing
+    // (their first word): the defaults below are then still to come.
+    uint8_t* LobbyRules()
+    {
+        uint8_t* rules = guest::Base() + T_DATA_MatchRules;
+        uint32_t valid;
+        std::memcpy(&valid, rules, 4);
+        return valid ? rules : nullptr;
     }
 }
 
@@ -117,16 +144,31 @@ bool bots::ConsoleLine(const char* text)
     }
     LOGI("bots: %d wanted, %s", settings.count.load(), kSkills[settings.skill.load()]);
 
-    // The rules of the lobby this copy made, once they hold anything (their
-    // first word): before that the defaults below are still to come.
-    uint8_t* rules = guest::Base() + T_DATA_MatchRules;
-    uint32_t valid;
-    std::memcpy(&valid, rules, 4);
 #ifdef GHOSTS_TITLE_MP
     if (OtherMode()) return true;
 #endif
-    if (valid) Store(rules);
+    if (uint8_t* rules = LobbyRules()) Store(rules);
     return true;
+}
+
+int bots::Asked() { return Wanted().count.load(); }
+
+bool bots::CanFill()
+{
+#ifdef GHOSTS_TITLE_MP
+    if (OtherMode()) return false;
+#endif
+    return true;
+}
+
+void bots::Refresh()
+{
+    // No longer filling: the block may be the rules of a lobby this copy has
+    // joined since, and its own next one starts from the defaults below.
+    if (backfill::Target() <= 0) return;
+    uint8_t* rules = LobbyRules();
+    // A playlist that comes with bots of its own keeps them.
+    if (rules && (rules[T_MATCHRULES_BOT_CONNECT] != kFillOpen || Limits(rules) == g_limits)) Store(rules);
 }
 
 #ifdef GHOSTS_TITLE_MP
@@ -151,7 +193,7 @@ GUEST_HOOK(T_MatchRules_Get)
     {
         uint8_t* rules = first + i * T_MATCHRULES_SIZE;
         if (rules[T_MATCHRULES_DEFAULTED] == kMark) rules[T_MATCHRULES_DEFAULTED] = kept[i];
-        else if (Wanted().count.load() > 0 && !OtherMode()) Store(rules);
+        else if (Count() > 0 && !OtherMode()) Store(rules);
     }
 }
 #else
@@ -162,7 +204,7 @@ GUEST_HOOK(T_MatchRules_BotDefaults)
 {
     const uint32_t rules = ctx.r3.u32;
     GUEST_ORIG(T_MatchRules_BotDefaults)(ctx, base);
-    if (Wanted().count.load() > 0) Store(base + rules);
+    if (Count() > 0) Store(base + rules);
 }
 #endif
 

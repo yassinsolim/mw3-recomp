@@ -57,6 +57,11 @@ bool kernel::XnAddrPeer(const void* addr36, uint64_t& peer)
     for (int i = 0; i < 8; i++) peer = peer << 8 | static_cast<const uint8_t*>(addr36)[20 + i];
     return peer != 0;
 }
+void kernel::ListedSession(const uint8_t* listed60, uint64_t host, uint8_t* session60)
+{
+    std::memcpy(session60, listed60, online::kSessionInfoSize);
+    for (int i = 0; i < 8; i++) session60[28 + i] = uint8_t(host >> (56 - i * 8));
+}
 
 namespace
 {
@@ -77,6 +82,9 @@ namespace
         std::map<uint64_t, std::deque<Packet>> waiting;
         std::vector<Packet> toEveryone, toOne;
         bool broken = false;   // an answer's session is changed on the way
+        uint64_t entered = 0;  // the token of the open lobby someone chose
+        bool answered = false; // and whether the relay has said which it is:
+        std::vector<online::SessionFound> found;
     };
 
     class Memory final : public online::Transport
@@ -117,6 +125,13 @@ namespace
             const size_t got = std::min(size, packet.bytes.size());
             std::memcpy(bytes, packet.bytes.data(), got);
             return long(got);
+        }
+        uint32_t Enter(uint64_t token) override { relay_.entered = token; return 7; }
+        bool SearchResults(uint32_t search, std::vector<online::SessionFound>& out) override
+        {
+            if (search != 7 || !relay_.answered) return false;
+            out = relay_.found;
+            return true;
         }
     private:
         Relay& relay_;
@@ -276,6 +291,30 @@ namespace
         Check(!led && joiner->CodeState() == online::CodeSearch::Found, "a lobby with no host's address is not joined");
     }
 
+    void OpenLobby()
+    {
+        Relay relay;
+        auto host = Copy(relay, 0xA1, "Host");
+        auto joiner = Copy(relay, 0xC3, "Joiner");
+        online::Invite invite;
+        for (int i = 0; i < 2; i++) { host->NextInvite(invite); joiner->NextInvite(invite); }
+        Check(joiner->EnterState() == online::CodeSearch::Idle, "no lobby chosen");
+        Check(joiner->EnterLobby(0x77) && relay.entered == 0x77, "the chosen lobby's token goes to the relay");
+        Check(!joiner->NextInvite(invite) && joiner->EnterState() == online::CodeSearch::Looking, "no answer yet");
+        online::SessionFound one;
+        one.host = 0xA1;
+        std::memset(one.session, 0x66, sizeof one.session);
+        relay.found = { one };
+        relay.answered = true;
+        Check(joiner->NextInvite(invite) && joiner->EnterState() == online::CodeSearch::Found, "it is joined as an invitation is");
+        uint64_t led = 0;
+        Check(invite.session[0] == 0x66 && kernel::XnAddrPeer(invite.session + 8, led) && led == 0xA1, "at the host the relay names");
+        Check(invite.inviter == 0x1000 + 'H' && !invite.fromInvite && !joiner->NextInvite(invite), "by his own number, once");
+        relay.found.clear();
+        Check(joiner->EnterLobby(0x78) && !joiner->NextInvite(invite) && joiner->EnterState() == online::CodeSearch::NotFound,
+              "one that is gone or full leads nowhere");
+    }
+
     void SocialFriends()
     {
         Relay relay;
@@ -319,6 +358,7 @@ int main()
     Joining();
     OtherRelease();
     NoHostAddress();
+    OpenLobby();
     SocialFriends();
     std::printf("lobby code: %d checks, %d failed\n", g_checks, g_failures);
     return g_failures ? 1 : 0;

@@ -5,6 +5,7 @@
 #include "lookup.h"
 #include "social_client.h"
 #include "transport.h"
+#include "../bot_backfill.h"
 #include "../console.h"
 #include "../diagnostics.h"
 #include "../env.h"
@@ -481,13 +482,28 @@ namespace
 
 void online::Frame()
 {
+    // First: without a service there is no public lobby, and what was changed
+    // for one is put back.
+    backfill::Frame();
     auto* service = Get();
     if (!service) return;
     kernel::FinishSearches();
     kernel::AnswerQos();
-    // Where this player's friends see him: asked once a second or so.
-    if (static uint32_t frames = 0; ++frames % 64 == 0 && social::Get().On())
-        social::Get().SetPlaying(kernel::Playing(), kernel::LevelAsked());
+    // Where this player's friends see him, and what those who browse the open
+    // lobbies see of his: asked once a second or so.
+    if (static uint32_t frames = 0; ++frames % 64 == 0)
+    {
+        const bool playing = kernel::Playing();
+        if (social::Get().On()) social::Get().SetPlaying(playing, kernel::LevelAsked());
+        LobbyNow now;
+        if (kernel::HostedFindGame(now.people, now.slots))
+        {
+            now.playing = playing;
+            if (playing) now.map = kernel::LevelAsked();
+            now.bots = uint32_t(backfill::Bots());
+        }
+        service->Describe(now);
+    }
     if (Trace())
     {
         // That the title's main thread still runs, as when the app is behind

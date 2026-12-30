@@ -4,7 +4,8 @@
 //! every packet on (protocol.rs), so the players need no open port and never
 //! learn each other's address. It runs no match itself; whoever hosts one plays
 //! in it. It also keeps the sessions they list for matchmaking (directory.rs),
-//! and serves the playlists Find Game offers. It serves any title, each apart
+//! and serves the playlists Find Game offers, and tells a copy that browses
+//! them what the open ones are playing (lobbies.rs). It serves any title, each apart
 //! from the others.
 //!
 //!   mw2-relay [--port N] [--public | --password TEXT] [--max N] [--per-address N]
@@ -52,6 +53,7 @@
 
 mod directory;
 mod limits;
+mod lobbies;
 mod log;
 mod perf;
 mod protocol;
