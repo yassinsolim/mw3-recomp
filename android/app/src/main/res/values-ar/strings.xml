@@ -531,6 +531,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s: تغيّر عدد الملفات: %2$d. أعد تشغيل المباراة لتلعب بها.</string>
     <string name="cheats_failed">فشل الغش: %1$s</string>
+    <string name="cheats_no_stats">لا يوجد بعد تقدّم محفوظ للعب الجماعي على هذا الجهاز. العب مباراة جماعية ثم أغلق اللعبة وحاول مرة أخرى.</string>
     <string name="lan_peers">لاعبو الشبكة المحلية: %1$d</string>
     <string name="update_title">يتوفر تحديث: %1$s</string>
     <string name="update_message">هذا التثبيت هو البناء %1$d، والإصدار الجديد يحمل البناء %2$d.\n\nسيُثبَّت فوق التثبيت الحالي، وستبقى ملفات لعبتك وحفظك وإعداداتك كما هي.</string>

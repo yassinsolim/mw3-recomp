@@ -2526,6 +2526,8 @@ class GameActivity : PadActivity(), NativeListener {
             val text = try {
                 val n = cheat(savesDir())
                 getString(R.string.cheats_done, getString(label), n)
+            } catch (e: Cheats.NoStatsYet) {
+                getString(R.string.cheats_no_stats)
             } catch (e: Throwable) {
                 getString(R.string.cheats_failed, e.message ?: "")
             }

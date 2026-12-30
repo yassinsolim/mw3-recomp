@@ -529,6 +529,7 @@
     <string name="prestige_up">Престиж +1</string>
     <string name="cheats_done">%1$s: изменено файлов: %2$d. Перезапустите матч, чтобы играть с ними.</string>
     <string name="cheats_failed">Чит не сработал: %1$s</string>
+    <string name="cheats_no_stats">На этом устройстве ещё нет сохранённого прогресса сетевой игры. Сыграйте сетевой матч, закройте игру и попробуйте снова.</string>
     <string name="lan_peers">Игроков в LAN: %1$d</string>
     <string name="update_title">Доступно обновление: %1$s</string>
     <string name="update_message">У вас установлена сборка %1$d, в релизе — сборка %2$d.\n\nОна установится поверх текущей: файлы игры, сохранения и настройки сохранятся.</string>

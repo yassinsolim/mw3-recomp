@@ -526,6 +526,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s: %2$d file berubah. Mulai ulang pertandingan untuk memakainya.</string>
     <string name="cheats_failed">Cheat gagal: %1$s</string>
+    <string name="cheats_no_stats">Belum ada progres multipemain yang tersimpan di perangkat ini. Mainkan satu pertandingan multipemain, tutup game, lalu coba lagi.</string>
     <string name="lan_peers">Pemain LAN: %1$d</string>
     <string name="update_title">Pembaruan tersedia: %1$s</string>
     <string name="update_message">Instalasi ini build %1$d, rilis ini membawa build %2$d.\n\nRilis akan dipasang menimpa yang ini: file game, simpanan, dan pengaturan Anda tetap ada.</string>

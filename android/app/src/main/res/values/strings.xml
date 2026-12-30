@@ -572,6 +572,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s: %2$d file(s) changed. Restart the match to play on them.</string>
     <string name="cheats_failed">Cheat failed: %1$s</string>
+    <string name="cheats_no_stats">No multiplayer progress is saved on this device yet. Play a multiplayer match, close the game and try again.</string>
     <string name="lan_peers">LAN players: %1$d</string>
 
     <!-- self-update -->

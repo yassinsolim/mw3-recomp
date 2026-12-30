@@ -528,6 +528,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s : %2$d fichier(s) modifié(s). Relancez la partie pour en profiter.</string>
     <string name="cheats_failed">Échec du code : %1$s</string>
+    <string name="cheats_no_stats">Aucune progression multijoueur n\'est encore enregistrée sur cet appareil. Jouez une partie multijoueur, fermez le jeu et réessayez.</string>
     <string name="lan_peers">Joueurs LAN : %1$d</string>
     <string name="update_title">Mise à jour disponible : %1$s</string>
     <string name="update_message">Cette installation est la version %1$d, la nouvelle version contient la %2$d.\n\nElle s’installe par-dessus : vos fichiers du jeu, sauvegardes et paramètres sont conservés.</string>

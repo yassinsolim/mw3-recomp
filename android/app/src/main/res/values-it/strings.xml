@@ -528,6 +528,7 @@
     <string name="prestige_up">Prestigio +1</string>
     <string name="cheats_done">%1$s: file modificati: %2$d. Riavvia la partita per usarli.</string>
     <string name="cheats_failed">Trucco non riuscito: %1$s</string>
+    <string name="cheats_no_stats">Su questo dispositivo non ci sono ancora progressi multigiocatore salvati. Gioca una partita multigiocatore, chiudi il gioco e riprova.</string>
     <string name="lan_peers">Giocatori LAN: %1$d</string>
     <string name="update_title">Aggiornamento disponibile: %1$s</string>
     <string name="update_message">Questa installazione è la build %1$d, la release contiene la build %2$d.\n\nSi installa sopra quella attuale: file di gioco, salvataggi e impostazioni vengono mantenuti.</string>

@@ -527,6 +527,7 @@
     <string name="prestige_up">Prestige +1</string>
     <string name="cheats_done">%1$s: %2$d Datei(en) geändert. Starte das Match neu, um damit zu spielen.</string>
     <string name="cheats_failed">Cheat fehlgeschlagen: %1$s</string>
+    <string name="cheats_no_stats">Auf diesem Gerät ist noch kein Mehrspieler-Fortschritt gespeichert. Spiele eine Mehrspielerpartie, schließe das Spiel und versuche es erneut.</string>
     <string name="lan_peers">LAN-Spieler: %1$d</string>
     <string name="update_title">Update verfügbar: %1$s</string>
     <string name="update_message">Diese Installation ist Build %1$d, das Release enthält Build %2$d.\n\nEs wird über diese installiert: Deine Spieldateien, Spielstände und Einstellungen bleiben erhalten.</string>

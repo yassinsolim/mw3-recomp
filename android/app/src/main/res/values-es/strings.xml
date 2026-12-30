@@ -528,6 +528,7 @@
     <string name="prestige_up">Prestigio +1</string>
     <string name="cheats_done">%1$s: %2$d archivo(s) modificado(s). Reinicia la partida para jugar con ellos.</string>
     <string name="cheats_failed">Error en el truco: %1$s</string>
+    <string name="cheats_no_stats">Aún no hay progreso del multijugador guardado en este dispositivo. Juega una partida multijugador, cierra el juego e inténtalo de nuevo.</string>
     <string name="lan_peers">Jugadores en LAN: %1$d</string>
     <string name="update_title">Actualización disponible: %1$s</string>
     <string name="update_message">Esta instalación es la compilación %1$d; la versión publicada trae la compilación %2$d.\n\nSe instala encima de esta: se conservan tus archivos del juego, partidas guardadas y ajustes.</string>

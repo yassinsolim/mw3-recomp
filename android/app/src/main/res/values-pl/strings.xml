@@ -529,6 +529,7 @@
     <string name="prestige_up">Prestiż +1</string>
     <string name="cheats_done">%1$s: zmienione pliki: %2$d. Uruchom mecz ponownie, aby ich użyć.</string>
     <string name="cheats_failed">Kod nie zadziałał: %1$s</string>
+    <string name="cheats_no_stats">Na tym urządzeniu nie zapisano jeszcze postępów trybu wieloosobowego. Rozegraj mecz wieloosobowy, zamknij grę i spróbuj ponownie.</string>
     <string name="lan_peers">Gracze w sieci LAN: %1$d</string>
     <string name="update_title">Dostępna aktualizacja: %1$s</string>
     <string name="update_message">Ta instalacja to kompilacja %1$d, wydanie zawiera kompilację %2$d.\n\nInstaluje się na obecnej: twoje pliki gry, zapisy i ustawienia zostaną zachowane.</string>

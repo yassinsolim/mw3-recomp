@@ -526,6 +526,7 @@
     <string name="prestige_up">プレステージ +1</string>
     <string name="cheats_done">%1$s：%2$d個のファイルが変更されました。反映するには試合をやり直してください。</string>
     <string name="cheats_failed">チートに失敗しました：%1$s</string>
+    <string name="cheats_no_stats">この端末にはマルチプレイヤーの進行状況がまだ保存されていません。マルチプレイヤーの試合をプレイし、ゲームを終了してからもう一度お試しください。</string>
     <string name="lan_peers">LANプレイヤー：%1$d</string>
     <string name="update_title">アップデートがあります：%1$s</string>
     <string name="update_message">現在のビルドは%1$d、リリースはビルド%2$dです。\n\n上書きインストールされます。ゲームファイル、セーブデータ、設定はそのまま残ります。</string>
