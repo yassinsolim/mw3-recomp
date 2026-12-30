@@ -8,6 +8,7 @@
     <string name="entry_mods">MOD</string>
     <string name="entry_tu6">AMBIL BUILD TU6</string>
     <string name="entry_tu0">AMBIL BUILD TU0</string>
+    <string name="mods_own_files">Aplikasi ini tidak menyertakan dan tidak mengunduh mod apa pun. Bagian ini hanya untuk file mod kompatibel yang sudah Anda miliki.</string>
     <string name="mods_detail_phone">Peta, senjata, dan mode tambahan untuk versi game di instalasi ini: file .ff, .pak, dan .bik-nya disalin ke folder game. Mod skrip (Modern Warfare 3) ditaruh di folder mods di dalam folder game, satu folder per mod beserta skrip .gsc-nya, dan berjalan jika nama folder tersebut tercantum di mods.txt di sana; hapus barisnya untuk menonaktifkan mod. Plugin untuk konsol tidak diubah.</string>
     <string name="tu6_detail_phone">Title Update 6, yang dibutuhkan mod, tersedia sebagai aplikasi tersendiri di samping aplikasi ini (Kampanye MW2 TU6 / Multiplayer MW2 TU6) di halaman rilis. TU6 hanya bisa bermain dengan TU6, tidak pernah dengan build versi disk (TU0) ini. Aplikasi TU6 dipasang dari disk yang sama, lalu mengunduh pembaruannya sendiri.</string>
     <string name="tu0_detail_phone">Build versi disk, tempat awal mula versi ponsel dan crossplay, tersedia sebagai aplikasi tersendiri di samping aplikasi ini di halaman rilis. Build itu hanya bisa bermain dengan salinan versi disk, tidak pernah dengan versi title update ini.</string>
@@ -234,7 +235,7 @@
     <string name="fov_hint">85° disarankan untuk layar ponsel ultrawide 20:9. (65° adalah FOV asli konsol 16:9).</string>
     <string name="fps_limit">Batas frame rate: %1$d FPS</string>
     <string name="fps_limit_auto">Batas frame rate: Otomatis (%1$d, atau yang tercepat yang dapat dipertahankan perangkat ini)</string>
-    <string name="fps_limit_hint">Otomatis dimulai dari refresh rate layar lalu menyesuaikan dengan yang dapat dipertahankan perangkat ini; angka tetap dipertahankan apa pun yang terjadi. Mode daya dapat menetapkan rate yang lebih rendah. Hanya rate yang dapat ditampilkan layar ini yang ditawarkan.</string>
+    <string name="fps_limit_hint">Otomatis dimulai dari refresh rate layar lalu menyesuaikan dengan yang dapat dipertahankan perangkat ini; angka tetap dipertahankan apa pun yang terjadi. Mode daya dapat menetapkan rate yang lebih rendah. Hanya rate yang dapat ditampilkan layar ini yang ditawarkan. 40 tampil merata di layar 120 Hz dan 45 di layar 90 Hz; di layar lain keduanya tampak kurang merata.</string>
     <string name="section_power_mode">Mode daya</string>
     <string name="power_balanced">Seimbang</string>
     <string name="power_balanced_line">60 frame per detik jika batas FPS Otomatis; menu digambar pada %1$d</string>

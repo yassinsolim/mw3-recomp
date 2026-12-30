@@ -12,7 +12,7 @@
     <string name="build_name_campaign">多人游戏</string>
     <string name="build_name_multiplayer">僵尸模式</string>
     <string name="install_mode_copy_hint">在设备自身存储中占用约 4 GB，需要一两分钟。之后就不再需要该镜像或文件夹了。</string>
-    <string name="dlc_detail_update">你自己从 Xbox 360 硬盘中复制出来的游戏更新、兼容包和地图包。应用本身不包含也不会下载任何内容。</string>
+    <string name="dlc_detail_update">你自己从 Xbox 360 硬盘中复制出来的游戏更新、兼容包和地图包。应用本身不包含也不会下载任何内容。Zombies Chronicles 从未在 Xbox 360 上发行，因此无法添加。</string>
     <string name="dlc_hint_update">从主机硬盘（Xbox 360 U 盘，或装在电脑上的硬盘）中复制文件夹 Content\\0000000000000000\\4156091D，然后在这里选择它，或选择其中的文件：最新的游戏更新（文件 tu00000005_00000000，正好 116,740,096 字节）位于 000B0000，游戏同样需要的兼容包 1 和 2 与地图包（The Giant、Awakening）一起位于 00000002。这些文件仍归你所有，仅会被读取。长按条目可将其移除。</string>
     <string name="dlc_none">这里还什么都没有。游戏需要最新的游戏更新（正好 116,740,096 字节）以及兼容包 1 和 2。</string>
     <string name="dlc_ready">%1$d 个内容包和标题更新都已就位，游戏代码也已构建完成：可以从启动器启动游戏。在这里添加的地图包会在游戏下次启动时出现在游戏自带的菜单中，无需为它们重新构建。</string>

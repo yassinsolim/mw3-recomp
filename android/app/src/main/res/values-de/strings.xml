@@ -8,6 +8,7 @@
     <string name="entry_mods">MODS</string>
     <string name="entry_tu6">TU6-BUILD HOLEN</string>
     <string name="entry_tu0">TU0-BUILD HOLEN</string>
+    <string name="mods_own_files">Die App enthält keine Mods und lädt keine herunter. Dies ist nur für kompatible Mod-Dateien, die du bereits hast.</string>
     <string name="mods_detail_phone">Zusätzliche Karten, Waffen und Modi für die Spielversion dieser Installation: Ihre .ff-, .pak- und .bik-Dateien werden in den Spielordner kopiert. Skript-Mods (Modern Warfare 3) kommen in den Ordner mods im Spielordner, ein Ordner pro Mod mit seinen .gsc-Skripten, und laufen, wenn die dortige mods.txt den Namen des Ordners enthält. Entferne die Zeile, um einen Mod auszuschalten. Plugins für die Konsole bleiben unangetastet.</string>
     <string name="tu6_detail_phone">Titel-Update 6, das Mods brauchen, als eigene App neben dieser (MW2-Kampagne TU6 / MW2-Mehrspieler TU6) auf der Releases-Seite. TU6 spielt nur mit TU6, nie mit diesem Build der Disc-Version (TU0). Die TU6-App installiert von derselben Disc und lädt das Update dann selbst herunter.</string>
     <string name="tu0_detail_phone">Der Build der Disc-Version, mit dem Handys und Crossplay angefangen haben, als eigene App neben dieser auf der Releases-Seite. Er spielt nur mit Kopien der Disc-Version, nie mit dieser Titel-Update-Version.</string>
@@ -234,7 +235,7 @@
     <string name="fov_hint">85° wird für breite 20:9-Handydisplays empfohlen. (65° war das ursprüngliche 16:9-FOV der Konsole.)</string>
     <string name="fps_limit">Bildratenlimit: %1$d FPS</string>
     <string name="fps_limit_auto">Bildratenlimit: Auto (%1$d oder das Maximum, das dieses Gerät hält)</string>
-    <string name="fps_limit_hint">Auto startet bei der Bildwiederholrate des Bildschirms und pendelt sich bei dem ein, was dieses Gerät hält; eine Zahl wird in jedem Fall gehalten. Der Energiemodus kann eine niedrigere Rate vorgeben. Angeboten werden nur Raten, die dieser Bildschirm darstellen kann.</string>
+    <string name="fps_limit_hint">Auto startet bei der Bildwiederholrate des Bildschirms und pendelt sich bei dem ein, was dieses Gerät hält; eine Zahl wird in jedem Fall gehalten. Der Energiemodus kann eine niedrigere Rate vorgeben. Angeboten werden nur Raten, die dieser Bildschirm darstellen kann. 40 läuft auf einem 120-Hz-Bildschirm gleichmäßig, 45 auf einem mit 90 Hz; auf anderen wirken sie weniger gleichmäßig.</string>
     <string name="section_power_mode">Energiemodus</string>
     <string name="power_balanced">Ausgewogen</string>
     <string name="power_balanced_line">60 Bilder pro Sekunde, wenn das FPS-Limit auf Auto steht; Menüs mit %1$d</string>

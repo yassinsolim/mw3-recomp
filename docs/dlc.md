@@ -8,6 +8,8 @@ package files from your console's hard disk**: copy them off the console
 **Add DLC → Choose a folder**. The app copies them beside the game and the
 game mounts them as the console did. Nothing is unlocked for anybody: a
 player without the pack's file has not got the map.
+A pack that never came out on the Xbox 360 has no such file: Black Ops III's
+Zombies Chronicles is one, and cannot be added.
 
 | game | folder on the console's hard disk | state |
 |---|---|---|

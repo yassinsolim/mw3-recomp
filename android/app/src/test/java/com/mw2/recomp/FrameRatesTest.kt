@@ -16,22 +16,29 @@ class FrameRatesTest {
 
     @Test
     fun aSmallChipIsOfferedTwentyAndTwentyFive() {
-        assertEquals(listOf(20, 25, 30, 60), FrameRates.limits(k56, small = true, saved = 0))
-        assertEquals(listOf(20, 25, 30, 60, 90, 120), FrameRates.limits(thor, small = true, saved = 0))
+        assertEquals(listOf(20, 25, 30, 40, 45, 60), FrameRates.limits(k56, small = true, saved = 0))
+        assertEquals(listOf(20, 25, 30, 40, 45, 60, 90, 120), FrameRates.limits(thor, small = true, saved = 0))
     }
 
     @Test
-    fun anyOtherChipIsOfferedWhatItWasBefore() {
-        assertEquals(listOf(30, 60), FrameRates.limits(k56, small = false, saved = 0))
-        assertEquals(listOf(30, 60, 90, 120), FrameRates.limits(listOf(60f, 90f, 120f), small = false, saved = 0))
-        assertEquals(listOf(30, 60, 90, 120), FrameRates.limits(listOf(60f, 118.4f), small = false, saved = 0))
+    fun everyScreenOfSixtyOrMoreIsOfferedFortyAndFortyFive() {
+        assertEquals(listOf(30, 40, 45, 60), FrameRates.limits(k56, small = false, saved = 0))
+        assertEquals(listOf(30, 40, 45, 60, 90, 120), FrameRates.limits(listOf(60f, 90f, 120f), small = false, saved = 0))
+        assertEquals(listOf(30, 40, 45, 60, 90, 120), FrameRates.limits(listOf(60f, 118.4f), small = false, saved = 0))
+        // A panel that calls itself 60 and runs at 59.94.
+        assertEquals(listOf(30, 40, 45, 60), FrameRates.limits(listOf(59.94f), small = false, saved = 0))
+        // Slower than 60: neither, and no 60 either.
+        assertEquals(listOf(30), FrameRates.limits(listOf(50f), small = false, saved = 0))
     }
 
     @Test
     fun theSavedLimitIsShownWhateverItIs() {
-        assertEquals(listOf(30, 45, 60), FrameRates.limits(k56, small = false, saved = 45))
+        // One of those offered is there once.
+        assertEquals(listOf(30, 40, 45, 60), FrameRates.limits(k56, small = false, saved = 45))
+        // Kept from a faster screen.
+        assertEquals(listOf(30, 40, 45, 60, 90), FrameRates.limits(k56, small = false, saved = 90))
         // Chosen on a small chip, kept once the chip is no longer taken for one.
-        assertEquals(listOf(20, 30, 60), FrameRates.limits(k56, small = false, saved = 20))
+        assertEquals(listOf(20, 30, 40, 45, 60), FrameRates.limits(k56, small = false, saved = 20))
     }
 
     @Test
@@ -147,6 +154,10 @@ class FrameRatesTest {
         assertEquals(120f, FrameRates.modeRate(thor, 120f))
         assertEquals(60f, FrameRates.modeRate(thor, 60f))
         assertEquals(60f, FrameRates.modeRate(thor, 45f))
+        // 40 is three blanks of a 120 Hz mode, 45 two of a 90 Hz one.
+        assertEquals(120f, FrameRates.modeRate(thor, 40f))
+        assertEquals(60f, FrameRates.modeRate(k56, 40f))
+        assertEquals(90f, FrameRates.modeRate(listOf(60f, 90f, 120f), 45f))
         assertEquals(60f, FrameRates.modeRate(thor, 30f))
         assertEquals(60f, FrameRates.modeRate(k56, 45f))
         assertEquals(90f, FrameRates.modeRate(listOf(60f, 90f, 120f), 90f))
