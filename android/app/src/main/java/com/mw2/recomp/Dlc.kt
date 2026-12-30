@@ -62,10 +62,11 @@ object Dlc {
      * neither the setup nor the main screen asks for them (Setup.afterBuild).
      */
     // Black Ops' port plays the disc alone (docs/BO1-BRINGUP.md), and so does
-    // Ghosts' (docs/GHOSTS-BRINGUP.md), and World at War's until its map packs
-    // and title update are proven (docs/WAW-BRINGUP.md): its packs need the
-    // update, which it does not run.
-    val offered: Boolean = !Title.isBo1 && !Title.isWaw && !Title.isGhosts
+    // Ghosts' in the app: the runtime mounts its packs, but no pack was here
+    // to show that the disc's version plays one (docs/dlc.md). World at War's
+    // disc version tells its packs itself; none was tried either, and the
+    // packs' screen says so (dlc_packs_untested).
+    val offered: Boolean = !Title.isBo1 && !Title.isGhosts
 
     /** The dlc folder: beside the game folder, wherever that is. */
     fun folder(context: Context): File {
@@ -521,7 +522,7 @@ object Dlc {
         TitleUpdate.refresh(context)
     }
 
-    /** A Special Ops mission or Survival map in one of the player's packages: what `map` loads, and its name. */
+    /** A level in one of the player's packages which the disc's menus have no entry for: what `map` loads, and its name. */
     class Level(val level: String, val name: String)
 
     /** The names the game gave its packs' multiplayer maps, which their Survival maps are played on (runtime/mw3_dlc_maps.cpp). */
@@ -540,31 +541,51 @@ object Dlc {
         "so_support_dam_specops" to "Special Delivery",
     )
 
+    /** World at War's three Nazi Zombies levels that came in its map packs; the disc's own is Nacht der Untoten. */
+    private val zombiesNames = mapOf(
+        "nazi_zombie_asylum" to "Verrückt", "nazi_zombie_sumpf" to "Shi No Numa", "nazi_zombie_factory" to "Der Riese",
+    )
+
     /**
-     * Modern Warfare 3's Special Ops levels in the dlc folder's packages:
-     * each so_<level>.ff at a package's root, once (a Collection and a
+     * The levels in the dlc folder's packages that the disc's menus do not
+     * list: Modern Warfare 3's Special Ops, World at War's Nazi Zombies.
+     */
+    fun levels(context: Context): List<Level> = when {
+        Title.isMw3 -> specialOps(packageFiles(context))
+        Title.isWaw -> zombies(packageFiles(context))
+        else -> emptyList()
+    }
+
+    private fun packageFiles(context: Context): List<String> = installed(context).flatMap {
+        try {
+            rootFiles(it.file)
+        } catch (_: IOException) {
+            emptyList()
+        }
+    }
+
+    /**
+     * Each so_<level>.ff at a package's root, once (a Collection and a
      * single drop may both hold it). A Survival map is named after its
      * map; a level neither table knows, by its file.
      */
-    fun levels(context: Context): List<Level> {
-        if (!Title.isMw3) return emptyList()
-        val found = LinkedHashMap<String, Level>()
-        for (item in installed(context)) {
-            val files = try {
-                rootFiles(item.file)
-            } catch (_: IOException) {
-                emptyList()
-            }
-            for (file in files) {
-                val level = file.lowercase().removeSuffix(".ff")
-                if (!level.startsWith("so_") || level == file.lowercase()) continue
-                val map = level.removePrefix("so_survival_")
-                val name = if (map != level) "Survival: " + (mapNames[map] ?: map) else "Mission: " + (missionNames[level] ?: level)
-                found.getOrPut(level) { Level(level, name) }
-            }
-        }
-        return found.values.sortedBy { it.name }
+    internal fun specialOps(files: List<String>): List<Level> = zones(files).filter { it.startsWith("so_") }.map { level ->
+        val map = level.removePrefix("so_survival_")
+        Level(level, if (map != level) "Survival: " + (mapNames[map] ?: map) else "Mission: " + (missionNames[level] ?: level))
+    }.sortedBy { it.name }
+
+    /**
+     * The packs' Nazi Zombies levels, in the order they came out. Only the
+     * three by name: a level's zone has others beside it that begin as it
+     * does (nazi_zombie_prototype_load.ff on the disc) and are no level.
+     */
+    internal fun zombies(files: List<String>): List<Level> {
+        val zones = zones(files).toSet()
+        return zombiesNames.filterKeys { it in zones }.map { (level, name) -> Level(level, name) }
     }
+
+    private fun zones(files: List<String>): List<String> =
+        files.map { it.lowercase() }.filter { it.endsWith(".ff") }.map { it.removeSuffix(".ff") }.distinct()
 
     /**
      * The names of the files at a package's root. The file table is a chain

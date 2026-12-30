@@ -5,6 +5,7 @@
     <string name="game_code_refused">이 기기의 게임 코드가 현재 앱 버전과 맞지 않아요: %1$s.\n\n다시 빌드해 주세요. PC에서 프로젝트 폴더를 업데이트(git pull)한 뒤, 이 기기를 USB로 연결한 상태에서 setup\\setup.cmd -Game waw -GameOnly를 실행하세요. 게임 파일과 저장 데이터는 그대로 유지돼요.</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">Nazi Zombies의 첫 번째 맵 Nacht der Untoten을 내 디스크에서 실행해요. 콘솔에서는 캠페인을 끝내면 임무 선택의 마지막에 나타나지만, 여기서는 이 항목에서 시작해요. 캠페인 진행 상황은 바뀌지 않아요.</string>
+    <string name="dlc_packs_untested">패키지 %1$d개가 있어요. 멀티플레이가 콘솔처럼 패키지를 인식하고 마운트하며, 맵은 게임 메뉴에서 제공하는 곳에서 선택해요. 매치의 모든 플레이어에게 해당 맵 팩이 있어야 해요. 팩의 Nazi Zombies 맵은 런처의 NAZI ZOMBIES에 있어요. 이 게임의 팩은 실제 팩으로 테스트된 적이 없으니 결과를 알려 주세요.</string>
     <string name="disclaimer">비공식 앱입니다. ACTIVISION, TREYARCH, MICROSOFT와 관련이 없습니다.</string>
     <string name="multiplayer_detail_bots_only">이 기기가 호스트하는 시스템 링크 매치를 봇과 함께 플레이할 수 있어요(아래 항목). 두 기기 사이의 매치는 이 게임에서 아직 테스트하지 않았어요.</string>
 </resources>

@@ -90,6 +90,31 @@ if(BUILD_TESTING)
     endif()
     add_test(NAME kernel_files_ghosts_test COMMAND kernel_files_ghosts_test)
     set_tests_properties(kernel_files_ghosts_test PROPERTIES TIMEOUT 60)
+    # Which package is which to Ghosts' executables, by the same rules.
+    add_executable(content_route_ghosts_test tests/content_route_test.cpp)
+    target_include_directories(content_route_ghosts_test PRIVATE "${CMAKE_SOURCE_DIR}")
+    target_compile_definitions(content_route_ghosts_test PRIVATE GHOSTS_TITLE=1)
+    add_test(NAME content_route_ghosts_test COMMAND content_route_ghosts_test)
+    # A map pack's fastfiles asked for on the disc: found in the packages for
+    # the titles that ask there alone, and for no other.
+    set(discPacksTests plain cod4)
+    list(APPEND discPacksTests waw)
+    foreach(discPacks ${discPacksTests})
+        set(discPacksTest disc_packs_${discPacks}_test)
+        add_executable(${discPacksTest} tests/disc_packs_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
+                       ${MW2_OBJECTS_SOURCES} runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+        target_include_directories(${discPacksTest} PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+        target_compile_definitions(${discPacksTest} PRIVATE DISC_PACKS_NAME="${discPacks}")
+        if(NOT discPacks STREQUAL "plain")
+            string(TOUPPER ${discPacks} discPacksTitle)
+            target_compile_definitions(${discPacksTest} PRIVATE ${discPacksTitle}_TITLE=1 DISC_PACKS_JOINED=1)
+        endif()
+        if(Threads_FOUND)
+            target_link_libraries(${discPacksTest} PRIVATE Threads::Threads)
+        endif()
+        add_test(NAME ${discPacksTest} COMMAND ${discPacksTest})
+        set_tests_properties(${discPacksTest} PROPERTIES TIMEOUT 60)
+    endforeach()
     # Which of Advanced Warfare's executables is given which of a player's
     # packages: the rules alone, on packages the test names.
     mw3_runtime_test(content_route_test)

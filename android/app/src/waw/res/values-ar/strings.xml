@@ -5,6 +5,7 @@
     <string name="game_code_refused">شيفرة اللعبة على هذا الجهاز لا تتوافق مع هذا الإصدار من التطبيق: %1$s.\n\nأعِد بناءها: على حاسوبك، حدّث مجلد المشروع (git pull) وشغّل setup\\setup.cmd -Game waw -GameOnly وهذا الجهاز موصول عبر USB. ستبقى ملفات اللعبة والحفظ كما هي.</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">الخريطة الأولى من Nazi Zombies، Nacht der Untoten، من قرصك. على الجهاز المنزلي تظهر في نهاية اختيار المهمة بعد إنهاء الحملة؛ هنا تبدأ من هذا الخيار. تقدمك في الحملة لا يتغير.</string>
+    <string name="dlc_packs_untested">عدد الحزم الموجودة هنا: %1$d. يعرضها اللعب الجماعي ويحمّلها كما يفعل الجهاز، وتُختار خرائطها حيث تعرضها قوائم اللعبة نفسها؛ ويحتاج كل من في المباراة إلى حزمة الخريطة. أما خرائط Nazi Zombies فيها فتجدها ضمن NAZI ZOMBIES في المشغّل. لم تُجرَّب حزم هذه اللعبة مع حزمة حقيقية قط، فأخبرنا كيف جرى الأمر.</string>
     <string name="disclaimer">غير رسمي. لا علاقة له بـ ACTIVISION أو TREYARCH أو MICROSOFT.</string>
     <string name="multiplayer_detail_bots_only">مباريات System Link التي يستضيفها هذا الجهاز، مع البوتات: العنصر أدناه. لم تُختبر بعد مباراة بين جهازين في هذه اللعبة.</string>
 </resources>

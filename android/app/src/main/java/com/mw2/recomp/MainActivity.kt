@@ -257,14 +257,13 @@ class MainActivity : PadActivity() {
                 if (Title.MULTIPLAYER.installed(prefs.gameDirectory)) pickMode()
                 return@setOnClickListener
             }
-            // World at War's is a level of its campaign's executable, which
-            // the menus list once the campaign is finished; Black Ops' three
-            // are levels of its campaign's executable too, and the player
-            // picks one (runtime/waw_zombies.cpp).
+            // World at War's are levels of its campaign's executable: the
+            // disc's one, which the menus list once the campaign is finished,
+            // and those of the player's packs, which they never list. Black
+            // Ops' three are levels of its campaign's executable too
+            // (runtime/waw_zombies.cpp). The player picks one of several.
             if (Title.isWaw || Title.isBo1) {
-                if (Title.CAMPAIGN.installed(prefs.gameDirectory)) {
-                    if (Title.isBo1) pickZombies() else startGame(Title.CAMPAIGN, level = "nazi_zombie_prototype")
-                }
+                if (Title.CAMPAIGN.installed(prefs.gameDirectory)) pickZombies()
                 return@setOnClickListener
             }
             if (Title.MULTIPLAYER.installed(prefs.gameDirectory)) startGame(Title.MULTIPLAYER, TitleUpdate.zombiesLaunchData)
@@ -970,7 +969,7 @@ class MainActivity : PadActivity() {
         if (Title.isBo2) zombiesButton.visibility = if (installed && Title.MULTIPLAYER.installed(gameDirectory)) android.view.View.VISIBLE else android.view.View.GONE
         // Modern Warfare 3's Special Ops levels of the packs, which the
         // disc's menus have no entries for (docs/dlc.md).
-        val packLevels = installed && Title.CAMPAIGN.carried && Title.CAMPAIGN.installed(gameDirectory) && Dlc.levels(this).isNotEmpty()
+        val packLevels = installed && Title.isMw3 && Title.CAMPAIGN.carried && Title.CAMPAIGN.installed(gameDirectory) && Dlc.levels(this).isNotEmpty()
         packLevelsButton.visibility = if (packLevels) android.view.View.VISIBLE else android.view.View.GONE
         sizeLeftColumn()
 
@@ -1219,12 +1218,14 @@ class MainActivity : PadActivity() {
         return File(directory).name
     }
 
-    /** Black Ops' Zombies entry: the disc's three, each a level of the campaign's executable; a console lists the last two once unlocked. */
+    /** Black Ops' and World at War's Zombies entry: the disc's levels of the campaign's executable and, for World at War, the packs'. */
     private fun pickZombies() {
-        val levels = listOf("Kino der Toten" to "zombie_theater", "\"Five\"" to "zombie_pentagon", "Dead Ops Arcade" to "zombietron")
+        val levels = if (Title.isWaw) listOf(Dlc.Level("nazi_zombie_prototype", "Nacht der Untoten")) + Dlc.levels(this)
+        else listOf(Dlc.Level("zombie_theater", "Kino der Toten"), Dlc.Level("zombie_pentagon", "\"Five\""), Dlc.Level("zombietron", "Dead Ops Arcade"))
+        if (levels.size == 1) return startGame(Title.CAMPAIGN, level = levels[0].level)
         PadScreens.dialog(this)
             .setTitle(R.string.entry_zombies)
-            .setItems(levels.map { it.first }.toTypedArray()) { _, which -> startGame(Title.CAMPAIGN, level = levels[which].second) }
+            .setItems(levels.map { it.name }.toTypedArray()) { _, which -> startGame(Title.CAMPAIGN, level = levels[which].level) }
             .setNegativeButton(R.string.cancel, null)
             .show()
     }

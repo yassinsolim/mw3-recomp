@@ -15,6 +15,8 @@ player without the pack's file has not got the map.
 | Advanced Warfare | `Content\0000000000000000\41560914` (`00000002` and the title update in `000B0000`) | **works with real packs**, and needs the title update ([Advanced Warfare](#advanced-warfare-map-packs-and-exo-zombies)) |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | **untested with a real pack**: a test package made from the disc's own files is listed, mounted and played from ([what is tested](#what-is-tested)) |
 | Call of Duty 4 | `Content\0000000000000000\415607E6` (`00000002`, and `000B0000` for the optional title update 4) | **untested with a real pack**: the same, with a test package. Title update 4 is optional and changes the multiplayer alone ([title-updates.md](title-updates.md#call-of-duty-4)) |
+| World at War | `Content\0000000000000000\4156081C\00000002` | **untested with a real pack**, and with less evidence than the two above: the rules are tested, no package was mounted by the game ([World at War](#world-at-war-map-packs-and-the-later-zombie-maps)) |
+| Ghosts | `Content\0000000000000000\415608FC\00000002` | **not offered by the app**: the runtime mounts the packs, none was at hand to play ([Ghosts](#ghosts-map-packs)) |
 
 **Online, everybody needs the map.** A pack's map is played in a private
 match, System Link or Local Play, and each player in it needs the pack's
@@ -36,12 +38,14 @@ disk under
 | Modern Warfare 3 | `415608CB` | `dlc1:` to `dlc5:` | `dlc1.id` to `dlc26.id`, one in each package |
 | Call of Duty 4 | `415607E6` | `mappack1:` ..., closed again at once | none |
 | Advanced Warfare | `41560914` | `dlc1:` ... | `dlc1.id` to `dlc5.id`, `dlccompat1.id` to `dlccompat6.id`, `seasonpass.id` |
+| World at War | `4156081C` | `mappack1:`, `mappack2:` | `mappack1.id`, `mappack2.id`; any other is closed again at once |
+| Ghosts | `415608FC` | `dlc1:` (the install disc), `dlc2:` ... | `dlc1.id` (the install disc) to `dlc17.id`, `key1.id` to `key4.id` |
 
 Copy the package off your own console's disk
 ([below](#copying-your-packs-off-an-xbox-360-hard-drive)), and give it to
 the game in one of these ways:
 
-- **In the app: Add DLC** (in the launcher of all four games, once the game
+- **In the app: Add DLC** (in the launcher of these games but Ghosts, once the game
   files are installed), then **Choose a folder** and pick the folder you
   copied (the game's `415608CB` or the like, its `00000002`, or any folder
   above them: wherever it is, on the phone, an SD card or a USB drive), or
@@ -104,6 +108,7 @@ above it):
 | Modern Warfare 3 | `Content\0000000000000000\415608CB\00000002` | one file for each Collection, Elite drop or free map: 7 MB to 190 MB each, 2.6 GB for all 26 |
 | Modern Warfare 2 | `Content\0000000000000000\41560817\00000002` | the Stimulus and Resurgence packages |
 | Call of Duty 4 | `Content\0000000000000000\415607E6` | `00000002` (the Variety Map Pack) and, if you want the multiplayer of title update 4, `000B0000` (the title update, 1.4 MB) |
+| World at War | `Content\0000000000000000\4156081C\00000002` | Map Packs 1 to 3 |
 | Advanced Warfare | `Content\0000000000000000\41560914` | `00000002` (the packs and the Compatibility Packs) **and** `000B0000` (the title update), 5.4 GB with all of the owner's |
 
 The files have no extension and names of letters and digits. A package
@@ -703,10 +708,63 @@ In [AW-BRINGUP.md](AW-BRINGUP.md#map-packs-and-exo-zombies-25-november-2026).
   Compatibility Packs of Advanced Warfare were missing; only Advanced
   Warfare's app looks for them now (`Dlc.kt`).
 
+## World at War: map packs and the later zombie maps
+
+No package of this game was at hand: not Map Pack 1, 2 or 3, not title update
+7. What follows was read in the disc's two executables, and the port's part is
+tested with folders and packages made for the tests.
+
+- **Mounting.** Both executables look for `mappack1.id` and `mappack2.id` on a
+  content package (campaign `sub_82293170`, multiplayer `sub_822D3268`). A
+  package with neither is closed again. There is no `mappack3.id`: a pack with
+  that marker, which would be Map Pack 3's, is one the disc's version does not know.
+- **Loading.** Their fastfile loaders (`sub_821566D8`, `sub_821E5150`) open
+  `game:\<language>\<zone>.ff` and never a pack's drive, so a mounted pack's
+  map could not load. The runtime therefore answers a file that the disc lacks
+  from the packs, as it does for Call of Duty 4 (`DeviceOf` in
+  `runtime/kernel/files.cpp`, `tests/disc_packs_test.cpp`). The disc's own
+  file always wins, and a closed pack is still read, so Map Pack 3's files are
+  reachable too.
+- **Nazi Zombies.** The disc's menus list Nacht der Untoten alone. The app
+  reads the added packages for `nazi_zombie_*` fastfiles and its **NAZI
+  ZOMBIES** entry then lists those maps, which start as Nacht der Untoten does
+  (`Dlc.kt`, `PackLevelsTest`, `MW2_CONTENT_LEVEL`). The names Verrückt
+  (`nazi_zombie_asylum`), Shi No Numa (`nazi_zombie_sumpf`) and Der Riese
+  (`nazi_zombie_factory`) are the commonly known ones, not read from a pack;
+  a map of another name is listed by that name.
+- **Multiplayer.** The disc's menus have rows for `mp_nachtfeuer` and
+  `mp_kneedeep`; whether they appear with a pack mounted was not seen. No other
+  pack map was found in them, so those probably cannot be chosen.
+
+**Not known, and only a real pack can say:** whether the disc's executables
+load the packs' fastfiles, which were built for the updated game, or need
+title update 7. If they do, the update has to be recompiled like Call of Duty
+4's. That needs its package from
+`Content\0000000000000000\4156081C\000B0000`; there are no addresses or hashes
+for it here.
+
+## Ghosts: map packs
+
+The multiplayer executable looks for `dlc1.id` to `dlc17.id`
+(`sub_8250D9C0`) and `key1.id` to `key4.id` (`sub_8250E258`), and loads a
+pack's zones from the pack's own drive. `dlc1.id` is the install disc's
+package. The runtime takes the others for map packs and extras
+(`content_route.h` under `GHOSTS_TITLE`, `tests/content_route_test.cpp`), so
+packages in the `dlc` folder are mounted.
+
+The app does not offer **Add DLC** for this game (`Dlc.offered`): no Onslaught,
+Devastation, Invasion or Nemesis package and no title update was at hand, so
+nothing shows that the disc's version plays one. Needed to go on: one real pack
+from `Content\0000000000000000\415608FC\00000002` and the title update from
+`000B0000` beside it.
+
 ## What is untested
 
 - **A real map pack of Modern Warfare 2 or Call of Duty 4.** The owner has
   none.
+- **Any map pack of World at War or Ghosts**
+  ([above](#world-at-war-map-packs-and-the-later-zombie-maps)): none was at
+  hand, and none was mounted by either game.
 - **A map of a pack played from the package on a phone** in Modern Warfare
   2 or Call of Duty 4: the phones play from the disc image, which has the
   test packages' maps itself, so the title had no need of the package

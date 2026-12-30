@@ -233,6 +233,19 @@ namespace
                 LOGI("unlock: a squad member who costs squad points reads as the player's (first %s); the player's data is not changed", asked.c_str());
             }
         }
+        else if (type == kSquadNumber && number < float(awunlock::kAlienRelics) && awunlock::AlienPrestige(asked))
+        {
+            number = float(awunlock::kAlienRelics);
+            uint32_t prestige;
+            std::memcpy(&prestige, &number, 4);
+            PPC_STORE_U32(topBefore, prestige);
+            static bool said;
+            if (!said)
+            {
+                said = true;
+                LOGI("unlock: the menus read Extinction's prestige as %d, which opens every relic; the player's data is not changed", awunlock::kAlienRelics);
+            }
+        }
     }
 }
 
@@ -257,6 +270,54 @@ GUEST_HOOK(T_Squad_Lua_GetPlayerDataEx)
     SquadAnswer(base, state, top, asked, "GetPlayerDataEx", ask);
     ctx.r3.u64 = results;
 }
+
+#if defined(T_Squad_Lua_TableLookup) && defined(T_Squad_Lua_UnlockedAliens)
+
+// TableLookup(file, column to search, value to find, column to return): the
+// text of the cell, always a string. The rank an Extinction class, weapon or
+// ability opens at reads as 0.
+GUEST_HOOK(T_Squad_Lua_TableLookup)
+{
+    const uint32_t state = ctx.r3.u32, answer = PPC_LOAD_U32(state + kSquadTop);
+    const uint32_t first = PPC_LOAD_U32(state + kSquadBase);
+    bool gate = false;
+    if (first + 32 == answer && (PPC_LOAD_U32(first + 4) & 0xF) == kSquadString && (PPC_LOAD_U32(first + 28) & 0xF) == kSquadNumber)
+    {
+        const uint32_t raw = PPC_LOAD_U32(first + 24);
+        float column;
+        std::memcpy(&column, &raw, 4);
+        gate = awunlock::AlienRankGate(reinterpret_cast<const char*>(base + PPC_LOAD_U32(first) + 12), int(column));
+    }
+    std::string asked;
+    if (unlock::Trace()) asked = SquadQuestion(base, state);
+    GUEST_ORIG(T_Squad_Lua_TableLookup)(ctx, base);
+    if (PPC_LOAD_U32(state + kSquadTop) != answer + 8 || (PPC_LOAD_U32(answer + 4) & 0xF) != kSquadString) return;
+    if (unlock::Trace() && asked.compare(0, 10, "\"mp/alien/") == 0 && unlock::FirstTime(asked))
+        LOGI("unlock: trace: menu looks up %s: the title says \"%s\"", asked.c_str(), reinterpret_cast<const char*>(base + PPC_LOAD_U32(answer) + 12));
+    if (!gate || !UnlockAll()) return;
+    // The answer's own string is shared with every other use of its text, so
+    // the slot takes a number; the menus call tonumber on it.
+    PPC_STORE_U32(answer, 0);
+    PPC_STORE_U32(answer + 4, kSquadNumber);
+    static bool said;
+    if (!said)
+    {
+        said = true;
+        LOGI("unlock: Extinction's classes, weapons and abilities open at every rank; the player's data is not changed");
+    }
+}
+
+// Whether a signed-in profile has opened Extinction, which the menus ask
+// before they offer it.
+GUEST_HOOK(T_Squad_Lua_UnlockedAliens)
+{
+    const uint32_t state = ctx.r3.u32, answer = PPC_LOAD_U32(state + kSquadTop);
+    GUEST_ORIG(T_Squad_Lua_UnlockedAliens)(ctx, base);
+    if (UnlockAll() && PPC_LOAD_U32(state + kSquadTop) == answer + 8 && (PPC_LOAD_U32(answer + 4) & 0xF) == kSquadBoolean)
+        PPC_STORE_U32(answer, 1);
+}
+
+#endif
 
 #endif
 

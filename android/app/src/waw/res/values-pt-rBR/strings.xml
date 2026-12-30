@@ -5,6 +5,7 @@
     <string name="game_code_refused">O código do jogo neste aparelho não corresponde a esta versão do app: %1$s.\n\nCompile de novo: no seu PC, atualize a pasta do projeto (git pull) e execute setup\\setup.cmd -Game waw -GameOnly com este aparelho conectado por USB. Seus arquivos do jogo e jogos salvos são mantidos.</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">O primeiro mapa de Nazi Zombies, Nacht der Untoten, do seu disco. Em um console ele fica no fim da seleção de missão depois que a campanha é concluída; aqui ele começa por esta entrada. Seu progresso na campanha não muda.</string>
+    <string name="dlc_packs_untested">%1$d pacotes estão aqui. O multijogador os lista e monta como o console faz, e os mapas são escolhidos onde os próprios menus do jogo os oferecem; todos na partida precisam do pacote do mapa. Os mapas de Nazi Zombies deles ficam em NAZI ZOMBIES no launcher. Os pacotes deste jogo nunca foram testados com um pacote real, então conte para a gente como foi.</string>
     <string name="disclaimer">NÃO OFICIAL. SEM AFILIAÇÃO COM ACTIVISION, TREYARCH OU MICROSOFT.</string>
     <string name="multiplayer_detail_bots_only">Partidas de System Link hospedadas neste aparelho, com bots: o item abaixo. Uma partida entre dois aparelhos ainda não foi testada neste jogo.</string>
 </resources>

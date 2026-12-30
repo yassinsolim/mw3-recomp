@@ -58,8 +58,8 @@ No PC is needed. You need your own *Call of Duty: World at War* disc as an
    Android asks to allow notifications and to install the app's build tools:
    the screen says what to tap. Keep the charger in; you can leave the app,
    and a notification shows how far it is.
-4. **Play.** Tap **Continue without DLC** (map packs are not supported in
-   this game yet), then **PLAY** for the campaign. **NAZI ZOMBIES**,
+4. **Play.** Tap **Continue without DLC** (or add your own map packs, see
+   Known limits), then **PLAY** for the campaign. **NAZI ZOMBIES**,
    **MULTIPLAYER** and **BOTS** are entries of their own on the app's start
    screen.
 
@@ -178,10 +178,10 @@ This is a first release. What has **not** been shown:
 - **Saving was checked on one level.** Semper Fi's checkpoint at the beach
   comes back with Resume Game on both phones after the app was closed; no
   other level's was tried, and Mission Select after a finished level was not.
-- **Nazi Zombies is the disc's one map**, Nacht der Untoten. Verrückt, Shi
-  No Numa and Der Riese came as paid map packs with a title update, and
-  neither is supported. On the phones only the first rounds were played; a
-  wall weapon and the mystery box were not tried anywhere.
+- **Nazi Zombies is the disc's one map**, Nacht der Untoten, unless you add
+  the map packs that hold Verrückt, Shi No Numa and Der Riese. On the phones
+  only the first rounds were played; a wall weapon and the mystery box were
+  not tried anywhere.
 - **Online play was seen on Windows, and once with a phone.** With the
   network set to a relay (**Settings**, **Network**, **Online**), two PC
   copies met in the multiplayer's Find Match and System Link, in the co-op
@@ -191,7 +191,13 @@ This is a first release. What has **not** been shown:
   not tried ([docs/multiplayer.md](docs/multiplayer.md#world-at-war-online-29-november-2026)).
   Without a relay, co-op is split screen on one device, which needs a second
   controller; it was tried with a scripted one.
-- **Map packs and the title update are not supported.** Skip **Add DLC**.
+- **Map packs were never tried with a real one.** **Add DLC** takes your own
+  packages (`Content\0000000000000000\4156081C\00000002` on the console's
+  disk), and a pack's zombie maps then appear under **NAZI ZOMBIES**. The
+  packs came out for an updated game and the app plays the disc's version, so
+  a map may refuse to load, and most multiplayer maps of the packs are
+  probably missing from the game's menus. The title update is not supported
+  ([docs/dlc.md](docs/dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)).
 - **The frame rate is not locked.** The Flip 2 holds 57 to 60. The Thor
   runs Semper Fi's village fight at about 103 to 110 and the rest at 116 to
   118: the game's own worker threads keep the processor busy there, not the

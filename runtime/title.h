@@ -930,6 +930,12 @@
 // pushes the value).
 #define T_Squad_Lua_GetPlayerData         821D4BB0
 #define T_Squad_Lua_GetPlayerDataEx       821D4E88
+// Extinction's menus work its locks out themselves: a class, pistol or
+// ability opens at the rank its table row names (the Lua TableLookup), the
+// relics with the player's prestige (GetPlayerDataEx). Whether the mode is
+// offered at all is the profile's (UnlockedAliens, the table at 82010E40).
+#define T_Squad_Lua_TableLookup           821D8E10
+#define T_Squad_Lua_UnlockedAliens        821D2600
 
 // The server's patience and the player's (aw_server.cpp). sv_timeout
 // (8203F5F0) and sv_connectTimeout (8203F588) are registered in sub_8248EF00

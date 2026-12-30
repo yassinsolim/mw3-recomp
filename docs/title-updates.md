@@ -163,10 +163,12 @@ Otherwise the disc's game runs (`TitleUpdate` in
 
 ### World at War
 
-- Not supported: the port plays the disc's executables, and the app does not
-  offer **Add DLC** (`README-WAW.md`, `Dlc.kt`).
-- The later Nazi Zombies maps were paid map packs with a title update
-  (`README-WAW.md`). They are not supported.
+- Not supported: the port plays the disc's executables. A title update given
+  to **Add DLC** is refused as not needed (`PackageCheck.kt`).
+- The app offers **Add DLC** for the map packs, untested with a real one
+  ([dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)).
+- Missing: title update 7's package. No copy was at hand, so neither its
+  executables nor whether the packs need them is known.
 
 ### Black Ops
 
@@ -180,8 +182,10 @@ Otherwise the disc's game runs (`TitleUpdate` in
 
 - Not supported: the port plays the disc's executables (`README-GHOSTS.md`).
   The app takes the discs' content only.
-- Missing: the update and the map packs. No title update of this game was at
-  hand during the bring-up ([GHOSTS-BRINGUP.md](GHOSTS-BRINGUP.md)).
+- Missing: the update and the map packs. No package of either was at hand
+  ([GHOSTS-BRINGUP.md](GHOSTS-BRINGUP.md)). The runtime mounts the packs the
+  disc's version asks for ([dlc.md](dlc.md#ghosts-map-packs)); the app does
+  not offer them.
 
 ### Black Ops II
 

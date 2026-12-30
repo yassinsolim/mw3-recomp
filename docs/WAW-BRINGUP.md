@@ -44,10 +44,9 @@ sector 1783934.
 It is the disc's own build, no title update. The campaign, co-op, **Nazi
 Zombies' first map and thirteen multiplayer maps are on the disc**: none needs
 a title update to start. The later zombie maps (Verrückt, Shi No Numa, Der
-Riese) and the map packs' multiplayer maps came as paid downloads that need a
-title update: the owner would copy the title update and the Map Pack 1 to 3
-packages (`Content\0000000000000000\4156081C\000B0000` and `00000002`) off his
-console. **Open**: none of that was looked at.
+Riese) and the map packs' multiplayer maps came as paid downloads. What the
+disc's executables do with such a package, and what is still unknown without
+one, is in [dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps).
 
 Bink is linked in, as in Call of Duty 4. Of the 238 imports 27 are logging
 stubs (`gen_kernel_stubs.py`): the Io*/Stfs* device calls, `RtlUnwind`,
@@ -323,11 +322,10 @@ Little Resistance's landing run (a scripted view, daylight).
 4. Done: the launcher's report target is World at War's own repository
    and form option (`launcher/report.cpp`, compiled with this title's
    defines; the repository is private until the owner releases it).
-5. The downloadable maps and the title update. DLC is hidden until the map
-   packs and the title update are proven: the app offers no DLC step in its setup (two
-   steps, the disc and the build) and no Add DLC in the launcher, as Black
-   Ops' does (`Dlc.offered`, `SetupStepsTest`); the packs need the title
-   update, which this port does not run.
+5. The downloadable maps and the title update. The app offers Add DLC and the
+   runtime mounts the packs, but no real pack and no title update 7 was at
+   hand ([dlc.md](dlc.md#world-at-war-map-packs-and-the-later-zombie-maps)
+   says what to look at first with one).
 6. The app's Nazi Zombies text: the thirteen translations were read for
    sense on 28 November 2026, without a native reader. French, Korean and
    Turkish were put in the register the rest of each file uses (vous, 해요,

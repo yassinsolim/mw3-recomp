@@ -12,6 +12,7 @@
     <string name="game_code_refused">The game code on this device does not match this version of the app: %1$s.\n\nBuild it again: on your PC, update the project folder (git pull) and run setup\\setup.cmd -Game waw -GameOnly with this device connected over USB. Your game files and saves are kept.</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">Nazi Zombies\' first map, Nacht der Untoten, from your disc. On a console it is at the end of Mission Select once the campaign is finished; here it starts from this entry. Your campaign progress is not changed.</string>
+    <string name="dlc_packs_untested">%1$d packages are here. The multiplayer lists and mounts them as the console does, and their maps are chosen where the game\'s own menus offer them; everybody in a match needs the map\'s pack. Their Nazi Zombies maps are under NAZI ZOMBIES in the launcher. This game\'s packs were never tried with a real one, so tell us how it goes.</string>
     <string name="disclaimer">UNOFFICIAL. NOT AFFILIATED WITH ACTIVISION, TREYARCH OR MICROSOFT.</string>
     <string name="multiplayer_detail_bots_only">System Link matches that this device hosts, with bots: the entry below. A match between two devices has not been tested in this game yet.</string>
 </resources>

@@ -5,6 +5,7 @@
     <string name="game_code_refused">Kode game di perangkat ini tidak cocok dengan versi aplikasi ini: %1$s.\n\nBuild ulang: di PC Anda, perbarui folder proyek (git pull) lalu jalankan setup\\setup.cmd -Game waw -GameOnly dengan perangkat ini terhubung lewat USB. File game dan simpanan Anda tetap aman.</string>
     <string name="entry_zombies">NAZI ZOMBIES</string>
     <string name="zombies_detail">Peta pertama Nazi Zombies, Nacht der Untoten, dari disk Anda. Di konsol, peta ini ada di akhir Pilih Misi setelah kampanye selesai; di sini dimulai dari entri ini. Kemajuan kampanye Anda tidak berubah.</string>
+    <string name="dlc_packs_untested">Ada %1$d paket di sini. Multiplayer mendaftar dan memuatnya seperti di konsol, dan map-nya dipilih di menu game itu sendiri; semua pemain dalam match perlu pack map tersebut. Map Nazi Zombies-nya ada di NAZI ZOMBIES di launcher. Pack game ini belum pernah dicoba dengan pack asli, jadi beri tahu kami hasilnya.</string>
     <string name="disclaimer">TIDAK RESMI. TIDAK BERAFILIASI DENGAN ACTIVISION, TREYARCH, ATAU MICROSOFT.</string>
     <string name="multiplayer_detail_bots_only">Pertandingan System Link yang di-host perangkat ini, dengan bot: entri di bawah. Pertandingan antara dua perangkat belum diuji di game ini.</string>
 </resources>
