@@ -819,6 +819,15 @@ int main()
             const auto computed = install::crypto::Sha1(raw + 0x344, 0xB000 - 0x344);
             assert(error.find("SHA-1 stored " + hex(raw + 0x32C) + ", computed " + hex(computed.data())) != std::string::npos);
         }
+        // A block that is not what its hash says is not looked for here: Add
+        // DLC does, and may keep such a pack when the player says so.
+        {
+            std::string modified = package;
+            modified[size_t(blockAt(1)) + 5] ^= 0x10;
+            { std::ofstream(base / "modified", std::ios::binary) << modified; }
+            error.clear();
+            assert(ReadVolume::OpenPackage(base / "modified", error) && error.empty());
+        }
         // The newer of two copies of a pack is told by the version in the header.
         std::string newer = package;
         newer[0x35B] = 3;

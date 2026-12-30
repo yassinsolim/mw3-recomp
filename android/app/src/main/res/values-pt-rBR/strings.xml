@@ -113,6 +113,8 @@
     <string name="dlc_remove_ask">Remover este pacote do celular (%1$.2f GB)? Sua cópia no console não é afetada.</string>
     <string name="dlc_check_damaged">%1$s está danificado: o cabeçalho dele não corresponde à própria soma de verificação (uma cópia que quebrou, ou um arquivo que foi alterado). Se o mesmo arquivo for recusado de novo, o problema está no próprio arquivo: faça uma nova cópia a partir do seu console.</string>
     <string name="dlc_check_block_source">%1$s está danificado: um bloco dele não corresponde ao seu hash (uma cópia que quebrou, ou um arquivo que foi alterado). Ele não foi adicionado. Se o mesmo arquivo for recusado de novo, o problema está no próprio arquivo: faça uma nova cópia a partir do seu console.</string>
+    <string name="dlc_add_anyway">Adicionar mesmo assim</string>
+    <string name="dlc_add_anyway_ask">Você ainda pode adicionar isto como está: %1$s. O pacote pode estar modificado ou quebrado: o jogo pode travar ou podem faltar partes dele, e ele continua marcado como danificado aqui. O caminho seguro é uma nova cópia a partir do seu console.</string>
     <string name="dlc_check_incomplete">%1$s está incompleto: copie-o de novo do seu console.</string>
     <string name="dlc_check_other_game">%1$s é de outro jogo (%2$s), não deste.</string>
     <string name="dlc_check_other_kind">%1$s não é um pacote de mapas nem uma atualização deste jogo.</string>

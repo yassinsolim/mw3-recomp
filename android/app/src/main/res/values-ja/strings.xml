@@ -113,6 +113,8 @@
     <string name="dlc_remove_ask">このパッケージをスマホから削除しますか？（%1$.2f GB）本体にあるデータはそのままです。</string>
     <string name="dlc_check_damaged">%1$s が破損しています。ヘッダーが自身のチェックサムと一致しません（コピーが壊れたか、ファイルが変更されました）。同じファイルがもう一度拒否される場合は、ファイル自体に問題があります。本体から新しくコピーしてください。</string>
     <string name="dlc_check_block_source">%1$s が破損しています。ブロックの1つがハッシュと一致しません（コピーが壊れたか、ファイルが変更されました）。追加されませんでした。同じファイルがもう一度拒否される場合は、ファイル自体に問題があります。本体から新しくコピーしてください。</string>
+    <string name="dlc_add_anyway">それでも追加</string>
+    <string name="dlc_add_anyway_ask">このまま追加することもできます: %1$s。パックが変更されているか破損している可能性があります。ゲームがクラッシュしたり、内容の一部が欠けたりすることがあり、ここでは破損として表示されたままになります。本体から新しくコピーするのが安全です。</string>
     <string name="dlc_check_incomplete">%1$s が不完全です。本体からもう一度コピーしてください。</string>
     <string name="dlc_check_other_game">%1$s は別のゲーム（%2$s）用です。このゲームには使えません。</string>
     <string name="dlc_check_other_kind">%1$s はこのゲームのマップパックまたはタイトルアップデートではありません。</string>

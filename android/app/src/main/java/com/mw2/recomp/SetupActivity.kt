@@ -384,9 +384,11 @@ class SetupActivity : PadActivity() {
      * Copies what [find] names into the dlc folder, off the main thread (the
      * packs are gigabytes): Dlc.add keeps only this game's packages, each
      * checked by its own hashes, and says why it kept no other. A folder off
-     * a console holds the map packs too, which are taken along.
+     * a console holds the map packs too, which are taken along. One that is
+     * refused for its blocks' hashes alone can be added as it is
+     * ([keepDamaged], Dlc.add's), as in Add DLC.
      */
-    private fun addUpdate(find: () -> List<Dlc.Source>) {
+    private fun addUpdate(keepDamaged: Boolean = false, find: () -> List<Dlc.Source>) {
         copying = true
         cancelled = false
         copyPercent = 0
@@ -395,8 +397,12 @@ class SetupActivity : PadActivity() {
         show()
         thread(name = "setup-update") {
             var added: String? = null
+            var damaged = emptyList<Dlc.Damaged>()
             val problem = try {
-                val result = Dlc.add(this, find(), { done, total -> copyPercent = if (total > 0) (done * 100 / total).toInt() else 0 }, { cancelled })
+                val result = Dlc.add(
+                    this, find(), { done, total -> copyPercent = if (total > 0) (done * 100 / total).toInt() else 0 }, { cancelled }, keepDamaged,
+                )
+                damaged = result.damaged
                 if (result.copied.isNotEmpty()) added = getString(R.string.dlc_added, result.copied.joinToString(", "))
                 when {
                     result.refused.isNotEmpty() -> result.refused.joinToString("\n")
@@ -413,6 +419,14 @@ class SetupActivity : PadActivity() {
                 updateAdded = added
                 updateProblem = problem
                 show()
+                if (damaged.isNotEmpty() && !isFinishing && !isDestroyed) {
+                    PadScreens.dialog(this)
+                        .setTitle(R.string.dlc_title)
+                        .setMessage(getString(R.string.dlc_add_anyway_ask, damaged.joinToString(", ") { it.name }))
+                        .setPositiveButton(R.string.close, null)
+                        .setNegativeButton(R.string.dlc_add_anyway) { _, _ -> addUpdate(keepDamaged = true) { damaged.map { it.source } } }
+                        .show()
+                }
             }
         }
     }
