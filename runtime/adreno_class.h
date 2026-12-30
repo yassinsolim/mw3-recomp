@@ -79,7 +79,7 @@ namespace adreno
     // times in 75 minutes of Modern Warfare 3's ten-minute loop; Mesa 483aff363b
     // and main 2f8478ce08 of 30 December hung too. With syncdraw, which has the
     // command processor wait for the GPU to be idle and its memory written at
-    // each draw's flush, it ran 60 minutes without a hang, at 58.4 frames a
+    // each draw's flush, it ran 80 minutes without a hang, at 58.4 frames a
     // second against 58.9 and 12.0 ms of GPU time a frame against 10.6. Not
     // measured on another 6xx, so they are left as they were.
     inline bool TurnipSyncsDraws(const char* model) { return Number(model) == 650; }

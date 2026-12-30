@@ -176,7 +176,7 @@ int main()
     Check(read64 == 0x78, "sched_flags is at byte 8");
 
     // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp): the Flip 2 hung
-    // the GPU 7 times in 75 minutes of Modern Warfare 3 without it and 0 in 60 with it. The 6xx
+    // the GPU 7 times in 75 minutes of Modern Warfare 3 without it and 0 in 80 with it. The 6xx
     // around it, the 740 and a Mali are left as they were.
     for (const char* model : { "Adreno650", "Adreno650v3", "Adreno 650", "adreno650v2" })
         Check(adreno::TurnipSyncsDraws(model), std::string("\"") + model + "\" has Turnip sync its draws");
