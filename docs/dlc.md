@@ -485,8 +485,10 @@ take it; the project is for packages as the console wrote them.
 Tested with packages made by the tests, never a game's:
 `tests/content_route_test.cpp` (the table above, duplicates, versions),
 `tests/kernel_files_test.cpp` (a damaged header, two kinds of cut-short
-file, the version), `PackageCheckTest.kt` (every row of the second table
-that Add DLC tells), `tests/content_names_test.cpp` (the names of two packs
+file, the version, two packages as long as Vengeance and Apocalypse read at
+their last block), `PackageCheckTest.kt` (every row of the second table
+that Add DLC tells, and every block of two packages that long),
+`tests/content_names_test.cpp` (the names of two packs
 under one long prefix, the case that dropped the second) and
 `StfsPackageTest.kt` (a pack whose file leaves its end, one with no readable
 file table).

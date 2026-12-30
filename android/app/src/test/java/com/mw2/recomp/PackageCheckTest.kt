@@ -7,6 +7,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assume
 import org.junit.Test
 import java.io.File
+import java.io.InputStream
 import java.security.MessageDigest
 
 /**
@@ -204,6 +205,77 @@ class PackageCheckTest {
             val blocks = PackageCheck.readBlocks({ file.inputStream() }, real.blocks)
             assertTrue("${file.name}: ${blocks?.detail}", blocks?.whole == true)
             println("taken: ${real.name}, ${file.length()} bytes, ${real.blocks} blocks")
+        }
+    }
+
+    /**
+     * A package of [blocks] data blocks behind [head], two gigabytes of it made as it is read. Its layout is written
+     * out here by what lies between the groups of 170 blocks, not by [PackageCheck.offset]: a hash table before each
+     * group, one of the second level at the second group and at every 170th, one of the third at the first of those.
+     * Data blocks are zeros but [changed], and the higher tables hold bytes that no check may take for a hash or data.
+     */
+    private inner class LongPack(private val head: ByteArray, private val blocks: Int, private val changed: Int = -1) : InputStream() {
+        private val zeros = ByteArray(block)
+        private val other = ByteArray(block) { 1 }
+        private val higher = ByteArray(block) { 0x5A }
+        private val table = ByteArray(block).also { for (i in 0 until 170) sha1(zeros, 0, block).copyInto(it, i * 0x18) }
+        private val parts = sequence {
+            yield(head)
+            for (number in 0 until blocks) {
+                val group = number / 170
+                if (number % 170 == 0) {
+                    if (group == 170) yield(higher)
+                    if (group == 1 || (group > 0 && group % 170 == 0)) yield(higher)
+                    yield(table)
+                }
+                yield(if (number == changed) other else zeros)
+            }
+        }.iterator()
+        private var part = ByteArray(0)
+        private var at = 0
+
+        override fun read(): Int = throw UnsupportedOperationException()
+
+        override fun read(bytes: ByteArray, offset: Int, length: Int): Int {
+            var done = 0
+            while (done < length) {
+                if (at == part.size) {
+                    if (!parts.hasNext()) break
+                    part = parts.next()
+                    at = 0
+                }
+                val take = minOf(length - done, part.size - at)
+                part.copyInto(bytes, offset + done, at, at + take)
+                at += take
+                done += take
+            }
+            return if (done == 0) -1 else done
+        }
+    }
+
+    /**
+     * Vengeance and Apocalypse, the two largest map packs, by their block counts and lengths (the owner's own files have
+     * them): each is past the 28,900 blocks that one table of the second level covers. A pack of that shape is taken,
+     * by its header and by every block, and one with its last block changed is not.
+     */
+    @Test
+    fun packsAsLongAsVengeanceAndApocalypseAreReadToTheirLastBlock() {
+        for ((name, blocks, size) in listOf(Triple("Vengeance", 506_397, 2_086_526_976L), Triple("Apocalypse", 516_601, 2_128_568_320L))) {
+            val head = pack(1, title = 0x415608C3, name = name).copyOf(PackageCheck.HEADER)
+            put(head, 0x395, blocks)
+            seal(head)
+            val found = PackageCheck.header({ LongPack(head, blocks) }, size, 0x415608C3, true)
+            assertNull("$name: ${found.detail}", found.problem)
+            assertEquals(name, size, found.bytes)
+            assertEquals(PackageCheck.Problem.INCOMPLETE, PackageCheck.header(head, size - 1, 0x415608C3, true).problem)
+            var length = 0L
+            val whole = PackageCheck.readBlocks({ LongPack(head, blocks) }, found.blocks, progress = { length = it })!!
+            assertTrue("$name: ${whole.detail}", whole.whole)
+            assertEquals(name, size, length)
+            val changed = PackageCheck.readBlocks({ LongPack(head, blocks, changed = blocks - 1) }, found.blocks)!!
+            assertFalse(name, changed.whole)
+            val place = "the first is block ${blocks - 1} at 0x${"%X".format(java.util.Locale.US, size - block)},"
+            assertTrue(changed.detail, place in changed.detail)
         }
     }
 
