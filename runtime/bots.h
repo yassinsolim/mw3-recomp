@@ -8,4 +8,9 @@ namespace bots
     // `bots +`, `bots -`, `bots skill <0-3>`. True when the line was one of them;
     // the server acts on it on its next frame. Any thread.
     bool ConsoleLine(const char* text);
+
+    // For a public lobby that is filled (bot_backfill.h).
+    int Asked();            // the player's own number
+    bool CanFill();         // the mode this run is in has bots
+    void Refresh();         // the number changed; main thread
 }

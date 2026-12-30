@@ -86,6 +86,42 @@ namespace online
         uint32_t lag = 0;       // the round trip between the two players, in ms
     };
 
+    // What the lobby or match a listing stands for is doing, for a player who
+    // browses the open ones. Nothing in it says who anyone is.
+    struct LobbyNow
+    {
+        std::string map;                 // its file name ("mp_dome"); empty in the lobby
+        uint32_t people = 0, slots = 0;  // 0 slots: not known here, and the listing's own numbers stand
+        uint32_t bots = 0;
+        bool playing = false;
+    };
+    // An open lobby of this game as the relay tells of it: no player, no
+    // address, and a token that only the relay can turn into the session.
+    struct OpenLobby
+    {
+        uint64_t token = 0;
+        LobbyNow now;
+        std::string mode;   // the playlist's name; empty when it is not known
+    };
+    // How many copies of a title the relay carries, and their open lobbies.
+    struct GamePlayers
+    {
+        uint32_t title = 0, players = 0, lobbies = 0;
+    };
+    struct OpenLobbies
+    {
+        enum class State : uint8_t
+        {
+            None,      // this service has no such list, or it was not asked for
+            Looking,   // asked for, and nothing heard yet
+            Listed,
+            Silent,    // no answer: a relay older than the list, or one out of reach
+        };
+        State state = State::None;
+        std::vector<OpenLobby> lobbies;   // the most people first
+        std::vector<GamePlayers> games;
+    };
+
     // A friend running this game, as the friends screen shows them.
     struct Friend
     {
@@ -230,6 +266,16 @@ namespace online
             (void)search; (void)out;
             return false;
         }
+        // What the listed session is doing now, said with the listing.
+        virtual void Describe(const LobbyNow& now) { (void)now; }
+        // Asks for the open lobbies of this game; LobbiesOpen has them once
+        // they came, and the ones before until then. From any thread.
+        virtual void BrowseLobbies() {}
+        virtual OpenLobbies LobbiesOpen() { return {}; }
+        // Joins one by its token, the way an accepted invitation does. False
+        // when the service cannot. EnterState says what came of it.
+        virtual bool EnterLobby(uint64_t token) { (void)token; return false; }
+        virtual CodeSearch EnterState() { return CodeSearch::Idle; }
 
         // Optional: a file of the title's the service holds for everyone, so
         // that all its players have the same bytes.

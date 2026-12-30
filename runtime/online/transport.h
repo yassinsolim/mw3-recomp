@@ -54,6 +54,12 @@ namespace online
             (void)search; (void)out;
             return false;
         }
+        virtual void Describe(const LobbyNow& now) { (void)now; }
+        virtual void BrowseLobbies() {}
+        virtual OpenLobbies LobbiesOpen() { return {}; }
+        // The lobby behind a token of LobbiesOpen's, or nothing when it is
+        // gone or full: asked for by SearchResults.
+        virtual uint32_t Enter(uint64_t token) { (void)token; return 0; }
         virtual bool TitleFile(const std::string& name, std::vector<uint8_t>& out)
         {
             (void)name; (void)out;

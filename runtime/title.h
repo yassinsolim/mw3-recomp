@@ -92,6 +92,7 @@
 #define T_Cbuf_AddText         824015E0
 #define T_D3D_Present          821715A8
 #define T_D3D_ArenaWait        82160360
+#define T_R_SwapsDone          828DA6F0      // the disc's 8279B2A8
 #define T_Image_FlushMove      82902230
 #define T_DEV_PresentInterval  14000u
 #define T_DEV_ProgressBlock    11024u
@@ -141,6 +142,7 @@
 #define T_Cbuf_AddText         82365B40
 #define T_D3D_Present          8259F518
 #define T_D3D_ArenaWait        8259A058
+#define T_R_SwapsDone          826A6300      // the disc's 82684F80
 #define T_Image_FlushMove      826D4230
 #define T_DEV_PresentInterval  14000u
 #define T_DEV_ProgressBlock    11024u
@@ -197,6 +199,7 @@
 // The first of the four functions that read the progress block pointer at device+11024 as the campaign's
 // 825790D0 does (180 bytes: the size MW2's and Ghosts' arena wait have).
 #define T_D3D_ArenaWait        82110358
+#define T_R_SwapsDone          8279B2A8      // the campaign's 82684F80, word for word but for its addresses
 // The streamed images' moves: the campaign's, at the multiplayer's address.
 #define T_Image_FlushMove      827C9910
 #define T_DEV_PresentInterval  14000u
@@ -277,6 +280,9 @@
 // Black Ops' arena wait, word for word once the linker's words are masked (152 bytes); it reads the progress
 // block pointer at device+11024, as Ghosts' and Advanced Warfare's.
 #define T_D3D_ArenaWait        825790D0
+// Whether every present has been shown (swap_wait.cpp): 1 where the device's presents made less its presents shown
+// (sub_8257E040, device+16968 less device+16976) is 0. The predicate the back end gives sub_823B4918 after a present.
+#define T_R_SwapsDone          82684F80
 // The streamed images' moves (image_move.cpp), done by the GPU with a memory export: the one function with the
 // export's 0x4B021A01, (destination, source, size, flags) as Black Ops III's, whose flags it masks with 0x1F8 and
 // 8 for the striped second copy.
@@ -409,6 +415,12 @@
 #define T_MATCHRULES_BOT_CONNECT    0x20u
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
+// party_minplayers, here and in the other titles that have bots: the pointer
+// is where the call that registers the dvar puts it, and T_DVAR_CURRENT the
+// value in the dvar, as the party's code reads it (bot_backfill.cpp). The
+// dvar's first word is its name in every one.
+#define T_DATA_PartyMinPlayersDvar  0x82B86AA8u
+#define T_DVAR_CURRENT              12u
 
 // Seven of the users of "mp/unlocktable.csv" call the second (controller,
 // table, row), which fetches the controller's stats and calls the first
@@ -618,6 +630,7 @@
 #define T_Live_VerifySignedFile 8256A100  // the multiplayer's below
 #define T_D3D_Present          826EAD10   // the one caller of VdSwap
 #define T_D3D_ArenaWait        826F0530
+#define T_R_SwapsDone          82477358   // the multiplayer's 82478210 but for its addresses
 // The routines every shader the title loads goes through (shader_preload.cpp),
 // in title update 5's executable (the one this block is of): sub_826EF850 is
 // Modern Warfare 3's sub_820984F0 word for word (the leaf of fourteen that
@@ -754,6 +767,10 @@
 // makes by a call (sub_826FBAB0): the first load is [device+11024], and the
 // same tests of the position against the block's second word follow.
 #define T_D3D_ArenaWait        826FDBC0
+// Whether every present has been shown (swap_wait.cpp): 1 where the device's
+// presents made less its presents shown (sub_826F7E50, device+16968 less
+// device+16976) is 0. What the back end asks round and round after a present.
+#define T_R_SwapsDone          82478210
 // The device structure, from the flip packet writer (sub_826F7EE0), which
 // reads 11028, the present interval, 12284, 11028 and 11069 as Advanced
 // Warfare's sub_820D82E8 does, at its offsets.
@@ -880,6 +897,8 @@
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
 #define T_MATCHRULES_DEFAULTED      0x25u
+#define T_DATA_PartyMinPlayersDvar  0x82B32CF0u   // registered at 822CA904
+#define T_DVAR_CURRENT              12u
 
 // The field of view (field_of_view.cpp, MW2_FOV), as Advanced Warfare's
 // multiplayer has it. cg_fovScale's pointer is at 82A3A0D8, cg_fov's at
@@ -1133,6 +1152,8 @@
 #define T_MATCHRULES_BOT_CONNECT    0x20u
 #define T_MATCHRULES_BOT_DIFFICULTY 0x21u
 #define T_MATCHRULES_BOT_LIMIT      0x23u
+#define T_DATA_PartyMinPlayersDvar  0x82B94854u   // registered at 825DF8EC
+#define T_DVAR_CURRENT              12u
 
 // Unlocks (aw_unlock_all.cpp, MW2_UNLOCK_ALL). The four users of
 // "mp/unlocktable.csv" at 823C9D30..823CA2B8 are the menu's item checks (the
@@ -1522,6 +1543,8 @@
 // address type 0, called first thing every server frame (sub_82287400).
 #define T_SV_BotUserMoves       82286F48
 #define T_SV_BotFrameBegin      822826E0   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x82729DB0u   // registered at 821C3700
+#define T_DVAR_CURRENT          12u
 // (the address by value in r3:r4), `connect "<userinfo>"` in the server's
 // argv ("Going from CS_FREE to CS_CONNECTED"). The userinfo's protocol must
 // be 92 (cmpwi at 82281634, and the literal SV_AddTestClient formats).
@@ -1690,6 +1713,19 @@
 // address in: the set's name, 12 bytes with it, then 51 techniques.
 #define T_DB_LoadTechniqueSet    821D8598
 #define T_DB_TechniqueSetRecord  0x82745FF4u
+// Its busy waits sleep on every phone, as the campaign's below do and for the
+// same loops: the main thread's poll between two looks for a job
+// (sub_82412F28), and the render back end's round of an occlusion query's
+// count (sub_823F3348). The other Sleep(0) are the campaign's, instruction
+// for instruction: an overlapped call that is still pending (sub_822D5078) and
+// the movie decoder's lock (sub_8245B7D8). docs/switches.md has what was
+// measured. The back end's wait for the graphics chip to retire a frame
+// (T_JOB_UNTIL_RETIRED in the campaign's block) is not among them.
+#if defined(__ANDROID__)
+#define T_POLL_YIELD           2
+#define T_YIELD_SLEEP_US       100
+#define T_SLEEP0_YIELDS        1
+#endif
 
 #elif defined(WAW_TITLE)
 
@@ -1711,9 +1747,8 @@
 // query's count (sub_82405778). The other Sleep(0) are loops too, none in a
 // sound, input or network routine: an overlapped call that is still pending
 // (sub_82295028), a movie's buffer that is filling or closing (sub_82410D70)
-// and the movie decoder's lock (sub_824753D8). This executable alone: the
-// multiplayer's were not read. A sleep on Windows is a millisecond or more, so
-// not there.
+// and the movie decoder's lock (sub_824753D8). A sleep on Windows is a
+// millisecond or more, so not there.
 #if defined(__ANDROID__)
 #define T_POLL_YIELD           2
 #define T_YIELD_SLEEP_US       100
@@ -2343,6 +2378,7 @@
 // at 82206B2C. The client loop strides by 0xA2C88 and sets +0xA0C78.
 #define T_SV_BotUserMoves         82200C88
 #define T_SV_BotFrameBegin        82204148
+#define T_DATA_PartyMinPlayersDvar 0x8243C2A4u   // registered at 822C1D4C
 #define T_SV_DirectConnect        82206AA0
 #define T_SV_PROTOCOL             153u
 #define T_SV_SendClientGameState  82207690
@@ -2499,6 +2535,8 @@
 // first thing every server frame (sub_821FE7D0).
 #define T_SV_BotUserMoves       821FE6D8
 #define T_SV_BotFrameBegin      82201B90   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x8244B270u   // the lobby's "waiting for" number is this less the people in it
+#define T_DVAR_CURRENT          12u
 // (the address by value in r3:r4), `connect "<userinfo>"` in the server's
 // argv. The userinfo's protocol must be 84 (cmpwi at 8220474C, and the
 // literal SV_AddTestClient formats); no checksum and no stats version here.
@@ -3161,6 +3199,8 @@
 // SV_AddTestClient, which bots.cpp rebuilds from these.
 #define T_SV_BotUserMoves       822C87B0
 #define T_SV_BotFrameBegin      822C34A0   // what SV_BotUserMoves calls first: restarts a per-frame arena
+#define T_DATA_PartyMinPlayersDvar 0x826FA4B4u   // registered at 8218DADC
+#define T_DVAR_CURRENT          8u
 #define T_SV_DirectConnect      822C2520
 #define T_SV_ClientThink        822C18A8   // (client, usercmd*)
 #define T_SV_ClientEnterWorld   822C0C18   // (client, usercmd*): state 5 and ClientBegin
@@ -4241,6 +4281,8 @@
 // called every server frame from sub_822C2C48 and sub_822C2D70.
 #define T_SV_BotUserMoves       822C2BD8
 #define T_SV_BotFrameBegin      822BDDE8   // what SV_BotUserMoves calls first
+#define T_DATA_PartyMinPlayersDvar 0x825B1054u
+#define T_DVAR_CURRENT          12u
 #define T_SV_DirectConnect      822BC9D0   // (the address by value in r3:r4), `connect <id> "<userinfo>"` in the server's argv
 #define T_SV_SendClientGameState 822BB260  // (client): state 4
 #define T_SV_ClientThink        822BBF30   // (client, usercmd*)
@@ -4565,7 +4607,11 @@
 // with the polls sleeping as well, Shadows of Evil on an AYN Thor kept its
 // 101 to 104 frames a second and its slowest hundredth of frames came at 60
 // to 62 against 53 to 54.
-#if defined(BO3_TITLE)
+// Black Ops II's main thread and back end wait for each other in the same way
+// (sub_823B4918 and sub_823B4878 over sub_82369F80 and sub_8236A608, the
+// multiplayer's sub_8241EC90), and took 84% and 90% of a core each on an AYN
+// Thor in Angola. On a phone only, as its sleep below.
+#if defined(BO3_TITLE) || (defined(BO2_TITLE) && defined(__ANDROID__))
 #define T_POLL_YIELD           2
 #elif !defined(T_POLL_YIELD)                 // a campaign's own block may have it
 #define T_POLL_YIELD           0
@@ -4579,7 +4625,9 @@
 // came at 92.5 frames a second there with it against 101.7 without, where
 // Shadows of Evil came at 99 to 102 on an AYN Thor with it against 92 to 95
 // without.
-#if defined(BO3_TITLE) && defined(__ANDROID__)
+// Black Ops II's as well, where the wait for a present to be shown is one of
+// these yields too (swap_wait.cpp). docs/switches.md has what was measured.
+#if (defined(BO3_TITLE) || defined(BO2_TITLE)) && defined(__ANDROID__)
 #define T_YIELD_SLEEP_US       100
 #elif !defined(T_YIELD_SLEEP_US)             // a campaign's own block may have it
 #define T_YIELD_SLEEP_US       0
@@ -4609,9 +4657,8 @@
 // processor was 77% busy and the chip's frame went from 58 ms to 54.5: 18.3
 // frames a second (the contest's entry c3, its own runs).
 // Black Ops II is built as Black Ops' variant (BO1_TITLE beside BO2_TITLE),
-// but its waits are its own engine's and were read and measured on no
-// device: it keeps every device's default in this and the two below, and
-// the switches named above try Black Ops' values on it.
+// but its waits are its own engine's: they sleep on every phone (above), so
+// this and the two below are every device's.
 #if defined(BO2_TITLE)
 #define T_SMALL_POLL_YIELD     T_POLL_YIELD
 #elif defined(BO1_TITLE) && defined(__ANDROID__)
@@ -4651,8 +4698,13 @@
 // plain yield it always was, whatever this says. Black Ops III is not
 // among them: its yields sleep on every phone, and what its Sleep(0) loops
 // are has not been read.
+// Black Ops II has six, the same in both executables (the campaign's
+// addresses): two occlusion queries' counts (sub_82676A38, sub_82676AB0), the
+// pending call's (sub_822EFF00), the job system's compare-and-swap
+// (sub_8260B5D8), and a batch of work waiting for the ones before it to be
+// handed in (sub_824F6240, sub_824F91A8).
 #if defined(BO2_TITLE)
-#define T_SLEEP0_YIELDS        0
+#define T_SLEEP0_YIELDS        1
 #elif defined(BO1_TITLE) || defined(COD4_TITLE)
 #define T_SLEEP0_YIELDS        1
 #elif !defined(T_SLEEP0_YIELDS)              // a campaign's own block may have it
@@ -4730,11 +4782,10 @@
 // before it waits for an entry to be added, in microseconds; 0 never waits,
 // as on the console, where each worker has a hardware thread to itself
 // (waw_job_wait.cpp; MW2_JOB_IDLE_WAIT_US says otherwise). On a phone only,
-// where the title's threads outnumber the fast cores, and in the campaign's
-// executable, where it was measured: the multiplayer's workers go round as
-// they did (each took 74% of a core in a match in front on an AYN Thor) and
-// are stopped only while the game is held (the lap's first line).
-#if defined(T_Job_WorkerLap) && defined(__ANDROID__) && !defined(WAW_TITLE_MP)
+// where the title's threads outnumber the fast cores: measured in both of
+// World at War's executables on an AYN Thor (the multiplayer's two workers
+// took 81% of a core each in a match, and 7 to 9% with it).
+#if defined(T_Job_WorkerLap) && defined(__ANDROID__)
 #define T_JOB_IDLE_WAIT_US     100
 #else
 #define T_JOB_IDLE_WAIT_US     0

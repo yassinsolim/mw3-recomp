@@ -184,6 +184,13 @@ enum class Title(val library: String, val executable: String) {
          */
         val hasBots: Boolean = MULTIPLAYER.carried && BuildConfig.MW2_TU == "tu0" && !isBo3
 
+        /**
+         * Whether bots can fill a public lobby (runtime/bot_backfill.cpp):
+         * not Combat Training's, which are asked for before a match is made
+         * and make it one of another kind (docs/multiplayer.md).
+         */
+        val hasBotBackfill: Boolean = hasBots && !isBo1 && !isBo2
+
         /** Modern Warfare 2, either version of it. */
         val isMw2: Boolean = !isMw3 && !isCod4 && !isAw && !isBo3 && !isWaw && !isBo1 && !isBo2
 

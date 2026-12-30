@@ -23,6 +23,14 @@ interface SocialGame {
 
     /** CodeSearch's place in runtime/online/service.h. */
     fun lobbySearch(): Int
+
+    /** Asks the relay for this game's open lobbies; [liveLobbies] is its last answer, in LiveLobbies' lines. */
+    fun browseLobbies()
+    fun liveLobbies(): String
+    fun enterLobby(token: Long): Boolean
+
+    /** CodeSearch's place, for the open lobby being entered. */
+    fun enterState(): Int
 }
 
 object NativeSocialGame : SocialGame {
@@ -33,13 +41,18 @@ object NativeSocialGame : SocialGame {
     override fun lobbyCode(renew: Boolean): String = NativeBridge.nativeLobbyCode(renew)
     override fun joinLobby(code: String): Boolean = NativeBridge.nativeJoinLobbyCode(code)
     override fun lobbySearch(): Int = NativeBridge.nativeLobbyCodeState()
+    override fun browseLobbies() = NativeBridge.nativeBrowseLobbies()
+    override fun liveLobbies(): String = String(NativeBridge.nativeLiveLobbies())
+    override fun enterLobby(token: Long): Boolean = NativeBridge.nativeEnterLobby(token)
+    override fun enterState(): Int = NativeBridge.nativeEnterState()
 }
 
 /**
  * "Friends and parties" in the menu over the game: friends and what they
- * play, requests, invitations, the party, and the private lobby's code. The
- * pages are made from what the runtime's client knows and made again by
- * [tick] when that changes, so that a friend who comes online appears.
+ * play, requests, invitations, the party, the open lobbies anyone can join,
+ * and the private lobby's code. The pages are made from what the runtime's
+ * client knows and made again by [tick] when that changes, so that a friend
+ * who comes online appears.
  *
  * [ask] has the player type a code; [say] shows him a line over the game.
  */
@@ -50,13 +63,16 @@ class SocialPages(
     private val ask: (title: Int, message: Int, typed: (String) -> Unit) -> Unit,
     private val say: (String) -> Unit,
 ) {
-    /** How a page shown is made (null: what it was about is gone) and what it was made from. */
-    private class Made(val make: () -> GameMenu.Page?, val from: Pair<Long, Int>)
+    /** How a page shown is made (null: what it was about is gone), what it was made from, and whether it lists open lobbies. */
+    private class Made(val make: () -> GameMenu.Page?, val from: List<Any>, val live: Boolean)
 
     private companion object {
         // CodeSearch in runtime/online/service.h.
         const val LOOKING = 1
         const val FOUND = 2
+
+        /** Ticks between two questions to the relay while its lobbies are shown. */
+        const val BROWSE_TICKS = 5
     }
 
     private val made = IdentityHashMap<GameMenu.Page, Made>()
@@ -64,10 +80,24 @@ class SocialPages(
     /** A lobby is looked for by the code typed; found, the game needs the screen. */
     private var seeking = false
 
-    fun open() = push(::friendsPage)
+    /** An open lobby was taken and the relay is asked which it is; found, the game needs the screen. */
+    private var entering = false
+    /** The one taken last was full or closed by then. */
+    private var gone = false
+    private var sinceBrowse = 0
+
+    fun open() = push(how = ::friendsPage)
 
     /** The private lobby's code alone, for a game that is not signed in to the friends server. */
-    fun openLobby() = push(::lobbyPage)
+    fun openLobby() = push(how = ::lobbyPage)
+
+    /** The open lobbies alone, for the same game. */
+    fun openLive() {
+        game.browseLobbies()
+        sinceBrowse = 0
+        gone = false
+        push(live = true, ::livePage)
+    }
 
     /** Once a second while the game runs: the news, and the page shown when it is one of these and has changed. */
     fun tick() {
@@ -79,29 +109,41 @@ class SocialPages(
                 say(text(R.string.lobby_code_found))
             }
         }
+        if (entering && game.enterState() != LOOKING) {
+            entering = false
+            gone = game.enterState() != FOUND
+            if (!gone) {
+                menu.close()
+                say(text(R.string.lobby_code_found))
+            }
+        }
         val shown = menu.current
         if (shown == null) {
             made.clear()
             return
         }
         val old = made[shown] ?: return
+        if (old.live && ++sinceBrowse >= BROWSE_TICKS) {
+            sinceBrowse = 0
+            game.browseLobbies()
+        }
         // Not from under a finger: the row it is on would be gone before it is let go.
         if (old.from == now() || menu.isPressed) return
-        val next = make(old.make)
+        val next = make(old.live, old.make)
         if (next == null) menu.back() else menu.replace(next)
         made.remove(shown)
     }
 
-    private fun now() = game.version() to game.lobbySearch()
+    private fun now(): List<Any> = listOf(game.version(), game.lobbySearch(), game.enterState(), game.liveLobbies())
 
-    private fun make(how: () -> GameMenu.Page?): GameMenu.Page? {
+    private fun make(live: Boolean = false, how: () -> GameMenu.Page?): GameMenu.Page? {
         // Before the page is made: what changes meanwhile makes it again.
         val from = now()
-        return how()?.also { made[it] = Made(how, from) }
+        return how()?.also { made[it] = Made(how, from, live) }
     }
 
-    private fun push(how: () -> GameMenu.Page?) {
-        make(how)?.let(menu::push)
+    private fun push(live: Boolean = false, how: () -> GameMenu.Page?) {
+        make(live, how)?.let(menu::push)
     }
 
     private fun text(id: Int, vararg with: Any): String = context.getString(id, *with)
@@ -131,8 +173,9 @@ class SocialPages(
             val xuid = one.getString("xuid")
             rows += GameMenu.Entry(text(R.string.social_asks, one.getString("name"))) { push { requestPage(xuid) } }
         }
-        rows += GameMenu.Entry(text(R.string.social_party), all.optJSONObject("party")?.let { size(it) }.orEmpty()) { push(::partyPage) }
-        rows += GameMenu.Entry(text(R.string.lobby_code)) { push(::lobbyPage) }
+        rows += GameMenu.Entry(text(R.string.social_party), all.optJSONObject("party")?.let { size(it) }.orEmpty()) { push(how = ::partyPage) }
+        rows += GameMenu.Entry(text(R.string.live_lobbies)) { openLive() }
+        rows += GameMenu.Entry(text(R.string.lobby_code)) { push(how = ::lobbyPage) }
         rows += GameMenu.Entry(text(R.string.social_add)) {
             ask(R.string.social_add, R.string.social_add_ask) { code -> act("add", code) }
         }
@@ -144,7 +187,7 @@ class SocialPages(
             val xuid = one.getString("xuid")
             rows += GameMenu.Entry(one.getString("name"), text(R.string.social_waiting)) { push { askedPage(xuid) } }
         }
-        if (all.getJSONArray("blocked").length() > 0) rows += GameMenu.Entry(text(R.string.social_blocked)) { push(::blockedPage) }
+        if (all.getJSONArray("blocked").length() > 0) rows += GameMenu.Entry(text(R.string.social_blocked)) { push(how = ::blockedPage) }
         val alone = up && all.getJSONArray("friends").length() == 0
         return GameMenu.Page(text(R.string.social_title), rows, if (alone) text(R.string.social_no_friends) else "")
     }
@@ -234,7 +277,7 @@ class SocialPages(
             rows += if (xuid == me) GameMenu.Info(name, trailing = what)
             else GameMenu.Entry(name, what) { push { memberPage(xuid) } }
         }
-        rows += GameMenu.Entry(text(R.string.social_party_invite)) { push(::partyInvitePage) }
+        rows += GameMenu.Entry(text(R.string.social_party_invite)) { push(how = ::partyInvitePage) }
         if (!leading) {
             val offOn = listOf(text(R.string.state_off), text(R.string.state_on))
             rows += GameMenu.Choice(text(R.string.social_follow), offOn, if (all.getBoolean("follow")) 1 else 0) {
@@ -287,7 +330,7 @@ class SocialPages(
             },
             GameMenu.Entry(text(R.string.lobby_code_new)) {
                 game.lobbyCode(true)
-                make(::lobbyPage)?.let(menu::replace)
+                make(how = ::lobbyPage)?.let(menu::replace)
             },
         )
         val search = when (game.lobbySearch()) {
@@ -298,6 +341,38 @@ class SocialPages(
         }
         if (search != 0) rows.add(0, GameMenu.Info(text(search)))
         return GameMenu.Page(text(R.string.lobby_code), rows, text(R.string.lobby_code_hint))
+    }
+
+    private fun livePage(): GameMenu.Page {
+        val live = LiveLobbies.parse(game.liveLobbies())
+        val rows = mutableListOf<GameMenu.Row>()
+        if (entering) rows += GameMenu.Info(text(R.string.lobby_code_looking))
+        else if (gone) rows += GameMenu.Info(text(R.string.live_lobbies_gone))
+        for (one in live.lobbies) {
+            val name = listOf(one.mode.ifEmpty { title(live.title) }, one.place).filter { it.isNotEmpty() }.joinToString(" \u00b7 ")
+            val places = "${one.people}/${one.slots}"
+            rows += GameMenu.Entry(
+                text(if (one.playing) R.string.social_in_match else R.string.social_in_lobby, name),
+                if (one.bots > 0) text(R.string.live_lobbies_bots, places, one.bots) else places,
+            ) {
+                gone = false
+                entering = game.enterLobby(one.token)
+                if (!entering) say(text(R.string.social_not_now))
+            }
+        }
+        if (live.lobbies.isEmpty()) rows += GameMenu.Info(
+            text(
+                when (live.state) {
+                    LiveLobbies.LOOKING -> R.string.live_lobbies_asking
+                    LiveLobbies.LISTED -> R.string.live_lobbies_none
+                    else -> R.string.live_lobbies_silent
+                },
+            ),
+        )
+        // This game first, then the others by how many play them.
+        for (one in live.games.filter { it.players > 0 }.sortedWith(compareBy({ it.title != live.title }, { -it.players })))
+            rows += GameMenu.Info(title(one.title), trailing = text(R.string.live_lobbies_players, one.players))
+        return GameMenu.Page(text(R.string.live_lobbies), rows, if (live.lobbies.isEmpty()) "" else text(R.string.live_lobbies_hint))
     }
 
     /** A row that puts the player into another's lobby: the game needs the screen for it. */
