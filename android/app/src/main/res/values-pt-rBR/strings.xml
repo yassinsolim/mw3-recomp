@@ -8,6 +8,7 @@
     <string name="entry_mods">MODS</string>
     <string name="entry_tu6">BAIXAR VERSÃO TU6</string>
     <string name="entry_tu0">BAIXAR VERSÃO TU0</string>
+    <string name="mods_own_files">O app não inclui nem baixa mods. Isto serve apenas para arquivos de mods compatíveis que você já tem.</string>
     <string name="mods_detail_phone">Mapas, armas e modos extras para a versão do jogo desta instalação: os arquivos .ff, .pak e .bik são copiados para a pasta do jogo. Mods de script (Modern Warfare 3) vão na pasta mods dentro da pasta do jogo, uma pasta por mod com seus scripts .gsc, e rodam quando o mods.txt de lá lista o nome da pasta; apague a linha para desligar um mod. Plugins do console não são alterados.</string>
     <string name="tu6_detail_phone">O Title Update 6, que os mods exigem, como um app separado ao lado deste (MW2 Campanha TU6 / MW2 Multijogador TU6) na página de versões. O TU6 só joga com TU6, nunca com esta versão de disco (TU0). O app TU6 instala a partir do mesmo disco e depois baixa a atualização sozinho.</string>
     <string name="tu0_detail_phone">A versão de disco, com a qual os celulares e o crossplay começaram, como um app separado ao lado deste na página de versões. Ela só joga com cópias da versão de disco, nunca com esta, que tem o title update.</string>
@@ -232,7 +233,7 @@
     <string name="fov_hint">85° é recomendado para telas de celular ultrawide 20:9. (65° era o FOV original do console em 16:9).</string>
     <string name="fps_limit">Limite de quadros: %1$d FPS</string>
     <string name="fps_limit_auto">Limite de FPS: Automático (%1$d, ou o máximo que este aparelho mantém)</string>
-    <string name="fps_limit_hint">O Automático começa na taxa da tela e se ajusta ao que este aparelho mantém; um número é mantido aconteça o que acontecer. O modo de energia pode definir uma taxa menor. Só são oferecidas as taxas que esta tela consegue exibir.</string>
+    <string name="fps_limit_hint">O Automático começa na taxa da tela e se ajusta ao que este aparelho mantém; um número é mantido aconteça o que acontecer. O modo de energia pode definir uma taxa menor. Só são oferecidas as taxas que esta tela consegue exibir. 40 fica uniforme em uma tela de 120 Hz e 45 em uma de 90 Hz; em outras telas, parecem menos uniformes.</string>
     <string name="section_power_mode">Modo de energia</string>
     <string name="power_balanced">Equilibrado</string>
     <string name="power_balanced_line">60 quadros por segundo quando o limite de FPS está no Automático; menus a %1$d</string>

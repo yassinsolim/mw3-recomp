@@ -12,7 +12,7 @@
     <string name="build_name_campaign">tryb wieloosobowy</string>
     <string name="build_name_multiplayer">zombie</string>
     <string name="install_mode_copy_hint">Ok. 4 GB w pamięci wewnętrznej urządzenia i minuta lub dwie. Potem obraz lub folder nie jest już potrzebny.</string>
-    <string name="dlc_detail_update">Twoja własna aktualizacja, Compatibility Packs i pakiety map, skopiowane z dysku twojego Xbox 360. Aplikacja ich nie zawiera i niczego nie pobiera.</string>
+    <string name="dlc_detail_update">Twoja własna aktualizacja, Compatibility Packs i pakiety map, skopiowane z dysku twojego Xbox 360. Aplikacja ich nie zawiera i niczego nie pobiera. Dodatek Zombies Chronicles nigdy nie ukazał się na Xbox 360, więc nie można go dodać.</string>
     <string name="dlc_hint_update">Skopiuj folder Content\\0000000000000000\\4156091D z dysku konsoli (pendrive Xbox 360 albo dysk w PC) i wybierz go tutaj lub wybierz pliki w nim: najnowsza aktualizacja tytułu (plik tu00000005_00000000, dokładnie 116 740 096 bajtów) jest w 000B0000, a Compatibility Packs 1 i 2, których gra też potrzebuje, w 00000002 razem z pakietami map (The Giant, Awakening). Pliki pozostają twoje i są tylko odczytywane. Przytrzymaj pozycję, aby ją usunąć.</string>
     <string name="dlc_none">Na razie nic tu nie ma. Gra potrzebuje najnowszej aktualizacji tytułu (dokładnie 116 740 096 bajtów) oraz pakietów zgodności (Compatibility Packs) 1 i 2.</string>
     <string name="dlc_ready">Pakiety (%1$d) i aktualizacja gry są na miejscu, a kod gry jest zbudowany: gra uruchamia się z launchera. Dodane tu dodatki z mapami pojawią się w menu gry przy następnym uruchomieniu; nic nie trzeba dla nich ponownie budować.</string>

@@ -8,6 +8,7 @@
     <string name="entry_mods">모드</string>
     <string name="entry_tu6">TU6 빌드 받기</string>
     <string name="entry_tu0">TU0 빌드 받기</string>
+    <string name="mods_own_files">앱에는 모드가 들어 있지 않고 다운로드하지도 않아요. 이미 가지고 있는 호환 모드 파일만을 위한 기능이에요.</string>
     <string name="mods_detail_phone">이 설치본의 게임 버전용 추가 맵, 무기, 모드입니다. .ff, .pak, .bik 파일이 게임 폴더로 복사됩니다. 스크립트 모드(Modern Warfare 3)는 게임 폴더 안의 mods 폴더에 모드마다 폴더 하나씩 .gsc 스크립트와 함께 넣으면 되고, 그곳의 mods.txt에 폴더 이름이 적혀 있으면 실행됩니다. 모드를 끄려면 해당 줄을 지우세요. 콘솔용 플러그인은 건드리지 않습니다.</string>
     <string name="tu6_detail_phone">모드에 필요한 타이틀 업데이트 6은 릴리스 페이지에서 이 앱과 별도의 앱(MW2 캠페인 TU6 / MW2 멀티플레이 TU6)으로 받을 수 있어요. TU6는 TU6끼리만 플레이할 수 있고, 이 디스크 버전(TU0) 빌드와는 함께 플레이할 수 없어요. TU6 앱은 같은 디스크로 설치한 뒤 업데이트를 직접 다운로드해요.</string>
     <string name="tu0_detail_phone">휴대폰 지원과 크로스플레이가 처음 시작된 디스크 버전 빌드는 릴리스 페이지에서 이 앱과 별도의 앱으로 받을 수 있어요. 디스크 버전끼리만 플레이할 수 있고, 이 타이틀 업데이트 버전과는 함께 플레이할 수 없어요.</string>
@@ -232,7 +233,7 @@
     <string name="fov_hint">20:9 울트라와이드 모바일 화면에는 85°를 권장해요. (원래 16:9 콘솔 FOV는 65°였어요.)</string>
     <string name="fps_limit">프레임 제한: %1$d FPS</string>
     <string name="fps_limit_auto">프레임 제한: 자동(%1$d 또는 이 기기가 유지할 수 있는 최고 속도)</string>
-    <string name="fps_limit_hint">자동은 화면 주사율에서 시작해 이 기기가 유지할 수 있는 값으로 맞춰져요. 숫자를 고르면 어떤 상황에서도 그 값을 유지해요. 전원 모드가 더 낮은 값을 정할 수 있어요. 이 화면이 표시할 수 있는 주사율만 선택할 수 있어요.</string>
+    <string name="fps_limit_hint">자동은 화면 주사율에서 시작해 이 기기가 유지할 수 있는 값으로 맞춰져요. 숫자를 고르면 어떤 상황에서도 그 값을 유지해요. 전원 모드가 더 낮은 값을 정할 수 있어요. 이 화면이 표시할 수 있는 주사율만 선택할 수 있어요. 40은 120Hz 화면에서, 45는 90Hz 화면에서 고르게 표시돼요. 다른 화면에서는 덜 고르게 보여요.</string>
     <string name="section_power_mode">전원 모드</string>
     <string name="power_balanced">균형</string>
     <string name="power_balanced_line">FPS 제한이 자동이면 초당 60프레임, 메뉴는 %1$d프레임</string>

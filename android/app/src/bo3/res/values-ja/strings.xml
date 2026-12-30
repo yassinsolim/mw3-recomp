@@ -12,7 +12,7 @@
     <string name="build_name_campaign">マルチプレイヤー</string>
     <string name="build_name_multiplayer">ゾンビ</string>
     <string name="install_mode_copy_hint">デバイス本体のストレージに約4 GB、1～2分かかります。コピー後はイメージやフォルダーは不要です。</string>
-    <string name="dlc_detail_update">Xbox 360 のハードディスクからコピーした、お持ちのタイトルアップデート、Compatibility Pack、マップパックです。アプリには含まれておらず、ダウンロードもしません。</string>
+    <string name="dlc_detail_update">Xbox 360 のハードディスクからコピーした、お持ちのタイトルアップデート、Compatibility Pack、マップパックです。アプリには含まれておらず、ダウンロードもしません。Zombies Chronicles は Xbox 360 では発売されていないため、追加できません。</string>
     <string name="dlc_hint_update">本体のハードディスク（Xbox 360 のUSBドライブ、またはPCに接続したディスク）から Content\\0000000000000000\\4156091D フォルダーをコピーしてここで選ぶか、中のファイルを選んでください。最新のタイトルアップデート（ファイル tu00000005_00000000、ちょうど116,740,096バイト）は 000B0000 に、ゲームに必要な Compatibility Pack 1・2 はマップパック（The Giant、Awakening）と一緒に 00000002 にあります。ファイルはお客様のもので、読み取りのみ行います。項目を長押しすると削除できます。</string>
     <string name="dlc_none">まだ何もありません。このゲームには最新のタイトルアップデート（ちょうど116,740,096バイト）と互換パック1・2が必要です。</string>
     <string name="dlc_ready">%1$d個のパッケージとタイトルアップデートがそろい、ゲームコードもビルド済みです。ランチャーからゲームを起動できます。ここで追加したマップパックは、次回起動時にゲーム内メニューに表示されます。再ビルドは不要です。</string>

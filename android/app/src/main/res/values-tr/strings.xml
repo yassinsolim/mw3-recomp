@@ -8,6 +8,7 @@
     <string name="entry_mods">MODLAR</string>
     <string name="entry_tu6">TU6 SÜRÜMÜNÜ AL</string>
     <string name="entry_tu0">TU0 SÜRÜMÜNÜ AL</string>
+    <string name="mods_own_files">Uygulamada mod yoktur ve uygulama mod indirmez. Burası yalnızca zaten sahip olduğun uyumlu mod dosyaları içindir.</string>
     <string name="mods_detail_phone">Bu kurulumun oyun sürümü için ek haritalar, silahlar ve modlar: .ff, .pak ve .bik dosyaları oyun klasörüne kopyalanır. Betik modları (Modern Warfare 3) oyun klasöründeki mods klasörüne gider; her mod .gsc betikleriyle kendi klasöründe durur ve oradaki mods.txt klasörün adını içerdiğinde çalışır. Bir modu kapatmak için o satırı sil. Konsol eklentilerine dokunulmaz.</string>
     <string name="tu6_detail_phone">Modların ihtiyaç duyduğu Title Update 6, sürümler sayfasında bu uygulamanın yanında ayrı bir uygulama olarak (MW2 Senaryo TU6 / MW2 Çok Oyunculu TU6) bulunur. TU6 yalnızca TU6 ile oynar, bu disk sürümü (TU0) derlemesiyle asla. TU6 uygulaması aynı diskten kurulur, sonra güncellemeyi kendisi indirir.</string>
     <string name="tu0_detail_phone">Telefonların ve çapraz oyunun başladığı disk sürümü derlemesi, sürümler sayfasında bu uygulamanın yanında ayrı bir uygulama olarak bulunur. Yalnızca disk sürümü kopyalarla oynar, bu başlık güncellemeli sürümle asla.</string>
@@ -232,7 +233,7 @@
     <string name="fov_hint">20:9 ultra geniş mobil ekranlar için 85° önerilir. (Orijinal 16:9 konsol FOV\'u 65° idi.)</string>
     <string name="fps_limit">Kare hızı sınırı: %1$d FPS</string>
     <string name="fps_limit_auto">Kare hızı sınırı: Otomatik (%1$d veya bu cihazın koruyabildiği en yüksek)</string>
-    <string name="fps_limit_hint">Otomatik, ekranın hızıyla başlar ve bu cihazın koruyabildiği hıza yerleşir; bir sayı seçersen ne olursa olsun o tutulur. Güç modu daha düşük bir hız belirleyebilir. Yalnızca bu ekranın gösterebildiği hızlar sunulur.</string>
+    <string name="fps_limit_hint">Otomatik, ekranın hızıyla başlar ve bu cihazın koruyabildiği hıza yerleşir; bir sayı seçersen ne olursa olsun o tutulur. Güç modu daha düşük bir hız belirleyebilir. Yalnızca bu ekranın gösterebildiği hızlar sunulur. 40, 120 Hz ekranda; 45 ise 90 Hz ekranda düzgün görünür. Diğer ekranlarda daha az düzgün görünürler.</string>
     <string name="section_power_mode">Güç modu</string>
     <string name="power_balanced">Dengeli</string>
     <string name="power_balanced_line">FPS sınırı Otomatik iken saniyede 60 kare; menüler %1$d kare</string>

@@ -24,6 +24,14 @@ object FrameRates {
     /** The caps offered on every screen that has a mode that fast. */
     val LIMITS = listOf(30, 60, 90, 120)
 
+    /**
+     * The caps between 30 and 60, offered on every screen of 60 Hz or more: for a device that
+     * keeps more than 30 and not 60. 40 is even on a 120 Hz mode and 45 on a 90 Hz one; on others
+     * a frame is shown for one blank and two by turns. The player's choice only: Auto's steps
+     * ([steps]) are the rates the screen shows evenly.
+     */
+    val MIDDLE_LIMITS = listOf(40, 45)
+
     /** The caps a small chip is offered as well. */
     val SMALL_LIMITS = listOf(20, 25)
 
@@ -42,13 +50,15 @@ object FrameRates {
 
     /**
      * The caps offered, slowest first: [LIMITS] up to the screen's
-     * [fastest], on a small chip [SMALL_LIMITS], and the one saved (`saved`,
+     * [fastest], [MIDDLE_LIMITS] where that is 60 or more, on a small chip
+     * [SMALL_LIMITS], and the one saved (`saved`,
      * 0 for none) whatever it is.
      */
     fun limits(modes: List<Float>, small: Boolean, saved: Int): List<Int> {
         val top = fastest(modes)
         val slow = if (small) SMALL_LIMITS else emptyList()
-        return (slow + LIMITS.filter { it <= top } + listOf(saved).filter { it > 0 }).distinct().sorted()
+        val middle = if (top >= 60) MIDDLE_LIMITS else emptyList()
+        return (slow + LIMITS.filter { it <= top } + middle + listOf(saved).filter { it > 0 }).distinct().sorted()
     }
 
     /**

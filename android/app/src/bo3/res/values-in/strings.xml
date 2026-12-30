@@ -12,7 +12,7 @@
     <string name="build_name_campaign">multiplayer</string>
     <string name="build_name_multiplayer">zombies</string>
     <string name="install_mode_copy_hint">Sekitar 4 GB di penyimpanan internal perangkat, dan satu atau dua menit. Setelah itu image atau folder tidak diperlukan lagi.</string>
-    <string name="dlc_detail_update">Title update, Compatibility Pack, dan map pack milik Anda sendiri, disalin dari hard disk Xbox 360 Anda. Aplikasi ini tidak menyertakan dan tidak mengunduh apa pun.</string>
+    <string name="dlc_detail_update">Title update, Compatibility Pack, dan map pack milik Anda sendiri, disalin dari hard disk Xbox 360 Anda. Aplikasi ini tidak menyertakan dan tidak mengunduh apa pun. Zombies Chronicles tidak pernah dirilis untuk Xbox 360, jadi tidak dapat ditambahkan.</string>
     <string name="dlc_hint_update">Salin folder Content\\0000000000000000\\4156091D dari hard disk konsol Anda (drive USB Xbox 360, atau disk yang dipasang di PC) lalu pilih di sini, atau pilih file di dalamnya: title update terbaru (file tu00000005_00000000, tepat 116.740.096 byte) ada di 000B0000, dan Compatibility Pack 1 dan 2, yang juga dibutuhkan game, ada di 00000002 bersama map pack (The Giant, Awakening). File tetap milik Anda dan hanya dibaca. Tahan entri untuk menghapusnya.</string>
     <string name="dlc_none">Belum ada apa-apa di sini. Game ini memerlukan title update terbaru (tepat 116.740.096 byte) serta Compatibility Pack 1 dan 2.</string>
     <string name="dlc_ready">%1$d paket dan title update sudah ada, dan kode game sudah dibuat: game dimulai dari launcher. Map pack yang ditambahkan di sini akan muncul di menu game saat dimulai berikutnya; tidak ada yang perlu dibuat ulang.</string>
