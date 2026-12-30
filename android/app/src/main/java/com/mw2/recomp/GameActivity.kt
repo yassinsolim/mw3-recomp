@@ -4,7 +4,6 @@ import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.ActivityManager
 import android.content.BroadcastReceiver
-import android.content.ComponentCallbacks2
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
@@ -3044,16 +3043,9 @@ class GameActivity : PadActivity(), NativeListener {
 
     override fun onTrimMemory(level: Int) {
         super.onTrimMemory(level)
-        // The texture cache is the only thing here big enough to be worth
-        // giving back, and it can rebuild what it drops
-        // (runtime/android/perf.cpp).
-        // UI_HIDDEN (20) says the window went away, not that memory is
-        // short, and it arrives on every switch away. It is passed on so the
-        // runtime can say so in the log, but the levels that mean pressure
-        // while running are RUNNING_LOW and RUNNING_CRITICAL.
-        if (NativeBridge.isLoaded() && level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW) {
-            NativeBridge.nativeTrimMemory(level)
-        }
+        // What the runtime gives back it can rebuild: textures, the staging
+        // of their uploads, shaders no draw has taken (android/perf.cpp).
+        if (MemoryTrim.tellsRuntime(level, NativeBridge.isLoaded())) NativeBridge.nativeTrimMemory(level)
     }
 
     override fun onDestroy() {

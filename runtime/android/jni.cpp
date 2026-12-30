@@ -567,8 +567,7 @@ MW2_NATIVE(jstring, nativePerformance)(JNIEnv* env, jobject)
                   unsigned(android::audio::CushionFrames() * 256 * 1000 / 48000),
                   unsigned(android::audio::DeviceFrames() * 256 * 1000 / 48000));
     text += line;
-    std::snprintf(line, sizeof line, "textures: %.0f MB held\n", double(vk::textures::LiveBytes()) / (1024.0 * 1024.0));
-    text += line;
+    text += android::perf::MemoryLine() + "\n";
     return FromString(env, text);
 }
 
