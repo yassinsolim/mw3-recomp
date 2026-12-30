@@ -155,6 +155,13 @@ namespace
         Check(NewCode() != code, "and the next is another");
         Check(Read("abcd efgh") == "ABCD-EFGH" && Read("abcdefgh") == "ABCD-EFGH", "any case, any gap");
         Check(Read("oOiI-lL00") == "0011-1100", "letters that look like digits are the digits");
+        // A code copied out of a message comes with what the message has around and inside it: a line's end,
+        // a tab, a non-breaking space, a hyphen of another kind, a mark with no width.
+        for (const char* pasted : { "abcd-efgh\n", "\tabcd-efgh\r\n", "ABCD\xc2\xa0" "EFGH", "ABCD\xe2\x80\x91" "EFGH",
+                                    "ABCD\xe2\x80\x93" "EFGH", "ABCD\xe2\x88\x92" "EFGH", "\xef\xbb\xbf" "ABCD-EFGH",
+                                    "ABCD\xe2\x80\x8b-EFGH", "ABCD\xe2\x80\xaf" "EFGH" })
+            Check(Read(pasted) == "ABCD-EFGH", std::string("a pasted code is the code: ") + pasted);
+        Check(Read("ABCD\xe2\x80\xa2" "EFGH").empty(), "a bullet is no gap");
         for (const char* bad : { "", "ABCD-EFG", "ABCD-EFGHJ", "ABCD-EFGU", "ABCD_EFGH!", "\xc3\xa9\xc3\xa9\xc3\xa9\xc3\xa9" })
             Check(Read(bad).empty(), std::string("no code: ") + bad);
         const Key key = KeyOf("ABCD-EFGH");
