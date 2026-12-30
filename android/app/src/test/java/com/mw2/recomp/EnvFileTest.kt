@@ -60,9 +60,9 @@ class EnvFileTest {
         } finally {
             file.delete()
         }
-        assertEquals("1", EnvFile.value(listOf("﻿MW2_SMALL_GPU=1"), "MW2_SMALL_GPU"))
+        assertEquals("1", EnvFile.value(listOf("\uFEFFMW2_SMALL_GPU=1"), "MW2_SMALL_GPU"))
         // Only before the first line: elsewhere it is part of the line, as the runtime has it.
-        assertNull(EnvFile.value(listOf("MW2_A=1", "﻿MW2_SMALL_GPU=1"), "MW2_SMALL_GPU"))
+        assertNull(EnvFile.value(listOf("MW2_A=1", "\uFEFFMW2_SMALL_GPU=1"), "MW2_SMALL_GPU"))
     }
 
     @Test
