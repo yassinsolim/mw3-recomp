@@ -364,28 +364,24 @@ int main()
         Check(vk::record_block::kArm == kArm, "a Mali is vendor 0x13B5");
         Ask("");
         Check(Asked() == -1, "unset, the switch says nothing");
-        Check(On(true, Asked(), kArm, false), "unset: a Mali with the form has the block");
-        Check(!On(false, Asked(), kArm, false), "unset: a Mali without the form has no block");
-        Check(On(true, Asked(), kQualcomm, true), "unset: an Adreno under Turnip with the form has the block");
-        Check(!On(false, Asked(), kQualcomm, true), "unset: a Turnip that reads a record a subgroup has no block");
+        Check(On(true, Asked(), kArm), "unset: a Mali with the form has the block");
+        Check(!On(false, Asked(), kArm), "unset: a Mali without the form has no block");
         for (uint32_t vendor : { kQualcomm, kNvidia, kImagination, 0u })
-            Check(!On(true, Asked(), vendor, false) && !On(false, Asked(), vendor, false),
-                  "unset: vendor " + std::to_string(vendor) + "'s own driver has no block");
+            Check(!On(true, Asked(), vendor) && !On(false, Asked(), vendor),
+                  "unset: vendor " + std::to_string(vendor) + " has no block");
         Ask("0");
         Check(Asked() == 0, "0 is read as off");
-        Check(!On(true, Asked(), kArm, false), "0: a Mali fetches a pixel again");
-        Check(!On(true, Asked(), kQualcomm, true), "0: a Turnip fetches a pixel again");
-        Check(!On(true, Asked(), kQualcomm, false), "0: another chip has no block");
+        Check(!On(true, Asked(), kArm), "0: a Mali fetches a pixel again");
+        Check(!On(true, Asked(), kQualcomm), "0: another chip has no block");
         Ask("1");
         Check(Asked() == 1, "1 is read as on");
-        Check(On(true, Asked(), kArm, false), "1: a Mali has the block");
+        Check(On(true, Asked(), kArm), "1: a Mali has the block");
         for (uint32_t vendor : { kQualcomm, kNvidia, kImagination, 0u })
-            Check(On(true, Asked(), vendor, false), "1: vendor " + std::to_string(vendor) + " with the form has the block");
+            Check(On(true, Asked(), vendor), "1: vendor " + std::to_string(vendor) + " with the form has the block");
         for (uint32_t vendor : { kArm, kQualcomm })
-            Check(!On(false, Asked(), vendor, true), "1: no block without the form, vendor " + std::to_string(vendor));
+            Check(!On(false, Asked(), vendor), "1: no block without the form, vendor " + std::to_string(vendor));
         Ask("");
-        Check(Asked() == -1 && On(true, Asked(), kArm, false) && !On(true, Asked(), kQualcomm, false),
-              "unset again, as at first");
+        Check(Asked() == -1 && On(true, Asked(), kArm) && !On(true, Asked(), kQualcomm), "unset again, a Mali's alone");
     }
 
     // A vertex program is the same module either way.

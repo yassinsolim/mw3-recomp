@@ -9,7 +9,8 @@ New
 - Skyth K56 (Mali-G57): Operation 40 went from 9.2 to 11.6 FPS with the graphics clock held low.
 - When the 3D picture is drawn smaller, much less of its bottom edge is cut off.
 - One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Performance counter in six places. Sound that fails to start is retried.
+- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert. Sound that fails to start is retried.
+- Fixed: settings could reset at the first start after an update.
 
 Known issues
 - Friends and lobby codes were tried on two devices only in Call of Duty 4, not over Wi-Fi.

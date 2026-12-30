@@ -1,5 +1,6 @@
 #include "settings.h"
 #include "../runtime/gpu/vulkan/msaa_choice.h"
+#include "../runtime/kernel/durable.h"
 #include "../runtime/render_size.h"
 
 #include <algorithm>
@@ -9,32 +10,72 @@
 #include <iterator>
 #include <map>
 #include <optional>
+#include <set>
 #include <string>
 #include <utility>
+#include <vector>
 
 namespace
 {
     constexpr const char* kFile = ".env";
     // Every line, so the ones a player wrote by hand are written back.
     std::map<std::string, std::string> g_kept;
+    // The file as it was read, line by line: the order the player gave it, and
+    // the comments and blank lines between.
+    std::vector<std::string> g_lines;
 
+    // The name a line sets; none for a comment, a blank line or text with no =.
+    std::optional<std::string> NameOf(const std::string& line)
+    {
+        const size_t first = line.find_first_not_of(" \t");
+        if (first == std::string::npos || line[first] == '#') return std::nullopt;
+        const size_t equals = line.find('=');
+        if (equals == std::string::npos) return std::nullopt;
+        return line.substr(0, equals);
+    }
+
+    // The file is written whole beside itself and renamed over the old one
+    // (kernel::WriteFileAtomically), so that a disk that fills or a power cut
+    // part-way leaves the file the player had, not a cut-off one. Each change
+    // is made where its line is; what the launcher took away is gone, what it
+    // added is at the end, and the player's comments stay where they were.
     void Save()
     {
-        std::ofstream file(kFile, std::ios::trunc);
-        for (const auto& [name, value] : g_kept) file << name << '=' << value << '\n';
+        std::string text;
+        std::vector<std::string> lines;
+        std::set<std::string> written;
+        auto add = [&](std::string line) {
+            text += line;
+            text += '\n';
+            lines.push_back(std::move(line));
+        };
+        for (const std::string& line : g_lines)
+        {
+            const std::optional<std::string> name = NameOf(line);
+            if (!name) { add(line); continue; }
+            const auto kept = g_kept.find(*name);
+            if (kept != g_kept.end() && written.insert(*name).second) add(*name + '=' + kept->second);
+        }
+        for (const auto& [name, value] : g_kept)
+            if (!written.count(name)) add(name + '=' + value);
+        g_lines = std::move(lines);
+        if (!kernel::WriteFileAtomically(kFile, text.data(), text.size()))
+            std::fprintf(stderr, "settings: %s could not be written; the change lasts until the launcher is closed\n", kFile);
     }
 }
 
 void settings::Load()
 {
+    g_kept.clear();
+    g_lines.clear();
     std::ifstream file(kFile);
     for (std::string line; std::getline(file, line);)
     {
         while (!line.empty() && (line.back() == '\r' || line.back() == ' ')) line.pop_back();
-        const size_t equals = line.find('=');
-        if (equals == std::string::npos) continue;
-        const std::string name = line.substr(0, equals), value = line.substr(equals + 1);
-        g_kept[name] = value;
+        g_lines.push_back(line);
+        const std::optional<std::string> name = NameOf(line);
+        if (!name) continue;
+        g_kept[*name] = line.substr(name->size() + 1);
     }
 }
 
