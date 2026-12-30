@@ -279,7 +279,7 @@ Trims sent by hand on the same phone (`am send-trim-memory`, one run of 265 seco
 | 200, `sp_warlord`, in play | `RUNNING_LOW` (10) | 384 MB | 1732 | 1476 | 4338 |
 | 235, `sp_warlord`, in play | `RUNNING_CRITICAL` (15) | 192 MB | 1583 | 1483 | none left |
 
-The game stayed at 60 frames a second in the 11 seconds after both trims in play (lowest second 55), pictures taken 3 to 20 seconds after them show nothing missing, and it ran to its deadline without a crash or a lost device. After the first trim the budget went back to 384 MB after 60 seconds and to 768 MB after 122.
+The game stayed at 60 frames a second or more in each of the 11 seconds after both trims in play, pictures taken 3 to 20 seconds after them show nothing missing, and it ran to its deadline without a crash or a lost device. After the first trim the budget went back to 384 MB after 60 seconds and to 768 MB after 122.
 
 ### Staying Alive in the Background (`GameService.kt`)
 A run is the largest thing on the phone: the guest's 512 MB bank, the upload arena and the texture cache. Stepping out to a message stops the activity, and a stopped activity's process drops to Android's cached bucket, where it can be frozen and then killed — and the whole load starts again. `GameService` is a foreground service declared in the `:game` process with type `specialUse`, so it holds the run's process above the low-memory killer for as long as the game is up, and its notification says why it is there. (Created on Android 8+ only; Android 14 takes a foreground service only for a type the manifest names, hence `specialUse` with its subtype property.)
