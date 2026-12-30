@@ -1,0 +1,146 @@
+# Call of Duty 4: Modern Warfare, the multiplayer as title update 4 makes it
+# (version 0.0.4.1: the update's default_mp.xexp applied to the USA/Europe
+# disc's default_mp.xex, docs/title-updates.md). Every address was found from
+# the disc's executable (config/COD4MP.toml): each helper is the function of
+# the same bytes in the update's image but for linker-filled immediates and
+# branch targets, and the same callers call it. The jump tables' leaf
+# functions that the update moved or changed are tools/fixbounds.py's.
+# The image's SHA-256: 6c58f02231ca9f42107d1c31465827c0f80313f1dba1e924830c3ad4934ef4a9
+# (the executable's, as the patch makes it of that disc:
+# bd43df5e688b9f0e9774c8078198aa73a3087603de63c09e1a1a1067dc9a6669).
+
+[main]
+file_path = "../cod4/tu4/default_mp.xex"
+out_directory_path = "../ppc_cod4_mp_tu4"
+switch_table_file_path = "cod4mp_switch_tables.tu4.toml"
+
+skip_lr = false
+skip_msr = false
+ctr_as_local = true
+xer_as_local = true
+reserved_as_local = true
+cr_as_local = true
+non_argument_as_local = true
+non_volatile_as_local = true
+
+# The C runtime's register save/restore helpers.
+restgprlr_14_address = 0x82121310
+savegprlr_14_address = 0x821212C0
+restfpr_14_address   = 0x8212161C
+savefpr_14_address   = 0x821215D0
+restvmx_14_address   = 0x8236D6C8
+savevmx_14_address   = 0x8236D430
+restvmx_64_address   = 0x8236D75C
+savevmx_64_address   = 0x8236D4C4
+
+# The C runtime's setjmp and longjmp (Com_Error leaves an error by longjmp).
+setjmp_address  = 0x82121940
+longjmp_address = 0x8211E820
+
+# Leaf functions (no stack frame, hence absent from .pdata) that contain jump
+# tables. The analyser ends them early because a table dispatch looks like a
+# tail call. Extents derived by tools/fixbounds.py (MW2_TITLE=cod4mptu4) from bl
+# targets, padding runs and the tables' own case labels.
+functions = [
+    { address = 0x820A1CE8, size = 0x284 },
+    { address = 0x820E9B80, size = 0xA8 },
+    { address = 0x82133A28, size = 0x104 },
+    { address = 0x82141D90, size = 0xB0 },
+    { address = 0x82180660, size = 0xBC },
+    { address = 0x82181098, size = 0x160 },
+    { address = 0x821836E8, size = 0x178 },
+    { address = 0x821839D8, size = 0x63C },
+    { address = 0x8218C188, size = 0xBC },
+    { address = 0x8218D510, size = 0x90 },
+    { address = 0x8218EDC8, size = 0x26C },
+    { address = 0x821A3E70, size = 0xC0 },
+    { address = 0x821A8BB0, size = 0x448 },
+    { address = 0x821D1648, size = 0x160 },
+    { address = 0x821D1B08, size = 0x198 },
+    { address = 0x821D1CA0, size = 0x1FC },
+    { address = 0x821DCAA8, size = 0x80 },
+    { address = 0x821DD668, size = 0x74 },
+    { address = 0x821E38C0, size = 0xB0 },
+    { address = 0x821E9DD0, size = 0xD4 },
+    { address = 0x821F7C10, size = 0xA8 },
+    { address = 0x822249C8, size = 0x26C },
+    { address = 0x82235348, size = 0xB4 },
+    { address = 0x82244C30, size = 0x108 },
+    { address = 0x8229E048, size = 0xB4 },
+    { address = 0x822B3518, size = 0xE4 },
+    { address = 0x822B3600, size = 0xE8 },
+    { address = 0x822B36E8, size = 0x240 },
+    { address = 0x822E8190, size = 0x1F0 },
+    { address = 0x82301D40, size = 0x64 },
+    { address = 0x8230EFE0, size = 0x84 },
+    { address = 0x823125F0, size = 0x288 },
+    { address = 0x82315200, size = 0x6C },
+    { address = 0x8232B498, size = 0x8C },
+    { address = 0x8232C320, size = 0x154 },
+    { address = 0x82346338, size = 0x64 },
+    { address = 0x82366B38, size = 0x78 },
+    { address = 0x82366BB0, size = 0x78 },
+]
+
+# Two AltiVec instructions the pinned recompiler does not know (it has only
+# their VMX128 forms; MW2 and MW3 never use the plain ones): vandc and vctuxs,
+# nine instructions in three functions. Each is replaced by a function of the
+# runtime (runtime/recomp/ppc_extra_instructions.cpp) and stepped over, which leaves the
+# recompiler, and with it the other titles' game-library statements, as it is.
+# The recompiler declares a hook with its registers as the parameters' names,
+# so one whose result goes where an operand came from has a form of its own.
+# The recompiler still reports each as unrecognised; nothing is emitted for it.
+
+[[midasm_hook]]
+name = "PpcVandc"
+address = 0x820B2EE0
+registers = ["v12", "v8", "v3"]
+jump_address = 0x820B2EE4
+
+[[midasm_hook]]
+name = "PpcVandc"
+address = 0x820B2FF8
+registers = ["v11", "v8", "v31"]
+jump_address = 0x820B2FFC
+
+[[midasm_hook]]
+name = "PpcVandc"
+address = 0x820B2FFC
+registers = ["v8", "v9", "v30"]
+jump_address = 0x820B3000
+
+[[midasm_hook]]
+name = "PpcVctuxsInPlace"
+address = 0x82153CA8
+registers = ["v8"]
+jump_address = 0x82153CAC
+
+[[midasm_hook]]
+name = "PpcVctuxsInPlace"
+address = 0x82153CB4
+registers = ["v9"]
+jump_address = 0x82153CB8
+
+[[midasm_hook]]
+name = "PpcVctuxsInPlace"
+address = 0x82153CC4
+registers = ["v7"]
+jump_address = 0x82153CC8
+
+[[midasm_hook]]
+name = "PpcVctuxsInPlace"
+address = 0x82153CD8
+registers = ["v8"]
+jump_address = 0x82153CDC
+
+[[midasm_hook]]
+name = "PpcVandc"
+address = 0x82163B18
+registers = ["v0", "v8", "v1"]
+jump_address = 0x82163B1C
+
+[[midasm_hook]]
+name = "PpcVandcInPlace"
+address = 0x82163B1C
+registers = ["v0", "v12"]
+jump_address = 0x82163B20

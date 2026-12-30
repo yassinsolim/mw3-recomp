@@ -28,11 +28,16 @@ import java.util.Locale
  * #217 #336 #375 #471 #490 #510). So the setup names that update by its size,
  * exactly, and knows the sizes of the older ones it has seen.
  *
- * Only two games play an update's executables (Dlc.takesUpdate): Advanced
- * Warfare (title update 17) and Black Ops III (the newest of its updates).
- * Modern Warfare 2 and 3, Call of Duty 4, World at War, Black Ops and Ghosts
- * play the disc as it is and need none; Modern Warfare 2's title update 6
- * apps download theirs. A package of the other six is "needed by no game here".
+ * Call of Duty 4's header says version 1, the disc's, and so nothing of the
+ * update either; the name the console shows for its package ends in the
+ * update's number ("... Title Update #4"), so that is read instead.
+ *
+ * Three games play an update's executables (Dlc.takesUpdate): Advanced
+ * Warfare (title update 17), Black Ops III (the newest of its updates) and,
+ * where the player adds it, Call of Duty 4's multiplayer (title update 4).
+ * Modern Warfare 2 and 3, World at War, Black Ops and Ghosts play the disc
+ * as it is and need none; Modern Warfare 2's title update 6 apps download
+ * theirs. A package of those five is "needed by no game here".
  */
 object UpdateNeeds {
     /**
@@ -56,6 +61,10 @@ object UpdateNeeds {
      * package of the other number, so a package of that game is never refused
      * by it.
      *
+     * [numberInName] is for a game whose packages say the update's number
+     * in the name the console shows and not in the version field (Call of
+     * Duty 4's: "Call of Duty 4 Modern Warfare Title Update #4").
+     *
      * [bytes] and [blocks] are the length and the block count of the one
      * package the app can build from, 0 for a game whose packages are not
      * told by their size; [older] are the other updates of the game that
@@ -64,6 +73,7 @@ object UpdateNeeds {
     class Need(
         val number: Int, val files: String, val versionIsNumber: Boolean,
         val bytes: Long = 0, val blocks: Int = 0, val older: List<Older> = emptyList(),
+        val numberInName: Boolean = false,
     )
 
     // Black Ops III's updates as the sites that list them number them: 2 to 6 and 8 were read (the sizes and block
@@ -80,6 +90,18 @@ object UpdateNeeds {
         ),
     )
     private val ADVANCED_WARFARE = Need(17, "tu00000010_00000000 / tu00000015_00000000", versionIsNumber = false)
+    // Call of Duty 4 plays the disc's executables or, with this package, the multiplayer as title update 4 makes it
+    // (docs/title-updates.md); the campaign is the disc's either way. The package that was read (STFS "LIVE", type
+    // 000B0000, title 415607E6, media id 15E8CF88, 338 blocks, 1,441,792 bytes, SHA-256
+    // 43c7e3e165acbcfe6ecf898df42a22c786de99091f8b580f1f2e9bd39424fd37) says version 1 and base version 1 in its
+    // header: the disc's version, which says nothing of the update. Its name does, "Call of Duty 4 Modern Warfare
+    // Title Update #4", so a package whose name ends in another number is refused by it, and one whose name has no
+    // number is left to the patch (the image's SHA-256, runtime/install/install.cpp). The package was read under the
+    // name it is downloaded by, TU_10LC1V6_0000004000000.0000000000101; what a console's hard disk calls it was not
+    // seen, so no such name is told here.
+    private val CALL_OF_DUTY_4 = Need(
+        4, "TU_10LC1V6_0000004000000.0000000000101", versionIsNumber = false, numberInName = true,
+    )
     // Black Ops II plays the disc's executables or, with this package, the update's (docs/BO2-BRINGUP.md). The
     // package of title update 18 (STFS, type 000B0000, title 415608C3, media id 05C7492A) is called
     // tu00000002_00000000 and says version 2 and base version 2 in its header: the disc's version, which says
@@ -90,8 +112,21 @@ object UpdateNeeds {
     fun need(titleId: Long): Need? = when (titleId) {
         0x4156091DL -> BLACK_OPS_III
         0x41560914L -> ADVANCED_WARFARE
+        0x415607E6L -> CALL_OF_DUTY_4
         0x415608C3L -> BLACK_OPS_II
         else -> null
+    }
+
+    /**
+     * The launcher's version line [line], which names the disc's version,
+     * with the title update the multiplayer of the game [titleId] is played
+     * as while that update is [inUse]: "... · DISC VERSION · MULTIPLAYER:
+     * TITLE UPDATE 4". [line] as it is for a game with no update, while the
+     * update is not in use, and for an empty line.
+     */
+    fun versionLine(line: String, titleId: Long, inUse: Boolean): String {
+        val need = need(titleId)
+        return if (inUse && need != null && line.isNotEmpty()) "$line · MULTIPLAYER: TITLE UPDATE ${need.number}" else line
     }
 
     /** The known older update of the game [titleId] that a package of [blocks] blocks is; null when it is none. */
@@ -112,14 +147,26 @@ object UpdateNeeds {
         object NotNeeded : Verdict()
     }
 
-    /** What the package of title update [version] is to the game [titleId]. */
-    fun verdict(titleId: Long, version: Int): Verdict {
+    private val numberAtEnd = Regex("""#(\d{1,3})$""")
+
+    /** The update's number a package's [name] ends in ("... Title Update #4"); null for a name that ends in none. */
+    fun numberInName(name: String): Int? = numberAtEnd.find(name.trim())?.groupValues?.get(1)?.toIntOrNull()
+
+    /**
+     * What the package of title update [version], which the console shows
+     * as [name], is to the game [titleId]. The number is the version where
+     * the game's packages say it there, the one its name ends in where they
+     * say it there; a package that says it in neither place is the patch's
+     * to judge.
+     */
+    fun verdict(titleId: Long, version: Int, name: String = ""): Verdict {
         val need = need(titleId) ?: return Verdict.NotNeeded
-        return when {
-            !need.versionIsNumber -> Verdict.Unverified(need)
-            version == need.number -> Verdict.Fits
-            else -> Verdict.Wrong(version, need)
-        }
+        val found = when {
+            need.versionIsNumber -> version
+            need.numberInName -> numberInName(name)
+            else -> null
+        } ?: return Verdict.Unverified(need)
+        return if (found == need.number) Verdict.Fits else Verdict.Wrong(found, need)
     }
 
     /**
@@ -135,7 +182,7 @@ object UpdateNeeds {
      * needs: the update's number it is and the one needed, or that the game
      * needs none. Null for a package the game takes.
      */
-    fun message(titleId: Long, name: String, version: Int): Message? = when (val verdict = verdict(titleId, version)) {
+    fun message(titleId: Long, name: String, version: Int): Message? = when (val verdict = verdict(titleId, version, name)) {
         is Verdict.Wrong -> Message(R.string.dlc_check_wrong_update, listOf(name, verdict.found, verdict.need.number, verdict.need.files))
         Verdict.NotNeeded -> Message(R.string.dlc_check_unneeded_update, listOf(name))
         is Verdict.Fits, is Verdict.Unverified -> null

@@ -286,6 +286,15 @@ off or on in Settings → Graphics, or in the game's Menu → Graphics.
   made from the disc has been tried (it played Shipment), never the Variety
   Map Pack, whose maps the disc's menus do not list. Online, every player
   needs the map's pack: [docs/dlc.md](docs/dlc.md).
+- **Title update 4 (optional, not yet run on a device).** The app plays the
+  disc's version as it is. If you also copy
+  `Content\0000000000000000\415607E6\000B0000` (the game's title update 4,
+  1.4 MB) and add it with **Add DLC**, the app builds the updated multiplayer
+  on the device and plays that instead; the campaign is the disc's either
+  way, and removing the update in Add DLC goes back to the disc's
+  multiplayer. The updated multiplayer does not join matches of the disc's.
+  Its code was built and checked against the updated executable but has not
+  been played yet: [docs/title-updates.md](docs/title-updates.md#call-of-duty-4).
 - **Bots.** Tap **Bots** under Multiplayer, then host a **System Link** game;
   bots only join matches your device hosts.
 - **Settings** are on the app's start screen: network, multiplayer, files,
