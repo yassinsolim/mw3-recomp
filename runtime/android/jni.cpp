@@ -34,6 +34,7 @@
 #include "../adaptive.h"
 #include "../frame_rate.h"
 #include "../live_options.h"
+#include "../menu_rate.h"
 #include "../online/service.h"
 #include "../online/social_client.h"
 #include "../kernel/kernel.h"
@@ -638,6 +639,13 @@ MW2_NATIVE(void, nativeSetPaused)(JNIEnv*, jobject, jboolean paused, jboolean hi
     // onPause comes before the surface goes, and is all a game left behind
     // another window gets: from here the system may kill it for its memory.
     if (paused == JNI_TRUE) vk::renderer::SaveCaches();
+}
+
+// The app's own menu is open over the game, on a page that changes nothing in
+// the picture: MW2_MENU_FPS holds the frames meanwhile (runtime/menu_rate.h).
+MW2_NATIVE(void, nativeSetMenuOpen)(JNIEnv*, jobject, jboolean open)
+{
+    menu_rate::g_policy.SetOverlay(open == JNI_TRUE);
 }
 
 // Where the game stands while away, for the notification (AwayNotice.kt): out

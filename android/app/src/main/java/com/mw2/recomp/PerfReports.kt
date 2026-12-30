@@ -528,7 +528,7 @@ class PerfSession(private val context: Context, private val title: Title, privat
                 "preset" to prefs.graphicsPresetName,
                 "scene_scale" to (prefs.resolutionScale * 100).roundToInt().toString(),
                 "shadows" to arrayOf("auto", "on", "off")[prefs.sunShadows],
-                "fps_limit" to (if (prefs.fpsFollowsDevice) 0 else prefs.fpsLimit).toString(),
+                "fps_limit" to (if (prefs.fpsFollowsDevice) 0 else prefs.runLimit).toString(),
                 "multiplier" to prefs.renderScale.toString(),
                 "thermal" to hottest.toString(),
             ),

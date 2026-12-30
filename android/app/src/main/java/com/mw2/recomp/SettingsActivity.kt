@@ -53,6 +53,9 @@ class SettingsActivity : PadActivity() {
         R.id.preset_lowest,
     )
 
+    /** The power modes' buttons, in PowerMode's order. */
+    private val powerButtons = intArrayOf(R.id.power_balanced, R.id.power_saver, R.id.power_performance)
+
     /** The limits the frame-rate slider stops at after Auto (Prefs.fpsLimits), as last shown. */
     private var fpsStops: List<Int> = emptyList()
 
@@ -696,17 +699,22 @@ class SettingsActivity : PadActivity() {
         onBackPressedDispatcher.addCallback(this, backFromAdvanced)
         val names = resources.getStringArray(R.array.preset_names) + getString(R.string.preset_lowest)
         val lines = resources.getStringArray(R.array.preset_lines) + getString(R.string.preset_lowest_line)
-        presetButtons.forEachIndexed { preset, id ->
-            val text = android.text.SpannableString(names[preset] + "\n" + lines[preset])
-            val from = names[preset].length + 1
-            text.setSpan(android.text.style.RelativeSizeSpan(0.8f), from, text.length, 0)
-            text.setSpan(android.text.style.ForegroundColorSpan(0xFF7D8792.toInt()), from, text.length, 0)
-            findViewById<RadioButton>(id).text = text
-        }
+        presetButtons.forEachIndexed { preset, id -> nameButton(id, names[preset], lines[preset]) }
         findViewById<RadioGroup>(R.id.preset).setOnCheckedChangeListener { _, checked ->
             val preset = presetButtons.indexOf(checked)
             if (showing || preset < 0) return@setOnCheckedChangeListener
             prefs.choosePreset(preset)
+            showGraphics()
+        }
+        nameButton(R.id.power_balanced, getString(R.string.power_balanced),
+            getString(R.string.power_balanced_line, PowerMode.MENU_LIMIT))
+        nameButton(R.id.power_saver, getString(R.string.power_saver),
+            getString(R.string.power_saver_line, prefs.saverLimit))
+        nameButton(R.id.power_performance, getString(R.string.power_performance), getString(R.string.power_performance_line))
+        findViewById<RadioGroup>(R.id.power_mode).setOnCheckedChangeListener { _, checked ->
+            val mode = powerButtons.indexOf(checked)
+            if (showing || mode < 0) return@setOnCheckedChangeListener
+            prefs.powerMode = mode
             showGraphics()
         }
         findViewById<Button>(R.id.advanced_graphics).setOnClickListener { showAdvanced(true) }
@@ -859,6 +867,15 @@ class SettingsActivity : PadActivity() {
         }
     }
 
+    /** A choice's button: its name, and under it in grey the line saying what it does. */
+    private fun nameButton(id: Int, name: String, line: String) {
+        val text = android.text.SpannableString(name + "\n" + line)
+        val from = name.length + 1
+        text.setSpan(android.text.style.RelativeSizeSpan(0.8f), from, text.length, 0)
+        text.setSpan(android.text.style.ForegroundColorSpan(0xFF7D8792.toInt()), from, text.length, 0)
+        findViewById<RadioButton>(id).text = text
+    }
+
     /** How many stops the Screen control has for this title on this screen. */
     private fun screenStops(): Int =
         PictureShape.screenStops(Title.hasPictureShape, PictureShape.ultrawideScreen(this) != null)
@@ -883,10 +900,11 @@ class SettingsActivity : PadActivity() {
         if (stop == 0) getString(R.string.fps_limit_auto, prefs.fpsSteps.first())
         else getString(R.string.fps_limit, fpsStops[stop - 1])
 
-    /** The preset's button as Prefs has it. */
+    /** The preset's and the power mode's buttons as Prefs has them. */
     private fun showPreset() {
         showing = true
         findViewById<RadioGroup>(R.id.preset).check(presetButtons[prefs.graphicsPreset])
+        findViewById<RadioGroup>(R.id.power_mode).check(powerButtons[prefs.powerMode])
         showing = false
     }
 

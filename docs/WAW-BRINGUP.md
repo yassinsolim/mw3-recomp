@@ -302,9 +302,11 @@ Little Resistance's landing run (a scripted view, daylight).
    campaign's executable on Android only; `MW2_JOB_IDLE_WAIT_US`).
    116.5 frames a second over five runs against 112.8 over three without,
    and a third to a fifth of the time under 108 (the table above). The
-   main thread's own wait for its jobs (sub_8242CDC8) still goes round;
-   other waits before a worker sleeps (20, 500 microseconds) were not
-   measured.
+   main thread's own wait for its jobs (sub_8242CDC8) still goes round
+   between its sleeps; the render back end's use of the same wait, for the
+   graphics chip to retire every frame, sleeps since 29 December
+   (`T_JOB_UNTIL_RETIRED`). Other waits before a worker sleeps (20, 500
+   microseconds) were not measured.
    The multiplayer's executable has the same loop (sub_82413120 calls
    sub_82412E58 for ever; the lap, the add function sub_824131C0 and the
    queues at 0x85FEBD00 are the campaign's, found by their instructions,

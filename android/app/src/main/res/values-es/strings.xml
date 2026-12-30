@@ -232,7 +232,15 @@
     <string name="fov_hint">Se recomiendan 85° para pantallas móviles panorámicas 20:9. (65° era el FOV original de consola en 16:9).</string>
     <string name="fps_limit">Límite de FPS: %1$d FPS</string>
     <string name="fps_limit_auto">Límite de FPS: Auto (%1$d, o lo máximo que mantenga este dispositivo)</string>
-    <string name="fps_limit_hint">Auto empieza a la frecuencia de la pantalla y se ajusta a lo que mantiene este dispositivo; un número se mantiene pase lo que pase. Solo se ofrecen las frecuencias que esta pantalla puede mostrar.</string>
+    <string name="fps_limit_hint">Auto empieza a la frecuencia de la pantalla y se ajusta a lo que mantiene este dispositivo; un número se mantiene pase lo que pase. El modo de energía puede fijar una frecuencia menor. Solo se ofrecen las frecuencias que esta pantalla puede mostrar.</string>
+    <string name="section_power_mode">Modo de energía</string>
+    <string name="power_balanced">Equilibrado</string>
+    <string name="power_balanced_line">60 fotogramas por segundo si el límite de FPS está en Auto; los menús, a %1$d</string>
+    <string name="power_saver">Ahorro de batería</string>
+    <string name="power_saver_line">Como máximo %1$d fotogramas por segundo y una escena 3D más pequeña, para jugar más tiempo con menos calor</string>
+    <string name="power_performance">Rendimiento</string>
+    <string name="power_performance_line">La frecuencia máxima de la pantalla, también en los menús</string>
+    <string name="power_mode_hint">Se aplica además del ajuste gráfico y de los ajustes de abajo, que se quedan como los pusiste. Surte efecto la próxima vez que se inicie el juego.</string>
     <string name="held_to">Fijado a %1$d FPS: es lo que este dispositivo mantiene aquí</string>
     <string name="display_held">El sistema fija la pantalla a %1$d Hz: %1$d FPS, no %2$d. Mira el launcher.</string>
     <string name="display_held_launcher">El sistema fija la pantalla a %1$d Hz, así que el juego mostrará %1$d fotogramas por segundo pese a su límite de %2$d FPS. Pon la pantalla a %2$d Hz en los ajustes de pantalla del sistema.</string>

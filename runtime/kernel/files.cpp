@@ -595,6 +595,10 @@ namespace
     // ("mp_meltdown.ipak"); its other image packs begin with neither prefix.
     std::mutex g_levelLock;
     std::string g_level;
+    // Black Ops' and Black Ops II's front end, a level of its own called
+    // "frontend" with a world behind its menus: from its fastfile to the next
+    // level's "<level>_load".
+    std::atomic<bool> g_frontEnd{ false };
 
     void NoteLevel(const std::string& relative)
     {
@@ -614,6 +618,11 @@ namespace
                                          name.compare(dot, std::string::npos, ".bik") != 0))
             return;
         name.resize(dot);
+        if (name == "frontend")
+        {
+            if (!g_frontEnd.exchange(true, std::memory_order_relaxed)) LOGI("level: the front end");
+            return;
+        }
         static const std::string kEnd = "_load";
         if (name.size() <= kEnd.size() || name.compare(name.size() - kEnd.size(), kEnd.size(), kEnd) != 0) return;
         name.resize(name.size() - kEnd.size());
@@ -624,6 +633,7 @@ namespace
                 if (name.size() > 4 && name.compare(0, 4, language) == 0) { name.erase(0, 4); break; }
         static const std::string kUpdate = "patch_";
         if (name.size() > kUpdate.size() && name.compare(0, kUpdate.size(), kUpdate) == 0) name.erase(0, kUpdate.size());
+        g_frontEnd.store(false, std::memory_order_relaxed);
         std::lock_guard lock(g_levelLock);
         if (name == g_level) return;
         g_level = name;
@@ -846,6 +856,8 @@ std::string kernel::LevelAsked()
     std::lock_guard lock(g_levelLock);
     return g_level;
 }
+
+bool kernel::AtFrontEnd() { return g_frontEnd.load(std::memory_order_relaxed); }
 
 void kernel::UnmountDevice(const std::string& name)
 {

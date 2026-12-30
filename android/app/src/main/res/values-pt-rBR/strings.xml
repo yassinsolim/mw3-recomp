@@ -232,7 +232,15 @@
     <string name="fov_hint">85° é recomendado para telas de celular ultrawide 20:9. (65° era o FOV original do console em 16:9).</string>
     <string name="fps_limit">Limite de quadros: %1$d FPS</string>
     <string name="fps_limit_auto">Limite de FPS: Automático (%1$d, ou o máximo que este aparelho mantém)</string>
-    <string name="fps_limit_hint">O Automático começa na taxa da tela e se ajusta ao que este aparelho mantém; um número é mantido aconteça o que acontecer. Só são oferecidas as taxas que esta tela consegue exibir.</string>
+    <string name="fps_limit_hint">O Automático começa na taxa da tela e se ajusta ao que este aparelho mantém; um número é mantido aconteça o que acontecer. O modo de energia pode definir uma taxa menor. Só são oferecidas as taxas que esta tela consegue exibir.</string>
+    <string name="section_power_mode">Modo de energia</string>
+    <string name="power_balanced">Equilibrado</string>
+    <string name="power_balanced_line">60 quadros por segundo quando o limite de FPS está no Automático; menus a %1$d</string>
+    <string name="power_saver">Economia de bateria</string>
+    <string name="power_saver_line">No máximo %1$d quadros por segundo e uma cena 3D menor, para jogar por mais tempo com menos calor</string>
+    <string name="power_performance">Desempenho</string>
+    <string name="power_performance_line">A taxa máxima da tela, também nos menus</string>
+    <string name="power_mode_hint">Vale junto com a predefinição e as configurações abaixo, que ficam como você deixou. Passa a valer na próxima vez que o jogo for iniciado.</string>
     <string name="held_to">Mantido em %1$d FPS: é o que o aparelho sustenta aqui</string>
     <string name="display_held">Tela travada em %1$d Hz pelo sistema: %1$d FPS, não %2$d. Veja o launcher.</string>
     <string name="display_held_launcher">A tela está travada em %1$d Hz pelo sistema, então o jogo vai mostrar %1$d quadros por segundo, abaixo do limite de %2$d FPS. Ajuste a tela para %2$d Hz nas configurações de tela do sistema.</string>

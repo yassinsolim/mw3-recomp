@@ -137,6 +137,13 @@ object NativeBridge {
     external fun nativeSetPaused(paused: Boolean, hidden: Boolean)
 
     /**
+     * The app's menu is over the game ([open]), on a page whose settings do
+     * not show in the picture: the game is drawn slower meanwhile, unless
+     * others play in it (MW2_MENU_FPS, runtime/menu_rate.h).
+     */
+    external fun nativeSetMenuOpen(open: Boolean)
+
+    /**
      * Where the game stands while it is away, into [out], three numbers
      * (AwayNotice.kt): 0 playing, 1 held, 2 kept for the other players, 3
      * left their match; then 0 nobody, 1 this copy hosts, 2 it is in another's

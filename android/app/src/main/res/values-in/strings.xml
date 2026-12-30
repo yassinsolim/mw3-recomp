@@ -232,7 +232,15 @@
     <string name="fov_hint">85° disarankan untuk layar ponsel ultrawide 20:9. (65° adalah FOV asli konsol 16:9).</string>
     <string name="fps_limit">Batas frame rate: %1$d FPS</string>
     <string name="fps_limit_auto">Batas frame rate: Otomatis (%1$d, atau yang tercepat yang dapat dipertahankan perangkat ini)</string>
-    <string name="fps_limit_hint">Otomatis dimulai dari refresh rate layar lalu menyesuaikan dengan yang dapat dipertahankan perangkat ini; angka tetap dipertahankan apa pun yang terjadi. Hanya rate yang dapat ditampilkan layar ini yang ditawarkan.</string>
+    <string name="fps_limit_hint">Otomatis dimulai dari refresh rate layar lalu menyesuaikan dengan yang dapat dipertahankan perangkat ini; angka tetap dipertahankan apa pun yang terjadi. Mode daya dapat menetapkan rate yang lebih rendah. Hanya rate yang dapat ditampilkan layar ini yang ditawarkan.</string>
+    <string name="section_power_mode">Mode daya</string>
+    <string name="power_balanced">Seimbang</string>
+    <string name="power_balanced_line">60 frame per detik jika batas FPS Otomatis; menu digambar pada %1$d</string>
+    <string name="power_saver">Hemat baterai</string>
+    <string name="power_saver_line">Paling banyak %1$d frame per detik dan adegan 3D lebih kecil, agar bermain lebih lama dan tidak terlalu panas</string>
+    <string name="power_performance">Performa</string>
+    <string name="power_performance_line">Rate tercepat layar, termasuk di menu</string>
+    <string name="power_mode_hint">Berlaku di atas preset dan pengaturan di bawah, yang tetap seperti yang kamu atur. Berlaku saat game dimulai berikutnya.</string>
     <string name="held_to">Ditahan di %1$d FPS: ini yang dapat dipertahankan perangkat di sini</string>
     <string name="display_held">Layar ditahan sistem di %1$d Hz: %1$d FPS, bukan %2$d. Lihat launcher.</string>
     <string name="display_held_launcher">Layar ditahan sistem di %1$d Hz, jadi game akan menampilkan %1$d frame per detik di bawah batas FPS %2$d. Atur layar ke %2$d Hz di pengaturan tampilan sistem.</string>
