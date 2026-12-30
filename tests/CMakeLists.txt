@@ -539,6 +539,12 @@ if(NOT WIN32)
     endif()
     add_test(NAME param-gen-draw COMMAND ${PARAM_GEN_DRAW})
     set_tests_properties(param-gen-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120)
+    # The same bench with the uniform blocks in windows over the arena and
+    # set 2 bound once a command buffer, which is how Turnip on an Adreno 6xx
+    # is drawn with (pixel_windows.h).
+    add_test(NAME pixel-windows-draw COMMAND ${PARAM_GEN_DRAW})
+    set_tests_properties(pixel-windows-draw PROPERTIES SKIP_RETURN_CODE 77 TIMEOUT 120
+                         ENVIRONMENT "MW2_PIXEL_WINDOWS=1")
 endif()
 
 # ---- the frame through the colour table, by the compute pass and drawn ------
@@ -631,6 +637,17 @@ add_executable(pixel-record-block-test
     "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
 target_include_directories(pixel-record-block-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
 add_test(NAME pixel-record-block COMMAND pixel-record-block-test)
+
+# Set 2 is not bound again between draws on an Adreno 6xx under Turnip, whose
+# answer to a bind draws in flight do not survive (pixel_windows.h): which
+# devices are given the windows, where a block is in them, and that a pixel
+# program built for them finds its constants and its record there.
+add_executable(pixel-windows-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/pixel_windows_test.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/shader_translator.cpp"
+    "${MW2_RUNTIME}/gpu/vulkan/spirv.cpp")
+target_include_directories(pixel-windows-test PRIVATE "${MW2_RUNTIME}/gpu/vulkan")
+add_test(NAME pixel-windows COMMAND pixel-windows-test)
 
 # ---- what the gradients instruction answers with ------------------------------
 # getGradients names two components of its source and answers each one's
@@ -850,13 +867,16 @@ add_test(NAME gyro-noise-angle COMMAND gyro-noise-angle-test)
 # (runtime/online/demonware.cpp): the stream's framing, the player's files read
 # back whole and kept in the player's own folder, the playlists as the
 # aggregate the title inflates, and that bytes which are not the protocol end
-# the connection or the task without a read past them or a file written.
+# the connection or the task without a read past them or a file written. Each
+# title's test is given the playlists the release ships for it
+# (relay/playlists_<title>.info), which must reach the title whole.
+set(MW2_RELAY "${CMAKE_CURRENT_SOURCE_DIR}/../relay")
 add_executable(demonware-test
     "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
     "${MW2_RUNTIME}/online/demonware.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
-add_test(NAME demonware COMMAND demonware-test)
+add_test(NAME demonware COMMAND demonware-test "${MW2_RELAY}/playlists_mw3.info")
 # The same as Advanced Warfare's title update 17 builds it, which asks for the
 # publisher's files under names of its own (social_tu20.cfg,
 # playlists_tu20.aggr).
@@ -866,7 +886,7 @@ add_executable(demonware-aw17-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-aw17-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-aw17-test PRIVATE AW_TITLE_MP=1 AW_TITLE_TU17=1)
-add_test(NAME demonware-aw17 COMMAND demonware-aw17-test)
+add_test(NAME demonware-aw17 COMMAND demonware-aw17-test "${MW2_RELAY}/playlists_aw.info")
 # And as Black Ops III builds it: the stream, and the public profile the title
 # asks for before it opens Calling Cards, which is one that is not kept.
 add_executable(demonware-bo3-test
@@ -875,7 +895,7 @@ add_executable(demonware-bo3-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo3-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo3-test PRIVATE BO3_TITLE=1)
-add_test(NAME demonware-bo3 COMMAND demonware-bo3-test)
+add_test(NAME demonware-bo3 COMMAND demonware-bo3-test "${MW2_RELAY}/playlists_bo3.info")
 
 # As Ghosts builds it, which shares Advanced Warfare's code.
 add_executable(demonware-ghosts-test
@@ -884,7 +904,7 @@ add_executable(demonware-ghosts-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-ghosts-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-ghosts-test PRIVATE MW3_TITLE=1 AW_TITLE=1 GHOSTS_TITLE=1 AW_TITLE_MP=1 GHOSTS_TITLE_MP=1)
-add_test(NAME demonware-ghosts COMMAND demonware-ghosts-test)
+add_test(NAME demonware-ghosts COMMAND demonware-ghosts-test "${MW2_RELAY}/playlists_ghosts.info")
 
 # As Black Ops' two executables build it: the archive each one's online menu
 # waits for, with that executable's files in it.
@@ -894,14 +914,14 @@ add_executable(demonware-bo1-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo1-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo1-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO1_TITLE_MP=1)
-add_test(NAME demonware-bo1 COMMAND demonware-bo1-test)
+add_test(NAME demonware-bo1 COMMAND demonware-bo1-test "${MW2_RELAY}/playlists_bo1.info")
 add_executable(demonware-bo1-zombies-test
     "${CMAKE_CURRENT_SOURCE_DIR}/demonware_test.cpp"
     "${MW2_RUNTIME}/online/demonware.cpp"
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo1-zombies-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo1-zombies-test PRIVATE MW3_TITLE=1 BO1_TITLE=1)
-add_test(NAME demonware-bo1-zombies COMMAND demonware-bo1-zombies-test)
+add_test(NAME demonware-bo1-zombies COMMAND demonware-bo1-zombies-test "${MW2_RELAY}/playlists_bo1.info")
 
 # As Black Ops II's multiplayer builds it: both modes' playlists and the
 # league rules in the archive, and its public matches in the lobby.
@@ -911,7 +931,18 @@ add_executable(demonware-bo2-test
     "${MW2_RUNTIME}/kernel/durable.cpp")
 target_include_directories(demonware-bo2-test PRIVATE "${MW2_RUNTIME}" "${CMAKE_CURRENT_SOURCE_DIR}/stubs")
 target_compile_definitions(demonware-bo2-test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1 BO1_TITLE_MP=1 BO2_TITLE_MP=1)
-add_test(NAME demonware-bo2 COMMAND demonware-bo2-test)
+add_test(NAME demonware-bo2 COMMAND demonware-bo2-test "${MW2_RELAY}/playlists_bo2.info" "zombies=${MW2_RELAY}/playlists_bo2_zm.info")
+
+# ---- the release's playlists ------------------------------------------------
+# Every playlists file the release ships (relay/playlists*.info) read for what
+# all the titles' readers ask of one: its size, its version, playlist numbers
+# used once, a rotation with a map in it, game types and categories that are
+# defined. A title drops what it cannot read and says nothing, and there is no
+# phone at hand when a file changes. Each title's own words and its disc's
+# names are checked in relay/tests/playlists.rs.
+add_executable(playlists-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/playlists_test.cpp")
+add_test(NAME playlists COMMAND playlists-test "${MW2_RELAY}")
 
 # ---- the pipeline cache between runs ---------------------------------------
 # Whether the driver's pipeline cache is kept for the next run, by GPU and Mali
@@ -968,6 +999,27 @@ if(NOT WIN32)
     find_package(Threads REQUIRED)
     target_link_libraries(unwind-guard-test PRIVATE Threads::Threads)
     add_test(NAME unwind-guard COMMAND unwind-guard-test)
+endif()
+
+# ---- another thread's stack, from a stall dump ------------------------------
+# The stall watch and the hang monitor ask each thread for its stack with a
+# signal (runtime/thread_sample.h). The thread may be inside the allocator, or
+# writing to a full stderr pipe, when it is asked: its answer may neither
+# allocate nor print, or the thread never comes back and the game stops (the
+# ANR of 27 Dec, BACKLOG). The test puts its own lock into malloc, so it needs
+# glibc's (__libc_malloc), and walks frame pointers, as the game is built with;
+# without shrink-wrapping, so the functions it stops in have made their frame
+# records by the time they are stopped (x86-64 has no link register to fall
+# back on, as the phone's arm64 has).
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux")
+    add_executable(thread-sample-test
+        "${CMAKE_CURRENT_SOURCE_DIR}/thread_sample_test.cpp")
+    target_include_directories(thread-sample-test PRIVATE "${MW2_RUNTIME}")
+    target_compile_options(thread-sample-test PRIVATE -fno-omit-frame-pointer -fno-shrink-wrap)
+    set_target_properties(thread-sample-test PROPERTIES ENABLE_EXPORTS ON)
+    find_package(Threads REQUIRED)
+    target_link_libraries(thread-sample-test PRIVATE Threads::Threads ${CMAKE_DL_LIBS})
+    add_test(NAME thread-sample COMMAND thread-sample-test)
 endif()
 
 # ---- exit() by someone else -------------------------------------------------

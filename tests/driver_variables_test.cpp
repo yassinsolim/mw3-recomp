@@ -176,6 +176,40 @@ int main()
         std::filesystem::remove(switches);
     }
 
+
+    // A .env saved with a byte order mark (an editor's "UTF-8 with BOM", older
+    // Notepad's "UTF-8") has the three bytes in front of its first line. That
+    // line is a setting like any other and must still be read: a player who
+    // puts MW2_UNLOCK_ALL=0 first, as the setup's own file has it, was
+    // otherwise left with the setting silently ignored.
+    {
+        const auto marked = std::filesystem::temp_directory_path() / "mw2_bom_test.env";
+        for (const char* name : { "MW2_BOM_FIRST", "MW2_BOM_SECOND", "FD_BOM_FIRST", "MW2_TRACE_BOM_FIRST" })
+        {
+#ifdef _WIN32
+            _putenv_s(name, "");
+#else
+            unsetenv(name);
+#endif
+        }
+        auto write = [&](const char* text)
+        {
+            std::ofstream out(marked, std::ios::binary);
+            out << "\xEF\xBB\xBF" << text;
+        };
+        write("MW2_BOM_FIRST=0\r\nMW2_BOM_SECOND=1\r\n");
+        const std::string loaded = settings::Load(marked);
+        Check(Get("MW2_BOM_SECOND") == "1", "the line after a byte order mark is read");
+        Check(Get("MW2_BOM_FIRST") == "0", "the first line, behind a byte order mark, is read: " + Get("MW2_BOM_FIRST"));
+        Check(loaded == "MW2_BOM_FIRST=0 MW2_BOM_SECOND=1", "and logged under its own name: " + loaded);
+        write("FD_BOM_FIRST=1\n");
+        settings::LoadDriverVariables(marked);
+        Check(Get("FD_BOM_FIRST") == "1", "a driver variable on the first line, behind a byte order mark, is read: " + Get("FD_BOM_FIRST"));
+        write("MW2_TRACE_BOM_FIRST=1\n");
+        settings::LoadDiagnosticSwitches(marked);
+        Check(Get("MW2_TRACE_BOM_FIRST") == "1", "a diagnostic switch on the first line, behind a byte order mark, is read: " + Get("MW2_TRACE_BOM_FIRST"));
+        std::filesystem::remove(marked);
+    }
     std::filesystem::remove(file);
     if (g_failures == 0) std::printf("driver variables: ok\n");
     return g_failures ? 1 : 0;

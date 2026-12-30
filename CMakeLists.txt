@@ -108,7 +108,8 @@ if(BUILD_TESTING)
     # in the player's inventory.
     mw3_runtime_test(aw_unlock_items_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp ${MW2_OBJECTS_SOURCES})
-    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp ${MW2_OBJECTS_SOURCES} runtime/kernel/dirty_disc.cpp)
+    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp ${MW2_OBJECTS_SOURCES} runtime/kernel/dirty_disc.cpp
+                     runtime/kernel/durable.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp ${MW2_OBJECTS_SOURCES})
     # The kernel's waits again with an event's set letting the waiting
     # threads go itself, as the console's kernel does (T_SET_LETS_GO in
@@ -166,6 +167,12 @@ if(BUILD_TESTING)
     mw3_runtime_test(gpu_command_processor_test runtime/gpu/command_processor.cpp)
     # The camouflage pack reader, on packs the test writes.
     mw3_runtime_test(camo_packs_test runtime/camo_packs.cpp)
+    # The launcher's .env: a hand-written file's own lines kept, and a write that falls short leaving it as it was.
+    mw3_runtime_test(launcher_settings_test launcher/settings.cpp runtime/kernel/durable.cpp)
+    # The launcher's rename of a profile and choice of the first controller's: saves/profiles.txt, and a write that falls short.
+    mw3_runtime_test(launcher_profiles_test launcher/profile.cpp runtime/kernel/durable.cpp launcher/disc.cpp runtime/install/crypto.cpp)
+    # The player's choice of custom camouflage per slot, kept in saves/custom_camos.txt, and a write that falls short.
+    mw3_runtime_test(camo_choices_test runtime/camo_choices.cpp runtime/kernel/durable.cpp)
     # Advanced Warfare's and Black Ops III's stepped-over instructions against
     # their definitions.
     # They are written against the recompiler's register types, so the check
@@ -1319,6 +1326,9 @@ if(MW2_USE_SDL)
         "${CMAKE_SOURCE_DIR}/runtime/install/crypto.cpp"
         "${CMAKE_SOURCE_DIR}/runtime/install/xex.cpp"
         "${CMAKE_SOURCE_DIR}/runtime/install/spawn.cpp"
+        # The launcher's .env and saves/profiles.txt are written whole beside themselves and renamed
+        # (launcher/settings.cpp, launcher/profile.cpp).
+        "${CMAKE_SOURCE_DIR}/runtime/kernel/durable.cpp"
         "${imgui_SOURCE_DIR}/imgui.cpp"
         "${imgui_SOURCE_DIR}/imgui_draw.cpp"
         "${imgui_SOURCE_DIR}/imgui_tables.cpp"

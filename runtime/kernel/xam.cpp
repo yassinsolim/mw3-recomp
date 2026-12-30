@@ -10,6 +10,7 @@
 #include "objects.h"
 #include "last_error.h"
 #include "dirty_disc.h"
+#include "durable.h"
 #include "voice.h"
 #include "../away.h"
 #include "../guest.h"
@@ -1312,11 +1313,11 @@ namespace
             LOGW("online: storage upload refused for \"%s\"", request.path.c_str());
             return Result(0x80070005);   // E_ACCESSDENIED
         }
-        std::error_code ec;
-        fs::create_directories(file.path.parent_path(), ec);
-        std::ofstream out(file.path, std::ios::binary | std::ios::trunc);
-        out.write(from, request.size);
-        if (!out) return Result(0x80004005);   // E_FAIL
+        // The player's rank and stats: written whole or not at all (durable.h), and
+        // a write that did not reach storage is the title's to hear about. Truncated
+        // in place, a full disk or the process taken away part-way left the earned
+        // copy short or empty, and a failed flush at close was still answered success.
+        if (!WriteFileAtomically(file.path, from, request.size)) return Result(0x80004005);   // E_FAIL
         LOGI("online: storage upload %s, %u bytes", request.path.c_str(), request.size);
         return {};
     }

@@ -15,6 +15,7 @@
 #include "runtime/achievements.h"
 #include "runtime/kernel/dirty_disc.h"
 #include "runtime/kernel/objects.h"
+#include "runtime/title.h"
 
 #ifdef NDEBUG
 #undef NDEBUG
@@ -24,7 +25,13 @@
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
+#include <fstream>
+#include <iterator>
 #include <string>
+#ifndef _WIN32
+#include <csignal>
+#include <sys/resource.h>
+#endif
 
 PPC_FUNC(__imp__XamNotifyCreateListener);
 PPC_FUNC(__imp__XNotifyGetNext);
@@ -650,6 +657,77 @@ namespace
         assert(kernel::GuestCallers(walker) == "82000010 < 82000020");
         CloseHandle(handle);
     }
+
+    // ---- Live storage uploads ---------------------------------------------------------------
+    // The title keeps the player's own online files -- rank, stats, class setups -- in Live
+    // storage, and XStorageUploadFromMemory (live message 0005000B) puts them under
+    // saves/online/user/<xuid>/. An upload that does not reach storage in full has to say so
+    // and leave the copy that was there before.
+    constexpr uint32_t kXLiveBase = 0xFC, kStorageUpload = 0x0005000B;
+    constexpr uint32_t kMsg = 0x6000, kTask = 0x6040, kRequest = 0x6100, kBytes = 0x6400;
+
+    uint32_t Upload(const std::string& server, const std::string& bytes)
+    {
+        Clear(kMsg, 0x40);
+        Clear(kTask, 0x40);
+        Clear(kRequest, 0x300);
+        *GuestPtr<be32>(kMsg) = kTask;
+        const uint32_t chars = uint32_t(server.size() + 1);
+        *GuestPtr<be32>(kTask + 0x18) = kRequest;
+        *GuestPtr<be32>(kTask + 0x1C) = 8 + chars * 2 + 8;
+        *GuestPtr<be32>(kRequest + 4) = chars;
+        for (size_t i = 0; i < server.size(); i++) *GuestPtr<be16>(kRequest + 8 + uint32_t(i) * 2) = uint16_t(server[i]);
+        *GuestPtr<be32>(kRequest + 8 + chars * 2) = uint32_t(bytes.size());
+        *GuestPtr<be32>(kRequest + 12 + chars * 2) = kBytes;
+        std::memcpy(GuestPtr<char>(kBytes), bytes.data(), bytes.size());
+        return Call(__imp__XMsgStartIORequest, kXLiveBase, kStorageUpload, 0, kMsg, 0);
+    }
+
+    std::string ReadAll(const std::filesystem::path& path)
+    {
+        std::ifstream in(path, std::ios::binary);
+        return std::string(std::istreambuf_iterator<char>(in), std::istreambuf_iterator<char>());
+    }
+
+    void StorageUploads()
+    {
+        Reset();
+        char title[16];
+        std::snprintf(title, sizeof title, "%08x", unsigned(T_TITLE_ID));
+        const std::string xuid = "0009000000aabbcc";
+        const std::string server = std::string("//tuser.") + title + "/u:" + xuid + "/" + title + "/stats";
+        const auto file = kernel::SaveRoot() / "online" / "user" / xuid / "stats";
+        std::error_code ec;
+        std::filesystem::remove_all(file.parent_path(), ec);
+
+        const std::string earned(4000, 'R');   // what the player has earned so far
+        assert(Upload(server, earned) == X_ERROR_SUCCESS);
+        assert(ReadAll(file) == earned);
+
+#ifndef _WIN32
+        // Storage that takes only part of the next upload (a full disk; a file-size limit
+        // here): the title is told the upload failed, and the earned copy is still all there.
+        std::signal(SIGXFSZ, SIG_IGN);
+        rlimit was{};
+        getrlimit(RLIMIT_FSIZE, &was);
+        rlimit small = was;
+        small.rlim_cur = 1000;
+        setrlimit(RLIMIT_FSIZE, &small);
+        const uint32_t result = Upload(server, std::string(4000, 'N'));
+        setrlimit(RLIMIT_FSIZE, &was);
+        std::printf("storage upload onto full storage: result %08X, %zu of the %zu earned bytes left\n", result,
+                    ReadAll(file).size(), earned.size());
+        std::fflush(stdout);
+        assert(result != X_ERROR_SUCCESS);
+        assert(ReadAll(file) == earned);
+#endif
+
+        // With room again the upload goes through whole.
+        const std::string next(4000, 'N');
+        assert(Upload(server, next) == X_ERROR_SUCCESS);
+        assert(ReadAll(file) == next);
+        std::filesystem::remove_all(kernel::SaveRoot() / "online", ec);
+    }
 }
 
 int main()
@@ -668,6 +746,7 @@ int main()
     Allocation();
     ConfigSettings();
     SynchronousRequests();
+    StorageUploads();
     std::puts("kernel-xam-test ok");
     std::fflush(stdout);
     return 0;

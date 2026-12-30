@@ -2,26 +2,62 @@
 // format (docs/relay.md, "Playlists"). Written for this project: the maps and
 // the script game types are the disc's own names, nothing else is the
 // publisher's. Raise `version` when the file changes.
-version 1
+//
+// Few lists, so that the players of an evening meet: the five that are
+// played most, and one that goes through several game types in one lobby.
+// Every map of the disc has what each of these scripts looks for. Team
+// Deathmatch's script is `tdm` in this title: it has no `war`, and took the
+// name for one it does not have and played Free-for-all. It has no
+// `minparty` either, and a playlist without `maxparty` takes no party of two.
+version 2
 
 gametype tdm
 name english "Team Deathmatch"
-script war
+script tdm
 teambased
 
 gametype ffa
 name english "Free-for-all"
 script dm
 
+gametype dom
+name english "Domination"
+script dom
+teambased
+
+gametype war
+name english "War"
+script twar
+teambased
+
+gametype sd
+name english "Search and Destroy"
+script sd
+teambased
+
+gametype hq
+name english "Headquarters"
+script koth
+teambased
+
+gametype ctf
+name english "Capture the Flag"
+script ctf
+teambased
+
+gametype sab
+name english "Sabotage"
+script sab
+teambased
+
 category player
 name english "Player Match"
-description english "Team Deathmatch and Free-for-all on the disc's maps."
+description english "Six playlists on the disc's maps."
 
 playlist 0
 categories player
 name english "Team Deathmatch"
 description english "Two teams, most kills wins."
-minparty 1
 maxparty 9
 mp_airfield,tdm,1
 mp_asylum,tdm,1
@@ -41,7 +77,6 @@ playlist 1
 categories player
 name english "Free-for-all"
 description english "Every player for themselves."
-minparty 1
 maxparty 8
 mp_airfield,ffa,1
 mp_asylum,ffa,1
@@ -57,9 +92,139 @@ mp_seelow,ffa,1
 mp_shrine,ffa,1
 mp_suburban,ffa,1
 
+playlist 2
+categories player
+name english "Domination"
+description english "Two teams hold three flags for points."
+maxparty 9
+mp_airfield,dom,1
+mp_asylum,dom,1
+mp_castle,dom,1
+mp_courtyard,dom,1
+mp_dome,dom,1
+mp_downfall,dom,1
+mp_hangar,dom,1
+mp_makin,dom,1
+mp_outskirts,dom,1
+mp_roundhouse,dom,1
+mp_seelow,dom,1
+mp_shrine,dom,1
+mp_suburban,dom,1
+
+playlist 3
+categories player
+name english "War"
+description english "Two teams push a line of flags, one at a time."
+maxparty 9
+mp_airfield,war,1
+mp_asylum,war,1
+mp_castle,war,1
+mp_courtyard,war,1
+mp_dome,war,1
+mp_downfall,war,1
+mp_hangar,war,1
+mp_makin,war,1
+mp_outskirts,war,1
+mp_roundhouse,war,1
+mp_seelow,war,1
+mp_shrine,war,1
+mp_suburban,war,1
+
+playlist 4
+categories player
+name english "Search and Destroy"
+description english "One team plants the bomb, the other defends. One life a round."
+maxparty 9
+mp_airfield,sd,1
+mp_asylum,sd,1
+mp_castle,sd,1
+mp_courtyard,sd,1
+mp_dome,sd,1
+mp_downfall,sd,1
+mp_hangar,sd,1
+mp_makin,sd,1
+mp_outskirts,sd,1
+mp_roundhouse,sd,1
+mp_seelow,sd,1
+mp_shrine,sd,1
+mp_suburban,sd,1
+
+playlist 5
+categories player
+name english "Objective Moshpit"
+description english "Domination, War, Headquarters, Capture the Flag and Sabotage in turn."
+maxparty 9
+mp_airfield,dom,1
+mp_airfield,war,1
+mp_airfield,hq,1
+mp_airfield,ctf,1
+mp_airfield,sab,1
+mp_asylum,dom,1
+mp_asylum,war,1
+mp_asylum,hq,1
+mp_asylum,ctf,1
+mp_asylum,sab,1
+mp_castle,dom,1
+mp_castle,war,1
+mp_castle,hq,1
+mp_castle,ctf,1
+mp_castle,sab,1
+mp_courtyard,dom,1
+mp_courtyard,war,1
+mp_courtyard,hq,1
+mp_courtyard,ctf,1
+mp_courtyard,sab,1
+mp_dome,dom,1
+mp_dome,war,1
+mp_dome,hq,1
+mp_dome,ctf,1
+mp_dome,sab,1
+mp_downfall,dom,1
+mp_downfall,war,1
+mp_downfall,hq,1
+mp_downfall,ctf,1
+mp_downfall,sab,1
+mp_hangar,dom,1
+mp_hangar,war,1
+mp_hangar,hq,1
+mp_hangar,ctf,1
+mp_hangar,sab,1
+mp_makin,dom,1
+mp_makin,war,1
+mp_makin,hq,1
+mp_makin,ctf,1
+mp_makin,sab,1
+mp_outskirts,dom,1
+mp_outskirts,war,1
+mp_outskirts,hq,1
+mp_outskirts,ctf,1
+mp_outskirts,sab,1
+mp_roundhouse,dom,1
+mp_roundhouse,war,1
+mp_roundhouse,hq,1
+mp_roundhouse,ctf,1
+mp_roundhouse,sab,1
+mp_seelow,dom,1
+mp_seelow,war,1
+mp_seelow,hq,1
+mp_seelow,ctf,1
+mp_seelow,sab,1
+mp_shrine,dom,1
+mp_shrine,war,1
+mp_shrine,hq,1
+mp_shrine,ctf,1
+mp_shrine,sab,1
+mp_suburban,dom,1
+mp_suburban,war,1
+mp_suburban,hq,1
+mp_suburban,ctf,1
+mp_suburban,sab,1
+
 // The campaign executable's Xbox LIVE menus (Cooperative and Nazi Zombies)
 // read this same file: they take the `categoryCoop` and `playlistCoop`
-// blocks and pass over the two above, as the multiplayer passes over these.
+// blocks and pass over those above, as the multiplayer passes over these.
+// The two game types stand between the last playlist and the category: a
+// category straight after a playlist's maps is read as one more of them.
 gametype coop
 name english "Co-Op Campaign"
 script cmp
@@ -76,7 +241,6 @@ playlistCoop 0
 categories coop
 name english "Co-Op Campaign"
 description english "The campaign's levels with up to four players."
-minparty 1
 maxparty 4
 mak,coop,1
 pel1,coop,1
@@ -96,6 +260,5 @@ playlistCoop 1
 categories coop
 name english "Nazi Zombies"
 description english "Hold the bunker with up to four players."
-minparty 1
 maxparty 4
 nazi_zombie_prototype,zombies,1

@@ -4,13 +4,14 @@ Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
 
 New
 - Black Ops II plays online: Find Match in multiplayer and Public Match in Zombies.
-- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties that follow their leader.
-- Private lobby codes: 8 characters bring a friend into your lobby, by relay or Wi-Fi. No account.
-- Bot matches ask for the map first. Bots stop at 11 (not run with eleven).
+- Friends & Parties (in-game menu): one 8-character friend code for all nine games, live presence, one-tap join, parties.
+- Private lobby codes: 8 characters bring a friend to your lobby, by relay or Wi-Fi, no account.
+- Fixed: on Adreno 6xx with the Turnip driver, a GPU fault could draw a wrong picture or hang the chip.
+- Bot matches ask for the map first. Up to 11 bots (not run with eleven).
 - Add DLC finds a damaged map pack and copies it again.
-- One Screen setting for 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA, 2x or 4x, as the chip allows; not tried in this game.
-- Off at first: A/B and X/Y swap, double-tap sprint, gyroscope invert.
-- Fixed: settings could reset at the first start after an update.
+- One Screen setting: 16:9 or 4:3, fit or fill. Anti-aliasing: off (default), FXAA or MSAA; not tried here.
+- Off at first: A/B and X/Y swap, double-tap sprint.
+- Fixed: settings could reset after an update.
 
 Known issues
 - Online: matches were tried between two PC copies; on a phone only the menus and a custom game alone.

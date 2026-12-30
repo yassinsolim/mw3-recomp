@@ -40,7 +40,11 @@ namespace vk::record_block
     // Not an Adreno 650 under Turnip, which has the form and drew a frame in
     // 7 to 17% less of the chip's time with the block: Black Ops II's
     // campaign then took a GPU page fault or hang in 4 of 12 runs on a Flip 2
-    // (Turnip 27.0.0-R2), some of them a lost device. The cause is not known.
+    // (Turnip 27.0.0-R2), some of them a lost device. That was the set bound
+    // again between draws: the recorded start of a match faulted in 8 of 11
+    // runs so and in none of 6 with the block in windows, which bind nothing
+    // (pixel_windows.h). Still not unasked: no more than that recording was
+    // run with the two together.
     constexpr bool On(bool form, int asked, uint32_t vendorID)
     {
         return form && (asked >= 0 ? asked != 0 : vendorID == kArm);

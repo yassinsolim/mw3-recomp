@@ -946,10 +946,10 @@ namespace vk::renderer::detail
         // of its own (bind_state.h, "Every hardware draw"), and the frames
         // that had one.
         uint64_t cutoutsOwed = 0, cutoutsOwedFrames = 0, cutoutsOwedFrame = UINT64_MAX;
-        // MW2_PIXEL_RECORD_BLOCK: draws that bound set 2 again for their
+        // MW2_PIXEL_RECORD_BLOCK: draws that moved the block to their
         // record alone, those of them that would have joined the hardware
         // draw before, and draws with another record than the block's whose
-        // pixel shader reads the same from it and so bound nothing.
+        // pixel shader reads the same from it and so left it.
         uint64_t recordBlockBinds = 0, recordBlockCuts = 0, recordBlockShared = 0;
 
         // ---- counted for the report only; kept through Shutdown ----

@@ -81,6 +81,7 @@ namespace
         uint32_t startAddress = 0;
         uint32_t startContext = 0;
         uint32_t stackBase = 0;
+        uint32_t stackBytes = 0;  // what was allocated: the title's size, or the default if larger
         uint32_t pcr = 0;
         std::atomic<uint8_t> processor{ 0 };
         std::atomic<uint32_t> hostThread{ 0 };   // platform::ThreadId, once it runs
@@ -150,7 +151,9 @@ namespace
 
             PPCContext ctx{};
             std::memset(&ctx, 0, sizeof(ctx));
-            ctx.r1.u32 = (stackBase + kDefaultStackSize - 0x100) & ~0xFu;
+            // The stack grows down from the top of its allocation, all of it:
+            // a title that asked for more than the default has that much.
+            ctx.r1.u32 = (stackBase + stackBytes - 0x100) & ~0xFu;
             ctx.r13.u32 = pcr;
             if (viaShim) { ctx.r3.u32 = startAddress; ctx.r4.u32 = startContext; }
             else         { ctx.r3.u32 = startContext; }
@@ -209,7 +212,8 @@ PPC_FUNC(__imp__ExCreateThread)
     t->xapiStartup = xapiStartup;
     t->startAddress = startAddress;
     t->startContext = startContext;
-    t->stackBase = kernel::AllocateGuest(std::max(stackSize, kDefaultStackSize), 0x1000);
+    t->stackBytes = std::max(stackSize, kDefaultStackSize);
+    t->stackBase = kernel::AllocateGuest(t->stackBytes, 0x1000);
 
     t->pcr = kernel::CreateThreadBlock(t->threadId);
     if (!t->stackBase || !t->pcr) { ctx.r3.u64 = X_STATUS_NO_MEMORY; return; }
