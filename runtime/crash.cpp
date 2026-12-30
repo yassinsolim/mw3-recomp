@@ -518,6 +518,7 @@ namespace
             switch (thread_sample::Take(t.target, SIGUSR1, frames))
             {
             case thread_sample::Result::Taken:
+                thread_sample::DropRepeatedCaller(frames);
                 platform::PrintFrames("thread stack", level, frames.pc, frames.count);
                 break;
             case thread_sample::Result::NoAnswer:
