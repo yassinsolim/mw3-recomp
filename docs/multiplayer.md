@@ -961,7 +961,7 @@ hosts (`runtime/bot_backfill.cpp`; the rules are `runtime/bot_backfill.h`):
 | Modern Warfare 3 | yes | `runtime/bots.cpp`: added and dropped by the server while it runs | ours, ordinary-looking (`NettleSting`) |
 | Modern Warfare 2, disc version | yes | the same | ours |
 | Modern Warfare 2, title update 6 | no | its bots are not hooked in that executable | |
-| Call of Duty 4 | yes | the same as Modern Warfare 3 | ours |
+| Call of Duty 4, disc and title update 4 | yes | the same as Modern Warfare 3 | ours |
 | World at War | yes | the same | ours |
 | Advanced Warfare | yes | `runtime/aw_bots.cpp`: the title's own bots, through the match rules its scripts read; the scripts add and drop them. 11 at most; not Exo Survival | the title's |
 | Ghosts | yes | the same; not Extinction or Squads | the title's |

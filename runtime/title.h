@@ -2355,6 +2355,7 @@
 // at 82206B2C. The client loop strides by 0xA2C88 and sets +0xA0C78.
 #define T_SV_BotUserMoves         82200C88
 #define T_SV_BotFrameBegin        82204148
+#define T_DATA_PartyMinPlayersDvar 0x8243C2A4u   // registered at 822C1D4C
 #define T_SV_DirectConnect        82206AA0
 #define T_SV_PROTOCOL             153u
 #define T_SV_SendClientGameState  82207690
