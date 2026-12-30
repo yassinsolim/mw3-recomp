@@ -108,7 +108,8 @@ if(BUILD_TESTING)
     # in the player's inventory.
     mw3_runtime_test(aw_unlock_items_test)
     mw3_runtime_test(kernel_dpc_test runtime/kernel/dpc.cpp ${MW2_OBJECTS_SOURCES})
-    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp ${MW2_OBJECTS_SOURCES} runtime/kernel/dirty_disc.cpp)
+    mw3_runtime_test(kernel_xam_test runtime/kernel/xam.cpp ${MW2_OBJECTS_SOURCES} runtime/kernel/dirty_disc.cpp
+                     runtime/kernel/durable.cpp)
     mw3_runtime_test(kernel_sync_test runtime/kernel/sync.cpp ${MW2_OBJECTS_SOURCES})
     # The kernel's waits again with an event's set letting the waiting
     # threads go itself, as the console's kernel does (T_SET_LETS_GO in
