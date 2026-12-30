@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [34])
 class SavedFpsLimitTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
-    private val store get() = context.getSharedPreferences("mw2", Context.MODE_PRIVATE)
+    private val store get() = SettingsFile.of(context)
 
     @Before
     fun anEmptyFile() {

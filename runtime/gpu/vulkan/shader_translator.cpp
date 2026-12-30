@@ -1,5 +1,6 @@
 #include "shader_translator.h"
 #include "bindings.h"
+#include "pixel_windows.h"
 #include "pwl_gamma.h"
 #include "spirv.h"
 #include "xenos_ucode.h"
@@ -94,6 +95,7 @@ namespace
 #endif
     constexpr uint32_t kSelectionControlNone = 0;
     constexpr uint32_t kLoopStackDepth = 4;      // what the sequencer provides
+    constexpr uint32_t kCapabilityUniformBufferArrayDynamicIndexing = 28;
     constexpr uint32_t kCapabilitySampledBuffer = 46;
     constexpr uint32_t kCapabilityImageQuery = 50;
     constexpr uint32_t kDimBuffer = 5;
@@ -120,7 +122,8 @@ namespace
             : m_type(type), m_words(words), m_count(count), m_scaled(scaled),
               m_waterfall(type == shader::Type::Pixel && record != shader::PixelRecord::Pixel),
               m_rampsApart(type == shader::Type::Pixel && record == shader::PixelRecord::SubgroupButRamps),
-              m_uniformConstants(type == shader::Type::Pixel && constants == shader::PixelConstants::Uniform),
+              m_uniformConstants(type == shader::Type::Pixel && constants != shader::PixelConstants::Arena),
+              m_windows(type == shader::Type::Pixel && constants == shader::PixelConstants::Windows),
               m_exchange(order == shader::VertexOrder::Guest),
               m_texels(type == shader::Type::Vertex && arena == shader::VertexArena::Texels),
               m_pixelTexels(pixels == shader::PixelArena::Texels),
@@ -144,6 +147,9 @@ namespace
         void DeclareInterface();
         Id DeclareArrayBlock(Id element, uint32_t count, uint32_t stride, uint32_t set,
                              uint32_t binding, const char* name);
+        Id DeclareWindows(Id element, const char* name);
+        void DeclarePush();
+        void LoadWindowRow(std::vector<uint32_t>& into, Id variable, uint32_t place, Id type, Id row, Id result);
         Id GuestSize(Id size, uint32_t slot, uint32_t components);
         void EmitBody();
 
@@ -235,6 +241,9 @@ namespace
         // draw's own (shader::PixelConstants), rather than read from the arena
         // where the record says.
         bool m_uniformConstants;
+        // And that block is in one of an array of windows over the arena,
+        // where push constants say (pixel_windows.h), the record's too.
+        bool m_windows;
         // Vertex data is in the guest's byte order, and a vertex program
         // exchanges each dword it loads as the fetch constant's endianness
         // says (shader::VertexOrder); otherwise the renderer has.
@@ -362,6 +371,7 @@ namespace
         // The two texels of the vertex's draw table entry (bindings::kTableTexelWords).
         Id m_entry[2]{};
         Id m_pixelConstants = 0;      // a pixel program's 256 float constants as a uniform block
+        Id m_push = 0;                // where that is, and the record's, with m_windows
         bool m_linear = false;        // true if control flow has no loops, jumps or calls
         bool m_forwardJumpsOnly = false; // true if control flow has only forward jumps (acyclic, no loops)
         // True if its only jumps are backward ones, each on a condition and
@@ -900,6 +910,64 @@ namespace
         return variable;
     }
 
+    // The windows over the arena (pixel_windows.h): kMost blocks of kRows
+    // rows of `element`.
+    Id Translator::DeclareWindows(Id element, const char* name)
+    {
+        m_module.RequireCapability(kCapabilityUniformBufferArrayDynamicIndexing);
+        const Id rows = m_module.ArrayOf(element, vk::pixel_windows::kRows);
+        Module::Emit(m_module.Decorations(), Op::Decorate, { rows, uint32_t(Decoration::ArrayStride), 16 });
+        const Id block = m_module.Allocate();
+        Module::Emit(m_module.Declarations(), Op::TypeStruct, { block, rows });
+        Module::Emit(m_module.Decorations(), Op::Decorate, { block, uint32_t(Decoration::Block) });
+        Module::Emit(m_module.Decorations(), Op::MemberDecorate, { block, 0, uint32_t(Decoration::Offset), 0 });
+        const Id pointer = m_module.Pointer(StorageClass::Uniform,
+                                            m_module.ArrayOf(block, vk::pixel_windows::kMost));
+        const Id variable = m_module.Allocate();
+        Module::Emit(m_module.Declarations(), Op::Variable, { pointer, variable, uint32_t(StorageClass::Uniform) });
+        Module::Emit(m_module.Decorations(), Op::Decorate,
+                     { variable, uint32_t(Decoration::DescriptorSet), bindings::kArenaSet });
+        Module::Emit(m_module.Decorations(), Op::Decorate,
+                     { variable, uint32_t(Decoration::Binding), bindings::kPixelConstants });
+        Module::EmitString(m_module.Debug(), Op::Name, { variable }, name);
+        return variable;
+    }
+
+    // pixel_windows::Push: four dwords, the constants' window and row and
+    // then the record's.
+    void Translator::DeclarePush()
+    {
+        const Id block = m_module.Allocate();
+        Module::Emit(m_module.Declarations(), Op::TypeStruct, { block, m_uint, m_uint, m_uint, m_uint });
+        Module::Emit(m_module.Decorations(), Op::Decorate, { block, uint32_t(Decoration::Block) });
+        for (uint32_t i = 0; i < 4; i++)
+            Module::Emit(m_module.Decorations(), Op::MemberDecorate,
+                         { block, i, uint32_t(Decoration::Offset), i * 4 });
+        const Id pointer = m_module.Pointer(StorageClass::PushConstant, block);
+        m_push = m_module.Allocate();
+        Module::Emit(m_module.Declarations(), Op::Variable, { pointer, m_push, uint32_t(StorageClass::PushConstant) });
+        Module::EmitString(m_module.Debug(), Op::Name, { m_push }, "windows");
+    }
+
+    // Row `row` of the block whose place begins at member `place` of the push
+    // constants, read into `result` from the windows `variable`.
+    void Translator::LoadWindowRow(std::vector<uint32_t>& into, Id variable, uint32_t place, Id type, Id row, Id result)
+    {
+        const auto member = [&](uint32_t index) {
+            const Id pointer = m_module.Allocate(), value = m_module.Allocate();
+            Module::Emit(into, Op::AccessChain, { m_module.Pointer(StorageClass::PushConstant, m_uint), pointer, m_push,
+                                                  m_module.ConstantS(int32_t(index)) });
+            Module::Emit(into, Op::Load, { m_uint, value, pointer });
+            return value;
+        };
+        const Id window = member(place), first = member(place + 1);
+        const Id at = m_module.Allocate(), pointer = m_module.Allocate();
+        Module::Emit(into, Op::IAdd, { m_uint, at, first, row });
+        Module::Emit(into, Op::AccessChain, { m_module.Pointer(StorageClass::Uniform, type), pointer, variable, window,
+                                              m_module.ConstantS(0), at });
+        Module::Emit(into, Op::Load, { type, result, pointer });
+    }
+
     // The size the title gave a texture, from the size of the image bound for
     // it. They differ for a resolve's copy when the render targets are larger
     // than the title's: the copy is the frame's scale or the shadow maps'
@@ -970,12 +1038,21 @@ namespace
             m_arenaWords4 = view(m_uint, bindings::kArenaTexelWords, "arena_words4");
             m_uint4 = m_module.Vector(m_uint, 4);
         }
-        if (m_uniformConstants)
-            m_pixelConstants = DeclareArrayBlock(m_float4, bindings::kFloatConstants, 16, bindings::kArenaSet,
-                                                 bindings::kPixelConstants, "pixel_constants");
-        if (m_recordBlock)
-            m_pixelRecord = DeclareArrayBlock(m_uint4, bindings::kRecordTexelVertexTextures / 4, 16,
-                                              bindings::kArenaSet, bindings::kPixelRecord, "pixel_record");
+        if (m_windows)
+        {
+            DeclarePush();
+            m_pixelConstants = DeclareWindows(m_float4, "pixel_constants");
+            if (m_recordBlock) m_pixelRecord = DeclareWindows(m_uint4, "pixel_record");
+        }
+        else
+        {
+            if (m_uniformConstants)
+                m_pixelConstants = DeclareArrayBlock(m_float4, bindings::kFloatConstants, 16, bindings::kArenaSet,
+                                                     bindings::kPixelConstants, "pixel_constants");
+            if (m_recordBlock)
+                m_pixelRecord = DeclareArrayBlock(m_uint4, bindings::kRecordTexelVertexTextures / 4, 16,
+                                                  bindings::kArenaSet, bindings::kPixelRecord, "pixel_record");
+        }
 
         // Xenos can be told to skip the viewport transform, and then a vertex
         // program emits window coordinates itself -- D3D9's XYZRHW, a
@@ -1249,6 +1326,12 @@ namespace
     // in the arena where the draw's record says the block is.
     Id Translator::PixelConstant(Id window)
     {
+        if (m_windows)
+        {
+            const Id value = m_module.Allocate();
+            LoadWindowRow(m_module.Code(), m_pixelConstants, 0, m_float4, window, value);
+            return value;
+        }
         if (m_uniformConstants)
             return Emit(Op::Load, m_float4,
                         { Emit(Op::AccessChain, m_module.Pointer(StorageClass::Uniform, m_float4),
@@ -1365,10 +1448,16 @@ namespace
                 if (m_recordBlock)
                 {
                     // A row of the block bound at the record: no fetch.
-                    Module::Emit(words, Op::AccessChain,
-                                 { m_module.Pointer(StorageClass::Uniform, m_uint4), pointer, m_pixelRecord,
-                                   m_module.ConstantS(0), m_module.ConstantS(int32_t(load.index - kTexelLoad)) });
-                    Module::Emit(words, Op::Load, { m_uint4, m_recordWords[load.index], pointer });
+                    if (m_windows)
+                        LoadWindowRow(words, m_pixelRecord, 2, m_uint4, m_module.ConstantU(load.index - kTexelLoad),
+                                      m_recordWords[load.index]);
+                    else
+                    {
+                        Module::Emit(words, Op::AccessChain,
+                                     { m_module.Pointer(StorageClass::Uniform, m_uint4), pointer, m_pixelRecord,
+                                       m_module.ConstantS(0), m_module.ConstantS(int32_t(load.index - kTexelLoad)) });
+                        Module::Emit(words, Op::Load, { m_uint4, m_recordWords[load.index], pointer });
+                    }
                     code.insert(code.begin() + std::ptrdiff_t(load.at), words.begin(), words.end());
                     continue;
                 }

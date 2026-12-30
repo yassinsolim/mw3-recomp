@@ -23,6 +23,13 @@
 // resolve comes before the fetch that says so and a copy made for every
 // frame's resolve would be made for nothing in all the rest of the game.
 //
+// Black Ops II's lighting, depth of field and last pass read the stencil's
+// blue too, one of them in every frame of play, so there the copy was made in
+// every frame: 1.3 ms of an Adreno 650's 18 a frame in the campaign's first
+// level, 54.8 frames a second for 56.4 (a Flip 2 under Turnip, three runs
+// against three), and no difference found in the picture. It is left out
+// there (On), and its fetch reads the depth's view.
+//
 // Nothing here knows of Vulkan: the frame counts are the renderer's.
 
 #include <cstdint>
@@ -43,6 +50,18 @@ namespace vk::stencilcopy
     constexpr bool ReadsBytes(bool depthCopy, uint32_t fetchFormat)
     {
         return depthCopy && fetchFormat == k8888;
+    }
+
+#if defined(BO2_TITLE)
+    inline constexpr bool kByDefault = false;
+#else
+    inline constexpr bool kByDefault = true;
+#endif
+    // Whether such a fetch gets the stencil at all: `asked` is
+    // MW2_STENCIL_COPY, -1 unset, which decides either way.
+    constexpr bool On(bool byDefault, int asked)
+    {
+        return asked >= 0 ? asked != 0 : byDefault;
     }
 
     // Whether a depth resolve in `frame` copies its stencil out as well: the

@@ -5,6 +5,7 @@
 #include "stand_in_constants.h"
 #include "miss_budget.h"
 #include "record_block.h"
+#include "pixel_windows.h"
 #include "vertex_window.h"
 #include "../../diagnostics.h"
 #include "texture_cache.h"
@@ -251,8 +252,10 @@ namespace vk::renderer::detail
                 // stencil in blue, which the copy's colour image holds once a
                 // resolve after this fetch has filled it (stencil_copy.h,
                 // CopyStencilOut). Until one has in this frame, the depth's
-                // view as before.
-                const bool bytes = vk::stencilcopy::ReadsBytes(newest->depth, fetch.Format());
+                // view as before; and in Black Ops II always (On).
+                static const bool stencilCopies = vk::stencilcopy::On(
+                    vk::stencilcopy::kByDefault, env::Text("MW2_STENCIL_COPY") ? env::Flag("MW2_STENCIL_COPY") : -1);
+                const bool bytes = stencilCopies && vk::stencilcopy::ReadsBytes(newest->depth, fetch.Format());
                 if (bytes)
                 {
                     uint64_t& last =
@@ -521,10 +524,18 @@ namespace vk::renderer::detail
             // The whole arena, as 32-bit indices (EncodeIndices16).
             if (set & kIndexBuffer) vkCmdBindIndexBuffer(command, indexBuffer, 0, VK_INDEX_TYPE_UINT32);
             if (set & kPixelConstants)
-                vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS,
-                                        static_cast<VkPipelineLayout>(vk::pipeline::Layout()),
-                                        bindings::kArenaSet, 1, &memorySet,
-                                        vk::pipeline::PixelRecordBlock() ? 2 : 1, pixelConstants);
+            {
+                const VkPipelineLayout layout = static_cast<VkPipelineLayout>(vk::pipeline::Layout());
+                if (vk::pipeline::PixelWindows())
+                {
+                    const pixel_windows::Push push{ pixel_windows::For(pixelConstants[0]),
+                                                    pixel_windows::For(pixelConstants[1]) };
+                    vkCmdPushConstants(command, layout, VK_SHADER_STAGE_FRAGMENT_BIT, 0, sizeof push, &push);
+                }
+                else
+                    vkCmdBindDescriptorSets(command, VK_PIPELINE_BIND_POINT_GRAPHICS, layout, bindings::kArenaSet, 1,
+                                            &memorySet, vk::pipeline::PixelRecordBlock() ? 2 : 1, pixelConstants);
+            }
             // A hardware draw begins here. On a Mali it is not made without
             // the tests sent since the draw before it (bind_state.h, "Every
             // hardware draw"): where this draw sent none they go again, as
@@ -2209,8 +2220,9 @@ void vk::renderer::detail::DrawInSlot(const gpu::RegisterFile& r, const DrawCall
 
     // A pixel shader's float constants, where they are a uniform block: set 2
     // again, at this draw's, when a shader that reads any is given others
-    // than the last. That ends the run of draws before it; on S.S.D.D. one
-    // draw in thirty that would have joined does not.
+    // than the last -- or, where a bind is not safe between draws, their
+    // place alone (pixel_windows.h). That ends the run of draws before it; on
+    // S.S.D.D. one draw in thirty that would have joined does not.
     // Where the record's texels are a uniform block too
     // (bindings::kPixelRecord) the set is bound again, at this draw's
     // record, when a texel the pixel shader reads is another in it than in
