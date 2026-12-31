@@ -47,6 +47,17 @@ namespace
         Check(waits::Pick("100", false, 100, 0) == 100, "a switch turns it on on a device it was not measured on");
         Check(waits::Pick("0", true, 100, 0) == 0, "MW2_...=0 turns it off on the measured class");
         Check(waits::Pick("250", true, 100, 0) == 250, "a switch's own number is taken");
+        // A number the text cannot hold is what strtoull makes of it, not
+        // something else again: the run keeps what it was told (a value a
+        // switch can hold, or the most), and is not left unset.
+        Check(waits::Pick("99999999999999999999", false, 100, 0) == ~uint64_t(0),
+              "a switch past every uint64 saturates to the most, not to a wrapped number");
+        Check(waits::Pick("4294967296", true, 100, 0) == uint64_t(4'294'967'296),
+              "a switch over the 32-bit fields is taken whole, for the worker's read of it");
+        Check(waits::Pick("18446744073709551615", true, 100, 0) == ~uint64_t(0), "the most a uint64 holds is taken");
+        Check(waits::Pick("  42", true, 100, 0) == 42, "leading blanks are strtoull's own to skip");
+        Check(waits::Pick("12usec", true, 100, 0) == 12, "a number with letters after it is read up to them");
+        Check(waits::Pick("abc", true, 100, 0) == 0, "no number in the text is no wait");
         // Black Ops III's, which every phone has had: the same either way.
         Check(waits::Pick(nullptr, false, 100, 100) == 100 && waits::Pick(nullptr, true, 100, 100) == 100,
               "a title's wait that sleeps on every device is not changed by the class");

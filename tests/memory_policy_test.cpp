@@ -34,6 +34,13 @@ namespace
         Check(PreparedReleaseSeconds(5600) == 60 && PreparedReleaseSeconds(7700) == 60,
               "6 and 8 GB phones give the unused shaders back");
         Check(PreparedReleaseSeconds(11200) == 0, "12 GB phones keep them");
+        // The boundaries of the tiers themselves: the line is the phone that
+        // has it, not the one under it; under the 4.5 GB line the eighth is
+        // taken, at no more than 384 MB.
+        Check(TextureMB(4499) == 384 && TextureMB(4500) == 512, "the 4.5 GB line enters the 512 tier");
+        Check(TextureMB(6499) == 512 && TextureMB(6500) == 768, "the 6.5 GB line enters the 768 tier");
+        Check(TextureMB(8999) == 768 && TextureMB(9000) == 1024, "the 9 GB line enters the 1024 tier");
+        Check(TextureMB(11999) == 1024 && TextureMB(12000) == 1536, "the 12 GB line enters the 1536 tier");
     }
 
     void Budgets()
