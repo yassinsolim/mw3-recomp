@@ -25,6 +25,8 @@
 #ifdef MW2_ANDROID
 
 #include "android.h"
+#include "../adreno_class.h"
+#include "../game_name.h"
 #include "../env.h"
 #include "../log.h"
 #include "../kernel/durable.h"
@@ -193,30 +195,38 @@ namespace
     // TU_DEBUG=noubwc, which costs no measurable frame time there. Modern
     // Warfare 2's Team Player started six times with the compression on and
     // did not reset, and was no faster for it (by image class or whole), so
-    // it is off for both. The driver reads TU_DEBUG once, as its
-    // first instance is made, so it is set here, before the driver is opened.
-    // MW2_ADRENO6_UBWC=1 leaves the compression on, to study the reset.
-    void KeepTurnipOffUbwcOnAdreno6()
+    // it is off for both. MW2_ADRENO6_UBWC=1 leaves the compression on, to
+    // study the reset.
+    //
+    // On the Adreno 650 Turnip also draws with TU_DEBUG=syncdraw in the games
+    // shown to hang the GPU there without it: Modern Warfare 3 every ten
+    // minutes or so of play, Modern Warfare 2 less often (adreno_class.h,
+    // TurnipSyncsDraws, has the numbers and why Black Ops is left out).
+    // MW2_ADRENO650_NO_SYNCDRAW=1 leaves the draws as they were, to study the
+    // hang.
+    //
+    // The driver reads TU_DEBUG once, as its first instance is made, and
+    // before the debug.mesa.tu.debug property, so it is set here, before the
+    // driver is opened; whatever MW2_DRIVER_ENV asked of it stays.
+    void SetTurnipDebugOnAdreno6()
     {
         if (!android::perf::Adreno6xx()) return;
         const char* model = android::perf::AdrenoModel();
-        if (env::Flag("MW2_ADRENO6_UBWC"))
-        {
+        const bool keepUbwc = env::Flag("MW2_ADRENO6_UBWC");
+        const bool noSyncdraw = env::Flag("MW2_ADRENO650_NO_SYNCDRAW");
+        if (keepUbwc)
             LOGW("driver: %s with Turnip's image compression left on (MW2_ADRENO6_UBWC):"
                  " expect the device to reset when a level starts", model);
-            return;
-        }
-        // Whatever MW2_DRIVER_ENV asked of the driver stays.
-        const char* asked = std::getenv("TU_DEBUG");
-        std::string flags = asked ? asked : "";
-        if (flags.find("noubwc") == std::string::npos)
-        {
-            if (!flags.empty()) flags += ',';
-            flags += "noubwc";
-            setenv("TU_DEBUG", flags.c_str(), 1);
-        }
-        LOGI("driver: %s: Turnip draws without image compression (TU_DEBUG=%s); with it an"
-             " Adreno 6xx resets the device when a level starts", model, flags.c_str());
+        if (noSyncdraw && adreno::TurnipSyncsDraws(model, kGameName))
+            LOGW("driver: %s without Turnip's syncdraw (MW2_ADRENO650_NO_SYNCDRAW):"
+                 " expect the GPU to hang", model);
+        const std::string flags =
+            adreno::TurnipDebug(std::getenv("TU_DEBUG"), model, kGameName, keepUbwc, noSyncdraw);
+        if (flags.empty()) return;
+        setenv("TU_DEBUG", flags.c_str(), 1);
+        LOGI("driver: %s: Turnip opened with TU_DEBUG=%s (noubwc: with image compression an"
+             " Adreno 6xx resets the device when a level starts; syncdraw: without it an Adreno"
+             " 650 hangs the GPU)", model, flags.c_str());
     }
 
     // The variables Mesa's drivers read (Turnip takes TU_DEBUG as its first
@@ -224,7 +234,7 @@ namespace
     // PanVK build reads PANVK_*, PAN_* and BIFROST_*: settings.h has the list),
     // as the process holds them just before the driver is opened: what the
     // driver will find, whichever way they got here (the game folder's .env,
-    // MW2_DRIVER_ENV, KeepTurnipOffUbwcOnAdreno6). Logged, and kept for the
+    // MW2_DRIVER_ENV, SetTurnipDebugOnAdreno6). Logged, and kept for the
     // performance report, because a variable that did not arrive is
     // otherwise silent.
     void NoteDriverVariables()
@@ -326,7 +336,7 @@ void* android::driver::Open(std::string& error)
     if (!refused && !g_directory.empty() && !g_libraryName.empty())
     {
         // An imported driver on this hardware is Turnip, however it is loaded.
-        KeepTurnipOffUbwcOnAdreno6();
+        SetTurnipDebugOnAdreno6();
         NoteDriverVariables();
 #if MW2_HAVE_ADRENOTOOLS
         // The imported driver, loaded so that Android's WSI stays above it.

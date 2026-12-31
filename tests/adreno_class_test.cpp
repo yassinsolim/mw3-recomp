@@ -175,6 +175,94 @@ int main()
     std::memcpy(&read64, bytes + 8, 8);
     Check(read64 == 0x78, "sched_flags is at byte 8");
 
+    // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp), and only for the
+    // games shown to hang the GPU there without it: on the Flip 2 Modern Warfare 3 hung 7 times in 75
+    // minutes and Modern Warfare 2 once in 71 with the same kgsl status (00E59005), while Call of Duty 4
+    // played 65 minutes and World at War 66 without a hang. Black Ops hung once in 70 with another
+    // status (00E795C7), not shown to be the same fault, so it is left out. The 6xx around it, the 740 and a Mali are left as
+    // they were, whatever the game.
+    const char* const hangs[] = { "Modern Warfare 3", "Modern Warfare 2" };
+    const char* const plays[] = { "Call of Duty: Black Ops", "Call of Duty 4: Modern Warfare", "Call of Duty: World at War",
+                                  "Call of Duty: Black Ops II", "Call of Duty: Black Ops III",
+                                  "Call of Duty: Ghosts", "Call of Duty: Advanced Warfare", "", nullptr };
+    for (const char* model : { "Adreno650", "Adreno650v3", "Adreno 650", "adreno650v2" })
+    {
+        for (const char* game : hangs)
+            Check(adreno::TurnipSyncsDraws(model, game),
+                  std::string("\"") + model + "\" has Turnip sync its draws for " + game);
+        for (const char* game : plays)
+            Check(!adreno::TurnipSyncsDraws(model, game), std::string("\"") + model +
+                                                              "\" leaves Turnip's draws as they were for " +
+                                                              (game ? game : "no game"));
+    }
+    for (const char* model : { "Adreno618", "Adreno630", "Adreno640", "Adreno642L", "Adreno660", "Adreno6500",
+                               "Adreno65", "Adreno740", "Adreno830", "Mali-G57 1 cores r0p1 0x9091", "650", "" })
+        for (const char* game : hangs)
+            Check(!adreno::TurnipSyncsDraws(model, game),
+                  std::string("\"") + model + "\" leaves Turnip's draws as they were for " + game);
+    Check(!adreno::TurnipSyncsDraws(nullptr, "Modern Warfare 3"), "no model leaves Turnip's draws as they were");
+
+    // A flag is added to TU_DEBUG's comma-separated list once, at its end, and only where no
+    // flag of the list is that one: what MW2_DRIVER_ENV or a game folder's .env asked stays.
+    const struct
+    {
+        const char* flags;
+        const char* flag;
+        const char* wanted;
+    } lists[] = {
+        { "", "noubwc", "noubwc" },
+        { "noubwc", "syncdraw", "noubwc,syncdraw" },
+        { "noubwc,syncdraw", "syncdraw", "noubwc,syncdraw" },
+        { "syncdraw,nolrz", "syncdraw", "syncdraw,nolrz" },
+        { "nolrz,syncdraw", "syncdraw", "nolrz,syncdraw" },
+        { "nolrz, syncdraw", "syncdraw", "nolrz, syncdraw" },
+        { "nolrz", "noubwc", "nolrz,noubwc" },
+        // A flag that only begins or ends with the name is another one.
+        { "syncdrawx", "syncdraw", "syncdrawx,syncdraw" },
+        { "nosyncdraw", "syncdraw", "nosyncdraw,syncdraw" },
+        { "noubwcx,flushall", "noubwc", "noubwcx,flushall,noubwc" },
+    };
+    for (const auto& list : lists)
+    {
+        const std::string got = adreno::WithFlag(list.flags, list.flag);
+        Check(got == list.wanted, std::string("\"") + list.flags + "\" with " + list.flag + ": \"" + got +
+                                      "\", wanted \"" + list.wanted + "\"");
+    }
+
+    // The whole TU_DEBUG the driver is opened with (SetTurnipDebugOnAdreno6): what was asked,
+    // noubwc on every 6xx unless MW2_ADRENO6_UBWC keeps the compression, and syncdraw on the 650 in
+    // the titles that hung unless MW2_ADRENO650_NO_SYNCDRAW leaves the draws as they were, to study
+    // the hang. Neither switch takes away a flag that was asked for.
+    const struct
+    {
+        const char* asked;
+        const char* model;
+        const char* game;
+        bool keepUbwc, noSyncdraw;
+        const char* wanted;
+    } opens[] = {
+        { nullptr, "Adreno650v3", "Modern Warfare 3", false, false, "noubwc,syncdraw" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", false, true, "noubwc" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", true, false, "syncdraw" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", true, true, "" },
+        { "", "Adreno650", "Modern Warfare 2", false, true, "noubwc" },
+        { "nolrz", "Adreno650", "Modern Warfare 2", false, false, "nolrz,noubwc,syncdraw" },
+        { "syncdraw", "Adreno650v3", "Modern Warfare 3", false, true, "syncdraw,noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, false, "noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, true, "noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty: Black Ops", false, false, "noubwc" },
+        { nullptr, "Adreno618", "Modern Warfare 3", false, false, "noubwc" },
+        { nullptr, "Adreno618", "Modern Warfare 3", true, false, "" },
+    };
+    for (const auto& open : opens)
+    {
+        const std::string got = adreno::TurnipDebug(open.asked, open.model, open.game, open.keepUbwc, open.noSyncdraw);
+        Check(got == open.wanted, std::string(open.model) + " in " + open.game + " asked \"" +
+                                      (open.asked ? open.asked : "") + "\"" + (open.keepUbwc ? ", UBWC kept" : "") +
+                                      (open.noSyncdraw ? ", no syncdraw" : "") + ": \"" + got + "\", wanted \"" +
+                                      open.wanted + "\"");
+    }
+
     if (g_failures)
     {
         std::printf("%d check(s) failed\n", g_failures);
