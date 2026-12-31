@@ -166,7 +166,8 @@ int main()
                                   "MW2_FORCE_LEGACY_RENDERING", "MW2_NO_SHADOW", "MW2_FORCE_BC_DECOMPRESS", "MW2_MALI_FRAME_PASS",
                                   "MW2_PARALLEL_PIPELINES", "MW2_BC_ROWS", "MW2_YIELD_SLEEP_US", "MW2_SLEEP0_YIELD",
                                   "MW2_JQ_WAIT_US", "MW2_POLL_YIELD", "MW2_KNOWN_PIPELINES", "MW2_WARMUP_SPRINT",
-                                  "MW2_FRAME_DRAWN", "MW2_TEXTURES_AHEAD" })
+                                  "MW2_FRAME_DRAWN", "MW2_TEXTURES_AHEAD", "MW2_ADRENO6_UBWC",
+                                  "MW2_ADRENO650_NO_SYNCDRAW" })
             Check(settings::IsDiagnosticSwitch(name), std::string(name) + " is a diagnostic or experiment switch");
         for (const char* name : { "MW2_SHADOWS", "MW2_FPS_LIMIT", "MW2_FULLSCREEN", "MW2_SCALE", "MW2_NO_MSAA",
                                   "MW2_DRIVER_ENV", "MW2_SERVER", "MW2_SERVER_PASSWORD", "MW2_PC_GAME", "MW2_LOG_FILE",

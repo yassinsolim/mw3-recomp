@@ -228,6 +228,39 @@ int main()
                                       "\", wanted \"" + list.wanted + "\"");
     }
 
+    // The whole TU_DEBUG the driver is opened with (SetTurnipDebugOnAdreno6): what was asked,
+    // noubwc on every 6xx unless MW2_ADRENO6_UBWC keeps the compression, and syncdraw on the 650 in
+    // the titles that hung unless MW2_ADRENO650_NO_SYNCDRAW leaves the draws as they were, to study
+    // the hang. Neither switch takes away a flag that was asked for.
+    const struct
+    {
+        const char* asked;
+        const char* model;
+        const char* game;
+        bool keepUbwc, noSyncdraw;
+        const char* wanted;
+    } opens[] = {
+        { nullptr, "Adreno650v3", "Modern Warfare 3", false, false, "noubwc,syncdraw" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", false, true, "noubwc" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", true, false, "syncdraw" },
+        { nullptr, "Adreno650v3", "Modern Warfare 3", true, true, "" },
+        { "", "Adreno650", "Modern Warfare 2", false, true, "noubwc" },
+        { "nolrz", "Adreno650", "Modern Warfare 2", false, false, "nolrz,noubwc,syncdraw" },
+        { "syncdraw", "Adreno650v3", "Modern Warfare 3", false, true, "syncdraw,noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, false, "noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, true, "noubwc" },
+        { nullptr, "Adreno618", "Modern Warfare 3", false, false, "noubwc" },
+        { nullptr, "Adreno618", "Modern Warfare 3", true, false, "" },
+    };
+    for (const auto& open : opens)
+    {
+        const std::string got = adreno::TurnipDebug(open.asked, open.model, open.game, open.keepUbwc, open.noSyncdraw);
+        Check(got == open.wanted, std::string(open.model) + " in " + open.game + " asked \"" +
+                                      (open.asked ? open.asked : "") + "\"" + (open.keepUbwc ? ", UBWC kept" : "") +
+                                      (open.noSyncdraw ? ", no syncdraw" : "") + ": \"" + got + "\", wanted \"" +
+                                      open.wanted + "\"");
+    }
+
     if (g_failures)
     {
         std::printf("%d check(s) failed\n", g_failures);

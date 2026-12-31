@@ -202,6 +202,8 @@ namespace
     // shown to hang the GPU there without it: Modern Warfare 3 every ten
     // minutes or so of play, Modern Warfare 2 and Black Ops less often
     // (adreno_class.h, TurnipSyncsDraws, has the numbers).
+    // MW2_ADRENO650_NO_SYNCDRAW=1 leaves the draws as they were, to study the
+    // hang.
     //
     // The driver reads TU_DEBUG once, as its first instance is made, and
     // before the debug.mesa.tu.debug property, so it is set here, before the
@@ -210,14 +212,16 @@ namespace
     {
         if (!android::perf::Adreno6xx()) return;
         const char* model = android::perf::AdrenoModel();
-        const char* asked = std::getenv("TU_DEBUG");
-        std::string flags = asked ? asked : "";
-        if (env::Flag("MW2_ADRENO6_UBWC"))
+        const bool keepUbwc = env::Flag("MW2_ADRENO6_UBWC");
+        const bool noSyncdraw = env::Flag("MW2_ADRENO650_NO_SYNCDRAW");
+        if (keepUbwc)
             LOGW("driver: %s with Turnip's image compression left on (MW2_ADRENO6_UBWC):"
                  " expect the device to reset when a level starts", model);
-        else
-            flags = adreno::WithFlag(flags, "noubwc");
-        if (adreno::TurnipSyncsDraws(model, kGameName)) flags = adreno::WithFlag(flags, "syncdraw");
+        if (noSyncdraw && adreno::TurnipSyncsDraws(model, kGameName))
+            LOGW("driver: %s without Turnip's syncdraw (MW2_ADRENO650_NO_SYNCDRAW):"
+                 " expect the GPU to hang", model);
+        const std::string flags =
+            adreno::TurnipDebug(std::getenv("TU_DEBUG"), model, kGameName, keepUbwc, noSyncdraw);
         if (flags.empty()) return;
         setenv("TU_DEBUG", flags.c_str(), 1);
         LOGI("driver: %s: Turnip opened with TU_DEBUG=%s (noubwc: with image compression an"

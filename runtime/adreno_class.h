@@ -112,4 +112,19 @@ namespace adreno
         if (!flags.empty()) flags += ',';
         return flags + wanted;
     }
+
+    // The TU_DEBUG Turnip is opened with (runtime/android/driver.cpp,
+    // SetTurnipDebugOnAdreno6): what was asked (MW2_DRIVER_ENV, the game
+    // folder's .env), noubwc on every 6xx unless MW2_ADRENO6_UBWC keeps the
+    // compression on, and syncdraw where TurnipSyncsDraws says unless
+    // MW2_ADRENO650_NO_SYNCDRAW leaves the draws as they were, to study the
+    // hang. A switch only keeps a flag from being added: what was asked stays.
+    inline std::string TurnipDebug(const char* asked, const char* model, const char* game, bool keepUbwc,
+                                   bool noSyncdraw)
+    {
+        std::string flags = asked ? asked : "";
+        if (!keepUbwc) flags = WithFlag(flags, "noubwc");
+        if (!noSyncdraw && TurnipSyncsDraws(model, game)) flags = WithFlag(flags, "syncdraw");
+        return flags;
+    }
 }
