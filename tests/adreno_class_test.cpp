@@ -175,15 +175,31 @@ int main()
     std::memcpy(&read64, bytes + 8, 8);
     Check(read64 == 0x78, "sched_flags is at byte 8");
 
-    // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp): the Flip 2 hung
-    // the GPU 7 times in 75 minutes of Modern Warfare 3 without it and 0 in 80 with it. The 6xx
-    // around it, the 740 and a Mali are left as they were.
+    // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp), and only for the
+    // games shown to hang the GPU there without it: on the Flip 2 Modern Warfare 3 hung 7 times in 75
+    // minutes, Modern Warfare 2 once in 71 and Black Ops once in 70, while Call of Duty 4 played 65
+    // minutes and World at War 66 without a hang. The 6xx around it, the 740 and a Mali are left as
+    // they were, whatever the game.
+    const char* const hangs[] = { "Modern Warfare 3", "Modern Warfare 2", "Call of Duty: Black Ops" };
+    const char* const plays[] = { "Call of Duty 4: Modern Warfare", "Call of Duty: World at War",
+                                  "Call of Duty: Black Ops II", "Call of Duty: Black Ops III",
+                                  "Call of Duty: Ghosts", "Call of Duty: Advanced Warfare", "", nullptr };
     for (const char* model : { "Adreno650", "Adreno650v3", "Adreno 650", "adreno650v2" })
-        Check(adreno::TurnipSyncsDraws(model), std::string("\"") + model + "\" has Turnip sync its draws");
+    {
+        for (const char* game : hangs)
+            Check(adreno::TurnipSyncsDraws(model, game),
+                  std::string("\"") + model + "\" has Turnip sync its draws for " + game);
+        for (const char* game : plays)
+            Check(!adreno::TurnipSyncsDraws(model, game), std::string("\"") + model +
+                                                              "\" leaves Turnip's draws as they were for " +
+                                                              (game ? game : "no game"));
+    }
     for (const char* model : { "Adreno618", "Adreno630", "Adreno640", "Adreno642L", "Adreno660", "Adreno6500",
                                "Adreno65", "Adreno740", "Adreno830", "Mali-G57 1 cores r0p1 0x9091", "650", "" })
-        Check(!adreno::TurnipSyncsDraws(model), std::string("\"") + model + "\" leaves Turnip's draws as they were");
-    Check(!adreno::TurnipSyncsDraws(nullptr), "no model leaves Turnip's draws as they were");
+        for (const char* game : hangs)
+            Check(!adreno::TurnipSyncsDraws(model, game),
+                  std::string("\"") + model + "\" leaves Turnip's draws as they were for " + game);
+    Check(!adreno::TurnipSyncsDraws(nullptr, "Modern Warfare 3"), "no model leaves Turnip's draws as they were");
 
     // A flag is added to TU_DEBUG's comma-separated list once, at its end, and only where no
     // flag of the list is that one: what MW2_DRIVER_ENV or a game folder's .env asked stays.

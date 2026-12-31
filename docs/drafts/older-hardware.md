@@ -92,7 +92,7 @@ Yes, unconditionally (above). A Turnip on the Adreno 616 also gives Vulkan 1.3 w
 
 #### (c) Tuning for our workload
 
-Nothing needs to be built in. The runtime already sets `TU_DEBUG=noubwc` on every Adreno 6xx before the driver reads it (`runtime/android/driver.cpp`, `SetTurnipDebugOnAdreno6`; on the Adreno 650 `syncdraw` too). `FD_DEV_FEATURES` reaches the same code at run time. Worth doing in our own build:
+Nothing needs to be built in. The runtime already sets `TU_DEBUG=noubwc` on every Adreno 6xx before the driver reads it (`runtime/android/driver.cpp`, `SetTurnipDebugOnAdreno6`; on the Adreno 650 `syncdraw` too, in Modern Warfare 3, Modern Warfare 2 and Black Ops). `FD_DEV_FEATURES` reaches the same code at run time. Worth doing in our own build:
 
 - build for API 29 (the point above);
 - pin the Mesa commit and patch nothing, so a bug can be reported upstream;

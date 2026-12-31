@@ -26,6 +26,7 @@
 
 #include "android.h"
 #include "../adreno_class.h"
+#include "../game_name.h"
 #include "../env.h"
 #include "../log.h"
 #include "../kernel/durable.h"
@@ -197,9 +198,10 @@ namespace
     // it is off for both. MW2_ADRENO6_UBWC=1 leaves the compression on, to
     // study the reset.
     //
-    // On the Adreno 650 Turnip also draws with TU_DEBUG=syncdraw: without it
-    // the GPU hangs every ten minutes or so of play (adreno_class.h,
-    // TurnipSyncsDraws, has the numbers).
+    // On the Adreno 650 Turnip also draws with TU_DEBUG=syncdraw in the games
+    // shown to hang the GPU there without it: Modern Warfare 3 every ten
+    // minutes or so of play, Modern Warfare 2 and Black Ops less often
+    // (adreno_class.h, TurnipSyncsDraws, has the numbers).
     //
     // The driver reads TU_DEBUG once, as its first instance is made, and
     // before the debug.mesa.tu.debug property, so it is set here, before the
@@ -215,7 +217,7 @@ namespace
                  " expect the device to reset when a level starts", model);
         else
             flags = adreno::WithFlag(flags, "noubwc");
-        if (adreno::TurnipSyncsDraws(model)) flags = adreno::WithFlag(flags, "syncdraw");
+        if (adreno::TurnipSyncsDraws(model, kGameName)) flags = adreno::WithFlag(flags, "syncdraw");
         if (flags.empty()) return;
         setenv("TU_DEBUG", flags.c_str(), 1);
         LOGI("driver: %s: Turnip opened with TU_DEBUG=%s (noubwc: with image compression an"
