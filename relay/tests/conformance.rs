@@ -590,6 +590,50 @@ fn pages_a_long_answer_and_takes_no_more_than_asked() {
     assert_eq!(b.find(0, &[], 3).unwrap().len(), 3);
 }
 
+/// A Browse that asks for more lobbies than a page holds, and one for none:
+/// the relay answers what it may in pages that each fit a datagram.
+#[test]
+fn a_browse_that_asks_for_nothing_and_one_that_says_how_many() {
+    let relay = Relay::start(&["--sessions-per-address", "60"]);
+    let asker = Client::join(&relay);
+    let mut hosts: Vec<Client> = (0..13).map(|_| Client::join(&relay)).collect();
+    for (i, host) in hosts.iter_mut().enumerate() {
+        host.advert(i as u8 + 1, 8, &described(0, "mp_seatown", 1, 0), 1);
+    }
+    pause();
+    thread::sleep(WAIT_A_SEARCH);
+    // A body that stops before its number is dropped: the asker gets nothing.
+    asker.say(BROWSE, 0, &[0; 2]);
+    assert!(asker.expect(LOBBIES, Duration::from_millis(500)).is_none(), "a short Browse says nothing");
+    // Thirteen lobbies are three pages, the last with one.
+    let (_, rows, _) = browse(&asker, 2).unwrap();
+    assert_eq!(rows.len(), 13);
+    assert!(rows.iter().map(|row| row.0).collect::<Vec<_>>().windows(2).all(|pair| pair[0] != pair[1]), "every token its own");
+    // A lobby with absurd counts is still said as one, no larger than a byte can hold.
+    hosts[0].advert(0xB1, u32::MAX, &described(0, "mp_rust", u32::MAX, u32::MAX), 1);
+    pause();
+    thread::sleep(WAIT_A_SEARCH);
+    let (_, rows, _) = browse(&asker, 3).unwrap();
+    let said = rows.iter().find(|row| row.1 == 255).expect("the full lobby is counted as it is shown");
+    assert_eq!(said.2, 18, "its slots are what the copy says of them, not its open ones");
+}
+
+/// A Browse and an Enter are one a second each, and a Browse of another
+/// realm never names a lobby of this one.
+#[test]
+fn the_browse_of_another_title_lists_nothing_and_one_a_second_holds() {
+    let relay = Relay::start(&[]);
+    let mut mw3 = Client::join_as(&relay, MW3);
+    let other = Client::join_as(&relay, MW2);
+    let asker = Client::join_as(&relay, MW3);
+    mw3.advert(0xA1, 8, &NUMBERS, 1);
+    pause();
+    thread::sleep(WAIT_A_SEARCH);
+    assert_eq!(browse(&asker, 1).unwrap().1.len(), 1);
+    assert!(browse(&other, 1).unwrap().1.is_empty(), "another title's pages are empty");
+    assert!(browse(&asker, 2).is_none(), "one a second");
+}
+
 #[test]
 fn a_copy_gone_quiet_is_forgotten_with_its_listing() {
     let relay = Relay::start(&[]);

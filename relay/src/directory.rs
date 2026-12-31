@@ -140,6 +140,32 @@ mod tests {
 
     const HERE: Realm = Realm { title: 0x41560817, version: 136 };
 
+    #[test]
+    fn a_search_that_takes_nothing_counts_everyone_it_saw() {
+        let mut directory = Directory::default();
+        directory.put(1, 1, listing(5, 8, &[]));
+        directory.put(2, 1, listing(5, 8, &[]));
+        let mut tally = Tally::default();
+        assert!(directory.search(HERE, 0, 0, &[], 0, &mut tally).is_empty(), "nothing may be taken");
+        assert_eq!(tally.listed, 2, "and it is said of them still");
+        assert_eq!(tally.full, 0, "with no room asked, none is full");
+    }
+
+    #[test]
+    fn the_asker_and_the_other_realm_are_not_of_the_tally() {
+        let mut directory = Directory::default();
+        let other = Realm { title: 0x415608CB, version: 1 };
+        directory.put(1, 1, listing(5, 0, &[]));
+        directory.put(2, 1, Listing { realm: other, ..listing(5, 0, &[]) });
+        let mut tally = Tally::default();
+        directory.search(other, 1, 1, &[], 50, &mut tally);
+        assert_eq!(tally.listed, 1, "only the realm searched is counted");
+        assert_eq!(tally.full, 1);
+        let mut mine = Tally::default();
+        directory.search(other, 2, 1, &[], 50, &mut mine);
+        assert_eq!(mine.listed, 0, "a copy never finds itself");
+    }
+
     fn listing(rtt: u16, open: u32, attributes: &[(u32, u32)]) -> Listing {
         Listing {
             realm: HERE,
