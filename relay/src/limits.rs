@@ -199,4 +199,19 @@ mod tests {
         assert!(!quiet.lets(About::Limits, start + EVERY / 2));
         assert!(quiet.lets(About::Limits, start + EVERY));
     }
+
+    #[test]
+    fn a_rate_gives_at_once_no_more_than_twice_a_second() {
+        for a_second in [1, 4, 200] {
+            let rate = Rate::of(a_second);
+            assert_eq!(rate.at_once, 2.0 * f64::from(a_second), "a burst of {} holds twice a second's worth", a_second);
+        }
+        // A bucket never grows past what it may hold at once, however long
+        // it has been quiet, and a most of at_once is taken in one ask.
+        let rate = Rate::of(1);
+        let start = Instant::now();
+        let mut bucket = Bucket::full(rate, start);
+        assert_eq!((0..100).filter(|_| bucket.take(rate, 1.0, start + Duration::from_secs(86_400))).count(), 2);
+        assert!(!bucket.take(rate, 1.0, start), "and what was taken is not there again at once");
+    }
 }

@@ -200,4 +200,17 @@ mod tests {
         let row = row(1, &listing(0x415608C3, said), include_bytes!("../playlists_bo2.info"));
         assert_eq!(text(&row.mode), "");
     }
+
+    #[test]
+    fn a_lobby_of_many_is_counted_as_it_is_shown() {
+        let full = listing(MW3, vec![(HUMANS, 300), (SLOTS, 300), (BOTS, 300)]);
+        assert_eq!(humans(&full), 300);
+        let said = row(1, &full, b"");
+        assert_eq!(said.humans, u8::MAX, "300 people do not fit a byte, and the most is said");
+        assert_eq!(said.slots, u8::MAX);
+        assert_eq!(said.bots, u8::MAX);
+        let filled_only = listing(MW3, vec![]);
+        assert_eq!(humans(&filled_only), 7, "who fills its slots, where it says no number of people");
+        assert_eq!(humans(&full), 300, "what the copy says of its people is not changed by the others");
+    }
 }
