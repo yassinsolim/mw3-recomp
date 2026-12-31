@@ -79,9 +79,12 @@ namespace adreno
     // hang it. On the Retroid Pocket Flip 2 (SM8250, kernel 4.19) Turnip
     // v27.0.0-R2 hung the GPU (kgsl "GPU hang detected") 7 times in 75 minutes
     // of Modern Warfare 3's ten-minute loop (status 00E59005), once in 71 minutes
-    // of Modern Warfare 2 (00E59005) and once in 70 of Black Ops (00E795C7). Call
-    // of Duty 4 played 65 minutes, World at War 66 and Black Ops II 78 without
-    // a hang, and the flag costs: Modern Warfare 3's scene ran at 81% of its
+    // of Modern Warfare 2 (00E59005, the same front-end stall). Black Ops hung
+    // once in 70 minutes with another status, 00E795C7 (its back end busy as
+    // well), not shown to be the same fault nor to be stopped by the flag, which
+    // costs it about 22 points of scene width, so it is left out (an open fault,
+    // docs/android.md). Call of Duty 4 played 65 minutes, World at War 66 and
+    // Black Ops II 78 without a hang, and the flag costs: Modern Warfare 3's scene ran at 81% of its
     // width with it against 93 without, and 71.3 frames a second uncapped
     // against 81.4; Black Ops II's at 58% against 70 to 100, 64.9 frames a
     // second uncapped against 80.6. The narrower flushall cost more uncapped,
@@ -92,7 +95,7 @@ namespace adreno
     inline bool TurnipSyncsDraws(const char* model, const char* game)
     {
         if (Number(model) != 650 || !game) return false;
-        for (const char* hangs : { "Modern Warfare 3", "Modern Warfare 2", "Call of Duty: Black Ops" })
+        for (const char* hangs : { "Modern Warfare 3", "Modern Warfare 2" })
             if (std::strcmp(game, hangs) == 0) return true;
         return false;
     }

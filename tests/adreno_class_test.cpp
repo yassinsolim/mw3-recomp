@@ -177,11 +177,12 @@ int main()
 
     // Turnip syncs its draws on the Adreno 650 alone (runtime/android/driver.cpp), and only for the
     // games shown to hang the GPU there without it: on the Flip 2 Modern Warfare 3 hung 7 times in 75
-    // minutes, Modern Warfare 2 once in 71 and Black Ops once in 70, while Call of Duty 4 played 65
-    // minutes and World at War 66 without a hang. The 6xx around it, the 740 and a Mali are left as
+    // minutes and Modern Warfare 2 once in 71 with the same kgsl status (00E59005), while Call of Duty 4
+    // played 65 minutes and World at War 66 without a hang. Black Ops hung once in 70 with another
+    // status (00E795C7), not shown to be the same fault, so it is left out. The 6xx around it, the 740 and a Mali are left as
     // they were, whatever the game.
-    const char* const hangs[] = { "Modern Warfare 3", "Modern Warfare 2", "Call of Duty: Black Ops" };
-    const char* const plays[] = { "Call of Duty 4: Modern Warfare", "Call of Duty: World at War",
+    const char* const hangs[] = { "Modern Warfare 3", "Modern Warfare 2" };
+    const char* const plays[] = { "Call of Duty: Black Ops", "Call of Duty 4: Modern Warfare", "Call of Duty: World at War",
                                   "Call of Duty: Black Ops II", "Call of Duty: Black Ops III",
                                   "Call of Duty: Ghosts", "Call of Duty: Advanced Warfare", "", nullptr };
     for (const char* model : { "Adreno650", "Adreno650v3", "Adreno 650", "adreno650v2" })
@@ -249,6 +250,7 @@ int main()
         { "syncdraw", "Adreno650v3", "Modern Warfare 3", false, true, "syncdraw,noubwc" },
         { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, false, "noubwc" },
         { nullptr, "Adreno650v3", "Call of Duty 4: Modern Warfare", false, true, "noubwc" },
+        { nullptr, "Adreno650v3", "Call of Duty: Black Ops", false, false, "noubwc" },
         { nullptr, "Adreno618", "Modern Warfare 3", false, false, "noubwc" },
         { nullptr, "Adreno618", "Modern Warfare 3", true, false, "" },
     };

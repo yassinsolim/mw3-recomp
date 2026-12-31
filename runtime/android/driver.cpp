@@ -200,8 +200,8 @@ namespace
     //
     // On the Adreno 650 Turnip also draws with TU_DEBUG=syncdraw in the games
     // shown to hang the GPU there without it: Modern Warfare 3 every ten
-    // minutes or so of play, Modern Warfare 2 and Black Ops less often
-    // (adreno_class.h, TurnipSyncsDraws, has the numbers).
+    // minutes or so of play, Modern Warfare 2 less often (adreno_class.h,
+    // TurnipSyncsDraws, has the numbers and why Black Ops is left out).
     // MW2_ADRENO650_NO_SYNCDRAW=1 leaves the draws as they were, to study the
     // hang.
     //
