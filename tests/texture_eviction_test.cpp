@@ -68,6 +68,12 @@ namespace
             Check(size.Next(256 * kMB, 2 * kMB, false, true) == kLeast, "short of memory it does not wait for the window");
             Check(size.Next(8 * kMB, 0, false, true) == 8 * kMB, "nor goes under the least");
             Check(size.Next(64 * kMB, 60 * kMB, false, true) == 64 * kMB, "nor under what is in use");
+            // Trim and overflow together: what overflows under a trim is
+            // still grown to what it needs, and the window starts over.
+            Size hard;
+            Check(hard.Next(32 * kMB, 96 * kMB, true, true) == 96 * kMB, "an overflow under a trim is still grown to what was asked");
+            Check(hard.Next(96 * kMB, 30 * kMB, false, true) == 96 * kMB, "and what the window has seen keeps it: the busiest of it is what it holds");
+            Check(hard.Next(96 * kMB, 400 * kMB, true, true) == kMost, "an overflow under a trim grows no further than the most");
         }
     }
 }

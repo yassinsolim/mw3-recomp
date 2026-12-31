@@ -68,6 +68,15 @@ int main()
         Check(hold.Until(30, now) == 0, "a frame after a stall goes at once");
         Check(hold.Until(30, now + kFrame) > now + kFrame, "and the one after it is held again");
         Check(hold.Until(0, now) == 0 && hold.Until(30, now) == 0, "a new hold starts from its first frame");
+        // A hold that has gone on as long as the console keeps its clock
+        // (SteadyNs is nanoseconds since the boot): the due time must not
+        // wrap into the past and hold the game for ever after.
+        menu_rate::Hold years;
+        int64_t longAgo = (int64_t(1) << 62); // what a clock years ahead says
+        Check(years.Until(30, longAgo) == 0, "a first frame at a very late time is not held");
+        Check(years.Until(30, longAgo + kFrame) > longAgo + kFrame, "and the next is held as usual");
+        Check(years.Until(0, longAgo) == 0 && years.Until(30, longAgo + 2 * kFrame) == 0,
+              "a hold let go at a very late time starts from its next frame without holding it");
     }
     if (g_failures) return 1;
     std::printf("menu rate: all checks passed\n");
