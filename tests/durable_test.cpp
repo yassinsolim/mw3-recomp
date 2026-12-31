@@ -17,6 +17,7 @@
 // under a temporary directory of its own.
 #include "kernel/durable.h"
 
+#include <chrono>
 #include <cstdio>
 #include <cstring>
 #include <filesystem>
@@ -220,7 +221,11 @@ namespace
 int main()
 {
     std::error_code ec;
-    const fs::path dir = fs::temp_directory_path(ec) / "mw2_durable_test";
+    // A folder of this run alone: two of these tests run at once (ctest -j,
+    // the same tree twice) must never share one, or each finds the other's
+    // files and the first to finish deletes them from under the rest.
+    const fs::path dir = fs::temp_directory_path(ec) /
+                         ("mw2_durable_test-" + std::to_string(std::chrono::steady_clock::now().time_since_epoch().count()));
     fs::remove_all(dir, ec);
     if (!fs::create_directories(dir, ec))
     {

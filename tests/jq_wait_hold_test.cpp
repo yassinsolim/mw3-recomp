@@ -220,7 +220,11 @@ int main(int argc, char** argv)
                 away::NoteOthersHeard();
                 std::this_thread::sleep_for(std::chrono::milliseconds(25));
             }
-            assert(g_pops.load() > at + 100 && "a kept game's worker pops");
+            // Held at the pop, the worker would add none. Its laps sleep, and a
+            // Windows sleep of the shortest of times is many times what it asks
+            // for (a tick of the timer), so a count is not the measure: what
+            // matters is that it goes on at all.
+            assert(g_pops.load() > at + 4 && "a kept game's worker pops");
             assert(away::detail::gate.Waiting() == 0 && "nothing of a kept game waits at the gate");
         }
         Front();
