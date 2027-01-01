@@ -309,6 +309,10 @@
     <string name="gamepad_hint">أوقف هذا لتجاهل وحدات التحكم تمامًا. بعض الهواتف تُعرّف ملحقًا أو مستشعراتها الخاصة كذراع تحكم بعصا غير متمركزة، فتجعل الشخصية تمشي وحدها.</string>
     <string name="swap_face_buttons">تبديل A/B و X/Y في وحدات التحكم</string>
     <string name="swap_face_buttons_hint">لوحدات التحكم ذات ترتيب أزرار نينتندو. الزر الذي ترسله وحدة التحكم على أنه A يعمل كـ B و B كـ A، و X كـ Y و Y كـ X، في اللعبة وفي قوائم هذا التطبيق. تلميحات الأزرار التي تعرضها اللعبة لا يُعاد رسمها: التلميح الذي يُظهر A يُضغط الآن بالزر الذي كان B.</string>
+    <string name="pad_flip_triggers">عكس الأزرار العلوية والزنادات (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">صوّب وأطلق النار باستخدام LB/RB وارمِ المعدات باستخدام LT/RT.</string>
+    <string name="pad_tactical">التخطيط التكتيكي (تبديل B و R3)</string>
+    <string name="pad_tactical_hint">انحنِ أو انزلق بالضغط على العصا اليمنى (R3)، واضرب قريباً بـ B.</string>
     <string name="vibration">الاهتزاز</string>
     <string name="invert_horizontal">عكس النظر لليمين واليسار</string>
     <string name="invert_vertical">عكس النظر للأعلى والأسفل</string>

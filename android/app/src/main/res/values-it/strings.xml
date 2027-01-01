@@ -309,6 +309,10 @@
     <string name="gamepad_hint">Disattiva questa opzione per ignorare del tutto i controller. Alcuni telefoni segnalano un accessorio, o i propri sensori, come un gamepad con una levetta non centrata, che fa camminare il personaggio da solo.</string>
     <string name="swap_face_buttons">Scambia A/B e X/Y sui controller</string>
     <string name="swap_face_buttons_hint">Per i controller con la disposizione dei pulsanti Nintendo. Il pulsante che il controller invia come A funziona come B e B come A, X come Y e Y come X, nel gioco e nei menu di questa app. Le indicazioni dei pulsanti mostrate dal gioco non vengono ridisegnate: un\'indicazione che mostra A ora si preme con il pulsante che prima era B.</string>
+    <string name="pad_flip_triggers">Inverti dorsali e grilletti (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Mira e spara con LB/RB e usa l\'equipaggiamento con LT/RT.</string>
+    <string name="pad_tactical">Layout tattico (scambia B e R3)</string>
+    <string name="pad_tactical_hint">Accovacciati o scivola premendo lo stick destro (R3) e colpisci in corpo a corpo con B.</string>
     <string name="vibration">Vibrazione</string>
     <string name="invert_horizontal">Inverti la visuale a sinistra e destra</string>
     <string name="invert_vertical">Inverti la visuale su e giù</string>

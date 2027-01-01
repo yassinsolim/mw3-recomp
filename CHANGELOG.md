@@ -4,6 +4,8 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Flipped bumpers/triggers (L1/R1 ↔ L2/R2) and Tactical controller layout (B ↔ R3) (all titles, Android).** Settings → Controls and the in-game pause menu now offer two classic Call of Duty controller toggles that work together ("Tactical Flipped") and alongside Nintendo A/B & X/Y swap: **Flip bumpers and triggers** maps LB/RB to instant full-pull LT/RT for aim and fire (and LT/RT past 25% to LB/RB), and **Tactical layout** swaps B and Right Stick click so crouch/prone/slide stays on the aiming thumb.
+  Tested: `PadLayoutTest`, `PadButtonSwapTest`, `LocaleResourcesTest` (14 locales), and `SettingsFileTest`.
 - **Gamer cards, one gamerscore for all games, and your achievements beside a friend's (all titles, Android).** With a friends server that is xenon-live 0.2, Friends and parties has your gamer card, whose motto and bio you can change, each friend's card, Compare achievements for the game you are in, and the players the server lists as met, with a friend request one press away. Achievements are sent when earned, at each connection and when the Achievements screen opens; those earned offline follow. With the friends server as it is today nothing changes: it is asked once per connection whether it has cards.
   Tested: `SocialCloudTest` (a server as the protocol describes it, and one without any of it), `XenonLiveServerTest` (the real xenon-live on this PC), `SocialClientTest`, `SocialPagesTest`.
   Not tested: on a phone, and with the project's own friends server.

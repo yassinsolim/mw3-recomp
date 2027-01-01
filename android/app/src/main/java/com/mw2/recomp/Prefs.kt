@@ -621,6 +621,16 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_SWAP_FACE_BUTTONS, false)
         set(value) = store.edit().putBoolean(KEY_SWAP_FACE_BUTTONS, value).apply()
 
+    /** Swap bumpers (L1/R1) with triggers (L2/R2) on controllers ([PadLayout]). */
+    var flipPadTriggers: Boolean
+        get() = store.getBoolean(KEY_FLIP_PAD_TRIGGERS, false)
+        set(value) = store.edit().putBoolean(KEY_FLIP_PAD_TRIGGERS, value).apply()
+
+    /** Tactical controller layout: swap B and Right Stick click ([PadLayout]). */
+    var tacticalPadLayout: Boolean
+        get() = store.getBoolean(KEY_TACTICAL_PAD_LAYOUT, false)
+        set(value) = store.edit().putBoolean(KEY_TACTICAL_PAD_LAYOUT, value).apply()
+
     var vibration: Boolean
         get() = store.getBoolean(KEY_VIBRATION, true)
         set(value) = store.edit().putBoolean(KEY_VIBRATION, value).apply()
@@ -1471,6 +1481,8 @@ class Prefs(context: Context) {
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"
         private const val KEY_SWAP_FACE_BUTTONS = "swapFaceButtons"
+        private const val KEY_FLIP_PAD_TRIGGERS = "flipPadTriggers"
+        private const val KEY_TACTICAL_PAD_LAYOUT = "tacticalPadLayout"
         private const val KEY_VIBRATION = "vibration"
         private const val KEY_PAD_DEAD_ZONE = "padDeadZone"
         private const val KEY_PAD_AIMING = "padAiming"

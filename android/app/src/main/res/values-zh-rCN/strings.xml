@@ -309,6 +309,10 @@
     <string name="gamepad_hint">关闭后将完全忽略手柄。有些手机会把配件或自身传感器识别为摇杆未居中的手柄，导致角色自己走动。</string>
     <string name="swap_face_buttons">交换手柄的 A/B 和 X/Y</string>
     <string name="swap_face_buttons_hint">适用于任天堂按键布局的手柄。手柄发送为 A 的按键将作为 B 使用，B 作为 A，X 作为 Y，Y 作为 X，在游戏内和本应用的菜单中均生效。游戏内的按键提示不会重绘：显示 A 的提示现在要用原来是 B 的按键来按。</string>
+    <string name="pad_flip_triggers">互换肩键与扳机 (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">使用 LB/RB 瞄准和开火，使用 LT/RT 投掷装备。</string>
+    <string name="pad_tactical">战术布局（互换 B 与右摇杆 R3）</string>
+    <string name="pad_tactical_hint">按下右摇杆 (R3) 下蹲或滑铲，按 B 近战。</string>
     <string name="vibration">振动</string>
     <string name="invert_horizontal">反转左右视角</string>
     <string name="invert_vertical">反转上下视角</string>

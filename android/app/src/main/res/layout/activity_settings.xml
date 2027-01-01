@@ -874,6 +874,32 @@
                     android:text="@string/swap_face_buttons_hint" />
 
                 <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/pad_flip_triggers"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pad_flip_triggers" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pad_flip_triggers_hint" />
+
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/pad_tactical"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pad_tactical" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/pad_tactical_hint" />
+
+                <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/vibration"
                     style="@style/SettingSwitch"
                     android:layout_width="match_parent"
