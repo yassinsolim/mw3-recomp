@@ -601,6 +601,22 @@ namespace
     // "frontend" with a world behind its menus: from its fastfile to the next
     // level's "<level>_load".
     std::atomic<bool> g_frontEnd{ false };
+#if defined(BO2_TITLE) && !defined(BO2_TITLE_MP)
+    // Black Ops II's campaign has no "<level>_load": its levels are their own
+    // fastfiles ("angola.ff", docs/BO2-SCOPE.md), streamed in pieces
+    // ("angola_gump_*.ff") that are not one, and Strike Force's and the
+    // challenge's are "so_" and "su_". Without this its front end never ended
+    // and the whole campaign was held to MW2_MENU_FPS (menu_rate.h).
+    bool Bo2CampaignLevel(const std::string& name)
+    {
+        static const char* const kLevels[] = { "afghanistan", "angola", "angola_2", "blackout", "haiti", "karma",
+                                               "karma_2", "la_1", "la_1b", "la_2", "monsoon", "nicaragua", "pakistan",
+                                               "pakistan_2", "pakistan_3", "panama", "panama_2", "panama_3", "yemen" };
+        for (const char* level : kLevels)
+            if (name == level) return true;
+        return (name.starts_with("so_") || name.starts_with("su_")) && name.find("_gump_") == std::string::npos;
+    }
+#endif
 
     void NoteLevel(const std::string& relative)
     {
@@ -625,6 +641,13 @@ namespace
             if (!g_frontEnd.exchange(true, std::memory_order_relaxed)) LOGI("level: the front end");
             return;
         }
+#if defined(BO2_TITLE) && !defined(BO2_TITLE_MP)
+        if (Bo2CampaignLevel(name))
+        {
+            if (g_frontEnd.exchange(false, std::memory_order_relaxed)) LOGI("level: %s, the front end is over", name.c_str());
+            return;
+        }
+#endif
         static const std::string kEnd = "_load";
         if (name.size() <= kEnd.size() || name.compare(name.size() - kEnd.size(), kEnd.size(), kEnd) != 0) return;
         name.resize(name.size() - kEnd.size());

@@ -322,6 +322,32 @@ int main()
         assert(kernel::LevelAsked() == level);
     }
 
+    // ---- the front end with a world behind it (menu_rate.h): from its
+    // fastfile to the next level's
+    assert(!kernel::AtFrontEnd());
+    Open("D:\\frontend.ff");
+    assert(kernel::AtFrontEnd());
+    Open("D:\\common.ff");
+    assert(kernel::AtFrontEnd());
+    Open("D:\\mp_dome_load.ff");
+    assert(!kernel::AtFrontEnd());
+#if defined(BO2_TITLE) && !defined(BO2_TITLE_MP)
+    // Black Ops II's campaign has no "<level>_load": a level is its own
+    // fastfile ("angola.ff"), and its pieces and the common zones are not one.
+    for (const char* level : { "D:\\angola.ff", "D:\\la_1b.ff", "D:\\so_rts_mp_dockside.ff", "D:\\so_cmp_afghanistan.ff" })
+    {
+        Open("D:\\frontend.ff");
+        for (const char* other : { "D:\\frontend_gump_sf_a.ff", "D:\\common.ff", "D:\\code_post_gfx.ff", "D:\\patch.ff",
+                                   "D:\\angola_gump_riverbed.ff", "D:\\angola.ipak" })
+        {
+            Open(other);
+            assert(kernel::AtFrontEnd());
+        }
+        Open(level);
+        assert(!kernel::AtFrontEnd());
+    }
+#endif
+
     // An OBJECT_ATTRIBUTES with no name in it is a different bug, and also not a file.
     PutName("D:\\zone\\sub\\data.bin");
     *GuestPtr<be32>(kAttributes + 4) = 0;
