@@ -8,7 +8,7 @@ use crate::protocol::*;
 use crate::stats::{self, Stats};
 use serde_json::{Map, Value, json};
 use siphasher::sip::SipHasher24;
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 use std::hash::Hasher;
 use std::net::{Ipv4Addr, SocketAddrV4, UdpSocket};
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
@@ -35,6 +35,8 @@ const ALL_STRANGERS: Rate = Rate::of(500);
 /// How many such addresses are told apart. Past it, ALL_STRANGERS alone holds.
 const STRANGERS_KEPT: usize = 4096;
 const STRANGER_KEPT_FOR: Duration = Duration::from_secs(10);
+/// As long as an address's share of limits.all takes to be whole again.
+const SHARE_KEPT_FOR: Duration = Duration::from_secs(2);
 
 struct GameCopy {
     address: SocketAddrV4,
@@ -128,12 +130,14 @@ pub struct Relay {
     keys: (u64, u64), // make the tokens; new at every start
     // Every table holds a fixed number of entries at most: copies and ids
     // --max, the directory one listing a copy, strangers STRANGERS_KEPT,
-    // asked ASKED_KEPT.
+    // asked ASKED_KEPT. shares has the addresses with a copy, and for
+    // SHARE_KEPT_FOR those that had one.
     copies: BTreeMap<SocketAddrV4, GameCopy>,
     ids: BTreeMap<u64, SocketAddrV4>,
     strangers: BTreeMap<Ipv4Addr, Stranger>,
     all_strangers: Bucket,
-    all: Bucket,
+    shares: BTreeMap<Ipv4Addr, Bucket>, // what is set aside of limits.all for each address
+    all: Bucket, // the rest of limits.all, for whoever comes first
     searches: Bucket,
     playlists: Playlists,
     directory: Directory,
@@ -182,7 +186,8 @@ impl Relay {
             ids: BTreeMap::new(),
             strangers: BTreeMap::new(),
             all_strangers: Bucket::full(ALL_STRANGERS, now),
-            all: Bucket::full(limits.all, now),
+            shares: BTreeMap::new(),
+            all: Bucket::full(limits.all.part(2.0), now),
             searches: Bucket::full(SEARCHES, now),
             limits,
             playlists,
@@ -245,7 +250,7 @@ impl Relay {
             }
             return;
         }
-        if !self.all.take(self.limits.all, cost, now) {
+        if !self.fits_all(*from.ip(), cost, now) {
             self.dropped.all_rate += 1;
             if self.quiet.lets(About::Limits, now) {
                 log!("dropped a packet: more than {} a second from all copies", self.limits.all.a_second);
@@ -285,6 +290,15 @@ impl Relay {
             }
             _ => {}
         }
+    }
+
+    /// True when what all copies send leaves room for this. Half of the limit
+    /// is shared out evenly among the addresses that play, so one that floods
+    /// takes nothing of the others' part; the other half is anyone's.
+    fn fits_all(&mut self, ip: Ipv4Addr, cost: f64, now: Instant) -> bool {
+        let half = self.limits.all.part(2.0);
+        let share = half.part(self.shares.len().max(1) as f64);
+        self.shares.get_mut(&ip).is_some_and(|own| own.take(share, cost, now)) || self.all.take(half, cost, now)
     }
 
     /// True when a packet from an address with no copy here may be answered.
@@ -327,6 +341,9 @@ impl Relay {
             self.forget(address);
         }
         self.strangers.retain(|_, stranger| now.duration_since(stranger.seen) < STRANGER_KEPT_FOR);
+        // Not with its last copy: who left and came back would have a full one.
+        let playing: BTreeSet<Ipv4Addr> = self.copies.keys().map(|address| *address.ip()).collect();
+        self.shares.retain(|ip, share| playing.contains(ip) || !share.quiet_for(SHARE_KEPT_FOR, now));
         self.quiet.sweep(now);
     }
 
@@ -515,6 +532,8 @@ impl Relay {
         };
         self.copies.insert(from, copy);
         self.ids.insert(id, from);
+        let half = self.limits.all.part(2.0);
+        self.shares.entry(*from.ip()).or_insert_with(|| Bucket::full(half, now));
         if self.quiet.lets(About::Joining, now) {
             log!("{} joined ({from}), {}, {} here", id_text(id), realm_text(realm), self.copies.len());
         }

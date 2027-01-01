@@ -1245,6 +1245,45 @@ fn all_copies_together_send_no_faster_than_allowed() {
     assert!(status_of(&relay)["dropped"]["allRate"].as_u64().unwrap() >= 140);
 }
 
+/// A copy whose packets come from another address of this machine.
+fn join_from(relay: &Relay, address: &str) -> Client {
+    let socket = UdpSocket::bind((address, 0)).unwrap();
+    socket.connect(("127.0.0.1", relay.port)).unwrap();
+    let mut client =
+        Client { socket: Arc::new(socket), token: 0, id: 0, sequence: 0, search: 0, quiet: Arc::new(AtomicBool::new(false)) };
+    for _ in 0..20 {
+        client.say(HELLO, 0, &hello_body(PROTOCOL, b""));
+        match client.next(Duration::from_millis(300)) {
+            Some(Packet { kind: CHALLENGE, token, .. }) => client.token = token,
+            Some(Packet { kind: WELCOME, peer, .. }) => {
+                client.id = peer;
+                return client;
+            }
+            _ => {}
+        }
+    }
+    panic!("no answer");
+}
+
+#[test]
+fn an_address_that_floods_leaves_the_others_their_share() {
+    let relay = Relay::start(&["--total-rate", "200"]);
+    let crowd: Vec<Client> = (0..8).map(|_| Client::join(&relay)).collect();
+    let (a, b) = (join_from(&relay, "127.0.0.2"), join_from(&relay, "127.0.0.2"));
+    flood(400, AT_ONCE, |sent| crowd[sent % 8].say(ALL, 0, b"flood"), || caught_up_without_a_copy(&relay));
+    count(&b, FROM);
+    flood(64, AT_ONCE, |sent| crowd[sent % 8].say(ALL, 0, b"flood"), || caught_up_without_a_copy(&relay));
+    for _ in 0..30 {
+        a.say(TO, b.id, b"a match");
+    }
+    let mut got = 0;
+    while let Some(packet) = b.next(Duration::from_millis(300)) {
+        got += usize::from(packet.kind == FROM && packet.body == b"a match");
+    }
+    assert_eq!(got, 30, "a match between others goes on");
+    assert!(status_of(&relay)["dropped"]["allRate"].as_u64().unwrap() > 0);
+}
+
 #[test]
 fn a_packet_too_large_is_dropped() {
     for (arguments, most) in [(&[][..], 2048), (&["--max-payload", "600"], 600)] {
