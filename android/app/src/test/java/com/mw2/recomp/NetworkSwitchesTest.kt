@@ -2,6 +2,8 @@ package com.mw2.recomp
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
 import org.junit.Test
 
 /**
@@ -28,6 +30,13 @@ class NetworkSwitchesTest {
         assertEquals("lan", NetworkSwitches.backend(Prefs.NETWORK_ONLINE, "  "))
         assertEquals("lan", NetworkSwitches.backend(Prefs.NETWORK_LAN, relay))
         assertEquals("none", NetworkSwitches.backend(Prefs.NETWORK_OFF, relay))
+    }
+
+    /** Special Ops, Two Player Online, is the campaign executable's. */
+    @Test
+    fun modernWarfare2sCampaignRunIsGivenTheNetwork() {
+        assumeTrue(Title.isMw2)
+        assertTrue(Title.coopOnline)
     }
 
     @Test

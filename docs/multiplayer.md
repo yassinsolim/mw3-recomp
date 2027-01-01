@@ -1502,6 +1502,26 @@ a screen titled XBOX LIVE that A or B shuts; in the Android app it is a line
 over the game (`NativeListener.onNotice`), at most once in eight seconds.
 A title that says so itself does not ask.
 
+## Modern Warfare 2's Special Ops online (1 January 2027)
+
+Two Player Online is the campaign executable's (`sp`), with a lobby, an
+invitation and a session of its own. Its first step, `xrequirelivesignin`,
+asks for the network link, and that build had none: it is now a
+`T_COOP_ONLINE` title (`kernel/net.cpp`), and the Android app gives the
+campaign run the network setting and the pause menu's Invite network
+players, Join network game, Live lobbies and lobby code (`Title.coopOnline`).
+There is no search in this mode, so the relay and its playlists are
+unchanged.
+
+Seen with two copies on one Windows PC through a local relay, the disc's
+version, from the menus with a pad: the lobby of The Pit; Invite A Friend,
+accepted by a player in a campaign mission, who is asked "Continue saving?"
+and then stands in the lobby; Start Op, both in The Pit.
+
+Not tried: phones, the lobby code (it hands the title the same invitation),
+the other operations, an operation to its end, title update 6, and a player
+in the multiplayer who accepts an invitation to Special Ops.
+
 ## World at War online (29 November 2026)
 
 The disc's builds go online through a relay (`MW2_NETWORK=server`; the
