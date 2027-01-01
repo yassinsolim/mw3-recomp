@@ -2216,6 +2216,13 @@
 #define T_JQ_BATCH_MODULE      0x0Cu
 #define T_JQ_BATCH_COUNTER     0x14u
 #define T_JQ_BATCH_VALUE       0x18u
+// Its busy waits sleep on every phone, as the campaign's below do
+// (docs/switches.md has what was measured).
+#if defined(__ANDROID__)
+#define T_POLL_YIELD           2
+#define T_YIELD_SLEEP_US       100
+#define T_JQ_WAIT_US           200
+#endif
 
 // The sound engine's pool of voice states (sub_824A9A38 takes one, a 180-byte
 // entry of 222, or says "ran out of voice states" through T_Com_Error): the
@@ -2228,6 +2235,8 @@
 #define T_D3D_Present          82145CC8
 // MW2's sub_820B9800, matched once with its size (180 bytes).
 #define T_D3D_ArenaWait        82135BA8
+// The campaign's sub_825AF918 but for its addresses (swap_wait.cpp).
+#define T_R_SwapsDone          826140D0
 // The two routines every shader the title loads goes through
 // (shader_preload.cpp), which Modern Warfare 3's campaign has the same:
 // sub_82132B28 is its sub_820984F0 instruction for instruction (a leaf of
@@ -2333,8 +2342,8 @@
 // T_JQ_WAIT_US below say what they are). An AYN Thor has cores enough for the
 // spin and holds 60 frames a second either way; awake, the back end, main
 // thread, server and two job workers only cost it power (docs/switches.md has
-// what was measured). This executable alone: the multiplayer's were not
-// measured there. A sleep on Windows is a millisecond or more, so not there.
+// what was measured). A sleep on Windows is a millisecond or more, so not
+// there.
 #if defined(__ANDROID__)
 #define T_POLL_YIELD           2
 #define T_YIELD_SLEEP_US       100
@@ -2411,6 +2420,11 @@
 // (device, position, sequence): Black Ops III's, matched once with its size
 // (152 bytes); the first load is [device+10896].
 #define T_D3D_ArenaWait        824A5938
+// Whether every present has been shown (swap_wait.cpp): 1 where the device's
+// presents made less its presents shown (sub_824B4AA8, device+16776 less
+// device+16784) is 0. The predicate the back end (sub_825AF978) gives the
+// wait for jobs after a present, as Black Ops III's does.
+#define T_R_SwapsDone          825AF918
 // The two routines every shader the title loads goes through
 // (shader_preload.cpp), as the multiplayer's above: Modern Warfare 3's
 // campaign's sub_820984F0 (a leaf of fourteen instructions, the same) and
