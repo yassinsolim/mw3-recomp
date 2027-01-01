@@ -343,6 +343,10 @@
     <string name="gamepad_hint">Turn this off to ignore controllers entirely. Some phones report an accessory, or their own sensors, as a gamepad with a stick that is not centred, which makes the character walk on its own.</string>
     <string name="swap_face_buttons">Swap A/B and X/Y on controllers</string>
     <string name="swap_face_buttons_hint">For controllers lettered the Nintendo way. The button your controller sends as A works as B and B as A, X as Y and Y as X, in the game and in this app\'s menus. The game\'s own button prompts are not redrawn: a prompt that shows A is now pressed with the button that was B.</string>
+    <string name="pad_flip_triggers">Flip bumpers and triggers (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Aim and fire with the bumpers (LB/RB) and throw equipment with the triggers (LT/RT). Works on every controller.</string>
+    <string name="pad_tactical">Tactical layout (swap B and Right Stick)</string>
+    <string name="pad_tactical_hint">Crouch, prone or slide by clicking the right stick (R3), and melee with B.</string>
     <string name="vibration">Vibration</string>
     <string name="invert_horizontal">Invert looking left and right</string>
     <string name="invert_vertical">Invert looking up and down</string>

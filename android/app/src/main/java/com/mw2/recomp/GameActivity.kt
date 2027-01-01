@@ -1801,6 +1801,8 @@ class GameActivity : PadActivity(), NativeListener {
         DebugOptions.apply(this)
         applyLook()
         NativeBridge.nativePadEnabled(prefs.gamepadEnabled)
+        pads.flipTriggers = prefs.flipPadTriggers
+        pads.tacticalLayout = prefs.tacticalPadLayout
         swapInUse.changedTo(prefs.swapFaceButtons)
         logFaceButtonSwap()
     }
@@ -1904,6 +1906,8 @@ class GameActivity : PadActivity(), NativeListener {
             GameMenu.Entry(getString(R.string.menu_look)) { menu.push(lookPage()) },
             GameMenu.Choice(getString(R.string.menu_gamepad), onOff(), if (prefs.gamepadEnabled) 1 else 0) { setGamepad(it == 1) },
             GameMenu.Choice(getString(R.string.swap_face_buttons), onOff(), if (prefs.swapFaceButtons) 1 else 0) { setSwapFaceButtons(it == 1) },
+            GameMenu.Choice(getString(R.string.pad_flip_triggers), onOff(), if (prefs.flipPadTriggers) 1 else 0) { setFlipPadTriggers(it == 1) },
+            GameMenu.Choice(getString(R.string.pad_tactical), onOff(), if (prefs.tacticalPadLayout) 1 else 0) { setTacticalPadLayout(it == 1) },
         )
         // The Live lobby's invitations: MW2's and Call of Duty 4's, and
         // MW3's when it is signed in, which through a relay it is
@@ -2652,6 +2656,24 @@ class GameActivity : PadActivity(), NativeListener {
     private fun setSwapFaceButtons(on: Boolean) {
         prefs.swapFaceButtons = on
         if (swapInUse.changedTo(on)) faceButtonsChangedOver()
+    }
+
+    private fun setFlipPadTriggers(on: Boolean) {
+        prefs.flipPadTriggers = on
+        if (pads.flipTriggers != on) {
+            pads.flipTriggers = on
+            pads.releaseLayout()
+            padLog("input: controllers' bumpers and triggers ${if (on) "flipped (L1/R1 aim/fire)" else "default"}")
+        }
+    }
+
+    private fun setTacticalPadLayout(on: Boolean) {
+        prefs.tacticalPadLayout = on
+        if (pads.tacticalLayout != on) {
+            pads.tacticalLayout = on
+            pads.releaseLayout()
+            padLog("input: controllers' tactical layout (B <-> R3) ${if (on) "on" else "off"}")
+        }
     }
 
     /**

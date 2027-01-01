@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Désactivez ceci pour ignorer complètement les manettes. Certains téléphones signalent un accessoire, ou leurs propres capteurs, comme une manette dont le stick n\'est pas centré, ce qui fait marcher le personnage tout seul.</string>
     <string name="swap_face_buttons">Inverser A/B et X/Y sur les manettes</string>
     <string name="swap_face_buttons_hint">Pour les manettes à la disposition Nintendo. Le bouton que votre manette envoie comme A agit comme B et B comme A, X comme Y et Y comme X, dans le jeu et dans les menus de cette application. Les icônes de boutons affichées par le jeu ne sont pas redessinées : une icône qui montre A se presse désormais avec le bouton qui était B.</string>
+    <string name="pad_flip_triggers">Inverser gâchettes et boutons supérieurs (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Visez et tirez avec LB/RB, et utilisez l\'équipement avec LT/RT.</string>
+    <string name="pad_tactical">Disposition tactique (inverser B et R3)</string>
+    <string name="pad_tactical_hint">Accroupissez-vous ou glissez en cliquant sur le stick droit (R3), et attaquez au corps à corps avec B.</string>
     <string name="vibration">Vibration</string>
     <string name="invert_horizontal">Inverser le regard gauche/droite</string>
     <string name="invert_vertical">Inverser le regard haut/bas</string>

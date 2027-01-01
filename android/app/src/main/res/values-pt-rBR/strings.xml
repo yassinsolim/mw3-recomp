@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Desative para ignorar controles totalmente. Alguns celulares informam um acessório, ou os próprios sensores, como um gamepad com analógico fora do centro, o que faz o personagem andar sozinho.</string>
     <string name="swap_face_buttons">Trocar A/B e X/Y nos controles</string>
     <string name="swap_face_buttons_hint">Para controles com a disposição de botões da Nintendo. O botão que o seu controle envia como A funciona como B e B como A, X como Y e Y como X, no jogo e nos menus deste app. As indicações de botões mostradas pelo jogo não são redesenhadas: uma indicação que mostra A agora é pressionada com o botão que antes era B.</string>
+    <string name="pad_flip_triggers">Inverter botões superiores e gatilhos (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Mire e atire com LB/RB e use equipamentos com LT/RT em qualquer controle.</string>
+    <string name="pad_tactical">Layout tático (trocar B e R3)</string>
+    <string name="pad_tactical_hint">Agache ou deslize pressionando o analógico direito (R3) e ataque corpo a corpo com B.</string>
     <string name="vibration">Vibração</string>
     <string name="invert_horizontal">Inverter olhar para esquerda e para direita</string>
     <string name="invert_vertical">Inverter olhar para cima e para baixo</string>

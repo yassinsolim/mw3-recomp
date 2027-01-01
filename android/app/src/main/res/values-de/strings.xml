@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Schalte das aus, um Controller komplett zu ignorieren. Manche Handys melden ein Zubehör oder ihre eigenen Sensoren als Gamepad mit nicht zentriertem Stick, wodurch die Figur von selbst läuft.</string>
     <string name="swap_face_buttons">A/B und X/Y bei Controllern tauschen</string>
     <string name="swap_face_buttons_hint">Für Controller mit Nintendo-Tastenbelegung. Die Taste, die dein Controller als A meldet, wirkt als B und B als A, X als Y und Y als X – im Spiel und in den Menüs dieser App. Die Tastenhinweise des Spiels werden nicht neu gezeichnet: Ein Hinweis, der A zeigt, wird jetzt mit der Taste gedrückt, die vorher B war.</string>
+    <string name="pad_flip_triggers">Schultertasten und Trigger tauschen (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Mit LB/RB zielen und feuern und mit LT/RT Ausrüstung werfen.</string>
+    <string name="pad_tactical">Taktik-Layout (B und R3 tauschen)</string>
+    <string name="pad_tactical_hint">Mit Klick auf den rechten Stick (R3) ducken oder rutschen und mit B angreifen.</string>
     <string name="vibration">Vibration</string>
     <string name="invert_horizontal">Blick nach links/rechts umkehren</string>
     <string name="invert_vertical">Blick nach oben/unten umkehren</string>

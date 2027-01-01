@@ -82,6 +82,14 @@ class GamepadInput {
     @Volatile
     var deadZone = StickDeadZone.AUTOMATIC
 
+    /** Swap bumpers (L1/R1) with triggers (L2/R2) so bumpers aim and fire ([PadLayout]). */
+    @Volatile
+    var flipTriggers = false
+
+    /** Tactical layout: swap B (crouch/prone) with R3 (melee) ([PadLayout]). */
+    @Volatile
+    var tacticalLayout = false
+
     /** Player 1's controller sent a press or a stick off its centre, by its device id; on the main thread, as the next. */
     var onUsed: (deviceId: Int) -> Unit = {}
 
@@ -120,6 +128,15 @@ class GamepadInput {
     fun releaseButtons() {
         for (slot in 0 until 4) {
             held[slot].releaseButtons()
+            push(slot)
+        }
+    }
+
+    /** Lets go of buttons and triggers when the controller layout changes mid-game; keeps sticks and D-pad. */
+    fun releaseLayout() {
+        for (slot in 0 until 4) {
+            held[slot].releaseButtons()
+            held[slot].triggers.release()
             push(slot)
         }
     }
@@ -298,9 +315,10 @@ class GamepadInput {
             held[slot].buttons, held[slot].triggers.value(PadTriggers.LEFT), held[slot].triggers.value(PadTriggers.RIGHT),
         ),
     ) {
+        val mapped = PadLayout.apply(state, flipTriggers, tacticalLayout)
         val sticks = held[slot].axes
         NativeBridge.nativePadState(
-            slot, state.buttons, state.leftTrigger, state.rightTrigger,
+            slot, mapped.buttons, mapped.leftTrigger, mapped.rightTrigger,
             sticks[0], sticks[1], sticks[2], sticks[3],
         )
     }

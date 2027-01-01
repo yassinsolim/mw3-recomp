@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Отключите, чтобы полностью игнорировать контроллеры. Некоторые телефоны распознают аксессуар или собственные датчики как геймпад со смещённым стиком, из-за чего персонаж ходит сам.</string>
     <string name="swap_face_buttons">Поменять местами A/B и X/Y на контроллерах</string>
     <string name="swap_face_buttons_hint">Для контроллеров с раскладкой кнопок Nintendo. Кнопка, которую контроллер передаёт как A, работает как B, а B — как A, X — как Y, а Y — как X, в игре и в меню этого приложения. Подсказки кнопок, которые показывает игра, не перерисовываются: подсказка с буквой A теперь нажимается кнопкой, которая раньше была B.</string>
+    <string name="pad_flip_triggers">Поменять бамперы и курки (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Прицеливание и стрельба на LB/RB, снаряжение на LT/RT.</string>
+    <string name="pad_tactical">Тактическая раскладка (поменять B и R3)</string>
+    <string name="pad_tactical_hint">Приседание и подкат нажатием правого стика (R3), ближний бой на B.</string>
     <string name="vibration">Вибрация</string>
     <string name="invert_horizontal">Инвертировать обзор по горизонтали</string>
     <string name="invert_vertical">Инвертировать обзор по вертикали</string>

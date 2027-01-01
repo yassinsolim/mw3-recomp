@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Desactívalo para ignorar los mandos por completo. Algunos teléfonos detectan un accesorio, o sus propios sensores, como un mando con un stick descentrado, y el personaje camina solo.</string>
     <string name="swap_face_buttons">Intercambiar A/B y X/Y en los mandos</string>
     <string name="swap_face_buttons_hint">Para mandos con la disposición de botones de Nintendo. El botón que tu mando envía como A funciona como B y B como A, X como Y e Y como X, en el juego y en los menús de esta app. Los indicadores de botones del juego no se redibujan: un indicador que muestra A se pulsa ahora con el botón que antes era B.</string>
+    <string name="pad_flip_triggers">Invertir gatillos y botones superiores (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Apunta y dispara con LB/RB y lanza equipo con LT/RT en cualquier mando.</string>
+    <string name="pad_tactical">Disposición táctica (intercambiar B y R3)</string>
+    <string name="pad_tactical_hint">Agáchate o deslízate pulsando el stick derecho (R3) y golpea cuerpo a cuerpo con B.</string>
     <string name="vibration">Vibración</string>
     <string name="invert_horizontal">Invertir la vista a izquierda y derecha</string>
     <string name="invert_vertical">Invertir la vista arriba y abajo</string>

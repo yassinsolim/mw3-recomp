@@ -311,6 +311,10 @@
     <string name="gamepad_hint">Nonaktifkan ini untuk mengabaikan controller sepenuhnya. Beberapa ponsel melaporkan aksesori, atau sensornya sendiri, sebagai gamepad dengan stik yang tidak di tengah, sehingga karakter berjalan sendiri.</string>
     <string name="swap_face_buttons">Tukar A/B dan X/Y pada controller</string>
     <string name="swap_face_buttons_hint">Untuk controller dengan tata letak tombol Nintendo. Tombol yang dikirim controller Anda sebagai A berfungsi sebagai B dan B sebagai A, X sebagai Y dan Y sebagai X, di dalam game dan di menu aplikasi ini. Petunjuk tombol milik game tidak digambar ulang: petunjuk yang menampilkan A kini ditekan dengan tombol yang tadinya B.</string>
+    <string name="pad_flip_triggers">Tukar bumper dan trigger (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Bidik dan tembak dengan LB/RB, lempar perlengkapan dengan LT/RT.</string>
+    <string name="pad_tactical">Tata letak taktis (tukar B dan R3)</string>
+    <string name="pad_tactical_hint">Jongkok atau meluncur dengan menekan stik kanan (R3), dan serang jarak dekat dengan B.</string>
     <string name="vibration">Getaran</string>
     <string name="invert_horizontal">Balik arah lihat kiri dan kanan</string>
     <string name="invert_vertical">Balik arah lihat atas dan bawah</string>
