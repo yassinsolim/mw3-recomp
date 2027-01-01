@@ -130,7 +130,7 @@ class SettingsActivity : PadActivity() {
             R.id.sun_shadows_label, R.id.small_gpu_label, R.id.screen_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
             R.id.touch_look_label, R.id.touch_look_vertical_label, R.id.touch_look_aiming_label, R.id.gyro_label,
             R.id.pad_dead_zone_label, R.id.pad_aiming_label,
-            R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label,
+            R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label, R.id.bot_class_label,
             R.id.match_gravity_label, R.id.match_speed_label, R.id.match_jump_label,
         )
         title = getString(R.string.settings)
@@ -247,6 +247,35 @@ class SettingsActivity : PadActivity() {
                 }
             })
             switch(R.id.bots_against_players, prefs.botsAgainstPlayers) { prefs.botsAgainstPlayers = it }
+            if (Title.hasBotClasses) {
+                findViewById<android.view.View>(R.id.bot_class_group).visibility = android.view.View.VISIBLE
+                val botClassLabel: TextView = findViewById(R.id.bot_class_label)
+                val botClass: SeekBar = findViewById(R.id.bot_class)
+                val stops = BotClassPool.stops(Title.isMw2)
+                val mw2Names = resources.getStringArray(R.array.bot_classes_mw2)
+                fun botClassText(place: Int): String {
+                    val code = stops[place]
+                    val name = when (code) {
+                        BotClassPool.NO_RIOT_SHIELD -> getString(R.string.bot_class_no_shield)
+                        BotClassPool.ALL -> getString(R.string.bot_class_all)
+                        else -> {
+                            val number = code.toIntOrNull() ?: 1
+                            if (Title.isMw2 && number in 1..mw2Names.size) "$number · ${mw2Names[number - 1]}"
+                            else getString(R.string.bot_class_number, number)
+                        }
+                    }
+                    return getString(R.string.bot_class, name)
+                }
+                botClass.max = stops.size - 1
+                botClass.progress = BotClassPool.place(prefs.botClass, Title.isMw2)
+                botClassLabel.text = botClassText(botClass.progress)
+                botClass.setOnSeekBarChangeListener(object : Simple() {
+                    override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
+                        botClassLabel.text = botClassText(value)
+                        if (fromUser) prefs.botClass = stops[value]
+                    }
+                })
+            }
             if (Title.hasBotBackfill) {
                 findViewById<android.view.View>(R.id.bot_backfill_group).visibility = android.view.View.VISIBLE
                 switch(R.id.bot_backfill, prefs.botBackfill) { prefs.botBackfill = it }

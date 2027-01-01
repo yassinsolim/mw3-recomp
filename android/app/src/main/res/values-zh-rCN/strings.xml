@@ -403,6 +403,10 @@
         <item>资深老兵</item>
     </string-array>
     <string name="bots_against_players">所有机器人对抗玩家</string>
+    <string name="bot_class">机器人兵种：%1$s</string>
+    <string name="bot_class_all">全部兵种</string>
+    <string name="bot_class_no_shield">禁用防暴盾</string>
+    <string name="bot_class_number">兵种 %1$d</string>
     <string name="bot_backfill">用机器人填补空的在线大厅</string>
     <string name="bot_backfill_hint">当你主持公开比赛，而约 12 秒内加入的玩家太少时，使用普通名字的电脑玩家会补足人数，比赛随即开始。每有一名玩家加入就离开一个，玩家离开时再回来。军衔和解锁仍按游戏本身的规则。下次启动游戏时生效。</string>
     <string name="bot_backfill_players">补足到 %1$d 名玩家</string>

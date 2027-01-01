@@ -1505,6 +1505,26 @@
                     android:layout_height="wrap_content"
                     android:text="@string/bots_against_players" />
 
+                <LinearLayout
+                    android:id="@+id/bot_class_group"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:visibility="gone">
+
+                    <TextView
+                        android:id="@+id/bot_class_label"
+                        style="@style/SettingLabel"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+
+                    <SeekBar
+                        android:id="@+id/bot_class"
+                        style="@style/SettingSeek"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content" />
+                </LinearLayout>
+
                 <!-- The games whose bots can join a public lobby (Title.hasBotBackfill). -->
                 <LinearLayout
                     android:id="@+id/bot_backfill_group"
