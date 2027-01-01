@@ -1,0 +1,17 @@
+Call of Duty: Black Ops II for Android v0.1.2
+
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
+
+New
+- Touch editor: Default, Compact & 4-finger claw presets, global size/opacity, cutout clamp, and Settings entry.
+- Controllers: Android 12+ dual-motor rumble, Stick Deadzone (Auto/0-35%), Controller/Gyro ADS sensitivity (25-150%), Flipped (L1/R1 <-> L2/R2), and Tactical (B <-> R3) layouts.
+- Quiet 60 power mode (60 FPS, 75% 3D scene, sharp HUD, 30 FPS menus), Battery C + RAM HUD, and Android 8+ USB/Bluetooth keyboard & mouse.
+- XenonLive 0.2: gamer cards, cloud achievements, friend compare, and recent players (silent fallback on older servers).
+- Campaign runs at full 60 FPS in Balanced power mode (front-end 30 FPS hold ends on campaign fastfiles; verified 57.2 FPS on Flip 2) plus Adreno 650 syncdraw GPU hang fix.
+- Verified Vengeance and Apocalypse DLC block hashes and hardened package readers.
+
+Known issues
+- New controller layouts, dual-motor rumble, keyboard/mouse and XenonLive cards are unit-tested; not yet tried on every phone.
+- Not yet tried: Adreno 8xx or 615-619, Adreno 6xx on Android 10, Mali beyond G57.
+
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.

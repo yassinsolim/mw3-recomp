@@ -1,0 +1,17 @@
+Call of Duty: World at War for Android v0.1.7
+
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
+
+New
+- Touch editor: Default, Compact & 4-finger claw presets, global size/opacity, cutout clamp, and Settings entry.
+- Controllers: Android 12+ dual-motor rumble, Stick Deadzone (Auto/0-35%), Controller/Gyro ADS sensitivity (25-150%), Flipped (L1/R1 <-> L2/R2), and Tactical (B <-> R3) layouts.
+- Quiet 60 power mode (60 FPS, 75% 3D scene, sharp HUD, 30 FPS menus), Battery C + RAM HUD, and Android 8+ USB/Bluetooth keyboard & mouse.
+- XenonLive 0.2: gamer cards, cloud achievements, friend compare, and recent players (silent fallback on older servers).
+- Multiplayer power: sleeping back-end GPU wait cuts power ~20% on AYN Thor (5.57 -> 4.46 W, 67 -> 58 C, fan 8,988 -> 7,749 rpm at 60 FPS); TU7 MP included.
+- Bots: class slider in Bots dialog and Settings, plus smarter flanking roles and map waypoints.
+
+Known issues
+- TU7 MP power, new controller layouts, rumble, keyboard/mouse and XenonLive cards are unit-tested; not yet tried on every phone.
+- Not yet tried: Adreno 8xx or 615-619, Adreno 6xx on Android 10, Mali beyond G57.
+
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.

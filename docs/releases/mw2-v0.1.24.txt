@@ -1,0 +1,18 @@
+Modern Warfare 2 for Android v0.1.24
+
+Nothing is rebuilt: update the app and play. Game code, saves and settings stay.
+
+New
+- Touch editor: Default, Compact & 4-finger claw presets, global size/opacity, cutout clamp, and Settings entry.
+- Controllers: Android 12+ dual-motor rumble, Stick Deadzone (Auto/0-35%), Controller/Gyro ADS sensitivity (25-150%), Flipped (L1/R1 <-> L2/R2), and Tactical (B <-> R3) layouts.
+- Quiet 60 power mode (60 FPS, 75% 3D scene, sharp HUD, 30 FPS menus), Battery C + RAM HUD, and Android 8+ USB/Bluetooth keyboard & mouse.
+- XenonLive 0.2: gamer cards, cloud achievements, friend compare, and recent players (silent fallback on older servers).
+- Bots: No Riot Shield default in Bots dialog and Settings (or All / pin Class 1-5), plus smarter flanking roles and map waypoints.
+- Special Ops Two Player Online now has the network link and lobby tools (two-copy verified on PC).
+- Hardened disc/package readers.
+
+Known issues
+- New controller layouts, rumble, keyboard/mouse and XenonLive cards are unit-tested; Special Ops online not yet tried on phones.
+- Objects can flash a wrong texture (Flip 2); the minimap can turn grey (AYN Thor). Map packs are experimental.
+
+Download only from GitHub Releases. Never share the game code you build. Unofficial fan project, not affiliated with Activision or Microsoft.
