@@ -119,6 +119,16 @@ impl Directory {
         self.listings.contains_key(&host)
     }
 
+    pub fn sequence(&self, host: u64) -> u32 {
+        self.sequences.get(&host).copied().unwrap_or(0)
+    }
+
+    /// Restores a listing and its sequence number during a graceful handoff.
+    pub fn restore(&mut self, host: u64, sequence: u32, listing: Listing) {
+        self.sequences.insert(host, sequence);
+        self.listings.insert(host, listing);
+    }
+
     fn newer(&mut self, host: u64, sequence: u32) -> bool {
         match self.sequences.get_mut(&host) {
             Some(newest) if sequence <= *newest => false,
