@@ -64,6 +64,8 @@ if(BUILD_TESTING)
     mw3_runtime_test(kernel_objects_test ${MW2_OBJECTS_SOURCES})
     mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp ${MW2_OBJECTS_SOURCES}
                      runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+    # A title update's package: read, and refused when its blocks lead in a circle.
+    mw3_runtime_test(update_package_test launcher/package.cpp)
     # The same as Advanced Warfare's runtimes have it: with its language
     # folders (runtime/kernel/files.cpp, LanguageName), the campaign's and
     # the multiplayer's.

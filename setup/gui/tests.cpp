@@ -160,6 +160,14 @@ static void testDiscs() {
         if (at > 60 * 2048) break;
         if (at % 5 == 0) { write(scratch / L"broken.iso", broken); checkDisc(game, 1, scratch / L"broken.iso"); }
     }
+    // Folders that hold themselves, over and over, are listed once.
+    std::string looped = whole, table;
+    for (uint32_t i = 0; i < 64; ++i)
+        table += littleBytes(0, 2) + littleBytes(i < 63 ? (i + 1) * 4 : 0, 2) + littleBytes(40) + littleBytes(1024) + "\x10\x01" "a\xFF";
+    looped.replace(40 * 2048, table.size(), table);
+    looped.replace(32 * 2048 + 20, 8, littleBytes(40) + littleBytes(1024));
+    write(scratch / L"looped.iso", looped);
+    CHECK(checkDisc(game, 1, scratch / L"looped.iso").verdict == DiscVerdict::CutShort);
 }
 
 static std::string package(uint32_t title, uint32_t kind, uint32_t blocks = 1, size_t cut = 0) {
