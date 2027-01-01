@@ -83,21 +83,27 @@ namespace adreno
     // once in 70 minutes with another status, 00E795C7 (its back end busy as
     // well), not shown to be the same fault nor to be stopped by the flag, which
     // costs it about 22 points of scene width, so it is left out (an open fault,
-    // docs/android.md). Call of Duty 4 played 65 minutes, World at War 66 and
-    // Black Ops II 78 without a hang, and the flag costs: Modern Warfare 3's scene ran at 81% of its
+    // docs/android.md). Call of Duty 4 played 65 minutes without a hang, but
+    // then hung in its campaign 91 seconds into play on main 138826d6 with the
+    // same 00E59005, so it is given the flag too. World at War played 66
+    // minutes without a hang, and so did Black Ops II's multiplayer for 78.
+    // Black Ops II's campaign, which is its own executable, lost the device
+    // in Angola in a minute or two of play, more than once (00E59485 and the
+    // like), and not with the flag, so `campaign` tells the two apart. The
+    // flag costs: Modern Warfare 3's scene ran at 81% of its
     // width with it against 93 without, and 71.3 frames a second uncapped
-    // against 81.4; Black Ops II's at 58% against 70 to 100, 64.9 frames a
+    // against 81.4; Black Ops II's multiplayer at 58% against 70 to 100, 64.9 frames a
     // second uncapped against 80.6. The narrower flushall cost more uncapped,
     // gmem and nolrz hung (docs/android.md). With syncdraw, which has the
     // command processor wait for the GPU to be idle and its memory written at
     // each draw's flush, Modern Warfare 3 ran 130 minutes without a hang. Not
     // measured on another 6xx, so they are left as they were.
-    inline bool TurnipSyncsDraws(const char* model, const char* game)
+    inline bool TurnipSyncsDraws(const char* model, const char* game, bool campaign)
     {
         if (Number(model) != 650 || !game) return false;
-        for (const char* hangs : { "Modern Warfare 3", "Modern Warfare 2" })
+        for (const char* hangs : { "Modern Warfare 3", "Modern Warfare 2", "Call of Duty 4: Modern Warfare" })
             if (std::strcmp(game, hangs) == 0) return true;
-        return false;
+        return campaign && std::strcmp(game, "Call of Duty: Black Ops II") == 0;
     }
 
     // `flags`, a TU_DEBUG list (Mesa splits it at commas and spaces), with
@@ -122,12 +128,12 @@ namespace adreno
     // compression on, and syncdraw where TurnipSyncsDraws says unless
     // MW2_ADRENO650_NO_SYNCDRAW leaves the draws as they were, to study the
     // hang. A switch only keeps a flag from being added: what was asked stays.
-    inline std::string TurnipDebug(const char* asked, const char* model, const char* game, bool keepUbwc,
-                                   bool noSyncdraw)
+    inline std::string TurnipDebug(const char* asked, const char* model, const char* game, bool campaign,
+                                   bool keepUbwc, bool noSyncdraw)
     {
         std::string flags = asked ? asked : "";
         if (!keepUbwc) flags = WithFlag(flags, "noubwc");
-        if (!noSyncdraw && TurnipSyncsDraws(model, game)) flags = WithFlag(flags, "syncdraw");
+        if (!noSyncdraw && TurnipSyncsDraws(model, game, campaign)) flags = WithFlag(flags, "syncdraw");
         return flags;
     }
 }
