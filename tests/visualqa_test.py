@@ -2618,5 +2618,86 @@ class ReadNotes(unittest.TestCase):
         self.assertIn("choose class", lines[press + 1])
 
 
+class SavePictures(unittest.TestCase):
+    """The pictures of a report's findings (`visualqa.save_pictures`): the frame each finding was at, read
+    again from the recording, between the frames before and after it, with the faults first and a limit on
+    how many are written."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+        self.recording = recording_of(self.folder.name,
+                                      [np.full((HEIGHT, WIDTH, 3), 10 + index, np.uint8) for index in range(40)])
+        self.pictures = Path(self.folder.name, "pictures")
+
+    def finding(self, check="flicker", severity=detectors.FAIL, seconds=0.0, frame=-1):
+        return detectors.Finding(check, severity, seconds, "said in the test", frame=frame)
+
+    def test_each_finding_with_a_frame_is_written_between_its_neighbours(self):
+        saved = visualqa.save_pictures(self.recording, [self.finding(seconds=4.0, frame=4)], self.pictures, "rec0")
+        ((frame, path),) = saved.items()
+        self.assertEqual((frame, path.parent), (4, self.pictures))
+        self.assertTrue(path.name.startswith("rec0_flicker_") and path.name.endswith("_f4.jpg"))
+        sheet = cv2.imread(str(path))
+        # Three frames of one colour side by side, each resized to 640 wide: the recording's codec blurs the
+        # colours, so the frames are told apart by their order, not their exact level.
+        self.assertEqual(sheet.shape, (HEIGHT * visualqa.PICTURE_WIDTH // WIDTH, 3 * visualqa.PICTURE_WIDTH, 3))
+        middle = HEIGHT * visualqa.PICTURE_WIDTH // WIDTH // 2
+        columns = [int(sheet[middle, column * visualqa.PICTURE_WIDTH + 40][2]) for column in range(3)]
+        self.assertEqual(columns, sorted(columns))
+
+    def test_the_faults_come_first_and_no_more_than_the_limit(self):
+        findings = [self.finding(severity=detectors.NOTE, seconds=number / 10.0, frame=number) for number in range(30)]
+        findings[29] = self.finding(severity=detectors.FAIL, seconds=29.0, frame=29)
+        saved = visualqa.save_pictures(self.recording, findings, self.pictures, "rec0")
+        self.assertEqual(len(saved), visualqa.MOST_PICTURES)
+        # The one fault is kept, the last remarks are not.
+        self.assertIn(29, saved)
+        self.assertNotIn(25, saved)
+
+    def test_the_first_and_last_frames_have_no_missing_neighbour(self):
+        saved = visualqa.save_pictures(self.recording, [self.finding(seconds=0.0, frame=0),
+                                                        self.finding(seconds=9.0, frame=9)], self.pictures, "rec0")
+        self.assertEqual({path.name.split("_f")[-1] for path in saved.values()}, {"0.jpg", "9.jpg"})
+        sheet = cv2.imread(str(saved[0]))
+        self.assertEqual(sheet.shape[1], 2 * visualqa.PICTURE_WIDTH)
+
+    def test_a_finding_without_a_frame_is_written_nothing(self):
+        saved = visualqa.save_pictures(self.recording, [self.finding(seconds=1.0, frame=-1)], self.pictures, "rec0")
+        self.assertEqual(saved, {})
+        self.assertEqual(list(self.pictures.iterdir()), [])
+
+
+class MeasuredCache(unittest.TestCase):
+    """`visualqa.measured` reads a recording once and keeps its measurements beside the report; while the cache
+    is newer than the recording it is used as it is."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def test_the_cache_of_a_recording_that_has_not_changed_is_kept(self):
+        recording = recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 10 + index, np.uint8) for index in range(12)])
+        cache = Path(self.folder.name, "measurements.npz")
+        first = visualqa.measured(recording, "hud", cache)
+        after = cache.stat().st_mtime_ns
+        again = visualqa.measured(recording, "hud", cache)
+        self.assertEqual(cache.stat().st_mtime_ns, after, "a cache read changes nothing on disk")
+        self.assertEqual(len(again), len(first))
+
+    def test_a_recording_that_changed_since_is_read_again(self):
+        recording = recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 10, np.uint8) for _ in range(4)])
+        cache = Path(self.folder.name, "measurements.npz")
+        visualqa.measured(recording, "hud", cache)
+        recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 10 + index, np.uint8) for index in range(12)])
+        m = visualqa.measured(recording, "hud", cache)
+        self.assertEqual(len(m), 12)
+
+    def test_a_run_without_a_cache_to_read_measures_and_writes_none(self):
+        recording = recording_of(self.folder.name, [np.full((HEIGHT, WIDTH, 3), 10, np.uint8) for _ in range(2)])
+        m = visualqa.measured(recording, "hud", None)
+        self.assertEqual(len(m), 2)
+
+
 if __name__ == "__main__":
     unittest.main()
