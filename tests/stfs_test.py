@@ -1,17 +1,21 @@
-"""The read-only STFS container (tools/stfs.py) and the console package
-read beside it (tools/aw_dlc.py's header): a LIVE package of two files made
-here the way a console writes one, and read back through everything the
-tools decide by — the header's numbers, the hash tables between the data
-blocks, the chain of the directory's blocks, the entries' paths with a
-folder among them, a damaged header, and a package of another game.
+"""The read-only STFS container (tools/stfs.py), the console package read
+beside it (tools/aw_dlc.py's header), and the tool itself: a LIVE package
+of two files made here the way a console writes one, and read back through
+everything the tools decide by — the header's numbers, the hash tables
+between the data blocks, the chain of the directory's blocks, the entries'
+paths with a folder among them, a damaged header, a package of another
+game, a copy cut short, and the tool's own run over a folder of packages,
+which names each line and can write the title update's patch out of it.
 """
 import hashlib
 import importlib.util
+import io
 import os
 import struct
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -74,13 +78,14 @@ def live(blocks, content=0x000B0000, title=AW, name="Test Package", magic=b"LIVE
 
 
 def entry(name, parent, blocks, size, folder=False):
-    """A 0x40-byte directory entry: `name`, its folder, its blocks and size."""
+    """A 0x40-byte directory entry: `name`, its folder, its blocks (0x29,
+    little) and their first (0x2F, little), its size (0x34, big)."""
     encoded = name.encode("latin-1")
     raw = bytearray(0x40)
     raw[0:len(encoded)] = encoded
     raw[0x28] = len(encoded) | (0x80 if folder else 0) | 0x40  # consecutive
-    struct.pack_into(">I", raw, 0x29, blocks)
-    struct.pack_into(">I", raw, 0x2D, blocks)
+    struct.pack_into("<I", raw, 0x29, blocks)
+    struct.pack_into("<I", raw, 0x2F, blocks)
     struct.pack_into(">h", raw, 0x32, parent)
     struct.pack_into(">I", raw, 0x34, size)
     return bytes(raw)
@@ -104,14 +109,23 @@ def package_of(content=0x000B0000, title=AW, name="Test Package", magic=b"LIVE")
     )
     # Blocks: the folder's own (whose directory is kept in it), then the
     # two files.
-    folder_block = struct.pack(">I", 0xFFFF) + bytes(BLOCK - 4)
-    blocks = [folder_block,
-              struct.pack(">I", 1) + bytes(BLOCK - 4),
-              struct.pack(">I", 2) + bytes(BLOCK - 4)]
+    blocks = data_blocks(3)
     # The directory replaces the folder block's filler: the console keeps
     # it in the folder's own block.
     blocks[0] = directory_block(directory)
     return live(blocks, content=content, title=title, name=name, magic=magic)
+
+
+def package_of_update(name="Test Update", title=AW, content=aw_dlc.UPDATE):
+    """A title update's package: one file, default_mp.xexp, of the content.
+    A title update's files are at the top of the package, not in a folder."""
+    directory = (
+        entry("default_mp.xexp", -1, 1, BLOCK - 4),
+    )
+    blocks = data_blocks(2)
+    blocks[0] = directory_block(directory)
+    blocks[1] = b"the game's own patch, held whole in one block" + bytes(BLOCK - 45)
+    return live(blocks, content=content, title=title, name=name)
 
 
 class PackageTest(unittest.TestCase):
@@ -190,6 +204,58 @@ class HeaderDamageTest(unittest.TestCase):
             path.write_text("not a package")
             self.assertIsNone(aw_dlc.header(str(path), AW))
             self.assertIsNone(aw_dlc.header(str(folder), AW))
+
+
+class ToolTest(unittest.TestCase):
+    """aw_dlc's own run: it names what a folder of packages holds."""
+
+    def setUp(self):
+        self.folder = tempfile.TemporaryDirectory()
+        self.addCleanup(self.folder.cleanup)
+
+    def run_tool(self, *arguments):
+        said = io.StringIO()
+        with redirect_stdout(said):
+            aw_dlc.main(list(arguments))
+        return said.getvalue()
+
+    def test_a_folder_of_packages_is_named(self):
+        Path(self.folder.name, "update").write_bytes(package_of_update())
+        Path(self.folder.name, "pack").write_bytes(package_of(content=aw_dlc.CONTENT))
+        Path(self.folder.name, "note.txt").write_text("not a package")
+        said = self.run_tool(self.folder.name)
+        self.assertEqual([line.split("\t")[0] for line in said.splitlines()],
+                         [f"root {os.path.abspath(self.folder.name)}",
+                          f"pack {os.path.join(self.folder.name, 'pack')}",
+                          f"update {os.path.join(self.folder.name, 'update')}"])
+
+    def test_a_package_that_cannot_be_used_is_named_with_why(self):
+        Path(self.folder.name, "other").write_bytes(package_of_update(name="Another Game", title=0x415608CB))
+        Path(self.folder.name, "cut").write_bytes(package_of_update()[:aw_dlc.HEADER + 512])
+        said = self.run_tool(self.folder.name)
+        self.assertIn(f"bad {os.path.join(self.folder.name, 'other')}\tAnother Game is for another game (415608CB), not this one",
+                      said)
+        self.assertIn(f"bad {os.path.join(self.folder.name, 'cut')}\tTest Update is incomplete: copy it again from your console",
+                      said)
+
+    def test_the_patch_is_written_out_of_the_update(self):
+        patch = Path(self.folder.name, "default_mp.xexp")
+        Path(self.folder.name, "update").write_bytes(package_of_update())
+        self.run_tool(self.folder.name, "--patch", str(patch))
+        self.assertEqual(patch.read_bytes()[:45], b"the game's own patch, held whole in one block")
+        self.assertEqual(patch.stat().st_size, BLOCK - 4)
+
+    def test_a_patch_asked_of_a_folder_without_an_update_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.run_tool(self.folder.name, "--patch", str(Path(self.folder.name, "x.xexp")))
+
+    def test_a_title_that_is_not_eight_hexadecimal_digits_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.run_tool(self.folder.name, "--title", "nothex")
+
+    def test_a_folder_that_is_not_there_is_refused(self):
+        with self.assertRaises(SystemExit):
+            self.run_tool(os.path.join(self.folder.name, "nowhere"))
 
 
 if __name__ == "__main__":

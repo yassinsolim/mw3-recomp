@@ -71,8 +71,8 @@ def header(path, wanted):
     return kind, name, None
 
 
-def main():
-    arguments = sys.argv[1:]
+def main(arguments=None):
+    arguments = sys.argv[1:] if arguments is None else arguments
     options = {"--title": f"{AW_TITLE:08X}", "--patch": None}
     while len(arguments) >= 3 and arguments[-2] in options:
         options[arguments[-2]] = arguments[-1]
