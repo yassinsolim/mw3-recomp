@@ -4,6 +4,9 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Gamer cards, one gamerscore for all games, and your achievements beside a friend's (all titles, Android).** With a friends server that is xenon-live 0.2, Friends and parties has your gamer card, whose motto and bio you can change, each friend's card, Compare achievements for the game you are in, and the players the server lists as met, with a friend request one press away. Achievements are sent when earned, at each connection and when the Achievements screen opens; those earned offline follow. With the friends server as it is today nothing changes: it is asked once per connection whether it has cards.
+  Tested: `SocialCloudTest` (a server as the protocol describes it, and one without any of it), `XenonLiveServerTest` (the real xenon-live on this PC), `SocialClientTest`, `SocialPagesTest`.
+  Not tested: on a phone, and with the project's own friends server.
 - **Rumble in the controller (all titles, Android 12 and later).** A Bluetooth or USB controller with motors of its own now rumbles itself, its heavy and its light motor each at the speed the game gives it; until now the phone did. Playing by touch, a controller Android knows no motor of (the handhelds' built-in ones) and older Android versions have the device's own motor as before, and the Vibration switch turns off both.
   Tested: `RumbleRouteTest` (which of the two rumbles as controllers are used, go and come back), `RumbleMotorTest`.
   Not tested: with a real controller that has motors.
