@@ -129,6 +129,7 @@ class SettingsActivity : PadActivity() {
             R.id.fps_limit_label,
             R.id.sun_shadows_label, R.id.small_gpu_label, R.id.screen_label, R.id.scene_label, R.id.driver_label, R.id.fov_label, R.id.texture_label,
             R.id.touch_look_label, R.id.touch_look_vertical_label, R.id.touch_look_aiming_label, R.id.gyro_label,
+            R.id.pad_dead_zone_label, R.id.pad_aiming_label,
             R.id.gyro_sensitivity_label, R.id.bot_count_label, R.id.bot_skill_label,
             R.id.match_gravity_label, R.id.match_speed_label, R.id.match_jump_label,
         )
@@ -295,6 +296,10 @@ class SettingsActivity : PadActivity() {
         })
 
         switch(R.id.stats, prefs.showStats) { prefs.showStats = it }
+        switch(R.id.stats_extras, prefs.statsExtras) { prefs.statsExtras = it }
+        findViewById<Button>(R.id.edit_controls).setOnClickListener {
+            startActivity(Intent(this, TouchLayoutActivity::class.java))
+        }
         val statsPlaces = listOf(
             R.id.stats_place_top_left, R.id.stats_place_top_center, R.id.stats_place_top_right,
             R.id.stats_place_bottom_left, R.id.stats_place_bottom_center, R.id.stats_place_bottom_right,
@@ -481,6 +486,26 @@ class SettingsActivity : PadActivity() {
             35, ((prefs.touchLookAiming * 100f).roundToInt() - 25) / 5,
             { getString(R.string.touch_look_aiming, 25 + it * 5) },
             { prefs.touchLookAiming = (25 + it * 5) / 100f },
+        )
+        slider(
+            R.id.pad_aiming, R.id.pad_aiming_label,
+            25, ((prefs.padAiming * 100f).roundToInt() - 25) / 5,
+            { getString(R.string.pad_aiming, 25 + it * 5) },
+            { prefs.padAiming = (25 + it * 5) / 100f },
+        )
+        // A controller's sticks (StickDeadZone): the app's own dead zone first, then 0 to 35%.
+        slider(
+            R.id.pad_dead_zone, R.id.pad_dead_zone_label,
+            StickDeadZone.MAX + 1, prefs.padDeadZone + 1,
+            {
+                val percent = it - 1
+                getString(
+                    R.string.pad_dead_zone,
+                    if (percent == StickDeadZone.AUTOMATIC) getString(R.string.menu_auto)
+                    else getString(R.string.menu_percent, percent),
+                )
+            },
+            { prefs.padDeadZone = it - 1 },
         )
         // The double tap's switch says whether it is used (LookSprint.acts).
         lateinit var showLookSprint: () -> Unit

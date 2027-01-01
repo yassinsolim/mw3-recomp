@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Enfoca la imagen al ampliarla a la pantalla, lo que recupera parte del detalle que la ampliación difumina; entre 80 y 100% imita mejor una imagen dibujada al tamaño real de la pantalla. El juego se muestra entonces a la resolución completa de la pantalla, diga lo que diga la escala de resolución. Cuesta entre un tercio y medio milisegundo del chip gráfico por fotograma: unos pocos FPS donde el chip ya está al límite.</string>
     <string name="show_stats">Mostrar el contador de rendimiento</string>
     <string name="show_stats_hint">Una pequeña línea en la esquina superior del juego: fotogramas por segundo, lo que tarda un fotograma y si lo que limita los FPS es el límite de FPS, el chip gráfico o el procesador. Tócala para ver más. También se puede activar y desactivar en el menú del juego.</string>
+    <string name="stats_extras">Temperatura de la batería y memoria en el contador</string>
+    <string name="stats_extras_hint">Añade la temperatura de la batería y la memoria que usa la app a la línea del contador de rendimiento.</string>
     <string name="stats_place">Posición del contador</string>
     <string name="stats_place_top_left">Arriba a la izquierda</string>
     <string name="stats_place_top_center">Arriba en el centro</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">Cada opción se aplica al arrastrar el dedo en la zona de mirar y al giroscopio.</string>
     <string name="invert_pad_horizontal">Mando: invertir el stick derecho a izquierda y derecha</string>
     <string name="invert_pad_hint">Solo para el stick derecho de un mando físico y desactivado por defecto. Los juegos tienen su propia opción de invertir para mirar arriba y abajo con mando (en sus opciones de controles) y ninguna para izquierda y derecha: invierte arriba y abajo allí, no aquí, o se invertiría dos veces.</string>
+    <string name="pad_dead_zone">Mando: zona muerta de los sticks: %1$s</string>
+    <string name="pad_dead_zone_hint">Cuánto tiene que moverse un stick desde el centro para que cuente. Súbela si la vista o el personaje se mueven solos sin que nadie toque el stick; a fondo sigue siendo a fondo. Auto es como hasta ahora. Los juegos tienen además una pequeña zona muerta propia que este ajuste no puede quitar.</string>
     <string name="touch_look">Sensibilidad de la vista táctil: %1$d° por centímetro, media vuelta en %2$.1f anchos de pantalla</string>
     <string name="touch_look_hint">Arrastra en la mitad derecha de la pantalla para mirar. La vista gira según cuánto se mueve el dedo, igual sea cual sea la velocidad y en cualquier teléfono. Un dedo que pulsó un botón ahí (Disparar, los botones frontales) y se arrastra fuera también gira la vista, así puedes seguir apuntando mientras disparas.</string>
     <string name="touch_look_vertical">Arriba y abajo: %1$d%% obtenido de la horizontal</string>
     <string name="touch_look_aiming">Al apuntar: %1$d%% obtenido de la sensibilidad</string>
     <string name="touch_look_aiming_hint">Mientras mantengas Apuntar. El zoom de una mira además ralentiza el giro, como el juego ralentiza el stick de un mando.</string>
+    <string name="pad_aiming">Mando y giroscopio al apuntar: %1$d%%</string>
+    <string name="pad_aiming_hint">La parte de su giro que tienen el stick derecho y el giroscopio mientras se mantiene Apuntar (el gatillo izquierdo). El dedo tiene la suya, arriba. Por encima de 100 el stick llega a su velocidad máxima con menos recorrido, pero no gira más rápido.</string>
     <string name="tap_to_fire">Toca la zona de vista para disparar</string>
     <string name="tap_to_fire_hint">Un toque corto donde miras dispara, sin tener que ir al botón Disparar.</string>
     <string name="aim_when_firing">Apuntar al disparar (táctil)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">Giroscopio: invertir la vista arriba y abajo</string>
     <string name="invert_gyro_vertical_hint">Invierte solo arriba y abajo del giroscopio, además del ajuste de invertir la vista arriba y abajo de más arriba (que se aplica junto al dedo y al giroscopio). Si la vista va al revés al inclinar el teléfono pero un deslizamiento va bien, actívalo. La opción Invertir del propio juego no llega ni al giroscopio ni al dedo. Desactivado por defecto.</string>
     <string name="gyro_missing">Este dispositivo no tiene un giroscopio que la app pueda leer.</string>
-    <string name="edit_controls_where">El mando en pantalla se edita en el juego: pausa y elige «Editar controles».</string>
+    <string name="edit_controls_where">El mismo editor está en el juego: pausa y elige «Editar controles».</string>
     <string name="forget_install">Olvidar los archivos instalados</string>
     <string name="forget_explained">Los archivos se quedan en el teléfono; la app simplemente deja de usarlos y la próxima instalación puede apuntar a otro sitio.</string>
     <string name="section_storage">Almacenamiento</string>
@@ -581,6 +587,8 @@
     <string name="menu_degrees_per_cm">%1$d° por cm</string>
     <string name="menu_look_vertical">Arriba y abajo</string>
     <string name="menu_look_aiming">Al apuntar</string>
+    <string name="menu_pad_aiming">Mando y giroscopio al apuntar</string>
+    <string name="menu_pad_dead_zone">Mando: zona muerta de los sticks</string>
     <string name="menu_gyro_sensitivity">Sensibilidad del giroscopio</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Arrastra en la mitad derecha de la pantalla para mirar: la vista gira según cuánto muevas el dedo. Mantén Disparar y arrastra para apuntar mientras disparas. Cada ajuste se nota en el siguiente deslizamiento.</string>
@@ -680,6 +688,12 @@
     <string name="edit_selected">%1$s: arrastra para mover, pellizca para cambiar el tamaño</string>
     <string name="edit_selected_fixed">%1$s: arrastra para mover</string>
     <string name="edit_hint">Los controles ocultos se muestran atenuados aquí para que puedas volver a activarlos.</string>
+    <string name="edit_all">Si no eliges ninguno, el tamaño y la opacidad cambian en todos.</string>
+    <string name="edit_presets">Diseños</string>
+    <string name="preset_default">Predeterminado</string>
+    <string name="preset_compact">Compacto</string>
+    <string name="preset_claw">Garra de 4 dedos</string>
+    <string name="edit_move_panel">Mover panel</string>
     <string name="size">Tamaño</string>
     <string name="opacity">Opacidad</string>
     <string name="shown">Visible</string>

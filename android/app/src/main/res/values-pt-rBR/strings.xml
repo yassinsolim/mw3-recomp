@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Deixa a imagem mais nítida ao ampliá-la para a tela, recuperando parte do detalhe que a ampliação borra; com 80 a 100% isso fica mais próximo de uma imagem desenhada no tamanho real da tela. O jogo passa a ser exibido na resolução total da tela, seja qual for a escala de resolução. Custa de um terço a meio milissegundo do chip gráfico por quadro: alguns quadros por segundo quando o chip já está no limite.</string>
     <string name="show_stats">Mostrar o contador de desempenho</string>
     <string name="show_stats_hint">Uma linha pequena no canto superior do jogo: quadros por segundo, o tempo de cada quadro e se é o limite de FPS, o chip gráfico ou o processador que está segurando o FPS. Toque nela para ver mais. Também pode ser ligada e desligada no menu do jogo.</string>
+    <string name="stats_extras">Temperatura da bateria e memória no contador</string>
+    <string name="stats_extras_hint">Adiciona a temperatura da bateria e a memória usada pelo app à linha do contador de desempenho.</string>
     <string name="stats_place">Posição do contador</string>
     <string name="stats_place_top_left">Canto superior esquerdo</string>
     <string name="stats_place_top_center">Parte superior central</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">Cada uma vale para o dedo arrastado na área de olhar e para o giroscópio.</string>
     <string name="invert_pad_horizontal">Controle: inverter o analógico direito para esquerda e direita</string>
     <string name="invert_pad_hint">Apenas para o analógico direito de um controle físico, desativado por padrão. Os jogos têm opção própria de inverter para cima e para baixo no controle (nas opções de controles) e nenhuma para esquerda e direita: inverta cima e baixo lá, não aqui, ou o eixo será invertido duas vezes.</string>
+    <string name="pad_dead_zone">Controle: zona morta dos analógicos: %1$s</string>
+    <string name="pad_dead_zone_hint">Quanto um analógico precisa sair do centro para contar. Aumente se a visão ou o personagem se mexe sem ninguém tocar no analógico; até o fim continua sendo até o fim. Automático é como antes. Os jogos também têm uma pequena zona morta própria, que não dá para tirar aqui.</string>
     <string name="touch_look">Sensibilidade da visão por toque: %1$d° por centímetro, meia volta em %2$.1f larguras de tela</string>
     <string name="touch_look_hint">Arraste na metade direita da tela para olhar. A visão gira conforme a distância que o dedo percorre, independentemente da velocidade e em qualquer celular. Um dedo que apertou um botão ali (Atirar, os botões de ação) e é arrastado para fora dele também gira a visão, então você pode continuar mirando enquanto atira.</string>
     <string name="touch_look_vertical">Cima e baixo: %1$d%% obtidos da sensibilidade lateral</string>
     <string name="touch_look_aiming">Ao mirar: %1$d%% obtidos da sensibilidade</string>
     <string name="touch_look_aiming_hint">Enquanto Mirar estiver pressionado. O zoom da mira também desacelera o giro, como o jogo faz com o analógico do controle.</string>
+    <string name="pad_aiming">Controle e giroscópio ao mirar: %1$d%%</string>
+    <string name="pad_aiming_hint">A parte do giro que o analógico direito e o giroscópio têm enquanto Mirar (o gatilho esquerdo) está pressionado. O dedo tem a sua, acima. Acima de 100, o analógico chega à velocidade máxima com menos curso, mas não gira mais rápido.</string>
     <string name="tap_to_fire">Toque na área de visão para atirar</string>
     <string name="tap_to_fire_hint">Um toque rápido onde você olha dispara um tiro, sem precisar alcançar o botão Atirar.</string>
     <string name="aim_when_firing">Mirar ao atirar (toque)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">Giroscópio: inverter olhar para cima e para baixo</string>
     <string name="invert_gyro_vertical_hint">Inverte só o cima e o baixo do giroscópio, além da chave de inverter o olhar para cima e para baixo acima (que vale junto para o dedo e para o giroscópio). Se a visão vai para o lado errado ao inclinar o celular, mas o deslize vai para o certo, ative esta. A opção de inverter do próprio jogo não chega nem ao giroscópio nem ao dedo. Desligado por padrão.</string>
     <string name="gyro_missing">Este aparelho não tem um giroscópio que o app consiga ler.</string>
-    <string name="edit_controls_where">Os controles na tela são editados no jogo: pause e escolha “Editar controles”.</string>
+    <string name="edit_controls_where">O mesmo editor está no jogo: pause e escolha “Editar controles”.</string>
     <string name="forget_install">Esquecer os arquivos instalados</string>
     <string name="forget_explained">Os arquivos continuam no celular; o app só deixa de usá-los, e a próxima instalação pode apontar para outro lugar.</string>
     <string name="section_storage">Armazenamento</string>
@@ -581,6 +587,8 @@
     <string name="menu_degrees_per_cm">%1$d° por cm</string>
     <string name="menu_look_vertical">Para cima e para baixo</string>
     <string name="menu_look_aiming">Ao mirar</string>
+    <string name="menu_pad_aiming">Controle e giroscópio ao mirar</string>
+    <string name="menu_pad_dead_zone">Controle: zona morta dos analógicos</string>
     <string name="menu_gyro_sensitivity">Sensibilidade do giroscópio</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Arraste na metade direita da tela para olhar: a câmera gira conforme o quanto o dedo se move. Segure Atirar e arraste para mirar enquanto atira. Cada ajuste vale a partir do próximo deslize.</string>
@@ -680,6 +688,12 @@
     <string name="edit_selected">%1$s — arraste para mover, faça pinça para redimensionar</string>
     <string name="edit_selected_fixed">%1$s — arraste para mover</string>
     <string name="edit_hint">Os controles ocultos aparecem esmaecidos aqui para que você possa reativá-los.</string>
+    <string name="edit_all">Sem nenhum selecionado, o tamanho e a opacidade mudam em todos.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Padrão</string>
+    <string name="preset_compact">Compacto</string>
+    <string name="preset_claw">Garra de 4 dedos</string>
+    <string name="edit_move_panel">Mover painel</string>
     <string name="size">Tamanho</string>
     <string name="opacity">Opacidade</string>
     <string name="shown">Visível</string>

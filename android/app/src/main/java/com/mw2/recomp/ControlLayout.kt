@@ -77,6 +77,27 @@ class ControlLayout private constructor(val elements: MutableList<ControlElement
         if (index >= 0) elements[index] = fresh
     }
 
+    /** Where everything is and how large, for [place] to scale from. */
+    internal fun spots(): Map<String, ControlPreset.Spot> =
+        elements.associate { it.id to ControlPreset.Spot(it.xFrac, it.yFrac, it.sizeDp) }
+
+    /** Puts the controls at [spots], [scale] times as large. What they do, their opacity and whether they are shown stay. */
+    internal fun place(spots: Map<String, ControlPreset.Spot>, scale: Float = 1f) {
+        for (element in elements) {
+            val spot = spots[element.id] ?: continue
+            element.xFrac = spot.x
+            element.yFrac = spot.y
+            if (element.adjustable) element.sizeDp = (spot.sizeDp * scale).coerceIn(MIN_SIZE_DP, MAX_SIZE_DP)
+        }
+    }
+
+    fun fadeAll(alpha: Float) {
+        for (element in elements) if (element.adjustable) element.alpha = alpha.coerceIn(MIN_ALPHA, 1f)
+    }
+
+    /** The opacity the slider for every control starts at. */
+    fun meanAlpha(): Float = elements.filter { it.adjustable }.map { it.alpha }.average().toFloat()
+
     fun toJson(): String {
         val array = JSONArray()
         for (element in elements) {
@@ -121,19 +142,37 @@ class ControlLayout private constructor(val elements: MutableList<ControlElement
         /** The sizes the editor lets a button, a stick or the D-pad have. */
         const val MIN_SIZE_DP = 36f
         const val MAX_SIZE_DP = 200f
+        const val MIN_ALPHA = 0.05f
+
+        /** Where the size slider for every control (0..100) leaves them as they are. */
+        const val UNSCALED = 50
+
+        /** What that slider multiplies every size by: half to one and a half. */
+        fun scaleAt(progress: Int): Float = 0.5f + progress.coerceIn(0, 100) / 100f
+
+        /**
+         * A control's centre, in pixels along one side of the screen, kept where all of it is between
+         * [low] and [high] (the edges, or a camera cut-out's); in the middle where it does not fit.
+         */
+        fun keepInside(centre: Float, radius: Float, low: Float, high: Float): Float =
+            if (high - low <= 2f * radius) (low + high) / 2f else centre.coerceIn(low + radius, high - radius)
 
         fun load(context: Context): ControlLayout {
-            val layout = defaults()
             val file = File(context.filesDir, FILE_NAME)
-            if (!file.exists()) return layout
+            return try {
+                if (file.exists()) fromJson(file.readText()) else defaults()
+            } catch (_: Throwable) {
+                defaults()
+            }
+        }
+
+        /** The layout of a saved file; the defaults for one that cannot be read, or from before the two sticks (version 1). */
+        internal fun fromJson(text: String): ControlLayout {
+            val layout = defaults()
             try {
-                val root = JSONObject(file.readText())
+                val root = JSONObject(text)
                 val version = root.optInt("version", 1)
-                if (version < 2) {
-                    // Automatically upgrade to authentic dual joystick layout
-                    try { file.delete() } catch (_: Throwable) {}
-                    return layout
-                }
+                if (version < 2) return layout
                 val array = root.optJSONArray("elements") ?: return layout
                 for (i in 0 until array.length()) {
                     val item = array.optJSONObject(i) ?: continue
@@ -148,7 +187,7 @@ class ControlLayout private constructor(val elements: MutableList<ControlElement
                     element.sizeDp = item.optDouble("size", element.sizeDp.toDouble())
                         .toFloat().coerceIn(32f, 900f)
                     element.alpha = item.optDouble("alpha", element.alpha.toDouble())
-                        .toFloat().coerceIn(0.05f, 1f)
+                        .toFloat().coerceIn(MIN_ALPHA, 1f)
                     element.visible = item.optBoolean("visible", element.visible)
                     element.toggle = item.optBoolean("toggle", element.toggle)
                 }

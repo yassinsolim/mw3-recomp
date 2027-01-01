@@ -33,10 +33,11 @@ internal class MotionSamples(private val event: MotionEvent) {
 internal class PadReading(
     val lx: Float, val ly: Float, val rx: Float, val ry: Float,
     val lt: Float, val rt: Float, val hatX: Float, val hatY: Float,
+    private val sticksRest: Boolean = false,
 ) {
     /** Sticks centred, triggers let go, hat in the middle: a pad's first report on connecting. */
     val atRest: Boolean
-        get() = lx == 0f && ly == 0f && rx == 0f && ry == 0f && lt <= 0.1f && rt <= 0.1f &&
+        get() = (sticksRest || lx == 0f && ly == 0f && rx == 0f && ry == 0f) && lt <= 0.1f && rt <= 0.1f &&
             abs(hatX) <= 0.5f && abs(hatY) <= 0.5f
 }
 
@@ -205,19 +206,33 @@ internal class PadAxes private constructor(
 
 /** The readings of a motion event, oldest first. */
 internal object PadReadings {
-    fun of(event: MotionEvent, axes: PadAxes = PadAxes.of(event)): List<PadReading> {
+    /** [deadZone] is the player's for the sticks, a percentage or [StickDeadZone.AUTOMATIC]. */
+    fun of(
+        event: MotionEvent, axes: PadAxes = PadAxes.of(event), deadZone: Int = StickDeadZone.AUTOMATIC,
+    ): List<PadReading> {
         val samples = MotionSamples(event)
-        return List(samples.size) { reading(event, samples, axes, it) }
+        return List(samples.size) { reading(event, samples, axes, deadZone, it) }
     }
 
-    private fun reading(event: MotionEvent, samples: MotionSamples, axes: PadAxes, at: Int): PadReading {
+    private fun reading(event: MotionEvent, samples: MotionSamples, axes: PadAxes, deadZone: Int, at: Int): PadReading {
         fun value(which: Int) = samples.value(which, at)
         // A pad that learns which of its axes are the triggers learns from each report before it is read, in the order they came.
         axes.observe(value(MotionEvent.AXIS_Z), value(MotionEvent.AXIS_RZ), value(MotionEvent.AXIS_RX), value(MotionEvent.AXIS_RY))
-        val lx = stick(event, MotionEvent.AXIS_X, value(MotionEvent.AXIS_X))
-        val ly = stick(event, MotionEvent.AXIS_Y, value(MotionEvent.AXIS_Y))
-        val rx = stick(event, axes.rightX, value(axes.rightX))
-        val ry = stick(event, axes.rightY, value(axes.rightY))
+        var lx = stick(event, MotionEvent.AXIS_X, value(MotionEvent.AXIS_X))
+        var ly = stick(event, MotionEvent.AXIS_Y, value(MotionEvent.AXIS_Y))
+        var rx = stick(event, axes.rightX, value(axes.rightX))
+        var ry = stick(event, axes.rightY, value(axes.rightY))
+        // Whether the sticks rest is the device's to say too: with a small dead zone chosen, a pad lying on
+        // the table sends a centre that is not quite 0, and that is not somebody playing with it.
+        val resting = lx == 0f && ly == 0f && rx == 0f && ry == 0f
+        if (deadZone != StickDeadZone.AUTOMATIC) {
+            val left = StickDeadZone.scale(value(MotionEvent.AXIS_X), value(MotionEvent.AXIS_Y), deadZone)
+            lx = value(MotionEvent.AXIS_X) * left
+            ly = value(MotionEvent.AXIS_Y) * left
+            val right = StickDeadZone.scale(value(axes.rightX), value(axes.rightY), deadZone)
+            rx = value(axes.rightX) * right
+            ry = value(axes.rightY) * right
+        }
         val learnt = axes.triggersOn
         val lt: Float
         val rt: Float
@@ -229,7 +244,7 @@ internal object PadReadings {
             rt = value(MotionEvent.AXIS_RTRIGGER).takeIf { it > 0f } ?: value(MotionEvent.AXIS_GAS)
         }
         // Some pads report the d-pad as a hat rather than as keys.
-        return PadReading(lx, ly, rx, ry, lt, rt, value(MotionEvent.AXIS_HAT_X), value(MotionEvent.AXIS_HAT_Y))
+        return PadReading(lx, ly, rx, ry, lt, rt, value(MotionEvent.AXIS_HAT_X), value(MotionEvent.AXIS_HAT_Y), resting)
     }
 
     /**
@@ -237,14 +252,8 @@ internal object PadReadings {
      * rests at 0.12 would otherwise walk the player into a wall; the device
      * knows how far it drifts and says so.
      */
-    private fun stick(event: MotionEvent, which: Int, raw: Float): Float {
-        val range = event.device?.getMotionRange(which, event.source)
-        val flat = range?.flat ?: 0.05f
-        val dead = maxOf(flat, 0.08f)
-        if (abs(raw) <= dead) return 0f
-        val sign = if (raw < 0) -1f else 1f
-        return sign * ((abs(raw) - dead) / (1f - dead)).coerceIn(0f, 1f)
-    }
+    private fun stick(event: MotionEvent, which: Int, raw: Float): Float =
+        StickDeadZone.automatic(raw, event.device?.getMotionRange(which, event.source)?.flat ?: 0.05f)
 }
 
 /** What one call of `NativeBridge.nativePadState` carries besides the sticks: the buttons, and the triggers from 0 to 255. */

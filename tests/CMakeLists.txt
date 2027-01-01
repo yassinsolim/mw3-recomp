@@ -23,6 +23,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     enable_testing()
 endif()
 
+# What the root defines for every target is the title it builds. Each check here names its own,
+# so none of that is for them: with it, Modern Warfare 2's checks ran as the configured title.
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "")
+
 set(MW2_RUNTIME "${CMAKE_CURRENT_SOURCE_DIR}/../runtime")
 
 # bc_decoder.cpp includes <vulkan/vulkan.h> for the format constants it answers
@@ -867,14 +871,14 @@ add_test(NAME scene-rows-bo2 COMMAND scene-rows-bo2-test)
 add_test(NAME scene-rows-bo3 COMMAND scene-rows-bo3-test)
 
 # Where a film and the bars beside it go on a frame wider than the film
-# (runtime/render_size.h): Modern Warfare 2's Ultrawide picture.
+# (runtime/render_size.h): Modern Warfare 2's and 3's Ultrawide picture.
 add_executable(film-place-test
     "${CMAKE_CURRENT_SOURCE_DIR}/film_place_test.cpp")
 target_include_directories(film-place-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME film-place COMMAND film-place-test)
 
 # The hooks that place them (runtime/render_size.cpp), in each of Modern
-# Warfare 2's executables that has the film's (its block of runtime/title.h),
+# Warfare 2's and 3's executables that has the film's (its block of runtime/title.h),
 # against a stand-in for the title's function that draws a film: on an
 # Ultrawide frame the two bars and the film arrive at the sides and between
 # them, what is drawn after a film is the title's own, and on the console's
@@ -893,11 +897,15 @@ endfunction()
 film_hook_title(mw2 MW2_VERSION_TU0=1)
 film_hook_title(mw2mp MW2_TITLE_MP=1 MW2_VERSION_TU0=1)
 film_hook_title(mw2-tu6)
+film_hook_title(mw3 MW3_TITLE=1)
+film_hook_title(mw3mp MW3_TITLE=1 MW3_TITLE_MP=1)
 # Registered here, not in the function: the workflow's count of add_test lines
 # is of lines.
 add_test(NAME film-hook-mw2 COMMAND film-hook-mw2-test)
 add_test(NAME film-hook-mw2mp COMMAND film-hook-mw2mp-test)
 add_test(NAME film-hook-mw2-tu6 COMMAND film-hook-mw2-tu6-test)
+add_test(NAME film-hook-mw3 COMMAND film-hook-mw3-test)
+add_test(NAME film-hook-mw3mp COMMAND film-hook-mw3mp-test)
 
 # When the shaders the workers made at load and no draw has taken are given
 # back (runtime/prepared_release.h): MW2_PREPARED_RELEASE_SECONDS.

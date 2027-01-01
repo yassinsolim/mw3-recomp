@@ -1,7 +1,7 @@
 package com.mw2.recomp
 
 /**
- * The phone's vibrator driven as the console's rumble motor.
+ * A vibrator driven as the console's rumble motors.
  *
  * The title sets the motors once a frame (XamInputSetState), and a shot's
  * rumble is a curve that falls a little every frame: Call of Duty 4's M4 in
@@ -20,57 +20,106 @@ package com.mw2.recomp
  * that stops calling without that (hung) is let go [HOLD_MILLIS] after it
  * last changed its speed.
  *
+ * A phone has one motor, which runs at the faster of the title's two speeds;
+ * a controller can have both ([moveTo]), and then each has its own.
+ *
  * Pure arithmetic over times the caller gives: the caller tells [set] each
  * speed, asks [poll] what to do now, and calls again at [nextAt].
  */
 class RumbleMotor {
-    private var target = 0              // the amplitude the title asks for, 0 at rest
-    private var playing = 0             // the amplitude of the vibration running, 0 for none
-    private var startedAt = 0L          // when that vibration was started
+    private var twoMotors = false
+    private var speedLow = 0            // the title's speeds, as it gave them
+    private var speedHigh = 0
+    private var targetLow = 0           // the amplitudes they ask for, 0 at rest; the same two for one motor
+    private var targetHigh = 0
+    private var startedAt = 0L          // when the vibration running was started
     private var setAt = 0L              // when the title last changed its speed
 
-    /** The title's speed at [now]: the faster motor's, 0..65535. */
-    fun set(now: Long, strength: Int) {
-        val amplitude = amplitudeOf(strength)
-        if (amplitude == target) return
-        target = amplitude
-        setAt = now
+    /** The amplitudes of the vibration running, the heavy motor's and the light one's: both 0 for none. */
+    var low = 0
+        private set
+    var high = 0
+        private set
+
+    private val atRest: Boolean get() = targetLow == 0 && targetHigh == 0
+    private val playing: Boolean get() = low != 0 || high != 0
+    private val rises: Boolean get() = !playing || targetLow > low || targetHigh > high
+    private val falls: Boolean get() = targetLow != low || targetHigh != high
+
+    /** The title's speeds at [now], 0..65535: the heavy low-frequency motor's and the light one's. */
+    fun set(now: Long, lowFrequency: Int, highFrequency: Int = lowFrequency) {
+        speedLow = lowFrequency
+        speedHigh = highFrequency
+        if (aim()) setAt = now
     }
 
     /**
-     * What to do at [now]: [NOTHING], [CANCEL], or an amplitude (1..255) for a
-     * vibration of [ONE_SHOT_MILLIS] to start in place of the one running.
+     * From now on another vibrator is driven, with both motors or one. Nothing
+     * runs there yet, so the speed the title is holding starts at the next
+     * [poll]; what runs on the old one is the caller's to cancel.
+     */
+    fun moveTo(twoMotors: Boolean) {
+        this.twoMotors = twoMotors
+        low = 0
+        high = 0
+        aim()
+    }
+
+    /** The targets from the speeds; whether they changed. */
+    private fun aim(): Boolean {
+        var wantLow = amplitudeOf(speedLow)
+        var wantHigh = amplitudeOf(speedHigh)
+        if (!twoMotors) {
+            wantLow = maxOf(wantLow, wantHigh)
+            wantHigh = wantLow
+        }
+        if (wantLow == targetLow && wantHigh == targetHigh) return false
+        targetLow = wantLow
+        targetHigh = wantHigh
+        return true
+    }
+
+    /**
+     * What to do at [now]: [NOTHING], [CANCEL], or the faster motor's
+     * amplitude (1..255) for a vibration of [ONE_SHOT_MILLIS], at [low] and
+     * [high], to start in place of the one running.
      */
     fun poll(now: Long): Int {
-        if (target == 0) {
-            if (playing == 0) return NOTHING
-            playing = 0
+        if (atRest) {
+            if (!playing) return NOTHING
+            low = 0
+            high = 0
             return CANCEL
         }
         val due = when {
-            playing == 0 || target > playing -> true
-            target != playing -> now - startedAt >= STEP_MILLIS
+            rises -> true
+            falls -> now - startedAt >= STEP_MILLIS
             else -> now - startedAt >= RENEW_MILLIS && now - setAt < HOLD_MILLIS
         }
         if (!due) return NOTHING
-        playing = target
+        low = targetLow
+        high = targetHigh
         startedAt = now
-        return playing
+        return maxOf(low, high)
     }
 
     /** When [poll] has something to do next without a new [set], or [NOT_YET]. */
     fun nextAt(): Long = when {
-        target == 0 -> if (playing == 0) NOT_YET else startedAt
-        playing == 0 || target > playing -> startedAt
-        target != playing -> startedAt + STEP_MILLIS
+        atRest -> if (!playing) NOT_YET else startedAt
+        rises -> startedAt
+        falls -> startedAt + STEP_MILLIS
         startedAt + RENEW_MILLIS < setAt + HOLD_MILLIS -> startedAt + RENEW_MILLIS
         else -> NOT_YET
     }
 
     /** At rest at once, nothing running: the activity is going or the setting was turned off. */
     fun reset() {
-        target = 0
-        playing = 0
+        speedLow = 0
+        speedHigh = 0
+        targetLow = 0
+        targetHigh = 0
+        low = 0
+        high = 0
     }
 
     companion object {

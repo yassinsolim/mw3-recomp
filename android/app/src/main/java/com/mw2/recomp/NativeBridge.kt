@@ -193,6 +193,9 @@ object NativeBridge {
         gyroMode: Int,
     )
 
+    /** The share of its turn a right stick and the gyroscope have while the left trigger is held. Taken at once. */
+    external fun nativeAimShare(share: Float)
+
     external fun nativePadState(
         user: Int,
         buttons: Int,

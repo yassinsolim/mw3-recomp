@@ -307,6 +307,8 @@
     <string name="sharpening_hint">Sharpens the picture as it is enlarged to the screen, which gives back some of the detail the enlarging blurs; 80 to 100% is nearest a picture drawn at the screen\'s own size. The game is then shown at the screen\'s full resolution whatever the resolution scale says. It costs a third to half a millisecond of the graphics chip\'s time a frame: a few frames a second where the chip is already at its limit.</string>
     <string name="show_stats">Show the performance counter</string>
     <string name="show_stats_hint">A small line in the top corner of the game: frames a second, the time a frame takes, and whether the frame-rate limit, the graphics chip or the processor is what holds the frame rate where it is. Tap it for more. It can also be turned on and off in the game\'s menu.</string>
+    <string name="stats_extras">Battery temperature and memory in the counter</string>
+    <string name="stats_extras_hint">Adds the battery’s temperature and the memory the app uses to the performance counter’s line.</string>
     <string name="stats_place">Counter position</string>
     <string name="stats_place_top_left">Top left</string>
     <string name="stats_place_top_center">Top center</string>
@@ -345,11 +347,15 @@
     <string name="invert_hint">Each applies to a finger dragged on the look area and to the gyroscope.</string>
     <string name="invert_pad_horizontal">Controller: invert the right stick left and right</string>
     <string name="invert_pad_hint">For a physical controller\'s right stick only, and off by default. The games have their own invert option for looking up and down on a controller (in their controls options) and none for left and right, so turn up and down round there, not here, or it is inverted twice.</string>
+    <string name="pad_dead_zone">Controller: stick dead zone: %1$s</string>
+    <string name="pad_dead_zone_hint">How far a stick has to move from its centre before it counts. Turn it up if the view or the character drifts while nobody touches the stick; a full push is still a full push. Auto is as before. The games have a small dead zone of their own besides, which this cannot take away.</string>
     <string name="touch_look">Touch look sensitivity: %1$d° a centimetre, half a turn in %2$.1f screen widths</string>
     <string name="touch_look_hint">Drag on the right half of the screen to look. The view turns by how far the finger moves, the same however fast it moves and on every phone. A finger that pressed a button there (Fire, the face buttons) and is dragged off it turns the view too, so you can go on aiming while you fire.</string>
     <string name="touch_look_vertical">Up and down: %1$d%% of sideways</string>
     <string name="touch_look_aiming">While aiming: %1$d%% of the sensitivity</string>
     <string name="touch_look_aiming_hint">For as long as Aim is held. A sight\'s zoom slows the turn besides, as the game slows a controller\'s stick.</string>
+    <string name="pad_aiming">Controller and gyroscope while aiming: %1$d%%</string>
+    <string name="pad_aiming_hint">The share of their turn that the right stick and the gyroscope have for as long as Aim (the left trigger) is held. A finger has its own, above. Above 100 a stick gets to its full speed with less of a push and turns no faster than that.</string>
     <string name="tap_to_fire">Tap the look area to fire</string>
     <string name="tap_to_fire_hint">A short tap where you look fires a shot, without reaching for the Fire button.</string>
     <string name="aim_when_firing">Aim when firing (touch)</string>
@@ -377,7 +383,7 @@
     <string name="invert_gyro_vertical">Gyroscope: invert looking up and down</string>
     <string name="invert_gyro_vertical_hint">Turns only the gyroscope\'s up and down round, on top of Invert looking up and down above (which turns a finger and the gyroscope together). If the view goes the wrong way when you tip the phone but a swipe goes the right way, turn this on. The game\'s own Invert option reaches neither the gyroscope nor a finger. Off by default.</string>
     <string name="gyro_missing">This device has no gyroscope the app can read.</string>
-    <string name="edit_controls_where">The on-screen pad is edited in the game: pause and choose “Edit controls”.</string>
+    <string name="edit_controls_where">The same editor is in the game: pause and choose “Edit controls”.</string>
     <string name="forget_install">Forget the installed files</string>
     <string name="forget_explained">The files stay on the phone; the app simply stops using them, and the next install can point somewhere else.</string>
     <string name="section_storage">Storage</string>
@@ -632,6 +638,8 @@
     <string name="menu_degrees_per_cm">%1$d° a cm</string>
     <string name="menu_look_vertical">Up and down</string>
     <string name="menu_look_aiming">While aiming</string>
+    <string name="menu_pad_aiming">Controller and gyroscope while aiming</string>
+    <string name="menu_pad_dead_zone">Controller: stick dead zone</string>
     <string name="menu_gyro_sensitivity">Gyroscope sensitivity</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Drag on the right half of the screen to look: the view turns by how far the finger moves. Hold Fire and drag to aim while firing. Each setting is felt on the next swipe.</string>
@@ -751,6 +759,12 @@
     <string name="edit_selected">%1$s — drag to move, pinch to resize</string>
     <string name="edit_selected_fixed">%1$s — drag to move</string>
     <string name="edit_hint">Hidden controls are shown faintly here so they can be turned back on.</string>
+    <string name="edit_all">With none picked, size and opacity change them all.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Default</string>
+    <string name="preset_compact">Compact</string>
+    <string name="preset_claw">4-finger claw</string>
+    <string name="edit_move_panel">Move panel</string>
     <string name="size">Size</string>
     <string name="opacity">Opacity</string>
     <string name="shown">Shown</string>

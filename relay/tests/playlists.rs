@@ -359,6 +359,28 @@ fn problems(title: &Title, text: &str) -> Vec<String> {
             }
         }
     }
+    // Ghosts' multiplayer lists the categories of class CORE and Extinction
+    // those of ALIENS; both list one of no class, and then meet in its lobbies.
+    if title.menus == Menus::Nested {
+        for (name, category) in categories.iter().filter(|(name, _)| **name != "TOP") {
+            let classes: Vec<&str> =
+                category.lines.iter().filter(|line| line.words[0] == "categoryclass").map(|line| line.words[1..].first().map_or("", String::as_str)).collect();
+            let &[class @ ("CORE" | "ALIENS")] = classes.as_slice() else {
+                bad.push(format!("line {}: category {name} needs one categoryclass, CORE or ALIENS", category.at));
+                continue;
+            };
+            let included: BTreeSet<&str> =
+                category.lines.iter().filter(|line| line.words[0] == "include").flat_map(|line| line.words[1..].iter()).flat_map(|items| items.split(',')).collect();
+            for playlist in blocks.iter().filter(|block| block.kind == "playlist" && included.contains(block.name.as_str())) {
+                for gametype in playlist.lines.iter().filter_map(|line| line.raw.split(',').nth(1).filter(|_| !line.raw.contains(' '))) {
+                    let script = scripts.get(&gametype.to_lowercase()).copied().unwrap_or_default();
+                    if (script == "aliens") != (class == "ALIENS") {
+                        bad.push(format!("line {}: a category of class {class} has game type {gametype} in playlist {}", category.at, playlist.name));
+                    }
+                }
+            }
+        }
+    }
     for (name, category) in &categories {
         if !listed.contains(*name) {
             bad.push(format!("line {}: category {name} holds nothing, or nothing holds it", category.at));
@@ -566,8 +588,8 @@ const BO1: Title = Title {
 
 /// Ghosts' reader is Modern Warfare 3's with categories: 40 playlists that
 /// can be listed, a party of 12 at most. Its disc has no Gun Game and no
-/// Drop Zone; Hunted is `sotf`, and `mugger`, `horde` and `aliens` are not a
-/// public match's.
+/// Drop Zone; Hunted is `sotf`, and `mugger` and `horde` are not a public
+/// match's. Extinction, `aliens`, reads the same file.
 const GHOSTS: Title = Title {
     file: "playlists_ghosts.info",
     numbers: 1..=40,
@@ -575,10 +597,10 @@ const GHOSTS: Title = Title {
     playlist_words: &["name", "description", "rule", "minparty", "maxparty"],
     category_words: &["name", "description", "include", "categoryclass"],
     menus: Menus::Nested,
-    scripts: &["war", "dm", "dom", "conf", "sd", "sr", "blitz", "cranked", "infect", "sotf", "sotf_ffa", "grind"],
+    scripts: &["war", "dm", "dom", "conf", "sd", "sr", "blitz", "cranked", "infect", "sotf", "sotf_ffa", "grind", "aliens"],
     maps: &[
         "mp_chasm", "mp_dart", "mp_fahrenheit", "mp_flooded", "mp_frag", "mp_hashima", "mp_lonestar", "mp_prisonbreak",
-        "mp_skeleton", "mp_snow", "mp_sovereign", "mp_strikezone", "mp_warhawk", "mp_zebra",
+        "mp_skeleton", "mp_snow", "mp_sovereign", "mp_strikezone", "mp_warhawk", "mp_zebra", "mp_alien_town",
     ],
     ..MW3
 };
@@ -708,9 +730,12 @@ fn a_line_a_title_would_drop_is_found() {
     found(&WAW, "categories player\n", "", "in no category");
     found(&WAW, "script tdm\n", "script war\n", "no script game type");
     found(&WAW, "pel1,coop,1\n", "mp_dome,coop,1\n", "no map");
-    found(&GHOSTS, "include A\n", "include A,1\n", "TOP includes categories only");
-    found(&GHOSTS, "include A\n", "include B\n", "included and not defined");
+    found(&GHOSTS, "include A,B\n", "include A,B,1\n", "TOP includes categories only");
+    found(&GHOSTS, "include A,B\n", "include A,C\n", "included and not defined");
     found(&GHOSTS, "include 1,2,3,4,5,6\n", "include 1,2,3,4,5\n", "in no category TOP includes");
     found(&GHOSTS, "script sr\n", "script grnd\n", "no script game type");
     found(&GHOSTS, "maxparty 8\n", "maxparty 13\n", "a party is of");
+    found(&GHOSTS, "categoryclass CORE\n", "", "needs one categoryclass");
+    found(&GHOSTS, "include 7\n", "include 6\n", "class ALIENS has game type infect");
+    found(&GHOSTS, "categoryclass ALIENS\n", "categoryclass CORE\n", "class CORE has game type aliens");
 }

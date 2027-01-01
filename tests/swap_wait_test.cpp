@@ -94,13 +94,18 @@ int main(int argc, char** argv)
                 sleeping ? "200 us" : "off");
 
     // The frame not shown: with the sleeping wait off the hook leaves the loop to the title, and
-    // nothing sleeps; with it on, only the rounds that come within 50 us of the last yield do. A
-    // hundred thousand rounds as fast as the processor takes them.
+    // nothing sleeps, in a hundred thousand rounds as fast as the processor takes them. With it on,
+    // the rounds that come within 50 us of the last yield sleep, which is every one after the first:
+    // a few hundred of those, because a sleep is as long as the system makes it -- 200 us asked for is
+    // 0.25 ms on Linux and 1 to 15.6 ms on Windows, where a hundred thousand took up to 26 minutes
+    // and the test was ended by its time limit.
+    const int rounds = sleeping ? 300 : 100000;
     g_done.store(0);
-    for (int i = 0; i < 100000; i++) Round();
-    assert(g_asks.load() == 100000 && "the hook asks the predicate every round");
+    for (int i = 0; i < rounds; i++) Round();
+    assert(g_asks.load() == uint64_t(rounds) && "the hook asks the predicate every round");
     const uint64_t slept = spins::Count(spins::kSlept);
-    if (!sleeping) assert(slept == 0 && "no sleep where the title's waits are awake");
+    if (sleeping) assert(slept > 0 && slept < uint64_t(rounds) && "the first not-yet yields and the ones right after it sleep");
+    else assert(slept == 0 && "no sleep where the title's waits are awake");
 
     // A frame shown: the hook does nothing with it, sleeping wait or not.
     g_done.store(1);
@@ -110,9 +115,8 @@ int main(int argc, char** argv)
 
     if (sleeping)
     {
-        // Not yet, with the sleeping wait on. Nothing has yielded since the hundred thousand rounds
-        // above: every "not yet" here comes within 50 us of the last and sleeps, as the title's
-        // other yields do.
+        // Not yet, with the sleeping wait on. Nothing has yielded since the rounds above: every
+        // "not yet" here comes within 50 us of the last and sleeps, as the title's other yields do.
         g_done.store(0);
         assert(Within([&] { return spins::Count(spins::kSlept) > shownAt; }) &&
                "a not-yet within 50 us of the last sleeps");

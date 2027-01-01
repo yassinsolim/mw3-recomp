@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Görüntü ekrana büyütülürken onu keskinleştirir ve büyütmenin bulanıklaştırdığı ayrıntıların bir kısmını geri getirir; değer 80 ile 100% iken sonuç, ekranın kendi boyutunda çizilmiş görüntüye en yakındır. Oyun bu durumda çözünürlük ölçeği ne olursa olsun ekranın tam çözünürlüğünde gösterilir. Grafik çipinden kare başına üçte bir ile yarım milisaniye arası süre alır: çip zaten sınırındaysa bu, saniyede birkaç kare demektir.</string>
     <string name="show_stats">Performans sayacını göster</string>
     <string name="show_stats_hint">Oyunun üst köşesinde küçük bir satır: saniyedeki kare sayısı, bir karenin süresi ve kare hızını tutan şeyin kare hızı sınırı mı, grafik çipi mi yoksa işlemci mi olduğu. Daha fazlası için dokun. Oyunun menüsünden de açılıp kapatılabilir.</string>
+    <string name="stats_extras">Sayaçta pil sıcaklığı ve bellek</string>
+    <string name="stats_extras_hint">Performans sayacının satırına pil sıcaklığını ve uygulamanın kullandığı belleği ekler.</string>
     <string name="stats_place">Sayaç konumu</string>
     <string name="stats_place_top_left">Sol üst</string>
     <string name="stats_place_top_center">Üst orta</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">Her biri, bakış alanında sürüklenen parmağa ve jiroskopa uygulanır.</string>
     <string name="invert_pad_horizontal">Kontrolcü: sağ çubuğu sola ve sağa ters çevir</string>
     <string name="invert_pad_hint">Yalnızca fiziksel bir kontrolcünün sağ çubuğu için ve varsayılan olarak kapalı. Oyunların kontrolcü için yukarı ve aşağı bakmayı ters çeviren kendi seçeneği (kontrol seçeneklerinde) var, sola ve sağa için yok: yukarı ve aşağıyı orada ters çevir, burada değil, yoksa eksen iki kez ters çevrilir.</string>
+    <string name="pad_dead_zone">Kontrolcü: çubuk ölü bölgesi: %1$s</string>
+    <string name="pad_dead_zone_hint">Bir çubuğun sayılması için merkezden ne kadar uzaklaşması gerektiği. Çubuğa kimse dokunmazken görüş ya da karakter kayıyorsa artır; sonuna kadar itmek yine tam itmektir. Otomatik, önceki gibidir. Oyunların ayrıca kendi küçük ölü bölgesi vardır ve buradan kaldırılamaz.</string>
     <string name="touch_look">Dokunarak bakış hassasiyeti: santimetre başına %1$d°, %2$.1f ekran genişliğinde yarım tur</string>
     <string name="touch_look_hint">Bakmak için ekranın sağ yarısında sürükle. Görüş, parmağın ne kadar hareket ettiğine göre döner; hızı fark etmez ve her telefonda aynıdır. Orada bir düğmeye (Ateş, yüz düğmeleri) basıp düğmeden dışarı sürüklenen parmak da görüşü döndürür, böylece ateş ederken nişan almaya devam edebilirsin.</string>
     <string name="touch_look_vertical">Yukarı ve aşağı: yatayın %1$d%% oranı</string>
     <string name="touch_look_aiming">Nişan alırken: hassasiyetin %1$d%% oranı</string>
     <string name="touch_look_aiming_hint">Nişan basılı tutulduğu sürece. Ayrıca oyunun kontrolcü çubuğunu yavaşlattığı gibi, nişangâh yakınlaştırması da dönüşü yavaşlatır.</string>
+    <string name="pad_aiming">Nişan alırken kontrolcü ve jiroskop: %1$d%%</string>
+    <string name="pad_aiming_hint">Nişan (sol tetik) basılı tutulduğu sürece sağ çubuğun ve jiroskobun dönüş oranı. Parmağın kendi oranı yukarıda. 100 üzerinde çubuk daha az itmeyle tam hızına ulaşır, ama daha hızlı dönmez.</string>
     <string name="tap_to_fire">Ateş etmek için bakış alanına dokun</string>
     <string name="tap_to_fire_hint">Baktığın yere kısa bir dokunuş, Ateş düğmesine uzanmadan atış yapar.</string>
     <string name="aim_when_firing">Ateş ederken nişan al (dokunmatik)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">Jiroskop: yukarı ve aşağı bakmayı ters çevir</string>
     <string name="invert_gyro_vertical_hint">Yalnızca jiroskobun yukarısını ve aşağısını ters çevirir; yukarıdaki yukarı ve aşağı bakmayı ters çevir anahtarına ek olarak (o, parmağı ve jiroskobu birlikte çevirir). Telefonu eğince görüntü yanlış yöne gidiyor ama kaydırma doğru yöne gidiyorsa bunu aç. Oyunun kendi ters çevirme seçeneği ne jiroskoba ne de parmağa ulaşır. Varsayılan olarak kapalı.</string>
     <string name="gyro_missing">Bu cihazda uygulamanın okuyabileceği bir jiroskop yok.</string>
-    <string name="edit_controls_where">Ekrandaki tuş takımı oyunda düzenlenir: duraklat ve “Kontrolleri düzenle”yi seç.</string>
+    <string name="edit_controls_where">Aynı düzenleyici oyunda da var: duraklat ve “Kontrolleri düzenle”yi seç.</string>
     <string name="forget_install">Kurulu dosyaları unut</string>
     <string name="forget_explained">Dosyalar telefonda kalır; uygulama yalnızca onları kullanmayı bırakır ve bir sonraki kurulum başka bir yeri gösterebilir.</string>
     <string name="section_storage">Depolama</string>
@@ -580,6 +586,8 @@
     <string name="menu_degrees_per_cm">cm başına %1$d°</string>
     <string name="menu_look_vertical">Yukarı ve aşağı</string>
     <string name="menu_look_aiming">Nişan alırken</string>
+    <string name="menu_pad_aiming">Nişan alırken kontrolcü ve jiroskop</string>
+    <string name="menu_pad_dead_zone">Kontrolcü: çubuk ölü bölgesi</string>
     <string name="menu_gyro_sensitivity">Jiroskop hassasiyeti</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Etrafa bakmak için ekranın sağ yarısında parmağını sürükle: görüş, parmağın ne kadar hareket ederse o kadar döner. Ateş ederken nişan almak için Ateş\'e basılı tutup sürükle. Her ayar bir sonraki kaydırmada hissedilir.</string>
@@ -679,6 +687,12 @@
     <string name="edit_selected">%1$s — taşımak için sürükle, boyutlandırmak için iki parmakla sıkıştır</string>
     <string name="edit_selected_fixed">%1$s — taşımak için sürükle</string>
     <string name="edit_hint">Gizli kontroller, yeniden açılabilmeleri için burada soluk gösterilir.</string>
+    <string name="edit_all">Hiçbiri seçili değilken boyut ve opaklık hepsini değiştirir.</string>
+    <string name="edit_presets">Düzenler</string>
+    <string name="preset_default">Varsayılan</string>
+    <string name="preset_compact">Kompakt</string>
+    <string name="preset_claw">4 parmak</string>
+    <string name="edit_move_panel">Paneli taşı</string>
     <string name="size">Boyut</string>
     <string name="opacity">Opaklık</string>
     <string name="shown">Görünür</string>

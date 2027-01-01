@@ -213,6 +213,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_SHOW_STATS, true)
         set(value) = store.edit().putBoolean(KEY_SHOW_STATS, value).apply()
 
+    /** The battery's temperature and the app's memory on the performance counter's line (StatsExtras). Off: the line stays short. */
+    var statsExtras: Boolean
+        get() = store.getBoolean(KEY_STATS_EXTRAS, false)
+        set(value) = store.edit().putBoolean(KEY_STATS_EXTRAS, value).apply()
+
     /** The popup an achievement earned in the game shows over its picture (AchievementToast). */
     var achievementPopups: Boolean
         get() = store.getBoolean(KEY_ACHIEVEMENT_POPUPS, true)
@@ -710,6 +715,26 @@ class Prefs(context: Context) {
     var invertPadHorizontal: Boolean
         get() = store.getBoolean(LookInvert.KEY_PAD_HORIZONTAL, false)
         set(value) = store.edit().putBoolean(LookInvert.KEY_PAD_HORIZONTAL, value).apply()
+
+    /**
+     * How much of a physical controller's sticks around the centre is
+     * nothing, in percent of the stick; [StickDeadZone.AUTOMATIC] unless the
+     * player chose.
+     */
+    var padDeadZone: Int
+        get() = store.getInt(KEY_PAD_DEAD_ZONE, StickDeadZone.AUTOMATIC).coerceIn(StickDeadZone.AUTOMATIC, StickDeadZone.MAX)
+        set(value) = store.edit()
+            .putInt(KEY_PAD_DEAD_ZONE, value.coerceIn(StickDeadZone.AUTOMATIC, StickDeadZone.MAX)).apply()
+
+    /**
+     * The share of its turn a right stick and the gyroscope have while the
+     * left trigger is held (runtime/android/input.cpp, SetAimShare); a
+     * finger on the look area has [touchLookAiming].
+     */
+    var padAiming: Float
+        get() = store.getFloat(KEY_PAD_AIMING, 1.0f).coerceIn(PAD_AIMING_LEAST, PAD_AIMING_MOST)
+        set(value) = store.edit()
+            .putFloat(KEY_PAD_AIMING, value.coerceIn(PAD_AIMING_LEAST, PAD_AIMING_MOST)).apply()
 
     /** A tap on the look area fires a shot. */
     var tapToFire: Boolean
@@ -1432,6 +1457,7 @@ class Prefs(context: Context) {
         val DETAIL_BIASES = intArrayOf(1, 2, 4)
         private const val KEY_TEXTURE_MB = "textureBudgetMB"
         private const val KEY_SHOW_STATS = "showStats"
+        private const val KEY_STATS_EXTRAS = "statsExtras"
         private const val KEY_SAMPLE_COUNTS = "sampleCounts"
         private const val KEY_ACHIEVEMENT_POPUPS = "achievementPopups"
         private const val KEY_ACHIEVEMENT_SOUND = "achievementSound"
@@ -1446,6 +1472,10 @@ class Prefs(context: Context) {
         private const val KEY_GAMEPAD = "gamepad"
         private const val KEY_SWAP_FACE_BUTTONS = "swapFaceButtons"
         private const val KEY_VIBRATION = "vibration"
+        private const val KEY_PAD_DEAD_ZONE = "padDeadZone"
+        private const val KEY_PAD_AIMING = "padAiming"
+        const val PAD_AIMING_LEAST = 0.25f
+        const val PAD_AIMING_MOST = 1.5f
         private const val KEY_TOUCH_LOOK = "touchLookDegreesPerCm"
         private const val KEY_TOUCH_LOOK_VERTICAL = "touchLookVertical"
         private const val KEY_TOUCH_LOOK_AIMING = "touchLookAiming"

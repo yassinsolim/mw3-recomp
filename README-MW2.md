@@ -225,6 +225,7 @@ untested.
 |---|---|---|
 | Campaign | ✅ | Thor: S.S.D.D. 119 FPS, Team Player's heaviest views 102 to 112; Flip: S.S.D.D. 60, Team Player 53 to 59 |
 | Special Ops | ✅ | The Pit plays on the Flip at 60 FPS; not run on the Thor |
+| Special Ops: Two Player Online | ⚠️ | two copies on one Windows PC through a local relay: lobby, invitation and The Pit with both players. Not tried between phones |
 | Multiplayer: System Link | ✅ | Thor and Flip in one match, 119 and 60 FPS; Rust 119 and 60 |
 | Multiplayer: Find Match, through the project's server (not Xbox LIVE) | ✅ | Team Deathmatch, Thor and Flip, 119 and 60 FPS |
 | Bots in matches your device hosts | ✅ | 0 to 17; six on Terminal on the Thor: 119 to 120 FPS |

@@ -67,8 +67,13 @@ namespace
     constexpr uint32_t kAspect = 28, kScenePixelAspect = 32, kFramePixelAspect = 36;
     // R_VideoSizes's
     constexpr uint32_t kHiDef = 1, kScene = 8, kFrame = 16;
-    // A Material's and a GfxImage's, on the 360 (launcher/zone/defs/iw4_assets.h)
+    // A Material's and a GfxImage's, on the 360 (launcher/zone/defs/iw4_assets.h);
+    // Modern Warfare 3's Material has 4 bytes more ahead of these two
+#ifdef MW3_TITLE
+    constexpr uint32_t kMaterialTextureCount = 61, kMaterialTextureTable = 72;
+#else
     constexpr uint32_t kMaterialTextureCount = 57, kMaterialTextureTable = 68;
+#endif
     constexpr uint32_t kTextureDefSize = 12, kTextureDefImage = 8;
     constexpr uint32_t kImageCategory = 58, kLoadedFromFile = 3;   // IMG_CATEGORY_LOAD_FROM_FILE
     // R_DrawStretchPic's material, past its eight floats, in the caller's

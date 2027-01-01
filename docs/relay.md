@@ -306,8 +306,9 @@ files keep to them:
 - Black Ops (`playlists_bo1.info`): numbered from 0 to 63; the Zombies
   executable reads `playlistCoop`. 32 KB.
 - Ghosts (`playlists_ghosts.info`): as Advanced Warfare, but TOP includes
-  categories alone: a playlist straight under it opens an empty list.
-  60,397 bytes.
+  categories alone: a playlist straight under it opens an empty list. Each
+  category says its `categoryclass`: the multiplayer lists `CORE` and
+  Extinction `ALIENS`, and one with none is listed in both. 60,397 bytes.
 - Black Ops II (`playlists_bo2.info`): numbered from 0 to 199; 16 KB. Its
   Zombies reads a file of its own (`playlists_bo2_zm.info`) under the same
   title id, which the relay does not serve: each copy has its release's.

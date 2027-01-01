@@ -1,4 +1,4 @@
-// A film's hooks (runtime/render_size.cpp) of Modern Warfare 2's executables
+// A film's hooks (runtime/render_size.cpp) of Modern Warfare 2's and 3's executables
 // that have them (their blocks of runtime/title.h), against a stand-in for
 // the title's function that draws a film over the frame, which does what the
 // title's is read to do: two black bars above and below the film, as tall as
@@ -43,7 +43,15 @@
 
 // The film's function and what it draws with, as they were read in each
 // executable's recompiled code (the campaign's update has the disc's).
-#ifdef MW2_TITLE_MP
+#if defined(MW3_TITLE) && defined(MW3_TITLE_MP)
+static_assert(GUEST_ADDR(T_R_Cinematic_DrawLetterboxed) == 0x823E1D40u);
+static_assert(GUEST_ADDR(T_R_DrawStretchPic) == 0x8240D250u);
+static_assert(T_DATA_VidConfig == 0x83C789C0u);
+#elif defined(MW3_TITLE)
+static_assert(GUEST_ADDR(T_R_Cinematic_DrawLetterboxed) == 0x823BE740u);
+static_assert(GUEST_ADDR(T_R_DrawStretchPic) == 0x823E9C90u);
+static_assert(T_DATA_VidConfig == 0x8402DDC0u);
+#elif defined(MW2_TITLE_MP)
 static_assert(GUEST_ADDR(T_R_Cinematic_DrawLetterboxed) == 0x823DA218u);
 static_assert(GUEST_ADDR(T_R_DrawStretchPic) == 0x823C5CD0u);
 static_assert(T_DATA_VidConfig == 0x83AE0C28u);
@@ -65,6 +73,13 @@ namespace
     constexpr uint32_t kStack = 0x70010000u, kColour = 0x40000000u;
     constexpr uint32_t kBars = 0x40001000u, kFilm = 0x40002000u, kScreen = 0x40003000u;
     constexpr uint32_t kScreenTextures = 0x40004000u, kScreenImage = 0x40005000u;
+    // A Material's count of textures and their table: Modern Warfare 3's is 4
+    // bytes longer ahead of them
+#ifdef MW3_TITLE
+    constexpr uint32_t kTextureCount = 61, kTextureTable = 72;
+#else
+    constexpr uint32_t kTextureCount = 57, kTextureTable = 68;
+#endif
 
     struct Picture
     {
@@ -231,8 +246,8 @@ namespace
         Commit(kScreenTextures, 16);
         Commit(kScreenImage, 64);
         // The loading screen's material: one texture, its image loaded from a file.
-        g_base[kScreen + 57] = 1;
-        PpcStore32(g_base, kScreen + 68, kScreenTextures);
+        g_base[kScreen + kTextureCount] = 1;
+        PpcStore32(g_base, kScreen + kTextureTable, kScreenTextures);
         PpcStore32(g_base, kScreenTextures + 8, kScreenImage);
         g_base[kScreenImage + 58] = 3;
 

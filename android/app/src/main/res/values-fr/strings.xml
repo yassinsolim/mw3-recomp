@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Rend l\'image plus nette lors de son agrandissement à l\'écran, ce qui restitue une partie des détails que l\'agrandissement floute ; 80 à 100 % imite au mieux une image rendue à la taille native de l\'écran. Le jeu est alors affiché à la pleine résolution de l\'écran, quelle que soit l\'échelle de résolution. Cela coûte un tiers à une demi-milliseconde de puce graphique par image : quelques images par seconde quand la puce est déjà à sa limite.</string>
     <string name="show_stats">Afficher le compteur de performances</string>
     <string name="show_stats_hint">Une petite ligne dans le coin supérieur du jeu : images par seconde, temps par image, et ce qui limite la fréquence d\'images (la limite d\'images par seconde, la puce graphique ou le processeur). Touchez-la pour plus de détails. Elle peut aussi être activée ou désactivée dans le menu du jeu.</string>
+    <string name="stats_extras">Température de la batterie et mémoire dans le compteur</string>
+    <string name="stats_extras_hint">Ajoute la température de la batterie et la mémoire utilisée par l’application à la ligne du compteur de performances.</string>
     <string name="stats_place">Position du compteur</string>
     <string name="stats_place_top_left">En haut à gauche</string>
     <string name="stats_place_top_center">En haut au centre</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">Chaque réglage s\'applique au doigt glissé sur la zone de visée et au gyroscope.</string>
     <string name="invert_pad_horizontal">Manette : inverser le stick droit gauche/droite</string>
     <string name="invert_pad_hint">Uniquement pour le stick droit d\'une manette physique, désactivé par défaut. Les jeux ont leur propre option d\'inversion pour le haut/bas à la manette (dans leurs options de commandes) et aucune pour la gauche/droite : inversez le haut/bas là-bas, pas ici, sinon l\'axe est inversé deux fois.</string>
+    <string name="pad_dead_zone">Manette : zone morte des sticks : %1$s</string>
+    <string name="pad_dead_zone_hint">Distance dont un stick doit s\'écarter du centre avant de compter. Augmentez-la si la vue ou le personnage bouge alors que personne ne touche le stick ; une poussée à fond reste une poussée à fond. Auto correspond au réglage d\'avant. Les jeux ont aussi leur propre petite zone morte, que ce réglage ne peut pas supprimer.</string>
     <string name="touch_look">Sensibilité de la visée tactile : %1$d° par centimètre, un demi-tour en %2$.1f largeurs d\'écran</string>
     <string name="touch_look_hint">Faites glisser sur la moitié droite de l\'écran pour viser. La vue tourne selon la distance parcourue par le doigt, quelle que soit sa vitesse et sur tous les téléphones. Un doigt qui a appuyé sur un bouton à cet endroit (Tir, les boutons d\'action) et glisse en dehors fait aussi tourner la vue, pour continuer à viser en tirant.</string>
     <string name="touch_look_vertical">Haut et bas : %1$d%% obtenus par rapport à l\'horizontal</string>
     <string name="touch_look_aiming">En visant : %1$d%% obtenus de la sensibilité</string>
     <string name="touch_look_aiming_hint">Tant que Viser est maintenu. Le zoom d\'un viseur ralentit aussi la rotation, comme le jeu ralentit le stick d\'une manette.</string>
+    <string name="pad_aiming">Manette et gyroscope en visant : %1$d%%</string>
+    <string name="pad_aiming_hint">La part de leur rotation que gardent le stick droit et le gyroscope tant que Viser (la gâchette gauche) est maintenu. Le doigt a la sienne, plus haut. Au-dessus de 100, le stick atteint sa pleine vitesse avec moins de course, sans tourner plus vite.</string>
     <string name="tap_to_fire">Toucher la zone de visée pour tirer</string>
     <string name="tap_to_fire_hint">Un appui bref là où vous visez tire un coup, sans aller chercher le bouton Tir.</string>
     <string name="aim_when_firing">Viser en tirant (tactile)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">Gyroscope : inverser le regard haut/bas</string>
     <string name="invert_gyro_vertical_hint">N\'inverse que le haut et le bas du gyroscope, en plus du réglage d\'inversion haut/bas ci-dessus (qui s\'applique ensemble au doigt et au gyroscope). Si la vue part du mauvais côté quand vous inclinez le téléphone alors qu\'un glissement va dans le bon sens, activez-le. L\'option d\'inversion du jeu lui-même n\'agit ni sur le gyroscope ni sur le doigt. Désactivé par défaut.</string>
     <string name="gyro_missing">Cet appareil n\'a pas de gyroscope lisible par l\'app.</string>
-    <string name="edit_controls_where">Les commandes tactiles se modifient dans le jeu : mettez en pause et choisissez « Modifier les commandes ».</string>
+    <string name="edit_controls_where">Le même éditeur est dans le jeu : mettez en pause et choisissez « Modifier les commandes ».</string>
     <string name="forget_install">Oublier les fichiers installés</string>
     <string name="forget_explained">Les fichiers restent sur le téléphone ; l\'app cesse simplement de les utiliser, et la prochaine installation pourra pointer ailleurs.</string>
     <string name="section_storage">Stockage</string>
@@ -581,6 +587,8 @@
     <string name="menu_degrees_per_cm">%1$d° par cm</string>
     <string name="menu_look_vertical">Haut et bas</string>
     <string name="menu_look_aiming">En visant</string>
+    <string name="menu_pad_aiming">Manette et gyroscope en visant</string>
+    <string name="menu_pad_dead_zone">Manette : zone morte des sticks</string>
     <string name="menu_gyro_sensitivity">Sensibilité du gyroscope</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Faites glisser sur la moitié droite de l’écran pour regarder : la vue tourne selon la distance parcourue par le doigt. Maintenez Tir et glissez pour viser en tirant. Chaque réglage se ressent au glissement suivant.</string>
@@ -680,6 +688,12 @@
     <string name="edit_selected">%1$s — faites glisser pour déplacer, pincez pour redimensionner</string>
     <string name="edit_selected_fixed">%1$s — faites glisser pour déplacer</string>
     <string name="edit_hint">Les commandes masquées apparaissent en transparence ici pour pouvoir être réactivées.</string>
+    <string name="edit_all">Sans sélection, la taille et l’opacité s’appliquent à toutes.</string>
+    <string name="edit_presets">Dispositions</string>
+    <string name="preset_default">Par défaut</string>
+    <string name="preset_compact">Compacte</string>
+    <string name="preset_claw">Griffe à 4 doigts</string>
+    <string name="edit_move_panel">Déplacer le panneau</string>
     <string name="size">Taille</string>
     <string name="opacity">Opacité</string>
     <string name="shown">Affiché</string>

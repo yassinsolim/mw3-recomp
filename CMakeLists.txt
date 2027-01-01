@@ -1360,6 +1360,10 @@ if(MW2_USE_SDL)
         ${ZONE_SOURCES} ${MAPPORT_SOURCES} "${MW2_ZONE_DEFS_SOURCE}"
         # The game's own shader build, for the compile pass (launcher/precompile.cpp).
         "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/pipeline.cpp"
+        # pipeline.cpp asks it what the driver is to sample itself (vk::bc::AdrenoMode).
+        "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/bc_decoder.cpp"
+        # And how many cores it may compile on (platform::CoreCount).
+        "${CMAKE_SOURCE_DIR}/runtime/platform.cpp"
         "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/shader_build.cpp"
         "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/shader_marker.cpp"
         "${CMAKE_SOURCE_DIR}/runtime/gpu/vulkan/shader_translator.cpp"
@@ -1382,6 +1386,8 @@ if(MW2_USE_SDL)
         "${XENON}/thirdparty/tiny-AES-c/aes.c")
     set_target_properties(launcher PROPERTIES OUTPUT_NAME mw2-launcher)
     target_include_directories(launcher PRIVATE
+        # The runtime's own sources include from here ("gpu/texture.h" in bc_decoder.h).
+        "${CMAKE_SOURCE_DIR}/runtime"
         "${imgui_SOURCE_DIR}" "${imgui_SOURCE_DIR}/backends"
         "${XENON}/XenonUtils" "${XENON}/thirdparty/simde"
         "${XENON}/thirdparty/libmspack/libmspack/mspack"

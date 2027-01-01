@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Wyostrza obraz przy powiększaniu do rozmiaru ekranu, odzyskując część szczegółów rozmytych przez powiększenie. Ustaw 80–100% i uzyskasz obraz najbliższy temu w natywnej rozdzielczości ekranu. Gra jest wtedy wyświetlana w pełnej rozdzielczości ekranu niezależnie od skali rozdzielczości. Kosztuje od jednej trzeciej do połowy milisekundy pracy układu graficznego na klatkę, czyli kilka klatek na sekundę, gdy układ jest już na granicy.</string>
     <string name="show_stats">Pokaż licznik wydajności</string>
     <string name="show_stats_hint">Mała linijka w górnym rogu gry: klatki na sekundę, czas klatki oraz to, czy liczbę klatek ogranicza limit klatek, układ graficzny czy procesor. Dotknij jej, by zobaczyć więcej. Można ją też włączać i wyłączać w menu gry.</string>
+    <string name="stats_extras">Temperatura baterii i pamięć w liczniku</string>
+    <string name="stats_extras_hint">Dodaje do wiersza licznika wydajności temperaturę baterii i pamięć używaną przez aplikację.</string>
     <string name="stats_place">Położenie licznika</string>
     <string name="stats_place_top_left">Lewy górny róg</string>
     <string name="stats_place_top_center">Górny środek</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">Każde dotyczy palca przeciąganego po obszarze rozglądania i żyroskopu.</string>
     <string name="invert_pad_horizontal">Kontroler: odwróć prawą gałkę w lewo i w prawo</string>
     <string name="invert_pad_hint">Tylko dla prawej gałki fizycznego kontrolera, domyślnie wyłączone. Gry mają własną opcję odwracania patrzenia w górę i w dół na kontrolerze (w opcjach sterowania), a w lewo i w prawo nie mają żadnej, więc górę i dół odwracaj tam, nie tutaj, bo oś odwróci się dwa razy.</string>
+    <string name="pad_dead_zone">Kontroler: martwa strefa gałek: %1$s</string>
+    <string name="pad_dead_zone_hint">Jak daleko gałka musi odejść od środka, zanim zacznie działać. Zwiększ, jeśli widok lub postać porusza się sama, choć nikt nie dotyka gałki; pełne wychylenie pozostaje pełnym. Auto oznacza tak jak dotąd. Gry mają też własną małą martwą strefę, której tu nie da się usunąć.</string>
     <string name="touch_look">Czułość rozglądania dotykiem: %1$d° na centymetr, pół obrotu na %2$.1f szerokości ekranu</string>
     <string name="touch_look_hint">Przeciągaj po prawej połowie ekranu, by się rozglądać. Widok obraca się o tyle, o ile przesuniesz palec, niezależnie od szybkości i na każdym telefonie. Palec, który nacisnął tam przycisk (Strzał, przyciski akcji) i z niego zjedzie, też obraca widok, więc możesz celować, strzelając.</string>
     <string name="touch_look_vertical">Góra i dół: %1$d%% obrotu na boki</string>
     <string name="touch_look_aiming">Podczas celowania: %1$d%% ogólnej czułości</string>
     <string name="touch_look_aiming_hint">Dopóki trzymasz Celowanie. Przybliżenie celownika dodatkowo spowalnia obrót, tak jak gra spowalnia gałkę kontrolera.</string>
+    <string name="pad_aiming">Kontroler i żyroskop podczas celowania: %1$d%%</string>
+    <string name="pad_aiming_hint">Część obrotu, jaką mają prawa gałka i żyroskop, dopóki trzymane jest celowanie (lewy spust). Palec ma własną, powyżej. Powyżej 100 gałka osiąga pełną prędkość przy mniejszym wychyleniu, ale nie obraca szybciej.</string>
     <string name="tap_to_fire">Dotknij obszaru rozglądania, by strzelić</string>
     <string name="tap_to_fire_hint">Krótkie dotknięcie w miejscu rozglądania oddaje strzał bez sięgania po przycisk Strzał.</string>
     <string name="aim_when_firing">Celuj podczas strzału (dotyk)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">Żyroskop: odwróć patrzenie w górę i w dół</string>
     <string name="invert_gyro_vertical_hint">Odwraca tylko górę i dół żyroskopu, oprócz powyższego przełącznika odwracania patrzenia w górę i w dół (który działa razem na palec i żyroskop). Jeśli widok idzie w złą stronę po przechyleniu telefonu, a przesunięcie palcem w dobrą, włącz to. Własna opcja odwracania w grze nie działa ani na żyroskop, ani na palec. Domyślnie wyłączone.</string>
     <string name="gyro_missing">To urządzenie nie ma żyroskopu, który aplikacja może odczytać.</string>
-    <string name="edit_controls_where">Ekranowy pad edytujesz w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
+    <string name="edit_controls_where">Ten sam edytor jest w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
     <string name="forget_install">Zapomnij zainstalowane pliki</string>
     <string name="forget_explained">Pliki zostają na telefonie – aplikacja po prostu przestaje z nich korzystać, a następna instalacja może wskazywać inne miejsce.</string>
     <string name="section_storage">Pamięć</string>
@@ -582,6 +588,8 @@
     <string name="menu_degrees_per_cm">%1$d° na cm</string>
     <string name="menu_look_vertical">Góra i dół</string>
     <string name="menu_look_aiming">Podczas celowania</string>
+    <string name="menu_pad_aiming">Kontroler i żyroskop podczas celowania</string>
+    <string name="menu_pad_dead_zone">Kontroler: martwa strefa gałek</string>
     <string name="menu_gyro_sensitivity">Czułość żyroskopu</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Przeciągaj po prawej połowie ekranu, aby się rozglądać: widok obraca się zależnie od tego, jak daleko przesuniesz palec. Przytrzymaj Strzał i przeciągaj, aby celować podczas strzelania. Każdą zmianę poczujesz przy następnym przesunięciu.</string>
@@ -681,6 +689,12 @@
     <string name="edit_selected">%1$s — przeciągnij, aby przesunąć, zsuń palce, aby zmienić rozmiar</string>
     <string name="edit_selected_fixed">%1$s — przeciągnij, aby przesunąć</string>
     <string name="edit_hint">Ukryte elementy sterowania są tu słabo widoczne, żeby można było je ponownie włączyć.</string>
+    <string name="edit_all">Gdy nic nie jest wybrane, rozmiar i przezroczystość zmieniają się dla wszystkich.</string>
+    <string name="edit_presets">Układy</string>
+    <string name="preset_default">Domyślny</string>
+    <string name="preset_compact">Kompaktowy</string>
+    <string name="preset_claw">Na 4 palce</string>
+    <string name="edit_move_panel">Przenieś panel</string>
     <string name="size">Rozmiar</string>
     <string name="opacity">Przezroczystość</string>
     <string name="shown">Widoczny</string>

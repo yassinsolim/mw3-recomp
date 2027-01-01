@@ -276,6 +276,8 @@
     <string name="sharpening_hint">يزيد حدة الصورة أثناء تكبيرها إلى حجم الشاشة، فيستعيد بعض التفاصيل التي يطمسها التكبير؛ ونسبة 80 إلى 100% i هي الأقرب إلى صورة مرسومة بحجم الشاشة الأصلي. تُعرض اللعبة حينها بالدقة الكاملة للشاشة أيًا كان مقياس الدقة. يكلّف من ثلث إلى نصف ملّي ثانية من وقت شريحة الرسومات لكل إطار: أي بضعة إطارات في الثانية حين تكون الشريحة في أقصى طاقتها.</string>
     <string name="show_stats">إظهار عداد الأداء</string>
     <string name="show_stats_hint">سطر صغير في الزاوية العلوية من اللعبة: الإطارات في الثانية، والوقت الذي يستغرقه الإطار، وما إذا كان حد معدل الإطارات أو شريحة الرسومات أو المعالج هو ما يحدّ معدل الإطارات. اضغط عليه للمزيد. يمكن أيضًا تشغيله وإيقافه من قائمة اللعبة.</string>
+    <string name="stats_extras">حرارة البطارية والذاكرة في العداد</string>
+    <string name="stats_extras_hint">يضيف حرارة البطارية والذاكرة التي يستخدمها التطبيق إلى سطر عداد الأداء.</string>
     <string name="stats_place">موضع عداد الأداء</string>
     <string name="stats_place_top_left">أعلى اليسار</string>
     <string name="stats_place_top_center">أعلى الوسط</string>
@@ -313,11 +315,15 @@
     <string name="invert_hint">ينطبق كل منهما على سحب الإصبع في منطقة النظر وعلى الجيروسكوب.</string>
     <string name="invert_pad_horizontal">وحدة التحكم: عكس العصا اليمنى يمينًا ويسارًا</string>
     <string name="invert_pad_hint">للعصا اليمنى في وحدة تحكم فعلية فقط، وهو متوقف افتراضيًا. للألعاب خيار عكس خاص بها للنظر للأعلى والأسفل على وحدة التحكم (في خيارات التحكم) ولا خيار لليمين واليسار، فاعكس الأعلى والأسفل هناك لا هنا، وإلا انعكس المحور مرتين.</string>
+    <string name="pad_dead_zone">وحدة التحكم: المنطقة الميتة للعصا: %1$s</string>
+    <string name="pad_dead_zone_hint">المسافة التي يجب أن تتحركها العصا من مركزها قبل أن تُحتسب. ارفعها إذا تحرك المنظر أو الشخصية وحدهما دون أن يلمس أحد العصا؛ ويبقى الدفع الكامل كاملًا. الوضع التلقائي كما كان من قبل. وللألعاب أيضًا منطقة ميتة صغيرة خاصة بها لا يزيلها هذا الإعداد.</string>
     <string name="touch_look">حساسية التصويب باللمس: %1$d° لكل سنتيمتر، نصف دورة في %2$.1f من عرض الشاشة</string>
     <string name="touch_look_hint">اسحب على النصف الأيمن من الشاشة للنظر. يدور المنظر بحسب المسافة التي يقطعها الإصبع، بالقدر نفسه مهما كانت سرعته وعلى كل هاتف. والإصبع الذي ضغط زرًا هناك (الإطلاق، أزرار الوجه) ثم سُحب عنه يدير المنظر أيضًا، فتستطيع مواصلة التصويب أثناء الإطلاق.</string>
     <string name="touch_look_vertical">الأعلى والأسفل: %1$d%% من الجانبي</string>
     <string name="touch_look_aiming">أثناء التصويب: %1$d%% من الحساسية</string>
     <string name="touch_look_aiming_hint">طوال الضغط على زر التصويب. كما يُبطئ تكبير المنظار الدوران، كما تُبطئ اللعبة عصا وحدة التحكم.</string>
+    <string name="pad_aiming">وحدة التحكم والجيروسكوب أثناء التصويب: %1$d%%</string>
+    <string name="pad_aiming_hint">نسبة دوران العصا اليمنى والجيروسكوب طوال الضغط على التصويب (الزناد الأيسر). للإصبع نسبته الخاصة أعلاه. فوق 100 تبلغ العصا سرعتها القصوى بدفع أقل، ولا تدور أسرع من ذلك.</string>
     <string name="tap_to_fire">انقر على منطقة النظر لإطلاق النار</string>
     <string name="tap_to_fire_hint">نقرة قصيرة حيث تنظر تطلق رصاصة، دون الحاجة إلى زر الإطلاق.</string>
     <string name="aim_when_firing">التصويب عند إطلاق النار (باللمس)</string>
@@ -345,7 +351,7 @@
     <string name="invert_gyro_vertical">الجيروسكوب: عكس النظر للأعلى والأسفل</string>
     <string name="invert_gyro_vertical_hint">يعكس أعلى الجيروسكوب وأسفله فقط، إضافةً إلى مفتاح «عكس النظر للأعلى والأسفل» أعلاه (الذي يعكس الإصبع والجيروسكوب معًا). إذا اتجه المنظر في الاتجاه الخاطئ عند إمالة الهاتف بينما اتجاه السحب بالإصبع صحيح، فشغّل هذا الخيار. خيار «عكس» الخاص باللعبة لا يؤثر في الجيروسكوب ولا في الإصبع. متوقف افتراضيًا.</string>
     <string name="gyro_missing">لا يحتوي هذا الجهاز على جيروسكوب يمكن للتطبيق قراءته.</string>
-    <string name="edit_controls_where">تُعدَّل لوحة التحكم على الشاشة داخل اللعبة: أوقف اللعبة مؤقتًا واختر «تعديل عناصر التحكم».</string>
+    <string name="edit_controls_where">المحرر نفسه متاح داخل اللعبة: أوقف اللعبة مؤقتًا واختر «تعديل عناصر التحكم».</string>
     <string name="forget_install">نسيان الملفات المثبّتة</string>
     <string name="forget_explained">تبقى الملفات على الهاتف، لكن التطبيق يتوقف عن استخدامها فقط، ويمكن توجيه التثبيت التالي إلى مكان آخر.</string>
     <string name="section_storage">التخزين</string>
@@ -584,6 +590,8 @@
     <string name="menu_degrees_per_cm">%1$d° لكل سم</string>
     <string name="menu_look_vertical">لأعلى ولأسفل</string>
     <string name="menu_look_aiming">أثناء التصويب</string>
+    <string name="menu_pad_aiming">وحدة التحكم والجيروسكوب أثناء التصويب</string>
+    <string name="menu_pad_dead_zone">وحدة التحكم: المنطقة الميتة للعصا</string>
     <string name="menu_gyro_sensitivity">حساسية الجيروسكوب</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">اسحب على النصف الأيمن من الشاشة لتنظر حولك: تدور الرؤية بمقدار حركة إصبعك. اضغط مطولًا على زر الإطلاق واسحب لتصوّب أثناء الإطلاق. ستشعر بأثر كل إعداد عند السحب التالي.</string>
@@ -683,6 +691,12 @@
     <string name="edit_selected">%1$s — اسحب للتحريك، وقرّب إصبعيك أو باعد بينهما لتغيير الحجم</string>
     <string name="edit_selected_fixed">%1$s — اسحب للتحريك</string>
     <string name="edit_hint">تظهر عناصر التحكم المخفية هنا بشكل باهت لتتمكن من إعادة تفعيلها.</string>
+    <string name="edit_all">إذا لم تحدد أي عنصر، يتغير حجم جميع العناصر وشفافيتها.</string>
+    <string name="edit_presets">التخطيطات</string>
+    <string name="preset_default">الافتراضي</string>
+    <string name="preset_compact">مضغوط</string>
+    <string name="preset_claw">أربعة أصابع</string>
+    <string name="edit_move_panel">نقل اللوحة</string>
     <string name="size">الحجم</string>
     <string name="opacity">الشفافية</string>
     <string name="shown">ظاهر</string>

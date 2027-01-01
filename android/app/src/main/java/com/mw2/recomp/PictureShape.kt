@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import android.util.DisplayMetrics
 import android.view.WindowManager
+import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -110,15 +111,18 @@ object PictureShape {
      * The frame the title draws for a screen of these pixels: as wide as the
      * console's 1280, or as a small graphics chip's 960 ([small]: what
      * MW2_SMALL_GPU draws at 16:9, runtime/render_size.cpp kSmallFrame), and
-     * as tall as the screen's shape makes that, a whole number of 4 rows and
-     * at least the 360 the runtime takes (render::FrameValid). So an
-     * ultrawide frame never has more pixels than the 16:9 one of its chip.
+     * as tall as the screen's shape makes that, a whole number of 4 rows. So an
+     * ultrawide frame never has more pixels than the 16:9 one of its chip. No
+     * wider than [WIDEST]: a screen beyond that has bars at the picture's sides.
      */
     fun frame(width: Int, height: Int, small: Boolean): Pair<Int, Int> {
         val wide = if (small) 960 else 1280
         val tall = (wide.toFloat() * min(width, height) / max(width, height) / 4f).roundToInt() * 4
-        return wide to tall.coerceIn(360, wide * 9 / 16)
+        return wide to tall.coerceIn(ceil(wide / WIDEST / 4f).toInt() * 4, wide * 9 / 16)
     }
+
+    /** The widest picture a title is given: beyond every phone's screen, and what its menus are still laid out in. */
+    const val WIDEST = 2.6f
 
     /**
      * The 3D scene under [frame] on the chips the runtime draws a smaller
