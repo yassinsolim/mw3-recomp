@@ -31,17 +31,20 @@ class SocialIdentity private constructor(private val key: PrivateKey, private va
 
     /**
      * The answer to the server's challenge. [audience] is the server's own
-     * name: a server handed this answer cannot use it at another.
+     * name: a server handed this answer cannot use it at another. [purpose]
+     * is the text's first line.
      */
-    fun sign(audience: String, nonce: String): String {
+    fun sign(audience: String, nonce: String, purpose: String = MW2_SOCIAL): String {
         val signer = Signature.getInstance("SHA256withECDSA")
         signer.initSign(key)
-        signer.update("$PURPOSE\n$audience\n$nonce\n$xuid".toByteArray())
+        signer.update("$purpose\n$audience\n$nonce\n$xuid".toByteArray())
         return hex(signer.sign())
     }
 
     companion object {
-        private const val PURPOSE = "mw2-social-auth-v1"
+        /** What a signature is for: the friends server's sign-in, in its first form and in xenon-live's (PROTOCOL.md there). */
+        const val MW2_SOCIAL = "mw2-social-auth-v1"
+        const val XENON_LIVE = "xenon-live-auth-v1"
         private const val POINT_SIZE = 65
 
         /**

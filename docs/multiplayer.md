@@ -1672,6 +1672,23 @@ challenge signed for the server's host name, so a signature given to one server
 is of no use at another (`SocialIdentity.kt`). There is no password, and no way
 to get a lost key back.
 
+**Gamer cards, and the achievements beside a friend's.** A friends server that
+is [xenon-live](https://github.com/yassinsolim/xenon-live) 0.2 or later has
+them; `mw2-social` answers 404, and then the pages are as above and nothing
+more is asked until the next connection. No setting: a server that is replaced
+is noticed by the app that is there (`SocialCloud.kt`).
+
+| | |
+|---|---|
+| *Your gamer card* | the gamerscore of all games, the friend code, the games played last, and a motto (64 characters) and bio (256) to write |
+| a friend's page | his card, and *Compare achievements*: this game's, when each of the two earned them. A secret one the player has not earned stays secret |
+| *Recent players* | whom the server lists as met, a friend request one press away. Shown when there are any. This app reads the list and adds nobody to it: a player on the relay has a number there that is not his friends server's |
+| achievements | sent when they are earned, at each connection and when the Achievements screen opens, 32 at a time, and only those the server does not have. What the game itself recorded is the list, so none earned offline is lost. A campaign sends them too, for a player who has signed in before |
+
+xenon-live signs in with a text of its own unless its `XENON_LIVE_MW2_AUTH` is
+1. The app signs `mw2-social`'s first and, refused, xenon-live's
+(`SocialSession.kt`).
+
 **When the server is not there** (not deployed, unreachable, busy, or it
 refuses the app) the page says so and the game is not touched: no call of the
 title waits for the server, and the relay, the friends the game itself lists

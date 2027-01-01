@@ -1249,6 +1249,12 @@
                         android:text="@string/social_hint" />
 
                     <TextView
+                        style="@style/SettingHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="@string/social_cloud_hint" />
+
+                    <TextView
                         style="@style/SettingLabel"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

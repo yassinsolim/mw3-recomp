@@ -42,6 +42,12 @@ class SocialKeyProvider : ContentProvider() {
 
         fun keyFile(context: Context): File = File(context.filesDir, "social/key")
 
+        /** This player, for SocialSession. A game that never answers is asked three times, and then not waited for. */
+        fun identity(context: Context): () -> SocialIdentity {
+            var asked = 0
+            return { SocialIdentity.load(keyFile(context)) { fromSibling(context, patient = ++asked <= 3) } }
+        }
+
         /**
          * The key of another game of this project's here that has one, or null.
          * A game that is there and does not answer (it is being updated) may

@@ -2430,6 +2430,7 @@ class GameActivity : PadActivity(), NativeListener {
     private var newSocial: (() -> SocialClient)? = null
 
     /** The connection, while somebody sees the game or it is kept for others. */
+    @Volatile
     private var social: SocialClient? = null
 
     /** What the menu shows of it, and the private lobby's code, which needs no friends server. */
@@ -2442,23 +2443,33 @@ class GameActivity : PadActivity(), NativeListener {
         }
     }
 
+    /** Gamer cards and the achievements on the friends server; null while friends are off or the game plays without a server. */
+    @Volatile
+    private var cloud: SocialCloud? = null
+
     private fun startSocial() {
+        startCloud()
         if (!hasNetwork || prefs.networkBackend == "none") return
-        socialPages = SocialPages(this, menu, NativeSocialGame, ::askCode) {
-            android.widget.Toast.makeText(this, it, android.widget.Toast.LENGTH_LONG).show()
-        }
+        val say = { line: String -> android.widget.Toast.makeText(this, line, android.widget.Toast.LENGTH_LONG).show() }
+        socialPages = SocialPages(this, menu, NativeSocialGame, ::askCode, say, cloud, ::askText)
         if (!prefs.social || prefs.networkBackend != "server") return
         val server = SocialClient.address(prefs.socialAddress) ?: return
-        val app = applicationContext
-        // A game that never answers is asked three times, and then not waited for.
-        var asked = 0
-        val identity = {
-            SocialIdentity.load(SocialKeyProvider.keyFile(app)) { SocialKeyProvider.fromSibling(app, patient = ++asked <= 3) }
-        }
+        val identity = SocialKeyProvider.identity(applicationContext)
         newSocial = {
-            SocialClient(server, identity, prefs.playerName, prefs.playerNameChosen, NativeSocialCore, after = lastSocial)
+            SocialClient(
+                server, identity, prefs.playerName, prefs.playerNameChosen, NativeSocialCore, after = lastSocial,
+                connected = { cloud?.connected() },
+            )
         }
         connectSocial(true)
+    }
+
+    /** A run without friends (a campaign) still sends what is earned in it, for a player who has signed in before. */
+    private fun startCloud() {
+        if (!prefs.social || prefs.networkBackend != "server") return
+        val own = if (hasNetwork) null else SocialSession.ofPlayer(applicationContext, prefs) ?: return
+        cloud = SocialCloud({ own ?: social?.session }, { AchievementLines.read(this, prefs.gameDirectory) })
+        if (own != null) cloud?.sync()
     }
 
     /** A game nobody sees and nobody waits for is not online: its friends are not told it is, and the phone can sleep. */
@@ -2477,16 +2488,32 @@ class GameActivity : PadActivity(), NativeListener {
                 android.text.InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS
             filters = arrayOf(android.text.InputFilter.LengthFilter(20))
         }
+        askIn(code, title, getString(message)) { if (it.isNotEmpty()) typed(it) }
+    }
+
+    /** The player changes a text of his gamer card, or empties it. */
+    private fun askText(title: Int, now: String, most: Int, typed: (String) -> Unit) {
+        val field = EditText(this).apply {
+            isSingleLine = true
+            inputType = android.text.InputType.TYPE_CLASS_TEXT or android.text.InputType.TYPE_TEXT_FLAG_CAP_SENTENCES
+            filters = arrayOf(android.text.InputFilter.LengthFilter(most))
+            setText(now)
+            setSelection(text.length)
+        }
+        askIn(field, title, getString(R.string.card_ask, most)) { if (it != now) typed(it) }
+    }
+
+    private fun askIn(field: EditText, title: Int, message: String, typed: (String) -> Unit) {
         val margin = (20 * resources.displayMetrics.density).toInt()
         val frame = FrameLayout(this).apply {
             setPadding(margin, margin / 4, margin, 0)
-            addView(code)
+            addView(field)
         }
         PadScreens.dialog(this)
             .setTitle(title)
             .setMessage(message)
             .setView(frame)
-            .setPositiveButton(android.R.string.ok) { _, _ -> code.text.toString().trim().let { if (it.isNotEmpty()) typed(it) } }
+            .setPositiveButton(android.R.string.ok) { _, _ -> typed(field.text.toString().trim()) }
             .setNegativeButton(R.string.cancel, null)
             .setOnDismissListener { goFullscreen() }
             .show()
@@ -2982,6 +3009,7 @@ class GameActivity : PadActivity(), NativeListener {
         pads.stopListening()
         NativeBridge.listener = null
         connectSocial(false)
+        cloud?.stop()
         if (started && !isChangingConfigurations) {
             // The activity is going for good: the run goes with it.
             GameService.stop(this)
@@ -3094,6 +3122,7 @@ class GameActivity : PadActivity(), NativeListener {
         val popup = prefs.achievementPopups
         val sound = prefs.achievementSound
         android.util.Log.i("achievement", "$id earned: popup ${if (popup) "on" else "off"}, sound ${if (sound) "on" else "off"}")
+        cloud?.sync()
         if (!popup && !sound) return
         val folder = Achievements.folder(prefs.gameDirectory)
         achievementWork.execute {

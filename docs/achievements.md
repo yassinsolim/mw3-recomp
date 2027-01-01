@@ -71,6 +71,10 @@ The text is in the run's language (`MW2_LANGUAGE`, else the console's) where the
 title has it, else English, else the title's own default language. Black Ops has
 English alone.
 
+On Android, a friends server with gamer cards gets them as well, and the
+Achievements screen then also has the gamerscore of all games
+([multiplayer.md](multiplayer.md), "Friends and parties").
+
 ## The log
 
     achievement: 50 achievements of 1000G in 7 languages, english for this run; 0 earned (0G) in <folder>\415608CB.toml
