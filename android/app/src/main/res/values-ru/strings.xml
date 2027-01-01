@@ -239,6 +239,8 @@
     <string name="section_power_mode">Режим питания</string>
     <string name="power_balanced">Сбалансированный</string>
     <string name="power_balanced_line">60 кадров в секунду, если лимит FPS — «Авто»; меню — %1$d</string>
+    <string name="power_quiet_60">Тихие 60</string>
+    <string name="power_quiet_60_line">Не выше %1$d кадр/с, 3D-сцена %2$d%% и чёткий HUD для тихой и прохладной игры</string>
     <string name="power_saver">Экономия заряда</string>
     <string name="power_saver_line">Не больше %1$d кадров в секунду и уменьшенная 3D-сцена: дольше играть и меньше нагрев</string>
     <string name="power_performance">Производительность</string>

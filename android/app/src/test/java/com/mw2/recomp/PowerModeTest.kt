@@ -129,10 +129,31 @@ class PowerModeTest {
     }
 
     @Test
+    fun quiet60HoldsSixtyFpsWithSmallerSceneAndThirtyFpsMenus() {
+        val steps = FrameRates.steps(thor)
+        assertEquals(listOf(60, 30), PowerMode.steps(PowerMode.QUIET_60, steps, thor))
+        assertEquals(60, PowerMode.limit(PowerMode.QUIET_60, 120, thor))
+        assertEquals(45, PowerMode.limit(PowerMode.QUIET_60, 45, thor))
+        assertEquals(PowerMode.MENU_LIMIT, PowerMode.menuLimit(PowerMode.QUIET_60))
+        assertEquals("quiet 60", PowerMode.name(PowerMode.QUIET_60))
+        assertEquals(false, HeatStep(PowerMode.QUIET_60).changed(6, 0))
+        assertEquals(
+            mapOf("MW2_SCENE_CEILING" to "75"),
+            PowerMode.sceneOptions(PowerMode.QUIET_60, ResolutionScale.sceneOptions(GraphicsPresets.SCENE_FOLLOWS, 100, false)).toMap(),
+        )
+        val prefs = Prefs(context)
+        prefs.fpsLimit = 120
+        prefs.powerMode = PowerMode.QUIET_60
+        assertEquals(PowerMode.QUIET_60, prefs.powerMode)
+        assertEquals(60, prefs.runLimit)
+        assertEquals(120, prefs.fpsLimit)
+    }
+
+    @Test
     fun autosLimitIsTheFirstOfItsSteps() {
         // The runtime starts its governor at the first step and its limiter at the limit.
         val prefs = Prefs(context)
-        for (mode in listOf(PowerMode.BALANCED, PowerMode.SAVER, PowerMode.PERFORMANCE)) {
+        for (mode in listOf(PowerMode.BALANCED, PowerMode.QUIET_60, PowerMode.SAVER, PowerMode.PERFORMANCE)) {
             prefs.powerMode = mode
             assertEquals(prefs.fpsSteps.first(), prefs.runLimit)
         }

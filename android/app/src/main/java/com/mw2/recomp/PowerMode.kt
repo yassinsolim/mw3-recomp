@@ -11,6 +11,10 @@ package com.mw2.recomp
  *
  * - [BALANCED], the default: a frame-rate limit left on Auto starts at 60 and
  *   not at the screen's fastest. A limit the player chose is kept.
+ * - [QUIET_60]: holds at most 60 frames a second even when a faster limit was
+ *   chosen, caps the 3D scene to [SAVER_SCENE] percent of its width while
+ *   keeping the HUD and menus sharp, and caps menus to [MENU_LIMIT] — for
+ *   cool, quiet 60 FPS handheld play without dropping to 30/40 FPS.
  * - [SAVER]: no limit goes over [saverLimit], and the 3D scene is drawn at
  *   [SAVER_SCENE] percent of its width at most. The HUD and the menus are
  *   drawn at the frame's size and stay sharp.
@@ -22,6 +26,7 @@ object PowerMode {
     const val BALANCED = 0
     const val SAVER = 1
     const val PERFORMANCE = 2
+    const val QUIET_60 = 3
 
     /** Where Auto starts at most in [BALANCED]. */
     const val BALANCED_LIMIT = 60
@@ -59,8 +64,11 @@ object PowerMode {
     }
 
     /** The limit a run is given where the player chose [chosen]. */
-    fun limit(mode: Int, chosen: Int, modes: List<Float>): Int =
-        if (mode == SAVER) minOf(chosen, saverLimit(modes)) else chosen
+    fun limit(mode: Int, chosen: Int, modes: List<Float>): Int = when (mode) {
+        SAVER -> minOf(chosen, saverLimit(modes))
+        QUIET_60 -> minOf(chosen, BALANCED_LIMIT)
+        else -> chosen
+    }
 
     /**
      * The rates a run that follows the device may be held to, of the
@@ -78,11 +86,11 @@ object PowerMode {
 
     /**
      * The scene's switches (ResolutionScale.sceneOptions) under the mode:
-     * in [SAVER] a scene that follows the load starts at [SAVER_SCENE], and
-     * one of a fixed size is no larger.
+     * in [SAVER] and [QUIET_60] a scene that follows the load starts at
+     * [SAVER_SCENE], and one of a fixed size is no larger.
      */
     fun sceneOptions(mode: Int, options: List<Pair<String, String>>): List<Pair<String, String>> {
-        if (mode != SAVER) return options
+        if (mode != SAVER && mode != QUIET_60) return options
         val given = options.toMap()
         fun atMost(name: String) = minOf(given[name]?.toIntOrNull() ?: SAVER_SCENE, SAVER_SCENE).toString()
         return when {
@@ -101,6 +109,7 @@ object PowerMode {
     fun name(mode: Int): String = when (mode) {
         SAVER -> "battery saver"
         PERFORMANCE -> "performance"
+        QUIET_60 -> "quiet 60"
         else -> "balanced"
     }
 }

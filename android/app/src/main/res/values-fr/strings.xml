@@ -239,6 +239,8 @@
     <string name="section_power_mode">Mode d\'énergie</string>
     <string name="power_balanced">Équilibré</string>
     <string name="power_balanced_line">60 images par seconde quand la limite de FPS est sur Auto ; les menus à %1$d</string>
+    <string name="power_quiet_60">Silencieux 60</string>
+    <string name="power_quiet_60_line">Au plus %1$d images par seconde avec scène 3D à %2$d%% et HUD net pour rester frais et silencieux</string>
     <string name="power_saver">Économie de batterie</string>
     <string name="power_saver_line">Au plus %1$d images par seconde et une scène 3D plus petite, pour jouer plus longtemps avec moins de chaleur</string>
     <string name="power_performance">Performances</string>

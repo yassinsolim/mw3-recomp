@@ -239,6 +239,8 @@
     <string name="section_power_mode">전원 모드</string>
     <string name="power_balanced">균형</string>
     <string name="power_balanced_line">FPS 제한이 자동이면 초당 60프레임, 메뉴는 %1$d프레임</string>
+    <string name="power_quiet_60">저소음 60</string>
+    <string name="power_quiet_60_line">최대 %1$d FPS, 3D 장면 %2$d%%(선명한 HUD)로 발열과 팬 소음을 줄입니다</string>
     <string name="power_saver">배터리 절약</string>
     <string name="power_saver_line">초당 최대 %1$d프레임과 더 작은 3D 장면으로 더 오래, 덜 뜨겁게 플레이해요</string>
     <string name="power_performance">성능</string>
