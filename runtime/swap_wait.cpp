@@ -9,6 +9,9 @@
 // Black Ops II has the same loop (the campaign's sub_823B4918) and the same predicate, and took 87% of a core
 // there in Angola, 60 frames a second both ways.
 //
+// Black Ops asks the same predicate in both executables (the campaign's sub_825AF918, multiplayer's sub_826140D0),
+// inside its wait for jobs after a present.
+//
 // A "not yet" is a yield of the kind kernel::Yield counts: the second within 50 us sleeps, as long as the title's
 // other waits do, and not at all where those are awake (waits::YieldSleepUs). The loop looks for work between two
 // sleeps as it did between two spins.
