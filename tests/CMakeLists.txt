@@ -55,11 +55,13 @@ add_test(NAME durable COMMAND durable-test)
 # Every game's window was called Modern Warfare 2. The name comes from the
 # defines the root CMakeLists.txt gives a game (runtime/game_name.h), and a game
 # has those of the ones it is built as too: one executable a game, with its set.
+# The test is made and registered here, not in a function: the workflow's count
+# of add_test lines is of lines (as xma_raise_title's and the rest are), and a
+# function's one line would register one check for every game named here.
 function(mw2_game_name_test id expected)
     add_executable(game-name-${id}-test "${CMAKE_CURRENT_SOURCE_DIR}/game_name_test.cpp")
     target_include_directories(game-name-${id}-test PRIVATE "${MW2_RUNTIME}")
     target_compile_definitions(game-name-${id}-test PRIVATE "EXPECTED_NAME=\"${expected}\"" ${ARGN})
-    add_test(NAME game-name-${id} COMMAND game-name-${id}-test)
 endfunction()
 mw2_game_name_test(mw2 "Modern Warfare 2")
 mw2_game_name_test(mw3 "Modern Warfare 3" MW3_TITLE)
@@ -70,6 +72,17 @@ mw2_game_name_test(ghosts "Call of Duty: Ghosts" MW3_TITLE AW_TITLE GHOSTS_TITLE
 mw2_game_name_test(waw "Call of Duty: World at War" MW3_TITLE WAW_TITLE)
 mw2_game_name_test(bo1 "Call of Duty: Black Ops" MW3_TITLE BO1_TITLE)
 mw2_game_name_test(bo2 "Call of Duty: Black Ops II" MW3_TITLE BO1_TITLE BO2_TITLE)
+# Registered here, not in the function: the workflow's count of add_test lines
+# is of lines.
+add_test(NAME game-name-mw2 COMMAND game-name-mw2-test)
+add_test(NAME game-name-mw3 COMMAND game-name-mw3-test)
+add_test(NAME game-name-cod4 COMMAND game-name-cod4-test)
+add_test(NAME game-name-aw COMMAND game-name-aw-test)
+add_test(NAME game-name-bo3 COMMAND game-name-bo3-test)
+add_test(NAME game-name-ghosts COMMAND game-name-ghosts-test)
+add_test(NAME game-name-waw COMMAND game-name-waw-test)
+add_test(NAME game-name-bo1 COMMAND game-name-bo1-test)
+add_test(NAME game-name-bo2 COMMAND game-name-bo2-test)
 
 # ---- a checkpoint's file waits for its save to be whole --------------------
 # World at War's saves are made in two halves, the client's a frame or more
