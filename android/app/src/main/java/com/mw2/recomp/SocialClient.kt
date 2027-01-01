@@ -1,21 +1,17 @@
 package com.mw2.recomp
 
-import java.io.IOException
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.ThreadLocalRandom
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicReference
 import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import okhttp3.WebSocket
 import okhttp3.WebSocketListener
 import org.json.JSONException
-import org.json.JSONObject
 
 /** What the friends client in the runtime wants carried (Request in runtime/online/social_client.h). */
 class SocialRequest(val id: Int, val method: String, val path: String, val body: String) {
@@ -61,29 +57,27 @@ object NativeSocialCore : SocialCore {
  *
  * [after] is the client this one follows in the same run: the runtime's client
  * is one, so this waits until that one has let go of it.
+ *
+ * [connected] is called, on a thread of the connection's, each time the server
+ * has taken the player.
  */
 class SocialClient(
-    private val server: HttpUrl,
-    private val identity: () -> SocialIdentity,
-    private val name: String,
-    private val typed: Boolean,
+    server: HttpUrl,
+    identity: () -> SocialIdentity,
+    name: String,
+    typed: Boolean,
     private val core: SocialCore,
     http: OkHttpClient = OkHttpClient(),
     private val firstWaitMs: Long = 1_000,
     after: SocialClient? = null,
+    private val connected: () -> Unit = {},
 ) {
-    private val http = http.newBuilder()
-        .connectTimeout(10, TimeUnit.SECONDS)
-        .callTimeout(20, TimeUnit.SECONDS)
-        .pingInterval(30, TimeUnit.SECONDS)
-        // The token is this server's alone.
-        .followRedirects(false)
-        .build()
+    private val http = SocialSession.client(http)
     private val stopping = CountDownLatch(1)
     private var before: Thread? = after?.thread
     private val thread = Thread({ run() }, "social")
-    // OkHttp's threads forget it when the server does.
-    @Volatile private var token: String? = null
+    /** The sign-in this connection is made with, for what else is asked of the server (SocialCloud). */
+    val session = SocialSession(server, identity, name, typed)
 
     fun start() = thread.start()
 
@@ -144,23 +138,30 @@ class SocialClient(
 
     /** One connection, until it ends. True when the server had taken it. */
     private fun connection(): Boolean {
-        val bearer = token ?: signIn().also { token = it }
+        val bearer = try {
+            session.bearer(http)
+        } catch (e: SocialSession.Refused) {
+            throw lost(e.answer.status, e.answer.retryAfter)
+        }
         val ended = AtomicReference<Lost?>()
         val up = CountDownLatch(1)
         val end = { lost: Lost -> if (ended.compareAndSet(null, lost)) core.wake() }
         val socket = http.newWebSocket(
-            Request.Builder().url(at("ws")).header("Authorization", "Bearer $bearer").build(),
+            Request.Builder().url(session.at("ws")).header("Authorization", "Bearer $bearer").build(),
             object : WebSocketListener() {
                 override fun onMessage(webSocket: WebSocket, text: String) {
                     if (stopped || ended.get() != null) return
-                    if (core.heard(text)) up.countDown() else end(Lost(REFUSED))
+                    if (!core.heard(text)) return end(Lost(REFUSED))
+                    if (up.count == 0L) return
+                    up.countDown()
+                    connected()
                 }
 
                 override fun onClosing(webSocket: WebSocket, code: Int, reason: String) = end(Lost(NETWORK))
 
                 override fun onFailure(webSocket: WebSocket, t: Throwable, response: Response?) {
-                    if (response?.code == 401) token = null
-                    end(response?.let(::lost) ?: Lost(NETWORK))
+                    if (response?.code == 401) session.forget(bearer)
+                    end(response?.let { lost(it.code, it.header("Retry-After")) } ?: Lost(NETWORK))
                 }
             },
         )
@@ -181,70 +182,18 @@ class SocialClient(
 
     /** One of the player's requests. An answer that never came is not asked for again: he has seen it fail. */
     private fun carry(request: SocialRequest) {
-        var status = 0
-        var body = ""
-        try {
-            for (again in listOf(false, true)) {
-                val bearer = token ?: signIn().also { token = it }
-                ask(request.method, request.path.removePrefix("/"), request.body, bearer) { answer, text ->
-                    status = answer.code
-                    body = text
-                }
-                if (status != 401) break
-                // Signed in too long ago, or the server has forgotten it: once more, as new.
-                token = null
-                if (again) break
-            }
+        val answer = try {
+            session.call(http, request.method, request.path.removePrefix("/"), request.body)
         } catch (_: Exception) {
-            status = 0
+            null
         }
-        core.answered(request.id, status, body)
+        core.answered(request.id, answer?.status ?: 0, answer?.body.orEmpty())
     }
 
-    private fun signIn(): String {
-        val me = identity()
-        val nonce = post("v1/auth/challenge", "{}").getString("nonce")
-        val signature = me.sign(server.host, nonce)
-        val session = post(
-            "v1/auth/verify",
-            JSONObject().put("nonce", nonce).put("public_key", me.publicKey).put("signature", signature).toString(),
-        )
-        val bearer = session.getString("token")
-        if (NAME.matches(name) && name != session.optString("gamertag") && (typed || session.optBoolean("new"))) {
-            // Refused or unanswered, the player keeps the name the server knows: no reason to be without friends.
-            try {
-                ask("PATCH", "v1/me", JSONObject().put("gamertag", name).toString(), bearer) { _, _ -> }
-            } catch (_: IOException) {
-            }
-        }
-        return bearer
-    }
-
-    private fun post(path: String, body: String): JSONObject {
-        var said = JSONObject()
-        ask("POST", path, body, null) { answer, text ->
-            if (!answer.isSuccessful) throw lost(answer)
-            said = JSONObject(text)
-        }
-        return said
-    }
-
-    private fun ask(method: String, path: String, body: String, bearer: String?, answered: (Response, String) -> Unit) {
-        val content = if (method == "GET" || (method == "DELETE" && body.isEmpty())) null else body.ifEmpty { "{}" }.toRequestBody(JSON)
-        val request = Request.Builder().url(at(path)).method(method, content)
-        if (bearer != null) request.header("Authorization", "Bearer $bearer")
-        http.newCall(request.build()).execute().use { answer ->
-            val source = answer.body!!.source()
-            // The longest list of friends there is does not come near this.
-            if (source.request(LARGEST_ANSWER + 1)) throw IOException("the answer is too long")
-            answered(answer, source.buffer.readUtf8())
-        }
-    }
-
-    private fun lost(answer: Response): Lost {
-        val seconds = answer.header("Retry-After")?.toLongOrNull()?.coerceIn(0, 600) ?: 0
+    private fun lost(status: Int, retryAfter: String?): Lost {
+        val seconds = retryAfter?.toLongOrNull()?.coerceIn(0, 600) ?: 0
         return Lost(
-            when (answer.code) {
+            when (status) {
                 429, 503 -> BUSY
                 // Nothing at the address: there is no friends server there (yet).
                 404 -> NETWORK
@@ -254,10 +203,6 @@ class SocialClient(
             seconds * 1000,
         )
     }
-
-    // The path may bring a query (v1/lookup?code=).
-    private fun at(path: String): HttpUrl =
-        checkNotNull(server.newBuilder().addPathSegment("").build().resolve(path)) { path }
 
     companion object {
         /** Why there is no connection: no answer, one that is not a friends server's or refuses this copy, or one that asks to wait. */
@@ -269,9 +214,6 @@ class SocialClient(
         /** How long a connection holds before the next failure counts as the first. */
         private const val LASTED_MS = 60_000L
         private const val TAKE_MS = 1_000
-        private const val LARGEST_ANSWER = 1L shl 20
-        private val JSON = "application/json".toMediaType()
-        private val NAME = Regex("(?=.{3,15}$)[A-Za-z][A-Za-z0-9_-]*(?: [A-Za-z0-9_-]+)*")
 
         /**
          * The server's address as a player types it: https:// need not be
