@@ -3056,12 +3056,15 @@
 #define T_DEV_PresentInterval  13872u   // D3DRS_PRESENTINTERVAL
 #define T_DEV_ProgressBlock    11024u   // the arena progress block
 
-// The scene the title draws (render_size.cpp, MW2_SCENE): the campaign's
-// sub_823D7320 statement for statement, and MW2's R_VideoSizes with it -- the
-// video mode read, 1024x600 and 1280x720 stored at +8 to +20 of the structure
-// in r3. The frame's own entries (R_SetVidConfig and the rest of MW2_RENDER)
-// have not been located.
+// The sizes the title draws at, and the picture's shape (render_size.cpp):
+// the campaign's sub_823D7320, 823D6B00, 823BE740 and 823E9C90 statement for
+// statement, and its evaluator 822CAD08.
 #define T_R_VideoSizes         823FA9B8
+#define T_R_SetVidConfig       823FA198
+#define T_R_DrawStretchPic     8240D250
+#define T_R_Cinematic_DrawLetterboxed 823E1D40
+#define T_UI_EvaluateStatement 822E0D08
+#define T_DATA_VidConfig          0x83C789C0u
 
 // the D3D9 library's hooks: each equal to the campaign's function, instruction
 // for instruction, but for linker-filled immediates and branch targets
@@ -3738,11 +3741,19 @@
 #define T_DEV_PresentInterval  13872u   // D3DRS_PRESENTINTERVAL (MW2: 13596)
 #define T_DEV_ProgressBlock    11024u   // the arena progress block (MW2: 10896)
 
-// The scene the title draws (render_size.cpp, MW2_SCENE): MW2's R_VideoSizes
-// statement for statement -- the video mode read, 1024x600 and 1280x720
-// stored at +8 to +20 of the structure in r3. The frame's own entries
-// (R_SetVidConfig and the rest of MW2_RENDER) have not been located.
+// The sizes the title draws at, and the picture's shape (render_size.cpp):
+// MW2's R_VideoSizes, R_SetVidConfig and letterboxed film statement for
+// statement (8238E5D0, 8238DDC8 and 8238D848 there), the picture the film
+// draws its three parts with, and the evaluator of a menu's Statement_s, the
+// one function that runs its 12-byte entries over two stacks of 60. The
+// statement keeps a result for each local client, past the fields the hook
+// reads; a Material is 4 bytes longer than MW2's ahead of its technique set.
 #define T_R_VideoSizes         823D7320
+#define T_R_SetVidConfig       823D6B00
+#define T_R_DrawStretchPic     823E9C90
+#define T_R_Cinematic_DrawLetterboxed 823BE740
+#define T_UI_EvaluateStatement 822CAD08
+#define T_DATA_VidConfig          0x8402DDC0u
 
 // the D3D9 library's hooks, found by call structure (docs/MW3-BRINGUP.md)
 #define T_D3D_Present          820A16E8   // takes the device in r3 and writes its flip
