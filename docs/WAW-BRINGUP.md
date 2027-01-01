@@ -318,8 +318,10 @@ Little Resistance's landing run (a scripted view, daylight).
    85% of a core each in a match with bots, until 30 December: the idle wait
    and the campaign's other sleeps are on there too, and they take 7 to 9%
    (docs/switches.md has the power). The render back end's wait for the
-   graphics chip (`T_JOB_UNTIL_RETIRED`) is still the campaign's alone: the
-   multiplayer's takes 98% of a core in the menu.
+   graphics chip (`T_JOB_UNTIL_RETIRED`, 8240BE38 here) sleeps too since
+   1 January 2027: 45 to 62% of a core in a match before, 11 to 12% after.
+   Title update 7's two executables have all of these waits as well; no
+   device has run them with it.
 4. Done: the launcher's report target is World at War's own repository
    and form option (`launcher/report.cpp`, compiled with this title's
    defines; the repository is private until the owner releases it).
