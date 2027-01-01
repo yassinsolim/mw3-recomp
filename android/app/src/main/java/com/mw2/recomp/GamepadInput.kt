@@ -146,6 +146,7 @@ class GamepadInput {
     private fun gone(gone: PadSlots.Gone) {
         padAxes.remove(gone.device.id)
         log("pad: \"${gone.device.name}\" id ${gone.device.id} gone from slot ${gone.slot}")
+        onGone(gone.device.id)
         if (!gone.slotEmpty) return
         val slot = gone.slot
         held[slot].releaseAll()
@@ -199,6 +200,7 @@ class GamepadInput {
                 KeyEvent.ACTION_UP -> held[slot].triggers.key(side, false)
                 else -> return false
             }
+            if (slot == 0 && event.action == KeyEvent.ACTION_DOWN) onUsed(event.deviceId)
             push(slot)
             return true
         }
@@ -210,6 +212,7 @@ class GamepadInput {
             KeyEvent.ACTION_UP -> held[slot].buttons = held[slot].buttons and bit.inv()
             else -> return false
         }
+        if (slot == 0 && event.action == KeyEvent.ACTION_DOWN) onUsed(event.deviceId)
         push(slot)
         return true
     }
@@ -241,6 +244,7 @@ class GamepadInput {
         sticks[2] = LookInvert.stickX(newest.rx, invertRightX)
         sticks[3] = -newest.ry
 
+        if (slot == 0 && readings.any { !it.atRest }) onUsed(event.deviceId)
         for (state in PadReplay.pushes(readings, held[slot].triggers, held[slot].buttons)) {
             held[slot].buttons = state.buttons
             push(slot, state)

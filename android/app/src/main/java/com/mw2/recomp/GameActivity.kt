@@ -19,7 +19,6 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.os.Process
-import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
 import android.text.TextUtils
@@ -177,9 +176,24 @@ class GameActivity : PadActivity(), NativeListener {
         override fun onReceive(context: Context, intent: Intent) = syncAway()
     }
     private val handler = Handler(Looper.getMainLooper())
-    private var vibrator: Vibrator? = null
-    // The title's motor speeds as vibrations (RumbleMotor), on the main thread.
-    private val rumble = RumbleMotor()
+    // The title's motor speeds as vibrations, in the controller being played with or in the phone; on the main thread.
+    private val rumble by lazy {
+        val phone = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
+        } else {
+            @Suppress("DEPRECATION")
+            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
+        }
+        RumbleRoute(phone?.let { PhoneVibrator(it) }) { deviceId ->
+            padVibrators(deviceId).also {
+                padLog("pad: id $deviceId " + when {
+                    it == null -> "has no motor Android knows of: its rumble is the phone's"
+                    it.twoMotors -> "rumbles by itself, with two motors"
+                    else -> "rumbles by itself, with one motor"
+                })
+            }
+        }
+    }
     private val rumbleTick = Runnable { driveRumble() }
 
     private val statsValues = FloatArray(BootCompile.STATS_VALUES)
@@ -1096,12 +1110,8 @@ class GameActivity : PadActivity(), NativeListener {
             checkSaverRate()
         }, 5000)
 
-        vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            (getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager)?.defaultVibrator
-        } else {
-            @Suppress("DEPRECATION")
-            getSystemService(Context.VIBRATOR_SERVICE) as? Vibrator
-        }
+        pads.onUsed = { if (rumble.padUsed(it)) driveRumble() }
+        pads.onGone = { if (rumble.padGone(it)) driveRumble() }
 
         NativeBridge.listener = this
         NativeBridge.nativeInit(
@@ -1255,6 +1265,7 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.visibility = if (prefs.touchControls) View.VISIBLE else View.GONE
         overlay.onLayoutEdited = { overlay.layout.save(this); applyStatsPlace() }
         overlay.onMenuChord = { if (started && !overlay.editing && !menu.isOpen) showMenu() }
+        overlay.onTouched = { if (rumble.touched()) driveRumble() }
         root.addView(
             overlay,
             FrameLayout.LayoutParams(
@@ -2654,6 +2665,7 @@ class GameActivity : PadActivity(), NativeListener {
     private fun setGamepad(on: Boolean) {
         prefs.gamepadEnabled = on
         pads.setEnabled(on)
+        if (!on && rumble.touched()) driveRumble()
     }
 
     private fun setStats(on: Boolean) {
@@ -2918,9 +2930,8 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.releaseEverything()
         gyro.listen(false)
         // A vibration the game was holding stops with it.
-        rumble.reset()
+        rumble.stop()
         handler.removeCallbacks(rumbleTick)
-        try { vibrator?.cancel() } catch (_: Throwable) {}
         handler.removeCallbacks(statsTick)
         handler.removeCallbacks(socialTick)
     }
@@ -2985,29 +2996,16 @@ class GameActivity : PadActivity(), NativeListener {
         if (!prefs.vibration || user != 0) return
         // The runtime calls only on a change; how often the vibration
         // changes with it is RumbleMotor's.
-        val strength = max(lowFrequency, highFrequency)
         handler.post {
-            rumble.set(SystemClock.uptimeMillis(), strength)
+            rumble.set(SystemClock.uptimeMillis(), lowFrequency, highFrequency)
             driveRumble()
         }
     }
 
-    // On the main thread: what RumbleMotor says to do now, and a call back
-    // for when it next has something to do.
+    // On the main thread: what is due now, and a call back for when something next is.
     private fun driveRumble() {
-        val device = vibrator ?: return
-        val action = rumble.poll(SystemClock.uptimeMillis())
-        try {
-            when {
-                action == RumbleMotor.CANCEL -> device.cancel()
-                action > 0 -> device.vibrate(VibrationEffect.createOneShot(RumbleMotor.ONE_SHOT_MILLIS, action))
-            }
-        } catch (_: Throwable) {
-            // A phone that refuses to vibrate is not a reason to stop
-            // playing.
-        }
+        val next = rumble.drive(SystemClock.uptimeMillis())
         handler.removeCallbacks(rumbleTick)
-        val next = rumble.nextAt()
         if (next != RumbleMotor.NOT_YET) handler.postAtTime(rumbleTick, next)
     }
 
