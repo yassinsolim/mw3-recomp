@@ -23,6 +23,10 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
     enable_testing()
 endif()
 
+# What the root defines for every target is the title it builds. Each check here names its own,
+# so none of that is for them: with it, Modern Warfare 2's checks ran as the configured title.
+set_directory_properties(PROPERTIES COMPILE_DEFINITIONS "")
+
 set(MW2_RUNTIME "${CMAKE_CURRENT_SOURCE_DIR}/../runtime")
 
 # bc_decoder.cpp includes <vulkan/vulkan.h> for the format constants it answers

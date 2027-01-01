@@ -14,6 +14,18 @@
 #include <map>
 #include <vector>
 
+// The launcher is built with every title, and only Modern Warfare 2's tree has the update's
+// hashes. As in install.cpp, one that is missing matches no file: the update is refused.
+#ifndef MW2_UPDATE_SHA256_PATCH_MP
+#define MW2_UPDATE_SHA256_PATCH_MP ""
+#endif
+#ifndef MW2_UPDATE_SHA256_DLC1_UI_MP
+#define MW2_UPDATE_SHA256_DLC1_UI_MP ""
+#endif
+#ifndef MW2_UPDATE_SHA256_DLC2_UI_MP
+#define MW2_UPDATE_SHA256_DLC2_UI_MP ""
+#endif
+
 namespace fs = std::filesystem;
 using install::FromUtf8;
 using install::Utf8;
