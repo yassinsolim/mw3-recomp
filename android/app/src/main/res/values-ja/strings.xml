@@ -403,6 +403,10 @@
         <item>ベテラン</item>
     </string-array>
     <string name="bots_against_players">全ボットをプレイヤーの敵にする</string>
+    <string name="bot_class">ボットのクラス: %1$s</string>
+    <string name="bot_class_all">すべてのクラス</string>
+    <string name="bot_class_no_shield">ライオットシールドなし</string>
+    <string name="bot_class_number">クラス %1$d</string>
     <string name="bot_backfill">空いているオンラインロビーをボットで埋める</string>
     <string name="bot_backfill_hint">公開マッチのホストになり、約12秒以内に参加したプレイヤーが少なすぎるとき、普通の名前のコンピュータープレイヤーが加わってマッチが始まります。プレイヤーが1人参加するたびに1体抜け、プレイヤーが抜けると戻ります。ランクとアンロックはゲームが与えるとおりです。次にゲームを起動したときに有効になります。</string>
     <string name="bot_backfill_players">%1$d人まで埋める</string>
@@ -520,6 +524,21 @@
     <string name="social_list_full">フレンドやリクエストをこれ以上追加できません。</string>
     <string name="social_not_now">今は実行できません。</string>
     <string name="social_failed">フレンドサーバーに拒否されました。</string>
+    <string name="social_cloud_hint">ゲーマーカードに対応したフレンドサーバーには、解除した実績とカードに書いた文章も送信されます。そのサーバーのほかのプレイヤーも見ることができます。</string>
+    <string name="card_title">自分のゲーマーカード</string>
+    <string name="card_gamerscore">ゲーマースコア</string>
+    <string name="card_code">フレンドコード</string>
+    <string name="card_motto">モットー</string>
+    <string name="card_bio">自己紹介</string>
+    <string name="card_ask">ほかのプレイヤーも読むことができます。最大%1$d文字。</string>
+    <string name="card_games">最近のゲーム</string>
+    <string name="card_unlocked">実績: %1$d</string>
+    <string name="compare_title">実績を比較</string>
+    <string name="compare_you">自分</string>
+    <string name="compare_count">実績: %1$d / %2$d</string>
+    <string name="recent_title">最近のプレイヤー</string>
+    <string name="recent_add">%1$sをフレンドに追加</string>
+    <string name="achievements_all_games">全ゲームのゲーマースコア: %1$s</string>
     <string name="lobby_code">プライベートロビーのコード</string>
     <string name="lobby_code_yours">自分のロビー</string>
     <string name="lobby_code_join">コードで参加</string>

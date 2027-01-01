@@ -64,6 +64,9 @@ object AchievementLines {
             )
         }
 
+    /** "1,250G". */
+    fun score(gamerscore: Long, locale: Locale): String = java.text.NumberFormat.getIntegerInstance(locale).format(gamerscore) + "G"
+
     /** The listing of the game in [gameDirectory], in the app's language; null before the game has written names.toml. */
     fun read(context: Context, gameDirectory: String): Achievements.Listing? =
         Achievements.read(
@@ -86,6 +89,10 @@ class AchievementsActivity : PadActivity() {
     private lateinit var summary: TextView
     private lateinit var message: TextView
     private lateinit var list: LinearLayout
+    /** The friends server, for a player who has been signed in there. */
+    private var cloud: SocialCloud? = null
+    /** What the summary says of this game. */
+    private var counted = ""
 
     private val density by lazy { resources.displayMetrics.density }
     private fun dp(value: Int): Int = (value * density).toInt()
@@ -131,6 +138,15 @@ class AchievementsActivity : PadActivity() {
         val prefs = Prefs(this)
         val gameDirectory = prefs.gameDirectory.ifEmpty { File(getExternalFilesDir(null) ?: filesDir, "game").absolutePath }
         val locale = resources.configuration.locales[0]
+        if (cloud == null) {
+            cloud = SocialSession.ofPlayer(applicationContext, prefs)?.let { session ->
+                SocialCloud({ session }, { AchievementLines.read(this, gameDirectory) }) {
+                    runOnUiThread { if (!isDestroyed) showSummary() }
+                }
+            }
+        }
+        // What was earned without a connection is sent now.
+        cloud?.connected()
         thread(name = "achievements", isDaemon = true) {
             val listing = AchievementLines.read(this, gameDirectory)
             val lines = listing?.let { AchievementLines.lines(this, it, locale) }.orEmpty()
@@ -147,10 +163,15 @@ class AchievementsActivity : PadActivity() {
         }
     }
 
+    override fun onDestroy() {
+        super.onDestroy()
+        cloud?.stop()
+    }
+
     private fun show(listing: Achievements.Listing?, lines: List<AchievementLines.Line>, pictures: Map<File, Bitmap>) {
         list.removeAllViews()
-        summary.text = listing?.let { AchievementLines.summary(this, it) }.orEmpty()
-        summary.visibility = if (listing == null || listing.achievements.isEmpty()) View.GONE else View.VISIBLE
+        counted = listing?.takeIf { it.achievements.isNotEmpty() }?.let { AchievementLines.summary(this, it) }.orEmpty()
+        showSummary()
         message.visibility = View.GONE
         if (listing == null || listing.achievements.isEmpty()) {
             message.setText(if (listing == null) R.string.achievements_none else R.string.achievements_empty)
@@ -158,6 +179,15 @@ class AchievementsActivity : PadActivity() {
             return
         }
         for (line in lines) list.addView(row(line, pictures))
+    }
+
+    /** This game's count, and the gamerscore of all games where the friends server keeps one. */
+    private fun showSummary() {
+        val all = cloud?.mine?.let {
+            getString(R.string.achievements_all_games, AchievementLines.score(it.gamerscore, resources.configuration.locales[0]))
+        }
+        summary.text = listOfNotNull(counted.ifEmpty { null }, all).joinToString("\n")
+        summary.visibility = if (summary.text.isEmpty()) View.GONE else View.VISIBLE
     }
 
     private fun row(line: AchievementLines.Line, pictures: Map<File, Bitmap>): View {

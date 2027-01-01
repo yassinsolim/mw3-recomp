@@ -403,6 +403,10 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">Semua bot melawan pemain</string>
+    <string name="bot_class">Kelas bot: %1$s</string>
+    <string name="bot_class_all">Semua kelas</string>
+    <string name="bot_class_no_shield">Tanpa Riot Shield</string>
+    <string name="bot_class_number">Kelas %1$d</string>
     <string name="bot_backfill">Isi lobi online yang kosong dengan bot</string>
     <string name="bot_backfill_hint">Saat kamu menjadi host pertandingan publik dan terlalu sedikit pemain bergabung dalam sekitar 12 detik, pemain komputer dengan nama biasa mengisinya dan pertandingan dimulai. Satu keluar untuk setiap pemain yang bergabung, dan kembali saat seorang pemain keluar. Pangkat dan pembukaan tetap seperti yang diberikan game. Berlaku saat game dimulai berikutnya.</string>
     <string name="bot_backfill_players">Isi hingga %1$d pemain</string>
@@ -520,6 +524,21 @@
     <string name="social_list_full">Tidak ada tempat untuk teman atau permintaan lain.</string>
     <string name="social_not_now">Ini tidak bisa dilakukan sekarang.</string>
     <string name="social_failed">Server teman menolak ini.</string>
+    <string name="social_cloud_hint">Server teman yang memiliki kartu pemain juga menerima pencapaian yang kamu raih dan teks yang kamu tulis di kartumu. Pemain lain di sana dapat melihatnya.</string>
+    <string name="card_title">Kartu pemainmu</string>
+    <string name="card_gamerscore">Gamerscore</string>
+    <string name="card_code">Kode teman</string>
+    <string name="card_motto">Moto</string>
+    <string name="card_bio">Bio</string>
+    <string name="card_ask">Pemain lain dapat membaca ini. Maksimal %1$d karakter.</string>
+    <string name="card_games">Game terbaru</string>
+    <string name="card_unlocked">Pencapaian: %1$d</string>
+    <string name="compare_title">Bandingkan pencapaian</string>
+    <string name="compare_you">Kamu</string>
+    <string name="compare_count">Pencapaian: %1$d dari %2$d</string>
+    <string name="recent_title">Pemain terbaru</string>
+    <string name="recent_add">Tambahkan %1$s sebagai teman</string>
+    <string name="achievements_all_games">Gamerscore di semua game: %1$s</string>
     <string name="lobby_code">Kode lobi pribadi</string>
     <string name="lobby_code_yours">Lobi saya</string>
     <string name="lobby_code_join">Gabung dengan kode</string>

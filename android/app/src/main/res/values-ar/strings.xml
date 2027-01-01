@@ -403,6 +403,10 @@
         <item>مخضرم</item>
     </string-array>
     <string name="bots_against_players">كل البوتات ضد اللاعبين</string>
+    <string name="bot_class">فئات الروبوتات: %1$s</string>
+    <string name="bot_class_all">جميع الفئات</string>
+    <string name="bot_class_no_shield">بدون درع مكافحة الشغب</string>
+    <string name="bot_class_number">الفئة %1$d</string>
     <string name="bot_backfill">ملء الردهات الفارغة على الإنترنت بالبوتات</string>
     <string name="bot_backfill_hint">عندما تستضيف مباراة عامة وينضم إليها عدد قليل جدًا من اللاعبين خلال نحو 12 ثانية، يملؤها لاعبو الحاسوب بأسماء عادية وتبدأ المباراة. يغادر واحد منهم مقابل كل لاعب ينضم، ويعود عندما يغادر لاعب. تبقى الرتبة والفتوحات كما تمنحها اللعبة. يسري عند بدء اللعبة في المرة القادمة.</string>
     <string name="bot_backfill_players">الملء حتى %1$d لاعبين</string>
@@ -525,6 +529,21 @@
     <string name="social_list_full">لا يوجد مكان لصديق أو طلب آخر.</string>
     <string name="social_not_now">لا يمكن فعل ذلك الآن.</string>
     <string name="social_failed">رفض خادم الأصدقاء ذلك.</string>
+    <string name="social_cloud_hint">خادم الأصدقاء الذي يوفّر بطاقات اللاعبين يتلقى أيضًا الإنجازات التي تحققها والنصوص التي تكتبها في بطاقتك. ويمكن للاعبين الآخرين هناك رؤيتها.</string>
+    <string name="card_title">بطاقة اللاعب الخاصة بك</string>
+    <string name="card_gamerscore">نقاط اللاعب</string>
+    <string name="card_code">رمز الصديق</string>
+    <string name="card_motto">الشعار</string>
+    <string name="card_bio">نبذة</string>
+    <string name="card_ask">يمكن للاعبين الآخرين قراءة هذا. الحد الأقصى لعدد الأحرف: %1$d.</string>
+    <string name="card_games">الألعاب الأخيرة</string>
+    <string name="card_unlocked">الإنجازات: %1$d</string>
+    <string name="compare_title">مقارنة الإنجازات</string>
+    <string name="compare_you">أنت</string>
+    <string name="compare_count">الإنجازات: %1$d من %2$d</string>
+    <string name="recent_title">اللاعبون الأخيرون</string>
+    <string name="recent_add">إضافة %1$s كصديق</string>
+    <string name="achievements_all_games">نقاط اللاعب في كل الألعاب: %1$s</string>
     <string name="lobby_code">رمز الردهة الخاصة</string>
     <string name="lobby_code_yours">ردهتي</string>
     <string name="lobby_code_join">الانضمام برمز</string>

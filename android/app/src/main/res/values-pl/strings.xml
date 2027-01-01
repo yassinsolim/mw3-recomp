@@ -403,6 +403,10 @@
         <item>Weteran</item>
     </string-array>
     <string name="bots_against_players">Wszystkie boty przeciwko graczom</string>
+    <string name="bot_class">Klasy botów: %1$s</string>
+    <string name="bot_class_all">Wszystkie klasy</string>
+    <string name="bot_class_no_shield">Bez tarczy taktycznej</string>
+    <string name="bot_class_number">Klasa %1$d</string>
     <string name="bot_backfill">Uzupełniaj puste poczekalnie online botami</string>
     <string name="bot_backfill_hint">Gdy jesteś gospodarzem meczu publicznego i w około 12 sekund dołączy zbyt mało graczy, uzupełnią go gracze komputerowi o zwyczajnych nazwach i mecz się zacznie. Za każdego gracza, który dołączy, jeden wychodzi, a wraca, gdy gracz odejdzie. Ranga i odblokowania pozostają takie, jakie daje gra. Działa od następnego uruchomienia gry.</string>
     <string name="bot_backfill_players">Uzupełniaj do %1$d graczy</string>
@@ -523,6 +527,21 @@
     <string name="social_list_full">Nie ma miejsca na kolejnego znajomego ani zaproszenie.</string>
     <string name="social_not_now">Nie można tego teraz zrobić.</string>
     <string name="social_failed">Serwer znajomych odmówił.</string>
+    <string name="social_cloud_hint">Serwer znajomych z kartami gracza otrzymuje też zdobyte przez ciebie osiągnięcia i teksty, które wpiszesz na swojej karcie. Inni gracze na tym serwerze mogą je zobaczyć.</string>
+    <string name="card_title">Twoja karta gracza</string>
+    <string name="card_gamerscore">Punkty gracza</string>
+    <string name="card_code">Kod znajomego</string>
+    <string name="card_motto">Motto</string>
+    <string name="card_bio">O mnie</string>
+    <string name="card_ask">Inni gracze mogą to przeczytać. Maksymalna liczba znaków: %1$d.</string>
+    <string name="card_games">Ostatnie gry</string>
+    <string name="card_unlocked">Osiągnięcia: %1$d</string>
+    <string name="compare_title">Porównaj osiągnięcia</string>
+    <string name="compare_you">Ty</string>
+    <string name="compare_count">Osiągnięcia: %1$d z %2$d</string>
+    <string name="recent_title">Ostatni gracze</string>
+    <string name="recent_add">Dodaj gracza %1$s do znajomych</string>
+    <string name="achievements_all_games">Punkty gracza we wszystkich grach: %1$s</string>
     <string name="lobby_code">Kod prywatnej poczekalni</string>
     <string name="lobby_code_yours">Moja poczekalnia</string>
     <string name="lobby_code_join">Dołącz za pomocą kodu</string>

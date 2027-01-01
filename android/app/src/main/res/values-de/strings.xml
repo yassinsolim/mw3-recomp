@@ -403,6 +403,10 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">Alle Bots gegen die Spieler</string>
+    <string name="bot_class">Bot-Klassen: %1$s</string>
+    <string name="bot_class_all">Alle Klassen</string>
+    <string name="bot_class_no_shield">Kein Einsatzschild</string>
+    <string name="bot_class_number">Klasse %1$d</string>
     <string name="bot_backfill">Leere Online-Lobbys mit Bots auffüllen</string>
     <string name="bot_backfill_hint">Wenn du ein öffentliches Match hostest und in etwa 12 Sekunden zu wenige Spieler beitreten, füllen Computerspieler mit gewöhnlich aussehenden Namen es auf und das Match beginnt. Für jeden Spieler, der beitritt, geht einer, und er kommt zurück, wenn ein Spieler geht. Rang und Freischaltungen bleiben, wie das Spiel sie vergibt. Gilt ab dem nächsten Start des Spiels.</string>
     <string name="bot_backfill_players">Auffüllen auf %1$d Spieler</string>
@@ -521,6 +525,21 @@
     <string name="social_list_full">Es ist kein Platz für einen weiteren Freund oder eine weitere Anfrage.</string>
     <string name="social_not_now">Das geht gerade nicht.</string>
     <string name="social_failed">Der Freundeserver hat das abgelehnt.</string>
+    <string name="social_cloud_hint">Ein Freundeserver mit Spielerkarten erhält auch deine Erfolge und die Texte, die du auf deine Karte schreibst. Andere Spieler dort können sie sehen.</string>
+    <string name="card_title">Deine Spielerkarte</string>
+    <string name="card_gamerscore">Gamerscore</string>
+    <string name="card_code">Freundescode</string>
+    <string name="card_motto">Motto</string>
+    <string name="card_bio">Über mich</string>
+    <string name="card_ask">Andere Spieler können das lesen. Höchstens %1$d Zeichen.</string>
+    <string name="card_games">Zuletzt gespielt</string>
+    <string name="card_unlocked">Erfolge: %1$d</string>
+    <string name="compare_title">Erfolge vergleichen</string>
+    <string name="compare_you">Du</string>
+    <string name="compare_count">Erfolge: %1$d von %2$d</string>
+    <string name="recent_title">Letzte Mitspieler</string>
+    <string name="recent_add">%1$s als Freund hinzufügen</string>
+    <string name="achievements_all_games">Gamerscore in allen Spielen: %1$s</string>
     <string name="lobby_code">Code für private Lobby</string>
     <string name="lobby_code_yours">Meine Lobby</string>
     <string name="lobby_code_join">Mit Code beitreten</string>

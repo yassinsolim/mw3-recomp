@@ -191,10 +191,10 @@ pub fn serve(listening: TcpListener, counts: Arc<Mutex<String>>, mut askers: Ask
     for client in listening.incoming() {
         let Ok(mut client) = client else { continue };
         let Ok(peer) = client.peer_addr() else { continue };
-        if client.set_read_timeout(Some(PATIENCE)).is_err() || client.set_write_timeout(Some(PATIENCE)).is_err() {
+        if client.set_write_timeout(Some(PATIENCE)).is_err() {
             continue;
         }
-        let answer = match heard(&mut client) {
+        let answer = match heard(&mut client, |_| false) {
             Ok(request) => {
                 let published = counts.lock().map(|held| held.clone()).unwrap_or_default();
                 answer(&request, peer.ip(), &mut askers, &published, Instant::now())

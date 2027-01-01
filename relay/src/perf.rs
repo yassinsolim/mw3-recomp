@@ -205,6 +205,7 @@ pub struct Perf {
     swept: i64,
     all: Bucket,
     addresses: Addresses,
+    waits: Addresses,
     summary: Option<(Instant, String)>,
 }
 
@@ -220,6 +221,7 @@ impl Perf {
             swept: i64::MIN,
             all: Bucket::full(FROM_ALL, now),
             addresses: Addresses::new(FROM_ONE, MOST_ADDRESSES)?,
+            waits: Addresses::new(FROM_ONE, MOST_ADDRESSES)?,
             summary: None,
         };
         perf.sweep(day).map_err(wrong)?;
@@ -244,6 +246,13 @@ impl Perf {
     /// True when a report from this address may be taken now.
     fn lets(&mut self, address: &str, now: Instant) -> bool {
         self.addresses.lets(address, now) && self.all.take(FROM_ALL, 1.0, now)
+    }
+
+    /// True when the rest of this request's body is worth waiting for: it is a
+    /// report, from an address that has not kept others waiting more often
+    /// than it may send one.
+    fn waits_for(&mut self, request: &Request, peer: IpAddr, now: Instant) -> bool {
+        request.method == "POST" && request.path == "/perf" && self.waits.lets(&request.sender(peer), now)
     }
 
     fn take(&mut self, request: &Request, peer: IpAddr, now: Instant, day: i64) -> Answer {
@@ -400,9 +409,21 @@ fn page(summary: &str) -> String {
     out
 }
 
-/// A request off the socket, or the answer to one that cannot be read.
-pub fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
+/// What comes next of a request, until `until`.
+fn more<'a>(client: &mut TcpStream, block: &'a mut [u8], until: Instant) -> Option<&'a [u8]> {
+    let left = until.saturating_duration_since(Instant::now());
+    // None left is an error to set_read_timeout.
+    client.set_read_timeout(Some(left)).ok()?;
+    let read = client.read(block).ok().filter(|read| *read > 0)?;
+    block.get(..read)
+}
+
+/// A request off the socket, or the answer to one that cannot be read. All of
+/// it has to come within PATIENCE. A body that did not come with the headers is
+/// waited for only when `waits` says so, given the request with what did.
+pub fn heard(client: &mut TcpStream, waits: impl FnOnce(&Request) -> bool) -> Result<Request, Answer> {
     let unreadable = || Answer::refusal(400, "not a request");
+    let until = Instant::now() + PATIENCE;
     let mut held = Vec::with_capacity(1024);
     let mut block = [0u8; 1024];
     let head = loop {
@@ -412,10 +433,7 @@ pub fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
         if held.len() > LARGEST_HEAD {
             return Err(Answer::refusal(431, "the request's headers are too long"));
         }
-        match client.read(&mut block) {
-            Ok(read) if read > 0 => held.extend_from_slice(block.get(..read).unwrap_or_default()),
-            _ => return Err(unreadable()),
-        }
+        held.extend_from_slice(more(client, &mut block, until).ok_or_else(unreadable)?);
     };
     let text = std::str::from_utf8(held.get(..head).unwrap_or_default()).map_err(|_| unreadable())?;
     let mut lines = text.split("\r\n");
@@ -434,17 +452,20 @@ pub fn heard(client: &mut TcpStream) -> Result<Request, Answer> {
     if length > LARGEST_REPORT {
         return Err(Answer::refusal(413, "a report is at most 2048 bytes"));
     }
-    let mut body = held.get(head + 4..).unwrap_or_default().to_vec();
+    let body = held.get(head + 4..).unwrap_or_default().to_vec();
     if body.len() > length {
         return Err(unreadable());
     }
-    while body.len() < length {
-        match client.read(&mut block) {
-            Ok(read) if read > 0 && body.len() + read <= length => body.extend_from_slice(block.get(..read).unwrap_or_default()),
-            _ => return Err(unreadable()),
+    let mut request = Request { method, path, forwarded, body };
+    if request.body.len() < length && waits(&request) {
+        while request.body.len() < length {
+            request.body.extend_from_slice(more(client, &mut block, until).ok_or_else(unreadable)?);
+        }
+        if request.body.len() > length {
+            return Err(unreadable());
         }
     }
-    Ok(Request { method, path, forwarded, body })
+    Ok(request)
 }
 
 /// What every answer about the reports says besides its type and length.
@@ -483,10 +504,10 @@ pub fn serve(listening: TcpListener, mut perf: Perf) {
     for client in listening.incoming() {
         let Ok(mut client) = client else { continue };
         let Ok(peer) = client.peer_addr() else { continue };
-        if client.set_read_timeout(Some(PATIENCE)).is_err() || client.set_write_timeout(Some(PATIENCE)).is_err() {
+        if client.set_write_timeout(Some(PATIENCE)).is_err() {
             continue;
         }
-        let answer = match heard(&mut client) {
+        let answer = match heard(&mut client, |request| perf.waits_for(request, peer.ip(), Instant::now())) {
             Ok(request) => perf.answer(&request, peer.ip(), Instant::now(), today()),
             Err(answer) => answer,
         };

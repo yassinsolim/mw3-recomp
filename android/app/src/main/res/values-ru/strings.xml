@@ -403,6 +403,10 @@
         <item>Ветеран</item>
     </string-array>
     <string name="bots_against_players">Все боты против игроков</string>
+    <string name="bot_class">Классы ботов: %1$s</string>
+    <string name="bot_class_all">Все классы</string>
+    <string name="bot_class_no_shield">Без щита</string>
+    <string name="bot_class_number">Класс %1$d</string>
     <string name="bot_backfill">Заполнять пустые онлайн-лобби ботами</string>
     <string name="bot_backfill_hint">Если вы хост открытого матча и примерно за 12 секунд вошло слишком мало игроков, его заполняют компьютерные игроки с обычными именами, и матч начинается. За каждого вошедшего игрока один из них уходит и возвращается, когда игрок выходит. Ранг и разблокировки остаются такими, какими их даёт игра. Вступает в силу при следующем запуске игры.</string>
     <string name="bot_backfill_players">Заполнять до %1$d игроков</string>
@@ -523,6 +527,21 @@
     <string name="social_list_full">Нет места для ещё одного друга или запроса.</string>
     <string name="social_not_now">Сейчас это сделать нельзя.</string>
     <string name="social_failed">Сервер друзей отклонил это.</string>
+    <string name="social_cloud_hint">Сервер друзей с карточками игроков также получает ваши достижения и тексты, которые вы пишете в своей карточке. Их могут видеть другие игроки этого сервера.</string>
+    <string name="card_title">Ваша карточка игрока</string>
+    <string name="card_gamerscore">Очки игрока</string>
+    <string name="card_code">Код друга</string>
+    <string name="card_motto">Девиз</string>
+    <string name="card_bio">О себе</string>
+    <string name="card_ask">Это смогут прочитать другие игроки. Максимум символов: %1$d.</string>
+    <string name="card_games">Недавние игры</string>
+    <string name="card_unlocked">Достижения: %1$d</string>
+    <string name="compare_title">Сравнить достижения</string>
+    <string name="compare_you">Вы</string>
+    <string name="compare_count">Достижения: %1$d из %2$d</string>
+    <string name="recent_title">Недавние игроки</string>
+    <string name="recent_add">Добавить %1$s в друзья</string>
+    <string name="achievements_all_games">Очки игрока во всех играх: %1$s</string>
     <string name="lobby_code">Код приватного лобби</string>
     <string name="lobby_code_yours">Моё лобби</string>
     <string name="lobby_code_join">Войти по коду</string>

@@ -214,7 +214,7 @@ is what it holds:
 | players from one IP address | `--per-address` 16 | a household or a LAN party shares one; one machine cannot fill the relay |
 | sessions listed from one IP address | `--sessions-per-address` 4 | a copy lists one; one address cannot fill Find Game |
 | packets a second from one player | `--rate` 1000, twice that at once | a host of 18 sends some 350, a player 30 to 100; an All counts once for each player it goes to |
-| packets a second from all players | `--total-rate` 20000 | what a small machine and a home uplink carry; 64 players in matches send a fifth of it |
+| packets a second from all players | `--total-rate` 20000 | what a small machine and a home uplink carry; 64 players in matches send a fifth of it. Half is shared out evenly among the addresses that play, the other half is for whoever comes first |
 | bytes after a packet's header | `--max-payload` 2048 | the titles send 1264 at most, wrapped in 12; with the rate, it bounds a player's bandwidth |
 | listings a second from one player | 4, 8 at once | the game lists every 2 s and on a change |
 | searches | one a player every 0.9 s, 200 a second in all | a search walks every listing |

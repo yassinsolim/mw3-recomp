@@ -64,6 +64,8 @@ if(BUILD_TESTING)
     mw3_runtime_test(kernel_objects_test ${MW2_OBJECTS_SOURCES})
     mw3_runtime_test(kernel_files_test runtime/kernel/files.cpp runtime/kernel/volume.cpp ${MW2_OBJECTS_SOURCES}
                      runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+    # A title update's package: read, and refused when its blocks lead in a circle.
+    mw3_runtime_test(update_package_test launcher/package.cpp)
     # The same as Advanced Warfare's runtimes have it: with its language
     # folders (runtime/kernel/files.cpp, LanguageName), the campaign's and
     # the multiplayer's.
@@ -79,6 +81,16 @@ if(BUILD_TESTING)
         set_tests_properties(kernel_files_${awTest}_test PROPERTIES TIMEOUT 60)
     endforeach()
     target_compile_definitions(kernel_files_awmp_test PRIVATE AW_TITLE_MP=1)
+    # Black Ops II's campaign: where its front end ends (files.cpp, NoteLevel).
+    add_executable(kernel_files_bo2_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp
+                   ${MW2_OBJECTS_SOURCES} runtime/kernel/durable.cpp runtime/kernel/dirty_disc.cpp runtime/install/crypto.cpp launcher/disc.cpp)
+    target_include_directories(kernel_files_bo2_test PRIVATE "${CMAKE_SOURCE_DIR}" "${CMAKE_SOURCE_DIR}/tests/stubs")
+    target_compile_definitions(kernel_files_bo2_test PRIVATE MW3_TITLE=1 BO1_TITLE=1 BO2_TITLE=1)
+    if(Threads_FOUND)
+        target_link_libraries(kernel_files_bo2_test PRIVATE Threads::Threads)
+    endif()
+    add_test(NAME kernel_files_bo2_test COMMAND kernel_files_bo2_test)
+    set_tests_properties(kernel_files_bo2_test PROPERTIES TIMEOUT 60)
     # Ghosts: built as Advanced Warfare's are, and its language packs' reads are not
     # Advanced Warfare's chatter's (GHOSTS_TITLE in runtime/kernel/files.cpp).
     add_executable(kernel_files_ghosts_test tests/kernel_files_test.cpp runtime/kernel/files.cpp runtime/kernel/volume.cpp

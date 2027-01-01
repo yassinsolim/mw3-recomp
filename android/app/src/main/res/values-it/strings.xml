@@ -403,6 +403,10 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Tutti i bot contro i giocatori</string>
+    <string name="bot_class">Classi bot: %1$s</string>
+    <string name="bot_class_all">Tutte le classi</string>
+    <string name="bot_class_no_shield">Senza scudo antisommossa</string>
+    <string name="bot_class_number">Classe %1$d</string>
     <string name="bot_backfill">Riempi di bot le lobby online vuote</string>
     <string name="bot_backfill_hint">Quando ospiti una partita pubblica e in circa 12 secondi entrano troppi pochi giocatori, giocatori del computer con nomi comuni la riempiono e la partita comincia. Uno esce per ogni giocatore che entra e torna quando un giocatore esce. Grado e sblocchi restano quelli che dà il gioco. Vale dal prossimo avvio del gioco.</string>
     <string name="bot_backfill_players">Riempi fino a %1$d giocatori</string>
@@ -522,6 +526,21 @@
     <string name="social_list_full">Non c’è posto per un altro amico o un’altra richiesta.</string>
     <string name="social_not_now">Non è possibile farlo adesso.</string>
     <string name="social_failed">Il server amici ha rifiutato.</string>
+    <string name="social_cloud_hint">Un server amici con le schede giocatore riceve anche gli obiettivi che ottieni e i testi che scrivi sulla tua scheda. Gli altri giocatori di quel server possono vederli.</string>
+    <string name="card_title">La tua scheda giocatore</string>
+    <string name="card_gamerscore">Punteggio giocatore</string>
+    <string name="card_code">Codice amico</string>
+    <string name="card_motto">Motto</string>
+    <string name="card_bio">Biografia</string>
+    <string name="card_ask">Gli altri giocatori possono leggerlo. Al massimo %1$d caratteri.</string>
+    <string name="card_games">Giochi recenti</string>
+    <string name="card_unlocked">Obiettivi: %1$d</string>
+    <string name="compare_title">Confronta obiettivi</string>
+    <string name="compare_you">Tu</string>
+    <string name="compare_count">Obiettivi: %1$d di %2$d</string>
+    <string name="recent_title">Giocatori recenti</string>
+    <string name="recent_add">Aggiungi %1$s agli amici</string>
+    <string name="achievements_all_games">Punteggio in tutti i giochi: %1$s</string>
     <string name="lobby_code">Codice della lobby privata</string>
     <string name="lobby_code_yours">La mia lobby</string>
     <string name="lobby_code_join">Entra con un codice</string>

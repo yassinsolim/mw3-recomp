@@ -403,6 +403,10 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Todos os bots contra os jogadores</string>
+    <string name="bot_class">Classes dos bots: %1$s</string>
+    <string name="bot_class_all">Todas as classes</string>
+    <string name="bot_class_no_shield">Sem escudo antimotim</string>
+    <string name="bot_class_number">Classe %1$d</string>
     <string name="bot_backfill">Preencher lobbies on-line vazios com bots</string>
     <string name="bot_backfill_hint">Quando você hospeda uma partida pública e poucos jogadores entram em cerca de 12 segundos, jogadores do computador com nomes comuns a preenchem e a partida começa. Um sai para cada jogador que entra e volta quando um jogador sai. A patente e os desbloqueios continuam como o jogo os dá. Vale a partir da próxima vez que o jogo iniciar.</string>
     <string name="bot_backfill_players">Preencher até %1$d jogadores</string>
@@ -522,6 +526,21 @@
     <string name="social_list_full">Não há espaço para outro amigo ou pedido.</string>
     <string name="social_not_now">Não é possível fazer isso agora.</string>
     <string name="social_failed">O servidor de amigos recusou.</string>
+    <string name="social_cloud_hint">Um servidor de amigos com cartões de jogador também recebe as conquistas que você obtém e os textos que escreve no seu cartão. Outros jogadores desse servidor podem vê-los.</string>
+    <string name="card_title">Seu cartão de jogador</string>
+    <string name="card_gamerscore">Pontuação de jogador</string>
+    <string name="card_code">Código de amigo</string>
+    <string name="card_motto">Lema</string>
+    <string name="card_bio">Biografia</string>
+    <string name="card_ask">Outros jogadores podem ler isto. No máximo %1$d caracteres.</string>
+    <string name="card_games">Jogos recentes</string>
+    <string name="card_unlocked">Conquistas: %1$d</string>
+    <string name="compare_title">Comparar conquistas</string>
+    <string name="compare_you">Você</string>
+    <string name="compare_count">Conquistas: %1$d de %2$d</string>
+    <string name="recent_title">Jogadores recentes</string>
+    <string name="recent_add">Adicionar %1$s como amigo</string>
+    <string name="achievements_all_games">Pontuação em todos os jogos: %1$s</string>
     <string name="lobby_code">Código de lobby privado</string>
     <string name="lobby_code_yours">Meu lobby</string>
     <string name="lobby_code_join">Entrar com um código</string>

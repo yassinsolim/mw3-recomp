@@ -322,6 +322,32 @@ int main()
         assert(kernel::LevelAsked() == level);
     }
 
+    // ---- the front end with a world behind it (menu_rate.h): from its
+    // fastfile to the next level's
+    assert(!kernel::AtFrontEnd());
+    Open("D:\\frontend.ff");
+    assert(kernel::AtFrontEnd());
+    Open("D:\\common.ff");
+    assert(kernel::AtFrontEnd());
+    Open("D:\\mp_dome_load.ff");
+    assert(!kernel::AtFrontEnd());
+#if defined(BO2_TITLE) && !defined(BO2_TITLE_MP)
+    // Black Ops II's campaign has no "<level>_load": a level is its own
+    // fastfile ("angola.ff"), and its pieces and the common zones are not one.
+    for (const char* level : { "D:\\angola.ff", "D:\\la_1b.ff", "D:\\so_rts_mp_dockside.ff", "D:\\so_cmp_afghanistan.ff" })
+    {
+        Open("D:\\frontend.ff");
+        for (const char* other : { "D:\\frontend_gump_sf_a.ff", "D:\\common.ff", "D:\\code_post_gfx.ff", "D:\\patch.ff",
+                                   "D:\\angola_gump_riverbed.ff", "D:\\angola.ipak" })
+        {
+            Open(other);
+            assert(kernel::AtFrontEnd());
+        }
+        Open(level);
+        assert(!kernel::AtFrontEnd());
+    }
+#endif
+
     // An OBJECT_ATTRIBUTES with no name in it is a different bug, and also not a file.
     PutName("D:\\zone\\sub\\data.bin");
     *GuestPtr<be32>(kAttributes + 4) = 0;
@@ -828,6 +854,16 @@ int main()
             error.clear();
             assert(ReadVolume::OpenPackage(base / "modified", error) && error.empty());
         }
+        // A chain that leads back to itself ends with the package's blocks.
+        {
+            std::string looped = package;
+            const size_t evenEntry = size_t(blockAt(0)) + 4 * 0x40;
+            for (int i = 0; i < 4; i++) looped[evenEntry + 0x34 + i] = char(0xFF);
+            const size_t hash = size_t(blockAt(kEven - kEven % kPerTable) - kBlock) + (kEven % kPerTable) * 0x18;
+            looped[hash + 0x17] = char(kEven);
+            { std::ofstream(base / "looped", std::ios::binary) << looped; }
+            assert(!ReadVolume::OpenPackage(base / "looped", error) && error.find("is cut short: even.bin") == 0);
+        }
         // The newer of two copies of a pack is told by the version in the header.
         std::string newer = package;
         newer[0x35B] = 3;
@@ -1022,6 +1058,18 @@ int main()
         }
         if (held >= 0) close(held);
         assert(Slurp(imageFile) == image);
+
+        // Folders that hold themselves, over and over, are listed once.
+        {
+            const std::string sound = image;
+            size_t next = 0;
+            for (int i = 0; i < 100; i++) next = entry(34, next, i == 99, 34, kSector, 0x10, "a");
+            const fs::path loopedFile = base / "looped.iso";
+            { std::ofstream(loopedFile, std::ios::binary) << image; }
+            const auto looped = ReadVolume::OpenDisc(loopedFile.string(), error);
+            assert(looped && looped->RootFiles().size() == 2);
+            image = sound;
+        }
 
         // The same image cut short (a copy that was not finished): its
         // directory still names the file whose data is past the end, and
