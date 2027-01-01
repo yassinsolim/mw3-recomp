@@ -175,6 +175,7 @@ Squads' Safeguard 60.0 over 60 s (59.5).
 | Multiplayer with bots (the game's own, from **BOTS**) | ✅ | Thor and Flip 2: Team Deathmatch on Prison Break, three bots a side, the bots score |
 | Extinction (from **EXTINCTION, SQUADS**) | ✅ | Thor and Flip 2: Point of Contact alone, the drill planted and the hive drilled, the aliens fought to the match's end. The first hive destroyed on the Flip 2 the day before and on PC |
 | Squads | ⚠️ | Flip 2 and PC: Safeguard starts and plays; see Known limits |
+| Extinction, Public Match | ⚠️ | PC only, two copies through a local relay: they meet in an Extinction lobby and play one match. Needs a relay with the playlists of January 2027. Not tried between phones |
 | Online (Find Match, Private Match) | ⚠️ | PC only, through the project's relay: two copies met in a public and in a private Team Deathmatch. Not tried between phones |
 | Everything unlocked | ✅ | PC: weapons, attachments, perks and the ten squad members read as unlocked with 0 Squad Points, and Extinction's classes, pistols, abilities and relics at rank 1; nothing is written to your profile, and turning the switch off brings the prices and locks back. Take Extinction's relics off first: the menus hide them without the switch until your first prestige |
 | Field of view, looking by touch | ✅ | Thor: both in a match and in Ghost Stories |

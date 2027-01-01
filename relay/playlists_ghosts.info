@@ -8,6 +8,12 @@
 // includes categories only: a playlist straight under it opened an empty
 // list (docs/GHOSTS-BRINGUP.md).
 //
+// Extinction's Public Match is the same menu over the same file, in the same
+// executable, and `categoryclass` is all that tells the two apart: the
+// multiplayer lists CORE, Extinction lists ALIENS, and a category with no
+// class is listed in both, so the multiplayer's matches were Extinction's
+// too. Every category says its class.
+//
 // Few lists, so that the players of an evening meet: the four that are
 // played most, one that goes through three game types in one lobby, and
 // Infected. Every map of the disc has what Domination, Blitz and Search and
@@ -17,7 +23,7 @@
 // A rule is a console command the title runs when a lobby takes a map. Only
 // what default_xboxlive.cfg sets is put back before the next playlist's, and
 // party_minplayers is not in it, so every playlist says it.
-version 2
+version 3
 
 gametype tdm
 name english "Team Deathmatch"
@@ -64,6 +70,12 @@ gametype infect
 name english "Infected"
 abbrv english "INF"
 script infect
+teambased
+
+gametype aliens
+name english "Extinction"
+abbrv english "EXT"
+script aliens
 teambased
 
 playlist 1
@@ -220,9 +232,26 @@ mp_chasm,infect,1
 mp_flooded,infect,1
 mp_strikezone,infect,1
 
+// The disc has one Extinction map. The mode's own menu makes a lobby of four
+// (party_maxplayers), which the lobby a playlist opens is not told.
+playlist 7
+name english "Extinction"
+description english "Up to four players drill out the hives and get out alive."
+minparty 1
+maxparty 4
+rule party_minplayers 2
+rule party_maxplayers 4
+mp_alien_town,aliens,1
+
 category TOP
-include A
+include A,B
 
 category A
 name english "Standard"
+categoryclass CORE
 include 1,2,3,4,5,6
+
+category B
+name english "Extinction"
+categoryclass ALIENS
+include 7
