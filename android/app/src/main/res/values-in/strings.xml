@@ -403,6 +403,10 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">Semua bot melawan pemain</string>
+    <string name="bot_class">Kelas bot: %1$s</string>
+    <string name="bot_class_all">Semua kelas</string>
+    <string name="bot_class_no_shield">Tanpa Riot Shield</string>
+    <string name="bot_class_number">Kelas %1$d</string>
     <string name="bot_backfill">Isi lobi online yang kosong dengan bot</string>
     <string name="bot_backfill_hint">Saat kamu menjadi host pertandingan publik dan terlalu sedikit pemain bergabung dalam sekitar 12 detik, pemain komputer dengan nama biasa mengisinya dan pertandingan dimulai. Satu keluar untuk setiap pemain yang bergabung, dan kembali saat seorang pemain keluar. Pangkat dan pembukaan tetap seperti yang diberikan game. Berlaku saat game dimulai berikutnya.</string>
     <string name="bot_backfill_players">Isi hingga %1$d pemain</string>

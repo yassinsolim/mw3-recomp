@@ -403,6 +403,10 @@
         <item>Vétéran</item>
     </string-array>
     <string name="bots_against_players">Tous les bots contre les joueurs</string>
+    <string name="bot_class">Classes des bots : %1$s</string>
+    <string name="bot_class_all">Toutes les classes</string>
+    <string name="bot_class_no_shield">Sans bouclier antiémeute</string>
+    <string name="bot_class_number">Classe %1$d</string>
     <string name="bot_backfill">Compléter les salons en ligne vides avec des bots</string>
     <string name="bot_backfill_hint">Quand vous hébergez un match public et que trop peu de joueurs arrivent en 12 secondes environ, des joueurs contrôlés par l’ordinateur aux noms ordinaires le complètent et le match commence. L’un d’eux part pour chaque joueur qui arrive, et revient quand un joueur part. Le rang et les déblocages restent ceux que donne le jeu. Prend effet au prochain démarrage du jeu.</string>
     <string name="bot_backfill_players">Compléter jusqu’à %1$d joueurs</string>

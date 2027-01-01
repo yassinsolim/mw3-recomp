@@ -403,6 +403,10 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Tutti i bot contro i giocatori</string>
+    <string name="bot_class">Classi bot: %1$s</string>
+    <string name="bot_class_all">Tutte le classi</string>
+    <string name="bot_class_no_shield">Senza scudo antisommossa</string>
+    <string name="bot_class_number">Classe %1$d</string>
     <string name="bot_backfill">Riempi di bot le lobby online vuote</string>
     <string name="bot_backfill_hint">Quando ospiti una partita pubblica e in circa 12 secondi entrano troppi pochi giocatori, giocatori del computer con nomi comuni la riempiono e la partita comincia. Uno esce per ogni giocatore che entra e torna quando un giocatore esce. Grado e sblocchi restano quelli che dà il gioco. Vale dal prossimo avvio del gioco.</string>
     <string name="bot_backfill_players">Riempi fino a %1$d giocatori</string>

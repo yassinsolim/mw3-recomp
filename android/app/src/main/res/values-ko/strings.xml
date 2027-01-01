@@ -403,6 +403,10 @@
         <item>베테랑</item>
     </string-array>
     <string name="bots_against_players">모든 봇이 플레이어와 대결</string>
+    <string name="bot_class">봇 클래스: %1$s</string>
+    <string name="bot_class_all">모든 클래스</string>
+    <string name="bot_class_no_shield">방탄 방패 제외</string>
+    <string name="bot_class_number">클래스 %1$d</string>
     <string name="bot_backfill">비어 있는 온라인 로비를 봇으로 채우기</string>
     <string name="bot_backfill_hint">공개 매치를 호스트할 때 약 12초 안에 참가한 플레이어가 너무 적으면 평범한 이름의 컴퓨터 플레이어가 자리를 채우고 매치가 시작돼요. 플레이어가 한 명 들어올 때마다 하나가 나가고, 플레이어가 나가면 다시 들어와요. 계급과 잠금 해제는 게임이 주는 그대로예요. 다음에 게임을 시작할 때 적용돼요.</string>
     <string name="bot_backfill_players">%1$d명까지 채우기</string>

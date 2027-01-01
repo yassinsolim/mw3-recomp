@@ -1714,6 +1714,8 @@ class GameActivity : PadActivity(), NativeListener {
             NativeBridge.nativeSetOption("MW2_BOTS", if (prefs.botCount > 0) prefs.botCount.toString() else "")
             NativeBridge.nativeSetOption("MW2_BOT_SKILL", prefs.botSkill.toString())
             NativeBridge.nativeSetOption("MW2_BOT_TEAMS", if (prefs.botsAgainstPlayers) "against" else "")
+            if (Title.hasBotClasses)
+                NativeBridge.nativeSetOption("MW2_BOT_CLASS", BotClassPool.forRun(prefs.botClass, Title.isMw2))
             if (Title.hasBotBackfill)
                 BotBackfill.forRun(prefs.botBackfill, prefs.botBackfillPlayers).forEach { (name, value) -> NativeBridge.nativeSetOption(name, value) }
         }

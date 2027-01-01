@@ -60,6 +60,7 @@
 #include "bot_backfill.h"
 #include "bot_slot.h"
 #include "bot_class.h"
+#include "bot_tactics.h"
 #include "diagnostics.h"
 #include "env.h"
 #include "log.h"
@@ -67,6 +68,7 @@
 
 #include <algorithm>
 #include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstdint>
 #include <cstdio>
@@ -149,7 +151,7 @@ namespace
     {
         std::atomic<int> count;
         std::atomic<int> skill;
-        std::atomic<int> defaultClass;  // the one default class every bot asks for, or bots::kAnyClass
+        std::atomic<uint8_t> classPool;  // 5-bit pool of allowed default classes (bots::kAllClasses = all 5)
         bool against;           // every bot on the side the players are not on
 
         Settings()
@@ -158,12 +160,19 @@ namespace
             skill = int(std::min<uint64_t>(env::Number("MW2_BOT_SKILL", 1), 3));
             const char* teams = env::Text("MW2_BOT_TEAMS");
             against = teams && (!strcasecmp(teams, "against") || !strcmp(teams, "1"));
-            defaultClass = bots::ParseClass(env::Text("MW2_BOT_CLASS"), bots::kAnyClass);
+            classPool = bots::ParseClassPool(env::Text("MW2_BOT_CLASS"), bots::kAllClasses);
             if (count > 0)
                 LOGI("bots: MW2_BOTS: %d in the matches this copy hosts, %s, %s", count.load(),
                      kSkills[skill].name, against ? "against the players" : "filling both teams");
-            if (count > 0 && defaultClass >= 0)
-                LOGI("bots: MW2_BOT_CLASS: every bot asks for default class %d of 5", defaultClass.load() + 1);
+            const uint8_t pool = classPool.load();
+            if (count > 0 && pool != bots::kAllClasses) {
+                const int single = bots::SingleClass(pool);
+                if (single >= 0)
+                    LOGI("bots: MW2_BOT_CLASS: every bot asks for default class %d of 5", single + 1);
+                else
+                    LOGI("bots: MW2_BOT_CLASS: class pool mask 0x%02x (%d of 5 classes)", unsigned(pool),
+                         bots::CountPool(pool));
+            }
         }
     };
     Settings& Wanted()
@@ -213,6 +222,10 @@ namespace
         int32_t nextStrafe = 0, crouchUntil = 0;
         bool reload = false;
         int32_t nextAmmo = 0;
+        bool hasAmmoWeapon = true;  // false for riot shield / melee-only weapons
+        bots::Role role = bots::Role::Skirmisher;
+        int flankSide = 1;
+        int32_t nextRoleFlip = 0;
 
         float heading = 0;          // where it wants to go with no target
         float course = 0;           // where it walks: the heading, as far as the walls allow
@@ -236,6 +249,8 @@ namespace
 
     // Server thread only.
     Bot g_bots[kSlots];
+    bots::WaypointBook g_waypoints;
+    uint32_t g_matchSeed = 0x5EEDu;
     bool g_engaged = false;         // a bot was asked for at some point in this run
     uint32_t g_serverId = 0;
     int32_t g_levelStart = 0, g_lastTime = 0, g_nextAdd = 0;
@@ -469,6 +484,7 @@ namespace
             if (int32_t(U32(state + T_PS_AMMO + type * 4)) > 0) return;
 #endif
             const int32_t most = int32_t(ask(GUEST_FUNC(T_BG_AmmoMax), 0));
+            g_bots[slot].hasAmmoWeapon = (most > 0);
             if (most <= 0) return;      // a weapon that takes none: the riot shield
 #ifdef T_BG_WeaponModel
             const uint32_t model = ask(GUEST_FUNC(T_BG_WeaponModel), 0);
@@ -643,12 +659,11 @@ namespace
             }
             std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_teamMenu, team);
         } else {
+            const int chosenClass = bots::ChooseFromPool(Wanted().classPool.load(), Random(0, 10000));
 #if defined(COD4_TITLE) || defined(WAW_TITLE)
-            std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_classMenu,
-                          kClasses[bots::ChooseClass(Wanted().defaultClass, Random(0, 4))]);
+            std::snprintf(line, sizeof line, "mr %u %d %s", serverId, g_classMenu, kClasses[chosenClass]);
 #else
-            std::snprintf(line, sizeof line, "mr %u %d class%d", serverId, g_classMenu,
-                          bots::ChooseClass(Wanted().defaultClass, Random(0, 4)));
+            std::snprintf(line, sizeof line, "mr %u %d class%d", serverId, g_classMenu, chosenClass);
 #endif
         }
         if (Traced()) LOGI("bots: %s answers \"%s\" (team %u, session %u)", Name(slot), line,
@@ -696,6 +711,7 @@ namespace
         Vec aim = bot.lastKnown;
         if (bot.visible) {
             aim = Vector(client + T_PS_ORIGIN);
+            g_waypoints.Record({ aim.x, aim.y, aim.z }, time);
             aim.z += Real(client + T_PS_VIEW_HEIGHT) * 0.75f;       // the chest
             bot.lastKnown = aim;
         }
@@ -719,11 +735,19 @@ namespace
         bot.yaw = Wrap(bot.yaw + std::clamp(Wrap(wantYaw + bot.errorYaw - bot.yaw), -step, step));
         bot.pitch += std::clamp(wantPitch + bot.errorPitch - bot.pitch, -step, step);
 
-        if (!bot.visible) {
-            // Towards where it was last seen.
-            forward = 127;
-            return;
+        if (skill.strafes && time >= bot.nextStrafe) {
+            bot.nextStrafe = time + Random(420, 1450);
+            if (Random(0, 3) != 0) bot.strafe = -bot.strafe;
+            if (skill.crouches && bot.visible && Random(0, 4) == 0)
+                bot.crouchUntil = time + Random(650, 1500);
         }
+
+        const bots::CombatMotion motion = bots::ComputeCombatMotion(
+            bot.role, distance, bot.visible, bot.strafe, skill.strafes, bot.hasAmmoWeapon);
+        forward = motion.forward;
+        right = motion.right;
+
+        if (!bot.visible) return;
 
         // Close enough when the aim is inside the target's width at that range.
         const float width = std::max(2.5f, std::atan2(26.0f, distance) * 180.0f / kPi);
@@ -738,18 +762,7 @@ namespace
                 bot.lastShot = time;
             }
         }
-        bot.reload = true;
-
-        if (distance > 700.0f) forward = 127;
-        else if (distance < 200.0f) forward = -100;
-        if (skill.strafes) {
-            if (time >= bot.nextStrafe) {
-                bot.nextStrafe = time + Random(500, 1500);
-                bot.strafe = -bot.strafe;
-                if (skill.crouches && Random(0, 4) == 0) bot.crouchUntil = time + Random(800, 1800);
-            }
-            right = bot.strafe * 127;
-        }
+        bot.reload = bot.hasAmmoWeapon;
         if (time < bot.crouchUntil) buttons |= kButtonCrouch;
     }
 
@@ -762,9 +775,14 @@ namespace
     void Server::Wander(int slot, Bot& bot, const Vec& origin, uint32_t& buttons, int& forward)
     {
         if (time >= bot.nextHeading) {
-            bot.nextHeading = time + Random(1500, 3000);
+            bot.nextHeading = time + Random(1400, 2800);
+            if (time >= bot.nextRoleFlip) {
+                bot.nextRoleFlip = time + Random(9000, 16000);
+                bot.flankSide = -bot.flankSide;
+            }
             const uint32_t team = U32(GameClient(slot) + T_GCLIENT_TEAM);
             float best = 1e12f;
+            float directYaw = bot.heading;
             bool any = false, otherFloor = false;
             for (int i = 0; i < count; ++i) {
                 if (i == slot || !Alive(i)) continue;
@@ -774,14 +792,34 @@ namespace
                 const float distance = dx * dx + dy * dy;
                 if (distance >= best) continue;
                 best = distance;
-                bot.heading = std::atan2(dy, dx) * 180.0f / kPi;
+                directYaw = std::atan2(dy, dx) * 180.0f / kPi;
                 // Right above or below: walking at it leads nowhere, the way up
                 // or down is somewhere else.
                 otherFloor = distance < 500.0f * 500.0f && std::fabs(at.z - origin.z) > 70.0f;
                 any = true;
             }
-            if (!any) bot.heading = Wrap(bot.heading + Random(-60.0f, 60.0f));
-            else if (otherFloor) { bot.heading = Random(-180.0f, 180.0f); bot.nextHeading = time + Random(3000, 5000); }
+            bots::Point3 wp{};
+            if (!any) {
+                if (g_waypoints.PickNext({ origin.x, origin.y, origin.z }, uint32_t(g_random()), wp)) {
+                    bot.heading = std::atan2(wp.y - origin.y, wp.x - origin.x) * 180.0f / kPi;
+                } else {
+                    bot.heading = Wrap(bot.heading + Random(-60.0f, 60.0f));
+                }
+            } else if (otherFloor) {
+                if (g_waypoints.PickNext({ origin.x, origin.y, origin.z }, uint32_t(g_random()), wp)) {
+                    bot.heading = std::atan2(wp.y - origin.y, wp.x - origin.x) * 180.0f / kPi;
+                } else {
+                    bot.heading = Random(-180.0f, 180.0f);
+                }
+                bot.nextHeading = time + Random(2500, 4500);
+            } else {
+                const float flatDist = std::sqrt(best);
+                const Vec from{ origin.x, origin.y, origin.z + 40.0f };
+                const float rad = directYaw * kPi / 180.0f;
+                const Vec probe{ from.x + std::cos(rad) * 220.0f, from.y + std::sin(rad) * 220.0f, from.z };
+                const bool blocked = !SightClear(from, probe, uint32_t(slot), kNoEntity);
+                bot.heading = bots::FlankHeading(directYaw, flatDist, bot.role, bot.flankSide, blocked);
+            }
         }
 
         if (time >= bot.nextCrumb) {
@@ -789,6 +827,7 @@ namespace
             bot.trail[bot.trailNext] = origin;
             bot.trailNext = (bot.trailNext + 1) % kTrail;
             bot.trailCount = std::min(bot.trailCount + 1, kTrail);
+            g_waypoints.Record({ origin.x, origin.y, origin.z }, time);
         }
 
         if (time >= bot.nextProgress) {
@@ -926,6 +965,10 @@ namespace
                 bot.wasAlive = true;
                 if (!bot.spawned) LOGI("bots: %s spawned (team %u)", Name(slot), U32(game + T_GCLIENT_TEAM));
                 bot.spawned = true;
+                bot.hasAmmoWeapon = true;
+                bot.role = bots::RoleFor(slot, g_matchSeed ^ uint32_t(time));
+                bot.flankSide = bots::FlankSideFor(slot, g_matchSeed ^ uint32_t(time));
+                bot.nextRoleFlip = time + Random(8000, 15000);
                 bot.nextProgress = 0;
                 bot.courseUntil = 0;
                 bot.trailCount = 0;
@@ -1013,6 +1056,10 @@ namespace
             g_nextAdd = 0;
             g_menusRead = false;
             g_roomSaid = {};
+            g_waypoints.Clear();
+            const uint64_t nowNs = uint64_t(std::chrono::steady_clock::now().time_since_epoch().count());
+            g_matchSeed = bots::MatchSeed(serverId, nowNs);
+            g_random.seed(g_matchSeed);
             for (Bot& bot : g_bots) bot = {};
         }
         g_lastTime = time;
@@ -1083,9 +1130,9 @@ bool bots::ConsoleLine(const char* text)
     if (!strncasecmp(rest, "skill", 5)) {
         settings.skill = std::clamp(int(std::strtol(rest + 5, nullptr, 10)), 0, 3);
     } else if (bots::IsClassLine(rest)) {
-        // `bots class <1-5|random>`: the default class every bot asks for from
-        // its next class menu on; an answer that is none leaves it as it was.
-        settings.defaultClass = bots::ParseClass(rest + 5, settings.defaultClass.load());
+        // `bots class <1-5|random|!5|no-shield|1,2,4>`: allowed default classes
+        // from each bot's next class menu on; an invalid answer leaves it as it was.
+        settings.classPool = bots::ParseClassPool(rest + 5, settings.classPool.load());
     } else if (*rest == '+') {
         settings.count = std::min(settings.count.load() + 1, kMostBots);
     } else if (*rest == '-') {
@@ -1093,10 +1140,14 @@ bool bots::ConsoleLine(const char* text)
     } else if (*rest >= '0' && *rest <= '9') {
         settings.count = std::clamp(int(std::strtol(rest, nullptr, 10)), 0, kMostBots);
     }
-    const int pinned = settings.defaultClass.load();
+    const uint8_t pool = settings.classPool.load();
+    const int pinned = bots::SingleClass(pool);
     if (pinned >= 0)
         LOGI("bots: %d wanted, %s, all in default class %d of 5", settings.count.load(), kSkills[settings.skill.load()].name,
              pinned + 1);
+    else if (pool != bots::kAllClasses)
+        LOGI("bots: %d wanted, %s, class pool mask 0x%02x (%d of 5 classes)", settings.count.load(),
+             kSkills[settings.skill.load()].name, unsigned(pool), bots::CountPool(pool));
     else
         LOGI("bots: %d wanted, %s", settings.count.load(), kSkills[settings.skill.load()].name);
     return true;

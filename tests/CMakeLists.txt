@@ -1308,6 +1308,13 @@ add_executable(bot-class-test
 target_include_directories(bot-class-test PRIVATE "${MW2_RUNTIME}")
 add_test(NAME bot-class COMMAND bot-class-test)
 
+# ---- bot roles, flanking headings, combat spacing and learned waypoints ------
+# Pure tactical rules used by runtime/bots.cpp (runtime/bot_tactics.h, C0727).
+add_executable(bot-tactics-test
+    "${CMAKE_CURRENT_SOURCE_DIR}/bot_tactics_test.cpp")
+target_include_directories(bot-tactics-test PRIVATE "${MW2_RUNTIME}")
+add_test(NAME bot-tactics COMMAND bot-tactics-test)
+
 # runtime/bots.cpp itself compiles for each title it serves (C0436: the pin was
 # first written without any build of the file). The recompiled code does not
 # exist here, so stubs/bots stands in for ppc_recomp_shared.h and the game

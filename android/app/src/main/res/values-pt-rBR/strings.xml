@@ -403,6 +403,10 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Todos os bots contra os jogadores</string>
+    <string name="bot_class">Classes dos bots: %1$s</string>
+    <string name="bot_class_all">Todas as classes</string>
+    <string name="bot_class_no_shield">Sem escudo antimotim</string>
+    <string name="bot_class_number">Classe %1$d</string>
     <string name="bot_backfill">Preencher lobbies on-line vazios com bots</string>
     <string name="bot_backfill_hint">Quando você hospeda uma partida pública e poucos jogadores entram em cerca de 12 segundos, jogadores do computador com nomes comuns a preenchem e a partida começa. Um sai para cada jogador que entra e volta quando um jogador sai. A patente e os desbloqueios continuam como o jogo os dá. Vale a partir da próxima vez que o jogo iniciar.</string>
     <string name="bot_backfill_players">Preencher até %1$d jogadores</string>

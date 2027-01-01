@@ -403,6 +403,10 @@
         <item>ベテラン</item>
     </string-array>
     <string name="bots_against_players">全ボットをプレイヤーの敵にする</string>
+    <string name="bot_class">ボットのクラス: %1$s</string>
+    <string name="bot_class_all">すべてのクラス</string>
+    <string name="bot_class_no_shield">ライオットシールドなし</string>
+    <string name="bot_class_number">クラス %1$d</string>
     <string name="bot_backfill">空いているオンラインロビーをボットで埋める</string>
     <string name="bot_backfill_hint">公開マッチのホストになり、約12秒以内に参加したプレイヤーが少なすぎるとき、普通の名前のコンピュータープレイヤーが加わってマッチが始まります。プレイヤーが1人参加するたびに1体抜け、プレイヤーが抜けると戻ります。ランクとアンロックはゲームが与えるとおりです。次にゲームを起動したときに有効になります。</string>
     <string name="bot_backfill_players">%1$d人まで埋める</string>
