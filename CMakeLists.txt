@@ -180,6 +180,16 @@ if(BUILD_TESTING)
         endforeach()
     endforeach()
     target_compile_definitions(jq_wait_hold_mp_test PRIVATE BO1_TITLE_MP=1)
+    # The back end's wait for the frame it presented to be shown (runtime/swap_wait.cpp): with the
+    # sleeping wait off (as the Thor has it) the rounds come as fast as the processor takes them and
+    # nothing sleeps; with it on (a K56's) a not-yet within 50 us of the last sleeps, as the title's
+    # other yields do.
+    mw3_runtime_test(swap_wait_test runtime/swap_wait.cpp ${MW2_OBJECTS_SOURCES})
+    target_compile_definitions(swap_wait_test PRIVATE MW3_TITLE=1 BO3_TITLE=1)
+    foreach(swapMode off sleeping)
+        add_test(NAME swap-wait-${swapMode} COMMAND swap_wait_test ${swapMode})
+        set_tests_properties(swap-wait-${swapMode} PROPERTIES TIMEOUT 60)
+    endforeach()
     mw3_runtime_test(kernel_input_test runtime/kernel/input.cpp runtime/console_queue.cpp)
     mw3_runtime_test(kernel_profile_test runtime/kernel/profile.cpp runtime/kernel/durable.cpp)
     add_test(NAME kernel-input-scripted COMMAND kernel_input_test scripted)
