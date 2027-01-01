@@ -95,6 +95,34 @@ class Run(unittest.TestCase):
         for word in ("address", "id\"", "token", "webhook", "http"):
             self.assertNotIn(word, text)
 
+    def test_the_day_before_a_months_first_day_is_the_last_of_it(self):
+        # The summary of the 1st of January is of the 31st of December, across the year's turn too.
+        self.assertEqual(relay_notify.previous_day("2027-01-01"), "2026-12-31")
+        self.assertEqual(relay_notify.previous_day("2026-03-01"), "2026-02-28")
+        self.assertEqual(relay_notify.previous_day("2024-03-01"), "2024-02-29")
+
+    def test_the_counts_of_something_else_are_refused(self):
+        # A page of another shape is an error of the counts, not a state
+        # the run goes on with: the run says so and fails.
+        for body in (b"", b"{}", b'{"v": 2, "games": []}', b'{"v": 1, "games": "nowhere"}', b"not json at all"):
+            with self.assertRaises(ValueError):
+                relay_notify.read_stats(self.serve(body))
+
+    def serve(self, body):
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(body)
+
+            def log_message(self, *arguments):
+                pass
+
+        server = HTTPServer(("127.0.0.1", 0), Handler)
+        self.addCleanup(server.shutdown)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        return f"http://127.0.0.1:{server.server_port}/stats"
+
 
 class Main(unittest.TestCase):
     def setUp(self):
