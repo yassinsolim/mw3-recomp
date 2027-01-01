@@ -239,6 +239,8 @@
     <string name="section_power_mode">وضع الطاقة</string>
     <string name="power_balanced">متوازن</string>
     <string name="power_balanced_line">60 إطارًا في الثانية عندما يكون حد الإطارات تلقائيًا؛ والقوائم بمعدل %1$d</string>
+    <string name="power_quiet_60">هادئ 60</string>
+    <string name="power_quiet_60_line">حد أقصى %1$d إطاراً/ث مع مشهد ثلاثي الأبعاد بنسبة %2$d%% وواجهة واضحة لحرارة وضوضاء أقل</string>
     <string name="power_saver">توفير البطارية</string>
     <string name="power_saver_line">بحد أقصى %1$d إطارًا في الثانية ومشهد ثلاثي الأبعاد أصغر، للعب أطول وحرارة أقل</string>
     <string name="power_performance">الأداء</string>

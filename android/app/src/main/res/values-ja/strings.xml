@@ -239,6 +239,8 @@
     <string name="section_power_mode">電源モード</string>
     <string name="power_balanced">バランス</string>
     <string name="power_balanced_line">FPS 上限が「自動」のとき毎秒 60 フレーム。メニューは %1$d フレーム</string>
+    <string name="power_quiet_60">静音 60</string>
+    <string name="power_quiet_60_line">最大 %1$d FPS、3Dシーン %2$d%%・HUDは鮮明なまま発熱とファン音を抑えます</string>
     <string name="power_saver">バッテリー節約</string>
     <string name="power_saver_line">最大で毎秒 %1$d フレーム、3D シーンも小さめ。長く遊べて発熱も抑えます</string>
     <string name="power_performance">パフォーマンス</string>

@@ -239,6 +239,8 @@
     <string name="section_power_mode">电源模式</string>
     <string name="power_balanced">均衡</string>
     <string name="power_balanced_line">帧率上限为“自动”时每秒 60 帧；菜单为 %1$d 帧</string>
+    <string name="power_quiet_60">静音 60</string>
+    <string name="power_quiet_60_line">最高 %1$d FPS，3D 场景 %2$d%% 且界面保持清晰，降低发热与风扇噪音</string>
     <string name="power_saver">省电</string>
     <string name="power_saver_line">每秒最多 %1$d 帧，3D 场景更小，玩得更久、发热更少</string>
     <string name="power_performance">性能</string>
