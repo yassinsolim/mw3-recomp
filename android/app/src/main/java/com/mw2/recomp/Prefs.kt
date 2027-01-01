@@ -213,6 +213,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_SHOW_STATS, true)
         set(value) = store.edit().putBoolean(KEY_SHOW_STATS, value).apply()
 
+    /** The battery's temperature and the app's memory on the performance counter's line (StatsExtras). Off: the line stays short. */
+    var statsExtras: Boolean
+        get() = store.getBoolean(KEY_STATS_EXTRAS, false)
+        set(value) = store.edit().putBoolean(KEY_STATS_EXTRAS, value).apply()
+
     /** The popup an achievement earned in the game shows over its picture (AchievementToast). */
     var achievementPopups: Boolean
         get() = store.getBoolean(KEY_ACHIEVEMENT_POPUPS, true)
@@ -1432,6 +1437,7 @@ class Prefs(context: Context) {
         val DETAIL_BIASES = intArrayOf(1, 2, 4)
         private const val KEY_TEXTURE_MB = "textureBudgetMB"
         private const val KEY_SHOW_STATS = "showStats"
+        private const val KEY_STATS_EXTRAS = "statsExtras"
         private const val KEY_SAMPLE_COUNTS = "sampleCounts"
         private const val KEY_ACHIEVEMENT_POPUPS = "achievementPopups"
         private const val KEY_ACHIEVEMENT_SOUND = "achievementSound"

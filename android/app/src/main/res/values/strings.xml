@@ -307,6 +307,8 @@
     <string name="sharpening_hint">Sharpens the picture as it is enlarged to the screen, which gives back some of the detail the enlarging blurs; 80 to 100% is nearest a picture drawn at the screen\'s own size. The game is then shown at the screen\'s full resolution whatever the resolution scale says. It costs a third to half a millisecond of the graphics chip\'s time a frame: a few frames a second where the chip is already at its limit.</string>
     <string name="show_stats">Show the performance counter</string>
     <string name="show_stats_hint">A small line in the top corner of the game: frames a second, the time a frame takes, and whether the frame-rate limit, the graphics chip or the processor is what holds the frame rate where it is. Tap it for more. It can also be turned on and off in the game\'s menu.</string>
+    <string name="stats_extras">Battery temperature and memory in the counter</string>
+    <string name="stats_extras_hint">Adds the battery’s temperature and the memory the app uses to the performance counter’s line.</string>
     <string name="stats_place">Counter position</string>
     <string name="stats_place_top_left">Top left</string>
     <string name="stats_place_top_center">Top center</string>

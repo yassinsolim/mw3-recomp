@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Mempertajam gambar saat diperbesar ke layar, sehingga sebagian detail yang kabur akibat pembesaran kembali; 80 hingga 100% itulah yang paling mendekati gambar yang digambar pada ukuran asli layar. Game lalu ditampilkan pada resolusi penuh layar, berapa pun skala resolusinya. Biayanya sepertiga hingga setengah milidetik waktu chip grafis per frame: beberapa frame per detik jika chip sudah di batasnya.</string>
     <string name="show_stats">Tampilkan penghitung performa</string>
     <string name="show_stats_hint">Baris kecil di sudut atas game: frame per detik, waktu per frame, dan apakah batas frame rate, chip grafis, atau prosesor yang menahan frame rate. Ketuk untuk info lebih lanjut. Ini juga dapat diaktifkan dan dinonaktifkan di menu game.</string>
+    <string name="stats_extras">Suhu baterai dan memori di penghitung</string>
+    <string name="stats_extras_hint">Menambahkan suhu baterai dan memori yang dipakai aplikasi ke baris penghitung performa.</string>
     <string name="stats_place">Posisi penghitung</string>
     <string name="stats_place_top_left">Kiri atas</string>
     <string name="stats_place_top_center">Tengah atas</string>

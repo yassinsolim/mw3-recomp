@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Görüntü ekrana büyütülürken onu keskinleştirir ve büyütmenin bulanıklaştırdığı ayrıntıların bir kısmını geri getirir; değer 80 ile 100% iken sonuç, ekranın kendi boyutunda çizilmiş görüntüye en yakındır. Oyun bu durumda çözünürlük ölçeği ne olursa olsun ekranın tam çözünürlüğünde gösterilir. Grafik çipinden kare başına üçte bir ile yarım milisaniye arası süre alır: çip zaten sınırındaysa bu, saniyede birkaç kare demektir.</string>
     <string name="show_stats">Performans sayacını göster</string>
     <string name="show_stats_hint">Oyunun üst köşesinde küçük bir satır: saniyedeki kare sayısı, bir karenin süresi ve kare hızını tutan şeyin kare hızı sınırı mı, grafik çipi mi yoksa işlemci mi olduğu. Daha fazlası için dokun. Oyunun menüsünden de açılıp kapatılabilir.</string>
+    <string name="stats_extras">Sayaçta pil sıcaklığı ve bellek</string>
+    <string name="stats_extras_hint">Performans sayacının satırına pil sıcaklığını ve uygulamanın kullandığı belleği ekler.</string>
     <string name="stats_place">Sayaç konumu</string>
     <string name="stats_place_top_left">Sol üst</string>
     <string name="stats_place_top_center">Üst orta</string>

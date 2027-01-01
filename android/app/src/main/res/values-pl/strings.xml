@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Wyostrza obraz przy powiększaniu do rozmiaru ekranu, odzyskując część szczegółów rozmytych przez powiększenie. Ustaw 80–100% i uzyskasz obraz najbliższy temu w natywnej rozdzielczości ekranu. Gra jest wtedy wyświetlana w pełnej rozdzielczości ekranu niezależnie od skali rozdzielczości. Kosztuje od jednej trzeciej do połowy milisekundy pracy układu graficznego na klatkę, czyli kilka klatek na sekundę, gdy układ jest już na granicy.</string>
     <string name="show_stats">Pokaż licznik wydajności</string>
     <string name="show_stats_hint">Mała linijka w górnym rogu gry: klatki na sekundę, czas klatki oraz to, czy liczbę klatek ogranicza limit klatek, układ graficzny czy procesor. Dotknij jej, by zobaczyć więcej. Można ją też włączać i wyłączać w menu gry.</string>
+    <string name="stats_extras">Temperatura baterii i pamięć w liczniku</string>
+    <string name="stats_extras_hint">Dodaje do wiersza licznika wydajności temperaturę baterii i pamięć używaną przez aplikację.</string>
     <string name="stats_place">Położenie licznika</string>
     <string name="stats_place_top_left">Lewy górny róg</string>
     <string name="stats_place_top_center">Górny środek</string>

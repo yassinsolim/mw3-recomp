@@ -276,6 +276,8 @@
     <string name="sharpening_hint">在画面放大到屏幕尺寸时进行锐化，找回部分因放大而模糊的细节；设为 80 到 100% i.e. 最接近按屏幕原生尺寸绘制的画面。开启后，无论分辨率缩放设为多少，游戏都会以屏幕全分辨率显示。每帧会占用图形芯片约三分之一到半毫秒：芯片已满负荷时，每秒会少几帧。</string>
     <string name="show_stats">显示性能计数器</string>
     <string name="show_stats_hint">游戏顶部角落的一行小字：每秒帧数、每帧耗时，以及限制当前帧率的是帧率上限、图形芯片还是处理器。点按查看更多。也可以在游戏菜单中开关。</string>
+    <string name="stats_extras">在计数器中显示电池温度和内存</string>
+    <string name="stats_extras_hint">在性能计数器一行中加入电池温度和应用占用的内存。</string>
     <string name="stats_place">性能计数器位置</string>
     <string name="stats_place_top_left">左上</string>
     <string name="stats_place_top_center">上中</string>

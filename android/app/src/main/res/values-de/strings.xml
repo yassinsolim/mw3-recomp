@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Schärft das Bild beim Hochskalieren auf den Bildschirm und holt so einen Teil der dabei verlorenen Details zurück; 80 bis 100% ist am nächsten an einem Bild in nativer Bildschirmgröße. Das Spiel wird dann unabhängig von der Auflösungsskalierung in voller Bildschirmauflösung angezeigt. Es kostet den Grafikchip pro Frame eine drittel bis halbe Millisekunde: ein paar Bilder pro Sekunde, wenn der Chip schon am Limit ist.</string>
     <string name="show_stats">Leistungsanzeige einblenden</string>
     <string name="show_stats_hint">Eine kleine Zeile in der oberen Ecke des Spiels: Bilder pro Sekunde, Zeit pro Frame und ob das Bildratenlimit, der Grafikchip oder der Prozessor die Bildrate begrenzt. Tippe darauf für mehr. Sie lässt sich auch im Menü des Spiels ein- und ausschalten.</string>
+    <string name="stats_extras">Akkutemperatur und Speicher in der Anzeige</string>
+    <string name="stats_extras_hint">Ergänzt die Zeile der Leistungsanzeige um die Akkutemperatur und den von der App belegten Speicher.</string>
     <string name="stats_place">Position der Leistungsanzeige</string>
     <string name="stats_place_top_left">Oben links</string>
     <string name="stats_place_top_center">Oben Mitte</string>

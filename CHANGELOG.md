@@ -4,6 +4,9 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Battery temperature and memory in the performance counter (all titles, Android).** A switch in Settings, Graphics and in the game's menu, off until turned on, adds the battery's temperature and the memory the app uses to the counter's line.
+  Tested: `StatsExtrasTest`; the switch in Settings on a Retroid Pocket Flip 2.
+  Not tested: the counter's line in a running game.
 - **Ultrawide in Modern Warfare 3 (Android).** The Screen setting's Ultrawide, which Modern Warfare 2 has, is offered in Modern Warfare 3's campaign and multiplayer on a screen wider than 16:9: the view is wider, nothing is stretched, the HUD and menus are laid out for the screen, and a film keeps its 16:9 shape. 16:9 stays the default. In both titles the picture is no wider than 2.6:1.
   Tested: the Windows build's campaign at 16:9 and at 20:9 (`MW2_RENDER=1280x576`): the menu, the opening film and the New York level at the same moments, as tall a view at both and more of the street at each side at 20:9; `PictureShapeTest`, `film_hook_test` with both of Modern Warfare 3's executables' addresses.
   Not tested: on a phone.

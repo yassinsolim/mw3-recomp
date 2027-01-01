@@ -499,6 +499,9 @@ class GameActivity : PadActivity(), NativeListener {
         }
     }
 
+    /** The battery's temperature and the app's memory for the counter's line, read on the thermal thread. */
+    private val statsExtras by lazy { StatsExtras({ batteryTempC() }, StatsExtras::residentMb, thermalThread) }
+
     private fun getBatteryStats(): Triple<Float, Boolean, Int> {
         return try {
             val filter = IntentFilter(Intent.ACTION_BATTERY_CHANGED)
@@ -568,6 +571,7 @@ class GameActivity : PadActivity(), NativeListener {
                     if (frameTimeMs > 0f) append(String.format(Locale.US, " · %.1f ms", frameTimeMs))
                     val limit = limitText()
                     if (limit.isNotEmpty()) append(" · ").append(limit)
+                    if (prefs.statsExtras) append(statsExtras.text(SystemClock.elapsedRealtime()))
                     if (shaders != null && !shaders.complete) {
                         append(" · ").append(getString(R.string.counter_shaders, shaders.percent))
                     }
@@ -2062,6 +2066,9 @@ class GameActivity : PadActivity(), NativeListener {
         })
 
         rows.add(GameMenu.Choice(getString(R.string.menu_stats), onOff(), if (prefs.showStats) 1 else 0) { setStats(it == 1) })
+        rows.add(GameMenu.Choice(getString(R.string.stats_extras), onOff(), if (prefs.statsExtras) 1 else 0) {
+            prefs.statsExtras = it == 1
+        })
         rows.add(
             GameMenu.Choice(
                 getString(R.string.stats_place),

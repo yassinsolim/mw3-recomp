@@ -276,6 +276,8 @@
     <string name="sharpening_hint">画面サイズに拡大するときに映像をシャープにし、拡大でぼやけたディテールを一部取り戻します。目安は80〜100% ideal（画面本来のサイズで描画した映像に最も近い）です。解像度スケールの設定にかかわらず、ゲームは画面のフル解像度で表示されます。グラフィックチップの処理時間を1フレームあたり0.3〜0.5ミリ秒使います。チップがすでに限界の場合、毎秒数フレーム下がります。</string>
     <string name="show_stats">パフォーマンス表示を出す</string>
     <string name="show_stats_hint">ゲーム画面の上隅に小さな行を表示します：毎秒のフレーム数、1フレームにかかる時間、そしてフレームレートを抑えているのがフレームレート上限・グラフィックチップ・プロセッサのどれかを示します。タップで詳細を表示します。ゲームのメニューでもオン・オフできます。</string>
+    <string name="stats_extras">カウンターにバッテリー温度とメモリを表示</string>
+    <string name="stats_extras_hint">パフォーマンスカウンターの行に、バッテリーの温度とアプリが使用しているメモリを追加します。</string>
     <string name="stats_place">パフォーマンス表示の位置</string>
     <string name="stats_place_top_left">左上</string>
     <string name="stats_place_top_center">上中央</string>

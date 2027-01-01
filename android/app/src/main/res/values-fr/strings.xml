@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Rend l\'image plus nette lors de son agrandissement à l\'écran, ce qui restitue une partie des détails que l\'agrandissement floute ; 80 à 100 % imite au mieux une image rendue à la taille native de l\'écran. Le jeu est alors affiché à la pleine résolution de l\'écran, quelle que soit l\'échelle de résolution. Cela coûte un tiers à une demi-milliseconde de puce graphique par image : quelques images par seconde quand la puce est déjà à sa limite.</string>
     <string name="show_stats">Afficher le compteur de performances</string>
     <string name="show_stats_hint">Une petite ligne dans le coin supérieur du jeu : images par seconde, temps par image, et ce qui limite la fréquence d\'images (la limite d\'images par seconde, la puce graphique ou le processeur). Touchez-la pour plus de détails. Elle peut aussi être activée ou désactivée dans le menu du jeu.</string>
+    <string name="stats_extras">Température de la batterie et mémoire dans le compteur</string>
+    <string name="stats_extras_hint">Ajoute la température de la batterie et la mémoire utilisée par l’application à la ligne du compteur de performances.</string>
     <string name="stats_place">Position du compteur</string>
     <string name="stats_place_top_left">En haut à gauche</string>
     <string name="stats_place_top_center">En haut au centre</string>
