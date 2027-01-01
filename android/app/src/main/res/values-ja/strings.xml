@@ -313,6 +313,10 @@
     <string name="keyboard_mouse_hint">USB/Bluetoothキーボード(WASD/Space/Shift/R/C/Q/G)とマウスでプレイ(クリックでポインター固定、Escで解除)。</string>
     <string name="swap_face_buttons">コントローラーのA/BとX/Yを入れ替える</string>
     <string name="swap_face_buttons_hint">任天堂配列のコントローラー向けです。コントローラーがAとして送るボタンがB、BがA、XがY、YがXとして働きます（ゲーム内とこのアプリのメニュー）。ゲーム内のボタン表示は描き直されません。Aと表示される操作は、これまでBだったボタンで行います。</string>
+    <string name="pad_flip_triggers">バンパーとトリガーを入れ替える (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">LB/RBでエイム・射撃、LT/RTで装備を使います。</string>
+    <string name="pad_tactical">タクティカル配置 (BとR3を入れ替え)</string>
+    <string name="pad_tactical_hint">右スティック押し込み(R3)でしゃがみ・スライディング、Bで近接攻撃を行います。</string>
     <string name="vibration">振動</string>
     <string name="invert_horizontal">視点の左右を反転</string>
     <string name="invert_vertical">視点の上下を反転</string>

@@ -313,6 +313,10 @@
     <string name="keyboard_mouse_hint">Graj na klawiaturze USB/Bluetooth (WASD, Spacja, Shift, R, C, Q, G) i myszy (kliknij, aby przechwycić celowanie; Esc zwalnia kursor).</string>
     <string name="swap_face_buttons">Zamień A/B i X/Y na kontrolerach</string>
     <string name="swap_face_buttons_hint">Dla kontrolerów z układem przycisków Nintendo. Przycisk, który kontroler wysyła jako A, działa jako B, a B jako A, X jako Y, a Y jako X – w grze i w menu tej aplikacji. Podpowiedzi przycisków wyświetlane przez grę nie są przerysowywane: podpowiedź pokazującą A naciska się teraz przyciskiem, który wcześniej był B.</string>
+    <string name="pad_flip_triggers">Zamień bumpery i spusty (L1/R1 ↔ L2/R2)</string>
+    <string name="pad_flip_triggers_hint">Celuj i strzelaj przyciskami LB/RB, a rzucaj wyposażeniem spustami LT/RT.</string>
+    <string name="pad_tactical">Układ taktyczny (zamień B i R3)</string>
+    <string name="pad_tactical_hint">Kucaj lub wykonuj ślizg wciskając prawy drążek (R3), a walcz wręcz przyciskiem B.</string>
     <string name="vibration">Wibracje</string>
     <string name="invert_horizontal">Odwróć patrzenie w lewo i w prawo</string>
     <string name="invert_vertical">Odwróć patrzenie w górę i w dół</string>
