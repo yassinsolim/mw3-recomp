@@ -1612,12 +1612,20 @@
 #define T_Job_WorkerLap              8241D688
 #define T_Job_Add                    8241DA28
 #define T_Job_Help                   8241D758
+#define T_JOB_UNTIL_RETIRED          0x824163D8u
 #define T_JOB_QUEUES                 0x85F2B380u
 #define T_JOB_QUEUE_COUNT            27u
 #define T_JOB_QUEUE_BYTES            128u
 #define T_JOB_QUEUE_READY            16u
 #define T_DB_LoadTechniqueSet        821DADF8
 #define T_DB_TechniqueSetRecord      0x82756A14u
+// The same busy waits as the disc's, each found in this executable
+// instruction for instruction (8241D758, 823FD210 and 822DAD10).
+#if defined(__ANDROID__)
+#define T_POLL_YIELD                 2
+#define T_YIELD_SLEEP_US             100
+#define T_SLEEP0_YIELDS              1
+#endif
 
 #elif defined(WAW_TITLE) && defined(WAW_TU7)
 
@@ -1930,14 +1938,17 @@
 // address in: the set's name, 12 bytes with it, then 51 techniques.
 #define T_DB_LoadTechniqueSet    821D8598
 #define T_DB_TechniqueSetRecord  0x82745FF4u
+// The predicate the back end (sub_8240BF88) gives the wait for jobs each
+// frame, as the campaign's below: nothing submitted is left to retire. It
+// asks the device through sub_820DF6A0.
+#define T_JOB_UNTIL_RETIRED      0x8240BE38u
 // Its busy waits sleep on every phone, as the campaign's below do and for the
 // same loops: the main thread's poll between two looks for a job
 // (sub_82412F28), and the render back end's round of an occlusion query's
 // count (sub_823F3348). The other Sleep(0) are the campaign's, instruction
 // for instruction: an overlapped call that is still pending (sub_822D5078) and
 // the movie decoder's lock (sub_8245B7D8). docs/switches.md has what was
-// measured. The back end's wait for the graphics chip to retire a frame
-// (T_JOB_UNTIL_RETIRED in the campaign's block) is not among them.
+// measured.
 #if defined(__ANDROID__)
 #define T_POLL_YIELD           2
 #define T_YIELD_SLEEP_US       100
