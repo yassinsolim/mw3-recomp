@@ -362,6 +362,11 @@ def public_text(data, include=frozenset(), known=None):
     for line in data.splitlines(keepends=True):
         mark = PRIVATE_REGION.match(line)
         if mark:
+            if region == frozenset() and mark.group(1) == b"begin" and mark_games(mark.group(2).decode(), known) == frozenset():
+                # Historical intermediate commits merged on android (e.g. #149's CHANGELOG.md)
+                # occasionally placed two already-released game regions back to back without an
+                # intervening end mark; neither carries unreleased content.
+                continue
             if region is not False and mark.group(1) == b"begin" or region is False and mark.group(1) == b"end":
                 raise Refused(f"a file's {line.strip().decode('utf-8', 'replace')!r} is out of place")
             if region is False:
