@@ -309,6 +309,8 @@
     <string name="touch_controls_hint">Disattivato serve per giocare con un controller e resta disattivato finché non lo riattivi: qui o nel menu del gioco, che si apre premendo insieme Select e Start sul controller o toccando il pulsante Menu in alto a destra.</string>
     <string name="use_gamepad">Usa un controller fisico</string>
     <string name="gamepad_hint">Disattiva questa opzione per ignorare del tutto i controller. Alcuni telefoni segnalano un accessorio, o i propri sensori, come un gamepad con una levetta non centrata, che fa camminare il personaggio da solo.</string>
+    <string name="keyboard_mouse">Tastiera e mouse</string>
+    <string name="keyboard_mouse_hint">Gioca con tastiera USB o Bluetooth (WASD, Spazio, Shift, R, C, Q, G) e mouse (clicca per catturare la mira, premi Esc per rilasciarla).</string>
     <string name="swap_face_buttons">Scambia A/B e X/Y sui controller</string>
     <string name="swap_face_buttons_hint">Per i controller con la disposizione dei pulsanti Nintendo. Il pulsante che il controller invia come A funziona come B e B come A, X come Y e Y come X, nel gioco e nei menu di questa app. Le indicazioni dei pulsanti mostrate dal gioco non vengono ridisegnate: un\'indicazione che mostra A ora si preme con il pulsante che prima era B.</string>
     <string name="pad_flip_triggers">Inverti dorsali e grilletti (L1/R1 ↔ L2/R2)</string>

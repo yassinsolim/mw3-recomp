@@ -154,6 +154,7 @@ class GameActivity : PadActivity(), NativeListener {
     private var editPanel: ControlEditor? = null
 
     private val pads = GamepadInput()
+    private val kbm = KeyboardMouseInput()
     private val gyro: GyroInput by lazy { GyroInput(this) }
     // Between onResume and onPause.
     private var inFront = false
@@ -1110,8 +1111,12 @@ class GameActivity : PadActivity(), NativeListener {
             checkSaverRate()
         }, 5000)
 
-        pads.onUsed = { if (rumble.padUsed(it)) driveRumble() }
+        pads.onUsed = {
+            kbm.release()
+            if (rumble.padUsed(it)) driveRumble()
+        }
         pads.onGone = { if (rumble.padGone(it)) driveRumble() }
+        kbm.onEscape = { if (started && !overlay.editing && !menu.isOpen) showMenu() }
 
         NativeBridge.listener = this
         NativeBridge.nativeInit(
@@ -1265,7 +1270,11 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.visibility = if (prefs.touchControls) View.VISIBLE else View.GONE
         overlay.onLayoutEdited = { overlay.layout.save(this); applyStatsPlace() }
         overlay.onMenuChord = { if (started && !overlay.editing && !menu.isOpen) showMenu() }
-        overlay.onTouched = { if (rumble.touched()) driveRumble() }
+        overlay.onTouched = {
+            kbm.release()
+            if (rumble.touched()) driveRumble()
+        }
+        kbm.attach(surfaceView)
         root.addView(
             overlay,
             FrameLayout.LayoutParams(
@@ -1892,6 +1901,7 @@ class GameActivity : PadActivity(), NativeListener {
         // The pads' events are the menu's from here, and the game would
         // never see what is held now come up.
         pads.release()
+        kbm.release()
         overlay.releaseEverything()
         val rows = mutableListOf<GameMenu.Row>(
             GameMenu.Entry(getString(R.string.resume)) { menu.close() },
@@ -2278,6 +2288,8 @@ class GameActivity : PadActivity(), NativeListener {
         // a controller's right stick (LookInvert). The gyroscope has its own
         // left and right besides: a finger never turns by that one.
         overlay.lookInvert = prefs.lookInvert
+        kbm.lookInvert = prefs.lookInvert
+        kbm.enabled = prefs.keyboardMouseEnabled
         gyro.invert = prefs.gyroInvert
         pads.invertRightX = prefs.invertPadHorizontal
         pads.deadZone = prefs.padDeadZone
@@ -2868,6 +2880,7 @@ class GameActivity : PadActivity(), NativeListener {
                 logFaceButton(event, key)
                 return true
             }
+            if (kbm.onKey(event)) return true
         }
         return super.dispatchKeyEvent(event)
     }
@@ -2876,6 +2889,7 @@ class GameActivity : PadActivity(), NativeListener {
         if (started && !overlay.editing) {
             if (menu.isOpen) return menu.onMotion(event) || super.onGenericMotionEvent(event)
             if (pads.onMotion(event)) return true
+            if (kbm.onMouseMotion(event, canCapture = !help.isOpen)) return true
         }
         // A stick or a hat the game did not take must not become Android's D-pad keys in the game (UntakenMotion).
         if (untakenMotionDropped(event)) return true
@@ -2907,6 +2921,7 @@ class GameActivity : PadActivity(), NativeListener {
     override fun onPause() {
         super.onPause()
         inFront = false
+        kbm.release()
         if (!started) return
         syncAway()
         overlay.layout.save(this)
@@ -3006,7 +3021,7 @@ class GameActivity : PadActivity(), NativeListener {
 
     override fun onWindowFocusChanged(hasFocus: Boolean) {
         super.onWindowFocusChanged(hasFocus)
-        if (hasFocus) goFullscreen()
+        if (hasFocus) goFullscreen() else kbm.release()
     }
 
     override fun onConfigurationChanged(newConfig: Configuration) {

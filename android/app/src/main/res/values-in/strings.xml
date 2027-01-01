@@ -309,6 +309,8 @@
     <string name="touch_controls_hint">Nonaktif untuk bermain dengan controller, dan tetap nonaktif sampai diaktifkan lagi: di sini, atau di menu game, yang dibuka dengan Select dan Start bersamaan di controller atau tombol Menu di kanan atas dengan sentuhan.</string>
     <string name="use_gamepad">Gunakan controller fisik</string>
     <string name="gamepad_hint">Nonaktifkan ini untuk mengabaikan controller sepenuhnya. Beberapa ponsel melaporkan aksesori, atau sensornya sendiri, sebagai gamepad dengan stik yang tidak di tengah, sehingga karakter berjalan sendiri.</string>
+    <string name="keyboard_mouse">Keyboard dan mouse</string>
+    <string name="keyboard_mouse_hint">Mainkan dengan keyboard USB atau Bluetooth (WASD, Spasi, Shift, R, C, Q, G) dan mouse (klik untuk menangkap bidikan, tekan Esc untuk melepas).</string>
     <string name="swap_face_buttons">Tukar A/B dan X/Y pada controller</string>
     <string name="swap_face_buttons_hint">Untuk controller dengan tata letak tombol Nintendo. Tombol yang dikirim controller Anda sebagai A berfungsi sebagai B dan B sebagai A, X sebagai Y dan Y sebagai X, di dalam game dan di menu aplikasi ini. Petunjuk tombol milik game tidak digambar ulang: petunjuk yang menampilkan A kini ditekan dengan tombol yang tadinya B.</string>
     <string name="pad_flip_triggers">Tukar bumper dan trigger (L1/R1 ↔ L2/R2)</string>

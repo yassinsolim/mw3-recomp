@@ -396,6 +396,7 @@ class SettingsActivity : PadActivity() {
             }
         }
         switch(R.id.gamepad, prefs.gamepadEnabled) { prefs.gamepadEnabled = it }
+        switch(R.id.keyboard_mouse, prefs.keyboardMouseEnabled) { prefs.keyboardMouseEnabled = it }
         switch(R.id.swap_face_buttons, prefs.swapFaceButtons) { prefs.swapFaceButtons = it }
         switch(R.id.pad_flip_triggers, prefs.flipPadTriggers) { prefs.flipPadTriggers = it }
         switch(R.id.pad_tactical, prefs.tacticalPadLayout) { prefs.tacticalPadLayout = it }

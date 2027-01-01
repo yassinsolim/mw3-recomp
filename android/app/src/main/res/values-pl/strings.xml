@@ -309,6 +309,8 @@
     <string name="touch_controls_hint">Wył. służy do gry na kontrolerze i pozostaje wyłączone, dopóki znów tego nie włączysz: tutaj lub w menu gry, które na kontrolerze otwierasz, wciskając razem Select i Start, a dotykiem przyciskiem Menu w prawym górnym rogu.</string>
     <string name="use_gamepad">Używaj fizycznego kontrolera</string>
     <string name="gamepad_hint">Wyłącz, aby całkowicie ignorować kontrolery. Niektóre telefony zgłaszają akcesorium lub własne czujniki jako gamepad z niewyśrodkowaną gałką, przez co postać sama chodzi.</string>
+    <string name="keyboard_mouse">Klawiatura i mysz</string>
+    <string name="keyboard_mouse_hint">Graj na klawiaturze USB/Bluetooth (WASD, Spacja, Shift, R, C, Q, G) i myszy (kliknij, aby przechwycić celowanie; Esc zwalnia kursor).</string>
     <string name="swap_face_buttons">Zamień A/B i X/Y na kontrolerach</string>
     <string name="swap_face_buttons_hint">Dla kontrolerów z układem przycisków Nintendo. Przycisk, który kontroler wysyła jako A, działa jako B, a B jako A, X jako Y, a Y jako X – w grze i w menu tej aplikacji. Podpowiedzi przycisków wyświetlane przez grę nie są przerysowywane: podpowiedź pokazującą A naciska się teraz przyciskiem, który wcześniej był B.</string>
     <string name="pad_flip_triggers">Zamień bumpery i spusty (L1/R1 ↔ L2/R2)</string>

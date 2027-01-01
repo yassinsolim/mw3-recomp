@@ -309,6 +309,8 @@
     <string name="touch_controls_hint">Desactivado sirve para jugar con mando, y sigue así hasta que lo vuelvas a activar: aquí o en el menú del juego, que se abre con Select y Start a la vez en un mando, o con el botón Menú de arriba a la derecha en táctil.</string>
     <string name="use_gamepad">Usar un mando físico</string>
     <string name="gamepad_hint">Desactívalo para ignorar los mandos por completo. Algunos teléfonos detectan un accesorio, o sus propios sensores, como un mando con un stick descentrado, y el personaje camina solo.</string>
+    <string name="keyboard_mouse">Teclado y ratón</string>
+    <string name="keyboard_mouse_hint">Juega con teclado USB o Bluetooth (WASD, Espacio, Shift, R, C, Q, G) y ratón (haz clic para capturar la mira y pulsa Esc para soltarla).</string>
     <string name="swap_face_buttons">Intercambiar A/B y X/Y en los mandos</string>
     <string name="swap_face_buttons_hint">Para mandos con la disposición de botones de Nintendo. El botón que tu mando envía como A funciona como B y B como A, X como Y e Y como X, en el juego y en los menús de esta app. Los indicadores de botones del juego no se redibujan: un indicador que muestra A se pulsa ahora con el botón que antes era B.</string>
     <string name="pad_flip_triggers">Invertir gatillos y botones superiores (L1/R1 ↔ L2/R2)</string>

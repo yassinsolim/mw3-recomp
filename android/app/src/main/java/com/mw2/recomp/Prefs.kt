@@ -612,6 +612,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_GAMEPAD, true)
         set(value) = store.edit().putBoolean(KEY_GAMEPAD, value).apply()
 
+    /** Hardware Bluetooth/USB keyboard and Pointer Capture mouse input ([KeyboardMouseInput]). */
+    var keyboardMouseEnabled: Boolean
+        get() = store.getBoolean(KEY_KEYBOARD_MOUSE, true)
+        set(value) = store.edit().putBoolean(KEY_KEYBOARD_MOUSE, value).apply()
+
     /**
      * "Swap A/B and X/Y on controllers" (PadButtonSwap): the button a
      * controller sends as A acts as B and B as A, X as Y and Y as X, in the
@@ -1485,6 +1490,7 @@ class Prefs(context: Context) {
         private const val KEY_VOICE_LANGUAGE = "voiceLanguage"
         private const val KEY_TOUCH = "touchControls"
         private const val KEY_GAMEPAD = "gamepad"
+        private const val KEY_KEYBOARD_MOUSE = "keyboardMouse"
         private const val KEY_SWAP_FACE_BUTTONS = "swapFaceButtons"
         private const val KEY_FLIP_PAD_TRIGGERS = "flipPadTriggers"
         private const val KEY_TACTICAL_PAD_LAYOUT = "tacticalPadLayout"
