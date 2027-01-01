@@ -146,6 +146,39 @@ impl Stats {
         })
         .to_string()
     }
+
+    pub fn export_peaks(&self) -> crate::handoff::SavedStats {
+        let games = GAMES
+            .iter()
+            .zip(&self.games)
+            .map(|(&(title, _, _), counts)| crate::handoff::SavedGamePeaks {
+                title,
+                peak_today: counts.peak_today,
+                peak_yesterday: counts.peak_yesterday,
+            })
+            .collect();
+        crate::handoff::SavedStats {
+            day: self.day,
+            total_peak_today: self.total.peak_today,
+            total_peak_yesterday: self.total.peak_yesterday,
+            games,
+        }
+    }
+
+    pub fn import_peaks(&mut self, saved: &crate::handoff::SavedStats) {
+        if saved.day == i64::MIN {
+            return;
+        }
+        self.day = saved.day;
+        self.total.peak_today = saved.total_peak_today;
+        self.total.peak_yesterday = saved.total_peak_yesterday;
+        for g in &saved.games {
+            if let Some(idx) = slot(g.title) {
+                self.games[idx].peak_today = g.peak_today;
+                self.games[idx].peak_yesterday = g.peak_yesterday;
+            }
+        }
+    }
 }
 
 /// The rate limits of the page.

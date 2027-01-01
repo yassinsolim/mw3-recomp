@@ -52,6 +52,7 @@
 //! 127.0.0.1 unless told otherwise; MW2_RELAY_STATS_PORT says the same.
 
 mod directory;
+mod handoff;
 mod limits;
 mod lobbies;
 mod log;
@@ -116,12 +117,13 @@ struct Options {
     stats_port: u16,
     stats_address: Ipv4Addr,
     stats_every: u64,
+    handoff_file: Option<String>,
 }
 
 const USAGE: &str = "usage: mw2-relay [--port N] [--public | --password TEXT] [--max N] [--per-address N]
                  [--sessions-per-address N] [--rate N] [--total-rate N]
                  [--max-payload N] [--playlists [TITLE=]FILE]... [--no-playlists]
-                 [--log-file FILE]
+                 [--log-file FILE] [--handoff-file FILE]
                  [--status-port N] [--status-address ADDRESS]
                  [--perf-port N --perf-db FILE [--perf-address ADDRESS]]
                  [--stats-port N [--stats-address ADDRESS] [--stats-every SECONDS]]";
@@ -148,6 +150,7 @@ fn options() -> Option<Options> {
         stats_port: std::env::var("MW2_RELAY_STATS_PORT").ok().and_then(|port| port.parse().ok()).unwrap_or(0),
         stats_address: Ipv4Addr::LOCALHOST,
         stats_every: stats::EVERY.as_secs(),
+        handoff_file: std::env::var("MW2_RELAY_HANDOFF").ok().filter(|v| !v.is_empty()),
     };
     fn positive<Number: std::str::FromStr + Default + PartialEq>(value: &str) -> Option<Number> {
         value.parse().ok().filter(|number| *number != Number::default())
@@ -177,6 +180,7 @@ fn options() -> Option<Options> {
             }
             "--playlists" => options.playlists.push(value),
             "--log-file" => options.log_file = Some(value),
+            "--handoff-file" => options.handoff_file = Some(value),
             "--status-port" => options.status_port = value.parse().ok()?,
             "--status-address" => options.status_address = value.parse().ok()?,
             "--perf-port" => options.perf_port = value.parse().ok()?,
@@ -266,8 +270,13 @@ fn run(options: Options) -> Result<(), String> {
     }
     let playlists = playlists(&options.playlists, options.release_playlists)?;
 
-    let socket = UdpSocket::bind((Ipv4Addr::UNSPECIFIED, options.port))
-        .map_err(|error| format!("cannot listen on UDP port {}: {error}", options.port))?;
+    let inherited_socket = handoff::adopt_udp_socket();
+    let socket_inherited = inherited_socket.is_some();
+    let socket = match inherited_socket {
+        Some(sock) => sock,
+        None => UdpSocket::bind((Ipv4Addr::UNSPECIFIED, options.port))
+            .map_err(|error| format!("cannot listen on UDP port {}: {error}", options.port))?,
+    };
     socket.set_read_timeout(Some(WAIT)).map_err(|error| error.to_string())?;
     let receiving = socket.try_clone().map_err(|error| error.to_string())?;
     let mut status = None;
@@ -344,6 +353,22 @@ fn run(options: Options) -> Result<(), String> {
         all: Rate::of(options.total_rate),
     };
     let mut relay = Relay::new(socket, limits, playlists);
+    if let Some(path) = &options.handoff_file {
+        let now_ms = handoff::now_unix_ms();
+        if let Some(snapshot) = handoff::load_and_remove(std::path::Path::new(path), now_ms) {
+            let age_ms = now_ms.saturating_sub(snapshot.saved_at_ms);
+            let (restored_copies, restored_listings) =
+                relay.import_handoff(snapshot.keys, &snapshot.copies, &snapshot.listings, Instant::now());
+            if let (Some((stats, _)), Some(saved_stats)) = (&mut counts, &snapshot.stats) {
+                stats.import_peaks(saved_stats);
+            }
+            log!(
+                "handoff: restored {restored_copies} copies and {restored_listings} listings \
+                 (age {age_ms} ms, socket inherited={socket_inherited})"
+            );
+        }
+    }
+    handoff::notify_ready();
     let mut packet = vec![0; LARGEST];
     let mut swept = Instant::now();
     let mut looked = Instant::now();
@@ -374,6 +399,30 @@ fn run(options: Options) -> Result<(), String> {
             if let Ok(mut held) = published.lock() {
                 *held = stats.json();
             }
+        }
+    }
+    if let Some(path) = &options.handoff_file {
+        let now = Instant::now();
+        let (keys, copies, listings) = relay.export_handoff(now);
+        let copy_count = copies.len();
+        let listing_count = listings.len();
+        let snapshot = handoff::Snapshot {
+            saved_at_ms: handoff::now_unix_ms(),
+            keys,
+            copies,
+            listings,
+            stats: counts.as_ref().map(|(stats, _)| stats.export_peaks()),
+        };
+        match handoff::save_file(std::path::Path::new(path), &snapshot) {
+            Ok(()) => match handoff::store_udp_socket(&receiving) {
+                Ok(stored) => log!(
+                    "handoff: saved {copy_count} copies and {listing_count} listings (socket stored={stored})"
+                ),
+                Err(why) => log!(
+                    "handoff: saved {copy_count} copies and {listing_count} listings (socket store failed: {why})"
+                ),
+            },
+            Err(why) => log!("handoff: save failed: {why}"),
         }
     }
     log!("stopped");

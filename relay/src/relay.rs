@@ -1,6 +1,7 @@
 //! Who is connected, and what each packet does.
 
 use crate::directory::{Directory, Listing, Realm, Tally, Wanted};
+use crate::handoff::{SavedCopy, SavedListing};
 use crate::limits::{About, Bucket, Quiet, Rate};
 use crate::lobbies;
 use crate::log::log;
@@ -198,6 +199,128 @@ impl Relay {
             quiet: Quiet::new(now),
             packet: Vec::new(),
         }
+    }
+
+    /// Exports live SipHash keys, connected copies, and active matchmaking
+    /// listings for a zero-kick restart handoff.
+    pub fn export_handoff(&self, now: Instant) -> ((u64, u64), Vec<SavedCopy>, Vec<SavedListing>) {
+        let copies = self
+            .copies
+            .values()
+            .map(|c| SavedCopy {
+                address: c.address,
+                id: c.id,
+                token: c.token,
+                title: c.realm.title,
+                version: c.realm.version,
+                idle_ms: u64::try_from(now.saturating_duration_since(c.heard).as_millis()).unwrap_or(u64::MAX),
+            })
+            .collect();
+        let listings = self
+            .directory
+            .listings()
+            .iter()
+            .map(|(&host, l)| SavedListing {
+                host,
+                sequence: self.directory.sequence(host),
+                title: l.realm.title,
+                version: l.realm.version,
+                rtt: l.rtt,
+                session: l.session,
+                open_public: l.open_public,
+                open_private: l.open_private,
+                filled_public: l.filled_public,
+                filled_private: l.filled_private,
+                attributes: l.attributes.clone(),
+            })
+            .collect();
+        (self.keys, copies, listings)
+    }
+
+    /// Restores SipHash keys, connected copies, and active listings from a
+    /// graceful restart handoff. Enforces current limits (`most`, `per_address`)
+    /// and skips expired copies. Returns `(restored_copies, restored_listings)`.
+    pub fn import_handoff(
+        &mut self,
+        keys: (u64, u64),
+        copies: &[SavedCopy],
+        listings: &[SavedListing],
+        now: Instant,
+    ) -> (usize, usize) {
+        self.keys = keys;
+        let max_idle_ms = u64::from(FORGET_AFTER_SECONDS) * 1000;
+        let half = self.limits.all.part(2.0);
+        let mut restored_copies = 0;
+
+        for saved in copies {
+            if self.copies.len() >= self.limits.most {
+                break;
+            }
+            if saved.id == 0 || (saved.id & !ID_MASK) != 0 || saved.idle_ms >= max_idle_ms {
+                continue;
+            }
+            if self.copies.contains_key(&saved.address) || self.ids.contains_key(&saved.id) {
+                continue;
+            }
+            let from_ip = self.copies.values().filter(|c| c.address.ip() == saved.address.ip()).count();
+            if from_ip >= self.limits.per_address {
+                continue;
+            }
+            let expected_token = self.token_of(saved.address);
+            if saved.token != expected_token {
+                continue;
+            }
+            let heard = now.checked_sub(Duration::from_millis(saved.idle_ms)).unwrap_or(now);
+            let copy = GameCopy {
+                address: saved.address,
+                id: saved.id,
+                token: expected_token,
+                realm: Realm { title: saved.title, version: saved.version },
+                heard,
+                searched: None,
+                browsed: None,
+                entered: None,
+                packets: Bucket::full(self.limits.copy, now),
+                adverts: Bucket::full(ADVERTS, now),
+            };
+            self.copies.insert(saved.address, copy);
+            self.ids.insert(saved.id, saved.address);
+            self.shares.entry(*saved.address.ip()).or_insert_with(|| Bucket::full(half, now));
+            restored_copies += 1;
+        }
+
+        let mut restored_listings = 0;
+        for saved in listings {
+            let Some(&addr) = self.ids.get(&saved.host) else {
+                continue;
+            };
+            let listed_from_ip = self
+                .directory
+                .listings()
+                .keys()
+                .filter(|host| self.ids.get(host).is_some_and(|a| a.ip() == addr.ip()))
+                .count();
+            if listed_from_ip >= self.limits.sessions_per_address {
+                continue;
+            }
+            self.directory.restore(
+                saved.host,
+                saved.sequence,
+                Listing {
+                    realm: Realm { title: saved.title, version: saved.version },
+                    rtt: saved.rtt,
+                    session: saved.session,
+                    open_public: saved.open_public,
+                    open_private: saved.open_private,
+                    filled_public: saved.filled_public,
+                    filled_private: saved.filled_private,
+                    attributes: saved.attributes.clone(),
+                },
+            );
+            restored_listings += 1;
+        }
+
+        (restored_copies, restored_listings)
     }
 
     pub fn heard(&mut self, packet: &[u8], from: SocketAddrV4) {
