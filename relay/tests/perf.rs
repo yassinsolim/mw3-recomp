@@ -37,9 +37,11 @@ impl Relay {
             .unwrap();
         let relay = Relay { child, perf: port + 1, stats: port + 2, file };
         let started = Instant::now();
-        while TcpStream::connect(("127.0.0.1", relay.perf)).is_err() {
-            assert!(started.elapsed() < Duration::from_secs(10), "the relay does not take reports");
-            thread::sleep(Duration::from_millis(50));
+        for port in [relay.perf, relay.stats] {
+            while TcpStream::connect(("127.0.0.1", port)).is_err() {
+                assert!(started.elapsed() < Duration::from_secs(10), "the relay does not answer on port {port}");
+                thread::sleep(Duration::from_millis(50));
+            }
         }
         relay
     }
