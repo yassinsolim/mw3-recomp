@@ -54,7 +54,7 @@ class SettingsActivity : PadActivity() {
     )
 
     /** The power modes' buttons, in PowerMode's order. */
-    private val powerButtons = intArrayOf(R.id.power_balanced, R.id.power_saver, R.id.power_performance)
+    private val powerButtons = intArrayOf(R.id.power_balanced, R.id.power_saver, R.id.power_performance, R.id.power_quiet_60)
 
     /** The limits the frame-rate slider stops at after Auto (Prefs.fpsLimits), as last shown. */
     private var fpsStops: List<Int> = emptyList()
@@ -778,6 +778,8 @@ class SettingsActivity : PadActivity() {
         }
         nameButton(R.id.power_balanced, getString(R.string.power_balanced),
             getString(R.string.power_balanced_line, PowerMode.MENU_LIMIT))
+        nameButton(R.id.power_quiet_60, getString(R.string.power_quiet_60),
+            getString(R.string.power_quiet_60_line, PowerMode.BALANCED_LIMIT, PowerMode.SAVER_SCENE))
         nameButton(R.id.power_saver, getString(R.string.power_saver),
             getString(R.string.power_saver_line, prefs.saverLimit))
         nameButton(R.id.power_performance, getString(R.string.power_performance), getString(R.string.power_performance_line))

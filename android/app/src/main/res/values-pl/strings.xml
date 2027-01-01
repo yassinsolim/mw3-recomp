@@ -239,6 +239,8 @@
     <string name="section_power_mode">Tryb zasilania</string>
     <string name="power_balanced">Zrównoważony</string>
     <string name="power_balanced_line">60 klatek na sekundę, gdy limit FPS to Auto; menu w %1$d</string>
+    <string name="power_quiet_60">Ciche 60</string>
+    <string name="power_quiet_60_line">Maksymalnie %1$d FPS ze sceną 3D %2$d%% i ostrym HUD-em dla niższych temperatur i cichszej pracy</string>
     <string name="power_saver">Oszczędzanie baterii</string>
     <string name="power_saver_line">Najwyżej %1$d klatek na sekundę i mniejsza scena 3D: dłuższa gra i mniej ciepła</string>
     <string name="power_performance">Wydajność</string>

@@ -239,6 +239,8 @@
     <string name="section_power_mode">Güç modu</string>
     <string name="power_balanced">Dengeli</string>
     <string name="power_balanced_line">FPS sınırı Otomatik iken saniyede 60 kare; menüler %1$d kare</string>
+    <string name="power_quiet_60">Sessiz 60</string>
+    <string name="power_quiet_60_line">En fazla %1$d FPS, %2$d%% 3B sahne ve keskin arayüzle daha serin ve sessiz oyun</string>
     <string name="power_saver">Pil tasarrufu</string>
     <string name="power_saver_line">Saniyede en fazla %1$d kare ve daha küçük bir 3D sahne: daha uzun oyun, daha az ısı</string>
     <string name="power_performance">Performans</string>

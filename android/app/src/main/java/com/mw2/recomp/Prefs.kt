@@ -327,8 +327,8 @@ class Prefs(context: Context) {
 
     /** How much of the battery a run may use (PowerMode). No part of a preset. */
     var powerMode: Int
-        get() = store.getInt(KEY_POWER_MODE, PowerMode.BALANCED).coerceIn(PowerMode.BALANCED, PowerMode.PERFORMANCE)
-        set(value) = store.edit().putInt(KEY_POWER_MODE, value).apply()
+        get() = store.getInt(KEY_POWER_MODE, PowerMode.BALANCED).coerceIn(PowerMode.BALANCED, PowerMode.QUIET_60)
+        set(value) = store.edit().putInt(KEY_POWER_MODE, value.coerceIn(PowerMode.BALANCED, PowerMode.QUIET_60)).apply()
 
     /**
      * Whether the cap is the runtime's to lower (MW2_FPS_AUTO): the player

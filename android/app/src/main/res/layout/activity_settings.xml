@@ -152,6 +152,14 @@
                         android:textColor="#E4E9EE" />
 
                     <RadioButton
+                        android:id="@+id/power_quiet_60"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingTop="6dp"
+                        android:paddingBottom="6dp"
+                        android:textColor="#E4E9EE" />
+
+                    <RadioButton
                         android:id="@+id/power_saver"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"

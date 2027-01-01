@@ -269,6 +269,8 @@
     <string name="section_power_mode">Power mode</string>
     <string name="power_balanced">Balanced</string>
     <string name="power_balanced_line">60 frames a second where the FPS limit is Auto; menus are drawn at %1$d</string>
+    <string name="power_quiet_60">Quiet 60</string>
+    <string name="power_quiet_60_line">At most %1$d frames a second with a %2$d%% 3D scene and sharp HUD, for cool, quiet play</string>
     <string name="power_saver">Battery saver</string>
     <string name="power_saver_line">At most %1$d frames a second and a smaller 3D scene, for longer play and less heat</string>
     <string name="power_performance">Performance</string>
