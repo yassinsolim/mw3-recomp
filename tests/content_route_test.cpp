@@ -47,6 +47,14 @@ int main()
     // Not markers: no number, another ending, a name that only begins like one.
     assert(PackOf({ "dlc.id", "dlc1.idx", "dlcx1.id", "mp_dam.ff", "dlc123.id" }).kind == Kind::Unknown);
     assert(PackOf({}).kind == Kind::Unknown);
+    // The marker's number is one or two digits: one to ten of the packs and
+    // the compatibility packs, twelve of nothing a marker says (a name with
+    // three digits is not the marker).
+    assert((PackOf({ "DLC0.ID" }) == Pack{ Kind::MapPack, 0 }));
+    assert((PackOf({ "dlc12.id" }) == Pack{ Kind::MapPack, 12 }));
+    assert(PackOf({ "dlc100.id" }).kind == Kind::Unknown);
+    assert((PackOf({ "dlccompat100.id" }) == Pack{ Kind::CompatibilityPack, 0 }) == false);
+    assert(PackOf({ "dlccompat100.id" }).kind == Kind::Unknown);
 
     const Candidate install1{ { Kind::InstallDisc, 1 } }, install2{ { Kind::InstallDisc, 2 } };
     const Candidate havoc{ { Kind::MapPack, 2 } }, compat3{ { Kind::CompatibilityPack, 3 } };
@@ -114,6 +122,20 @@ int main()
     }
 
     assert(NameOf(compat3.pack) == "Compatibility Pack 3");
+    // The names of the other kinds, with the number the marker says.
+    assert(NameOf({ Kind::InstallDisc, 1 }) == "the install disc's package 1");
+    assert(NameOf({ Kind::MapPack, 2 }) == "a map pack (dlc2.id)");
+    assert(NameOf({ Kind::SeasonPass, 0 }) == "the Season Pass");
+    assert(NameOf({ Kind::Bonus, 4 }) == "a bonus item (mdlc4.id)");
+    assert(NameOf(unknown.pack) == "no pack this game knows");
+
+    // Two of the season pass, which has one pack between them: the same
+    // version, of which one is given.
+    {
+        const Candidate pass2{ { Kind::SeasonPass, 0 } };
+        const auto verdicts = Route({ pass, pass2 }, true);
+        assert(verdicts[0] == Verdict::Given && verdicts[1] == Verdict::OlderCopy);
+    }
     std::printf("content_route_test: ok\n");
     return 0;
 }
