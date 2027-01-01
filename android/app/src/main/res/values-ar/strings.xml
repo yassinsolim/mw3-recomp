@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">الإيقاف مخصص للعب بوحدة تحكم، ويبقى مفعّلًا حتى تعيد التشغيل: هنا، أو من قائمة اللعبة التي تُفتح بالضغط على Select وStart معًا في وحدة التحكم، أو بزر القائمة أعلى اليمين باللمس.</string>
     <string name="use_gamepad">استخدام يد تحكم فعلية</string>
     <string name="gamepad_hint">أوقف هذا لتجاهل وحدات التحكم تمامًا. بعض الهواتف تُعرّف ملحقًا أو مستشعراتها الخاصة كذراع تحكم بعصا غير متمركزة، فتجعل الشخصية تمشي وحدها.</string>
+    <string name="keyboard_mouse">لوحة المفاتيح والفأرة</string>
+    <string name="keyboard_mouse_hint">العب بلوحة مفاتيح USB أو Bluetooth (WASD, Space, Shift, R, C, Q, G) وفأرة (انقر للتصويب و Esc للتحرير).</string>
     <string name="swap_face_buttons">تبديل A/B و X/Y في وحدات التحكم</string>
     <string name="swap_face_buttons_hint">لوحدات التحكم ذات ترتيب أزرار نينتندو. الزر الذي ترسله وحدة التحكم على أنه A يعمل كـ B و B كـ A، و X كـ Y و Y كـ X، في اللعبة وفي قوائم هذا التطبيق. تلميحات الأزرار التي تعرضها اللعبة لا يُعاد رسمها: التلميح الذي يُظهر A يُضغط الآن بالزر الذي كان B.</string>
     <string name="vibration">الاهتزاز</string>

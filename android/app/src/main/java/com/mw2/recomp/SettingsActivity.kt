@@ -396,6 +396,7 @@ class SettingsActivity : PadActivity() {
             }
         }
         switch(R.id.gamepad, prefs.gamepadEnabled) { prefs.gamepadEnabled = it }
+        switch(R.id.keyboard_mouse, prefs.keyboardMouseEnabled) { prefs.keyboardMouseEnabled = it }
         switch(R.id.swap_face_buttons, prefs.swapFaceButtons) { prefs.swapFaceButtons = it }
         switch(R.id.lan_accept, prefs.lanAccept) { prefs.lanAccept = it }
         val lanIface: EditText = findViewById(R.id.lan_iface)

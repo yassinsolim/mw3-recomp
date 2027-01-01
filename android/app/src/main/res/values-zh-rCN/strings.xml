@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">“关”适合用手柄游玩，关闭后会一直保持，直到再次开启：可在此处，或在游戏菜单中开启。手柄上同时按 Select 和 Start 打开菜单，触屏则点右上角的“菜单”按钮。</string>
     <string name="use_gamepad">使用实体手柄</string>
     <string name="gamepad_hint">关闭后将完全忽略手柄。有些手机会把配件或自身传感器识别为摇杆未居中的手柄，导致角色自己走动。</string>
+    <string name="keyboard_mouse">键盘与鼠标</string>
+    <string name="keyboard_mouse_hint">使用 USB 或蓝牙键盘（WASD、空格、Shift、R、C、Q、G）与鼠标游玩（点击画面锁定准星，按 Esc 释放）。</string>
     <string name="swap_face_buttons">交换手柄的 A/B 和 X/Y</string>
     <string name="swap_face_buttons_hint">适用于任天堂按键布局的手柄。手柄发送为 A 的按键将作为 B 使用，B 作为 A，X 作为 Y，Y 作为 X，在游戏内和本应用的菜单中均生效。游戏内的按键提示不会重绘：显示 A 的提示现在要用原来是 B 的按键来按。</string>
     <string name="vibration">振动</string>

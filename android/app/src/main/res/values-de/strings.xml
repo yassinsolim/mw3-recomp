@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">Aus ist zum Spielen mit Controller und bleibt aus, bis es wieder eingeschaltet wird: hier oder im Menü des Spiels, das sich am Controller mit Select und Start zusammen und per Touch mit der Menü-Taste oben rechts öffnet.</string>
     <string name="use_gamepad">Echten Controller verwenden</string>
     <string name="gamepad_hint">Schalte das aus, um Controller komplett zu ignorieren. Manche Handys melden ein Zubehör oder ihre eigenen Sensoren als Gamepad mit nicht zentriertem Stick, wodurch die Figur von selbst läuft.</string>
+    <string name="keyboard_mouse">Tastatur und Maus</string>
+    <string name="keyboard_mouse_hint">Mit USB- oder Bluetooth-Tastatur (WASD, Leertaste, Shift, R, C, Q, G) und Maus spielen (Klick fängt den Zeiger, Esc gibt ihn frei).</string>
     <string name="swap_face_buttons">A/B und X/Y bei Controllern tauschen</string>
     <string name="swap_face_buttons_hint">Für Controller mit Nintendo-Tastenbelegung. Die Taste, die dein Controller als A meldet, wirkt als B und B als A, X als Y und Y als X – im Spiel und in den Menüs dieser App. Die Tastenhinweise des Spiels werden nicht neu gezeichnet: Ein Hinweis, der A zeigt, wird jetzt mit der Taste gedrückt, die vorher B war.</string>
     <string name="vibration">Vibration</string>

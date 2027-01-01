@@ -339,6 +339,8 @@
     <string name="touch_controls_hint">Off is for playing with a controller, and stays off until it is turned on again: here, or in the game\'s menu, which Select and Start together open on a controller and the Menu button at the top right opens by touch.</string>
     <string name="use_gamepad">Use a physical controller</string>
     <string name="gamepad_hint">Turn this off to ignore controllers entirely. Some phones report an accessory, or their own sensors, as a gamepad with a stick that is not centred, which makes the character walk on its own.</string>
+    <string name="keyboard_mouse">Keyboard and mouse</string>
+    <string name="keyboard_mouse_hint">Play with a USB or Bluetooth keyboard (WASD, Space, Shift, R, C, Q, G) and mouse (click the game to capture aim; press Esc to release).</string>
     <string name="swap_face_buttons">Swap A/B and X/Y on controllers</string>
     <string name="swap_face_buttons_hint">For controllers lettered the Nintendo way. The button your controller sends as A works as B and B as A, X as Y and Y as X, in the game and in this app\'s menus. The game\'s own button prompts are not redrawn: a prompt that shows A is now pressed with the button that was B.</string>
     <string name="vibration">Vibration</string>

@@ -861,6 +861,19 @@
                     android:text="@string/gamepad_hint" />
 
                 <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/keyboard_mouse"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/keyboard_mouse" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/keyboard_mouse_hint" />
+
+                <androidx.appcompat.widget.SwitchCompat
                     android:id="@+id/swap_face_buttons"
                     style="@style/SettingSwitch"
                     android:layout_width="match_parent"

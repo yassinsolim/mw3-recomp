@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">「オフ」はコントローラーで遊ぶ場合用で、再びオンにするまでオフのままです。オンにするにはここか、ゲームのメニューで行います。メニューはコントローラーではSelectとStartの同時押し、タッチでは右上の「メニュー」ボタンで開きます。</string>
     <string name="use_gamepad">コントローラーを使う</string>
     <string name="gamepad_hint">オフにするとコントローラーを完全に無視します。端末によっては、アクセサリや内蔵センサーをスティックが中央にないゲームパッドとして認識し、キャラクターが勝手に歩いてしまうことがあります。</string>
+    <string name="keyboard_mouse">キーボードとマウス</string>
+    <string name="keyboard_mouse_hint">USB/Bluetoothキーボード(WASD/Space/Shift/R/C/Q/G)とマウスでプレイ(クリックでポインター固定、Escで解除)。</string>
     <string name="swap_face_buttons">コントローラーのA/BとX/Yを入れ替える</string>
     <string name="swap_face_buttons_hint">任天堂配列のコントローラー向けです。コントローラーがAとして送るボタンがB、BがA、XがY、YがXとして働きます（ゲーム内とこのアプリのメニュー）。ゲーム内のボタン表示は描き直されません。Aと表示される操作は、これまでBだったボタンで行います。</string>
     <string name="vibration">振動</string>

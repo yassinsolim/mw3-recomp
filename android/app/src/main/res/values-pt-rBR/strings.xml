@@ -307,6 +307,8 @@
     <string name="touch_controls_hint">Desligado é para jogar com controle, e continua desligado até ser ativado de novo: aqui ou no menu do jogo, que abre com Select e Start juntos no controle ou com o botão Menu no canto superior direito pelo toque.</string>
     <string name="use_gamepad">Usar um controle físico</string>
     <string name="gamepad_hint">Desative para ignorar controles totalmente. Alguns celulares informam um acessório, ou os próprios sensores, como um gamepad com analógico fora do centro, o que faz o personagem andar sozinho.</string>
+    <string name="keyboard_mouse">Teclado e mouse</string>
+    <string name="keyboard_mouse_hint">Jogue com teclado USB ou Bluetooth (WASD, Espaço, Shift, R, C, Q, G) e mouse (clique para capturar a mira; Esc libera o cursor).</string>
     <string name="swap_face_buttons">Trocar A/B e X/Y nos controles</string>
     <string name="swap_face_buttons_hint">Para controles com a disposição de botões da Nintendo. O botão que o seu controle envia como A funciona como B e B como A, X como Y e Y como X, no jogo e nos menus deste app. As indicações de botões mostradas pelo jogo não são redesenhadas: uma indicação que mostra A agora é pressionada com o botão que antes era B.</string>
     <string name="vibration">Vibração</string>
