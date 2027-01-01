@@ -2235,8 +2235,6 @@
 #define T_D3D_Present          82145CC8
 // MW2's sub_820B9800, matched once with its size (180 bytes).
 #define T_D3D_ArenaWait        82135BA8
-// The campaign's sub_825AF918 but for its addresses (swap_wait.cpp).
-#define T_R_SwapsDone          826140D0
 // The two routines every shader the title loads goes through
 // (shader_preload.cpp), which Modern Warfare 3's campaign has the same:
 // sub_82132B28 is its sub_820984F0 instruction for instruction (a leaf of
@@ -2420,11 +2418,6 @@
 // (device, position, sequence): Black Ops III's, matched once with its size
 // (152 bytes); the first load is [device+10896].
 #define T_D3D_ArenaWait        824A5938
-// Whether every present has been shown (swap_wait.cpp): 1 where the device's
-// presents made less its presents shown (sub_824B4AA8, device+16776 less
-// device+16784) is 0. The predicate the back end (sub_825AF978) gives the
-// wait for jobs after a present, as Black Ops III's does.
-#define T_R_SwapsDone          825AF918
 // The two routines every shader the title loads goes through
 // (shader_preload.cpp), as the multiplayer's above: Modern Warfare 3's
 // campaign's sub_820984F0 (a leaf of fourteen instructions, the same) and
