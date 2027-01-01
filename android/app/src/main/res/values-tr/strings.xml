@@ -407,6 +407,10 @@
         <item>Kıdemli</item>
     </string-array>
     <string name="bots_against_players">Tüm botlar oyunculara karşı</string>
+    <string name="bot_class">Bot sınıfları: %1$s</string>
+    <string name="bot_class_all">Tüm sınıflar</string>
+    <string name="bot_class_no_shield">Kalkan hariç</string>
+    <string name="bot_class_number">Sınıf %1$d</string>
     <string name="bot_backfill">Boş çevrimiçi lobileri botlarla doldur</string>
     <string name="bot_backfill_hint">Herkese açık bir maça ev sahipliği yaptığında yaklaşık 12 saniye içinde çok az oyuncu katılırsa, sıradan adlı bilgisayar oyuncuları maçı doldurur ve maç başlar. Katılan her oyuncu için biri ayrılır, bir oyuncu ayrılınca geri gelir. Rütbe ve kilit açmalar oyunun verdiği gibi kalır. Oyun bir sonraki başlatıldığında geçerli olur.</string>
     <string name="bot_backfill_players">%1$d oyuncuya kadar doldur</string>

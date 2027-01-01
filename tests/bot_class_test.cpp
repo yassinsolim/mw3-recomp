@@ -96,6 +96,37 @@ int main()
         Check(bots::IsClassLine(line) && bots::ParseClass(line + 5, 1) == 1, "bots class alone keeps the setting");
     }
 
+    // 5-bit class pools: exclusions (!5 / no-shield), comma lists and ranges.
+    Check(bots::ParseClassPool("no-shield", bots::kAllClasses) == bots::kNoRiotShield, "no-shield excludes class 5");
+    Check(bots::ParseClassPool("NoShield", bots::kAllClasses) == bots::kNoRiotShield, "NoShield is case-insensitive");
+    Check(bots::ParseClassPool("no-riot", bots::kAllClasses) == bots::kNoRiotShield, "no-riot excludes class 5");
+    Check(bots::ParseClassPool("!5", bots::kAllClasses) == bots::kNoRiotShield, "!5 excludes class 5");
+    Check(bots::ParseClassPool("1-4", bots::kAllClasses) == bots::kNoRiotShield, "1-4 selects classes 1..4");
+    Check(bots::ParseClassPool("1,2,4", bots::kAllClasses) == 0x0Bu, "1,2,4 sets bits 0,1,3");
+    Check(bots::ParseClassPool("1-5,!5", bots::kAllClasses) == bots::kNoRiotShield, "1-5,!5 clears bit 4");
+    Check(bots::ParseClassPool("!3,!5", bots::kAllClasses) == 0x0Bu, "!3,!5 leaves 1,2,4");
+    Check(bots::ParseClassPool("4", bots::kAllClasses) == 0x08u, "single class 4 sets bit 3");
+    Check(bots::SingleClass(0x08u) == 3, "SingleClass(0x08) == 3");
+    Check(bots::SingleClass(bots::kNoRiotShield) == bots::kAnyClass, "SingleClass(4-class pool) == kAnyClass");
+    Check(bots::CountPool(bots::kNoRiotShield) == 4, "CountPool(kNoRiotShield) == 4");
+    for (const char* allWord : { "0", "random", "any", "off", "all", " ALL\n" })
+        Check(bots::ParseClassPool(allWord, bots::kNoRiotShield) == bots::kAllClasses,
+              std::string("all-pool word ") + allWord);
+    // Invalid or empty pools keep the fallback.
+    for (const char* bad : { "", " ", "!1-5", "5-1", "1,", ",2", "1-6", "!0", "1x", "sniper" })
+        Check(bots::ParseClassPool(bad, 0x0Bu) == 0x0Bu, std::string("bad pool keeps fallback: ") + bad);
+    Check(bots::ParseClassPool(nullptr, 0x0Bu) == 0x0Bu, "null pool keeps fallback");
+
+    // ChooseFromPool never returns an excluded class and covers every allowed class.
+    bool seen[bots::kDefaultClasses]{};
+    for (int draw = -20; draw < 40; ++draw) {
+        const int picked = bots::ChooseFromPool(bots::kNoRiotShield, draw);
+        Check(picked >= 0 && picked < 4, "kNoRiotShield never picks class 5 (index 4)");
+        seen[picked] = true;
+    }
+    Check(seen[0] && seen[1] && seen[2] && seen[3] && !seen[4], "kNoRiotShield covers classes 1..4 only");
+    Check(bots::ChooseFromPool(0, 3) == 3, "empty mask falls back to all five classes");
+
     if (g_failures) {
         std::printf("%d check(s) failed\n", g_failures);
         return 1;

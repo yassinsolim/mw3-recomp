@@ -191,6 +191,13 @@ enum class Title(val library: String, val executable: String) {
          */
         val hasBotBackfill: Boolean = hasBots && !isBo1 && !isBo2
 
+        /**
+         * Whether bots pick from the five default classes in `runtime/bots.cpp`
+         * (`MW2_BOT_CLASS`): Modern Warfare 2, Modern Warfare 3, Call of Duty 4
+         * and World at War (`aw_bots.cpp` and `bo1_bots.cpp` manage their own).
+         */
+        val hasBotClasses: Boolean = hasBots && !isAw && !isBo1 && !isBo2
+
         /** Modern Warfare 2, either version of it. */
         val isMw2: Boolean = !isMw3 && !isCod4 && !isAw && !isBo3 && !isWaw && !isBo1 && !isBo2
 

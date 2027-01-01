@@ -443,6 +443,17 @@
         <item>Veteran</item>
     </string-array>
     <string name="bots_against_players">All bots against the players</string>
+    <string name="bot_class">Bot classes: %1$s</string>
+    <string name="bot_class_all">All classes</string>
+    <string name="bot_class_no_shield">No Riot Shield</string>
+    <string name="bot_class_number">Class %1$d</string>
+    <string-array name="bot_classes_mw2" translatable="false">
+        <item>Grenadier</item>
+        <item>First Recon</item>
+        <item>Overwatch</item>
+        <item>Scout Sniper</item>
+        <item>Riot Control</item>
+    </string-array>
     <string name="bot_backfill">Backfill empty online lobbies with bots</string>
     <string name="bot_backfill_hint">When you host a public match and too few players join within about 12 seconds, computer players with ordinary-looking names fill it and the match starts. One leaves for every player who joins, and comes back when a player leaves. Rank and unlocks stay as the game gives them. Takes effect the next time the game starts.</string>
     <string name="bot_backfill_players">Fill up to %1$d players</string>

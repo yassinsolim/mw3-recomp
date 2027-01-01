@@ -1239,6 +1239,11 @@ class Prefs(context: Context) {
         get() = store.getBoolean(KEY_BOTS_AGAINST_PLAYERS, false)
         set(value) = store.edit().putBoolean(KEY_BOTS_AGAINST_PLAYERS, value).apply()
 
+    /** Which default classes bots may draw from (`MW2_BOT_CLASS`, [BotClassPool]). */
+    var botClass: String
+        get() = BotClassPool.normalize(store.getString(KEY_BOT_CLASS, null), Title.isMw2)
+        set(value) = store.edit().putString(KEY_BOT_CLASS, BotClassPool.normalize(value, Title.isMw2)).apply()
+
     /** Bots in a public lobby this device hosts and nobody joins, and how many players they fill it up to (BotBackfill). */
     var botBackfill: Boolean
         get() = store.getBoolean(KEY_BOT_BACKFILL, true)
@@ -1555,6 +1560,7 @@ class Prefs(context: Context) {
         private const val KEY_BOT_COUNT = "botCount"
         private const val KEY_BOT_SKILL = "botSkill"
         private const val KEY_BOTS_AGAINST_PLAYERS = "botsAgainstPlayers"
+        private const val KEY_BOT_CLASS = "botClass"
         private const val KEY_BOT_BACKFILL = "botBackfill"
         private const val KEY_BOT_BACKFILL_PLAYERS = "botBackfillPlayers"
         private const val KEY_MAP_VOTE = "mapVote"

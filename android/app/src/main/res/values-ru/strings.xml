@@ -407,6 +407,10 @@
         <item>Ветеран</item>
     </string-array>
     <string name="bots_against_players">Все боты против игроков</string>
+    <string name="bot_class">Классы ботов: %1$s</string>
+    <string name="bot_class_all">Все классы</string>
+    <string name="bot_class_no_shield">Без щита</string>
+    <string name="bot_class_number">Класс %1$d</string>
     <string name="bot_backfill">Заполнять пустые онлайн-лобби ботами</string>
     <string name="bot_backfill_hint">Если вы хост открытого матча и примерно за 12 секунд вошло слишком мало игроков, его заполняют компьютерные игроки с обычными именами, и матч начинается. За каждого вошедшего игрока один из них уходит и возвращается, когда игрок выходит. Ранг и разблокировки остаются такими, какими их даёт игра. Вступает в силу при следующем запуске игры.</string>
     <string name="bot_backfill_players">Заполнять до %1$d игроков</string>

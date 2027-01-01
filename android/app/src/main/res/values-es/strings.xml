@@ -407,6 +407,10 @@
         <item>Veterano</item>
     </string-array>
     <string name="bots_against_players">Todos los bots contra los jugadores</string>
+    <string name="bot_class">Clases de bots: %1$s</string>
+    <string name="bot_class_all">Todas las clases</string>
+    <string name="bot_class_no_shield">Sin escudo antidisturbios</string>
+    <string name="bot_class_number">Clase %1$d</string>
     <string name="bot_backfill">Rellenar con bots las salas en línea vacías</string>
     <string name="bot_backfill_hint">Cuando eres anfitrión de una partida pública y en unos 12 segundos se unen muy pocos jugadores, jugadores del ordenador con nombres corrientes la rellenan y la partida empieza. Uno se va por cada jugador que se une y vuelve cuando un jugador se va. El rango y los desbloqueos siguen siendo los que da el juego. Se aplica la próxima vez que se inicie el juego.</string>
     <string name="bot_backfill_players">Rellenar hasta %1$d jugadores</string>

@@ -1411,6 +1411,38 @@ class MainActivity : PadActivity() {
         skill.setOnSeekBarChangeListener(changed)
         against.setOnCheckedChangeListener { _, on -> prefs.botsAgainstPlayers = on }
 
+        if (Title.hasBotClasses) {
+            view.findViewById<android.view.View>(R.id.bot_class_group).visibility = android.view.View.VISIBLE
+            val classLabel: TextView = view.findViewById(R.id.bot_class_label)
+            val classBar: android.widget.SeekBar = view.findViewById(R.id.bot_class)
+            val stops = BotClassPool.stops(Title.isMw2)
+            val mw2Names = resources.getStringArray(R.array.bot_classes_mw2)
+            fun classText(place: Int): String {
+                val code = stops[place]
+                val name = when (code) {
+                    BotClassPool.NO_RIOT_SHIELD -> getString(R.string.bot_class_no_shield)
+                    BotClassPool.ALL -> getString(R.string.bot_class_all)
+                    else -> {
+                        val number = code.toIntOrNull() ?: 1
+                        if (Title.isMw2 && number in 1..mw2Names.size) "$number · ${mw2Names[number - 1]}"
+                        else getString(R.string.bot_class_number, number)
+                    }
+                }
+                return getString(R.string.bot_class, name)
+            }
+            classBar.max = stops.size - 1
+            classBar.progress = BotClassPool.place(prefs.botClass, Title.isMw2)
+            classLabel.text = classText(classBar.progress)
+            classBar.setOnSeekBarChangeListener(object : android.widget.SeekBar.OnSeekBarChangeListener {
+                override fun onProgressChanged(bar: android.widget.SeekBar, value: Int, fromUser: Boolean) {
+                    classLabel.text = classText(value)
+                    if (fromUser) prefs.botClass = stops[value]
+                }
+                override fun onStartTrackingTouch(bar: android.widget.SeekBar) = Unit
+                override fun onStopTrackingTouch(bar: android.widget.SeekBar) = Unit
+            })
+        }
+
         PadScreens.dialog(this)
             .setTitle(R.string.bots_title)
             .setView(view)

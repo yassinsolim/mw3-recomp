@@ -407,6 +407,10 @@
         <item>Weteran</item>
     </string-array>
     <string name="bots_against_players">Wszystkie boty przeciwko graczom</string>
+    <string name="bot_class">Klasy botów: %1$s</string>
+    <string name="bot_class_all">Wszystkie klasy</string>
+    <string name="bot_class_no_shield">Bez tarczy taktycznej</string>
+    <string name="bot_class_number">Klasa %1$d</string>
     <string name="bot_backfill">Uzupełniaj puste poczekalnie online botami</string>
     <string name="bot_backfill_hint">Gdy jesteś gospodarzem meczu publicznego i w około 12 sekund dołączy zbyt mało graczy, uzupełnią go gracze komputerowi o zwyczajnych nazwach i mecz się zacznie. Za każdego gracza, który dołączy, jeden wychodzi, a wraca, gdy gracz odejdzie. Ranga i odblokowania pozostają takie, jakie daje gra. Działa od następnego uruchomienia gry.</string>
     <string name="bot_backfill_players">Uzupełniaj do %1$d graczy</string>

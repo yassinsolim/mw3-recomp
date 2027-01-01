@@ -407,6 +407,10 @@
         <item>مخضرم</item>
     </string-array>
     <string name="bots_against_players">كل البوتات ضد اللاعبين</string>
+    <string name="bot_class">فئات الروبوتات: %1$s</string>
+    <string name="bot_class_all">جميع الفئات</string>
+    <string name="bot_class_no_shield">بدون درع مكافحة الشغب</string>
+    <string name="bot_class_number">الفئة %1$d</string>
     <string name="bot_backfill">ملء الردهات الفارغة على الإنترنت بالبوتات</string>
     <string name="bot_backfill_hint">عندما تستضيف مباراة عامة وينضم إليها عدد قليل جدًا من اللاعبين خلال نحو 12 ثانية، يملؤها لاعبو الحاسوب بأسماء عادية وتبدأ المباراة. يغادر واحد منهم مقابل كل لاعب ينضم، ويعود عندما يغادر لاعب. تبقى الرتبة والفتوحات كما تمنحها اللعبة. يسري عند بدء اللعبة في المرة القادمة.</string>
     <string name="bot_backfill_players">الملء حتى %1$d لاعبين</string>
