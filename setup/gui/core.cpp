@@ -203,12 +203,15 @@ public:
 
 private:
     static constexpr uint64_t kSector = 2048;
+    static constexpr uint32_t kMostTables = 16u << 20;  // bytes of all folders' tables
 
     void folder(const std::string& path, uint32_t sector, uint32_t size, int depth) {
         if (!size) return;
         const uint64_t at = base_ + sector * kSector;
         std::vector<uint8_t> table;
-        if (depth > 16 || size > (16u << 20) || at + size > file_.size()) { damaged_ = true; return; }
+        // A folder is listed once: folders that hold each other would never end.
+        if (depth > 16 || size > kMostTables - tables_ || at + size > file_.size() || !folders_.insert(at).second) { damaged_ = true; return; }
+        tables_ += size;
         table.resize(size);
         if (file_.read(at, table.data(), size) != size) { damaged_ = true; return; }
         // The entries are a binary tree, their children at offsets of 4 bytes.
@@ -243,6 +246,8 @@ private:
     const File& file_;
     std::map<std::string, Entry> files_;
     uint64_t base_ = 0, bytes_ = 0, end_ = 0;
+    uint32_t tables_ = 0;
+    std::set<uint64_t> folders_;
     bool found_ = false, damaged_ = false;
 };
 
