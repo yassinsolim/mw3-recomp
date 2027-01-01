@@ -315,11 +315,15 @@
     <string name="invert_hint">どちらも、視点エリアでドラッグする指とジャイロの両方に適用されます。</string>
     <string name="invert_pad_horizontal">コントローラー：右スティックの左右を反転</string>
     <string name="invert_pad_hint">物理コントローラーの右スティックだけが対象で、初期設定はオフです。各ゲームにはコントローラー用の上下反転オプション（操作オプション内）がありますが、左右反転はありません。二重に反転しないよう、上下の反転はここではなくゲーム側で設定してください。</string>
+    <string name="pad_dead_zone">コントローラー：スティックのデッドゾーン：%1$s</string>
+    <string name="pad_dead_zone_hint">スティックを中心からどれだけ倒すと反応するかです。触れていないのに視点やキャラクターが動くときは上げてください。いっぱいに倒したときの最大値は変わりません。自動はこれまでと同じです。ゲーム側にも小さなデッドゾーンがあり、ここでは無くせません。</string>
     <string name="touch_look">タッチ視点の感度：1センチあたり%1$d°、画面幅%2$.1f個分で半回転</string>
     <string name="touch_look_hint">画面の右半分をドラッグすると視点を動かせます。視点は指を動かした距離に応じて回転し、動かす速さや端末に関係なく同じです。そこにあるボタン（発射、フェイスボタン）を押した指をそのままドラッグしても視点が回るので、撃ちながらエイムを続けられます。</string>
     <string name="touch_look_vertical">上下: %1$d%% of 左右</string>
     <string name="touch_look_aiming">エイム中: %1$d%% of 感度</string>
     <string name="touch_look_aiming_hint">エイムを押している間だけです。さらに、ゲームがコントローラーのスティックを遅くするのと同じように、サイトのズームでも回転が遅くなります。</string>
+    <string name="pad_aiming">エイム中のコントローラーとジャイロ：%1$d%%</string>
+    <string name="pad_aiming_hint">エイム（左トリガー）を押している間の、右スティックとジャイロの回転の割合です。指の割合は上の設定です。100を超えると、少ない倒し方で最高速度に届きますが、それより速くは回りません。</string>
     <string name="tap_to_fire">視点エリアをタップで射撃</string>
     <string name="tap_to_fire_hint">見ている場所を短くタップすると、発射ボタンに手を伸ばさずに撃てます。</string>
     <string name="aim_when_firing">射撃時にエイム（タッチ）</string>
@@ -581,6 +585,8 @@
     <string name="menu_degrees_per_cm">1cmあたり%1$d°</string>
     <string name="menu_look_vertical">上下</string>
     <string name="menu_look_aiming">エイム中</string>
+    <string name="menu_pad_aiming">エイム中のコントローラーとジャイロ</string>
+    <string name="menu_pad_dead_zone">コントローラー：スティックのデッドゾーン</string>
     <string name="menu_gyro_sensitivity">ジャイロ感度</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">画面の右半分をドラッグして視点を動かします。指を動かした距離に応じて視点が回ります。射撃ボタンを押しながらドラッグすると、撃ちながら狙えます。設定は次のスワイプから反映されます。</string>

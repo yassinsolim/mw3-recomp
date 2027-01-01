@@ -78,6 +78,16 @@ class GamepadInput {
     @Volatile
     var invertRightX = false
 
+    /** The player's dead zone for both sticks, a percentage or [StickDeadZone.AUTOMATIC]. */
+    @Volatile
+    var deadZone = StickDeadZone.AUTOMATIC
+
+    /** Player 1's controller sent a press or a stick off its centre, by its device id; on the main thread, as the next. */
+    var onUsed: (deviceId: Int) -> Unit = {}
+
+    /** A controller that had a slot is not there any more. */
+    var onGone: (deviceId: Int) -> Unit = {}
+
     fun setEnabled(value: Boolean) {
         if (enabled == value) return
         enabled = value
@@ -213,7 +223,7 @@ class GamepadInput {
         // pull it was told of (PadReplay).
         val layout = axesOf(event)
         val triggersWere = layout.triggersOn
-        val readings = PadReadings.of(event, layout)
+        val readings = PadReadings.of(event, layout, deadZone)
         val learnt = layout.triggersOn
         if (learnt != null && learnt != triggersWere) logTriggers(event, learnt)
 

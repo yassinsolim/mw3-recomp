@@ -315,11 +315,15 @@
     <string name="invert_hint">Jede Einstellung gilt fürs Ziehen mit dem Finger auf der Blickfläche und fürs Gyroskop.</string>
     <string name="invert_pad_horizontal">Controller: rechten Stick links/rechts umkehren</string>
     <string name="invert_pad_hint">Nur für den rechten Stick eines echten Controllers, standardmäßig aus. Die Spiele haben für den Controller eine eigene Umkehr-Option für oben/unten (in ihren Steuerungsoptionen), aber keine für links/rechts – oben/unten also dort umkehren, nicht hier, sonst wird doppelt umgekehrt.</string>
+    <string name="pad_dead_zone">Controller: Totzone der Sticks: %1$s</string>
+    <string name="pad_dead_zone_hint">Wie weit ein Stick aus der Mitte bewegt werden muss, bevor er zählt. Höher stellen, wenn Blick oder Figur driften, obwohl niemand den Stick berührt; voll gedrückt bleibt voll gedrückt. Auto ist wie bisher. Die Spiele haben zusätzlich eine kleine eigene Totzone, die sich hier nicht abschalten lässt.</string>
     <string name="touch_look">Touch-Umsehen-Empfindlichkeit: %1$d° pro Zentimeter, halbe Drehung in %2$.1f Bildschirmbreiten</string>
     <string name="touch_look_hint">Zieh auf der rechten Bildschirmhälfte, um dich umzusehen. Die Ansicht dreht sich je nachdem, wie weit sich der Finger bewegt – unabhängig vom Tempo und auf jedem Handy gleich. Ein Finger, der dort eine Taste gedrückt hat (Feuern, die Aktionstasten) und davon weggezogen wird, dreht die Ansicht ebenfalls, so kannst du beim Feuern weiterzielen.</string>
     <string name="touch_look_vertical">Hoch/runter: %1$d%% obiger Seitwärts-Empfindlichkeit</string>
     <string name="touch_look_aiming">Beim Zielen: %1$d%% obiger Empfindlichkeit</string>
     <string name="touch_look_aiming_hint">Solange Zielen gehalten wird. Der Zoom eines Visiers verlangsamt die Drehung zusätzlich, so wie das Spiel den Stick eines Controllers verlangsamt.</string>
+    <string name="pad_aiming">Controller und Gyroskop beim Zielen: %1$d%%</string>
+    <string name="pad_aiming_hint">Der Anteil der Drehung, den der rechte Stick und das Gyroskop haben, solange Zielen (der linke Trigger) gehalten wird. Für den Finger gilt der eigene Wert oben. Über 100 erreicht ein Stick sein volles Tempo schon bei weniger Druck, dreht aber nicht schneller.</string>
     <string name="tap_to_fire">Zum Schießen auf den Blickbereich tippen</string>
     <string name="tap_to_fire_hint">Ein kurzes Tippen dort, wo du hinsiehst, gibt einen Schuss ab, ohne zur Feuern-Taste greifen zu müssen.</string>
     <string name="aim_when_firing">Beim Schießen zielen (Touch)</string>
@@ -582,6 +586,8 @@
     <string name="menu_degrees_per_cm">%1$d° pro cm</string>
     <string name="menu_look_vertical">Hoch und runter</string>
     <string name="menu_look_aiming">Beim Zielen</string>
+    <string name="menu_pad_aiming">Controller und Gyroskop beim Zielen</string>
+    <string name="menu_pad_dead_zone">Controller: Totzone der Sticks</string>
     <string name="menu_gyro_sensitivity">Gyroskop-Empfindlichkeit</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Wisch auf der rechten Bildschirmhälfte, um dich umzusehen: Die Ansicht dreht sich je nachdem, wie weit sich der Finger bewegt. Halte Feuer gedrückt und wisch, um beim Schießen zu zielen. Jede Einstellung spürst du beim nächsten Wischen.</string>

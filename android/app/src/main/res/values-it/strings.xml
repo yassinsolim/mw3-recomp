@@ -315,11 +315,15 @@
     <string name="invert_hint">Ognuna vale per il dito trascinato sull\'area di visuale e per il giroscopio.</string>
     <string name="invert_pad_horizontal">Controller: inverti lo stick destro a sinistra e destra</string>
     <string name="invert_pad_hint">Solo per lo stick destro di un controller fisico, disattivato di default. I giochi hanno una propria opzione di inversione per guardare su e giù con il controller (nelle loro opzioni dei comandi) e nessuna per sinistra e destra: inverti su e giù lì, non qui, altrimenti l\'asse viene invertito due volte.</string>
+    <string name="pad_dead_zone">Controller: zona morta degli stick: %1$s</string>
+    <string name="pad_dead_zone_hint">Di quanto uno stick deve spostarsi dal centro prima di contare. Aumentala se la visuale o il personaggio si muovono da soli senza che nessuno tocchi lo stick; a fondo corsa resta a fondo corsa. Auto è come prima. I giochi hanno anche una loro piccola zona morta, che qui non si può togliere.</string>
     <string name="touch_look">Sensibilità visuale touch: %1$d° per centimetro, mezzo giro in %2$.1f larghezze dello schermo</string>
     <string name="touch_look_hint">Trascina sulla metà destra dello schermo per guardarti intorno. La visuale ruota in base a quanto si sposta il dito, a prescindere dalla velocità e su ogni telefono. Anche un dito che ha premuto un pulsante lì (Fuoco, i pulsanti frontali) e viene trascinato fuori ruota la visuale, così puoi continuare a mirare mentre spari.</string>
     <string name="touch_look_vertical">Su e giù: %1$d%% orizzontale</string>
     <string name="touch_look_aiming">Sensibilità mentre miri: %1$d%% ordinaria</string>
     <string name="touch_look_aiming_hint">Finché tieni premuto Mira. Lo zoom di un mirino rallenta inoltre la rotazione, come il gioco rallenta la levetta di un controller.</string>
+    <string name="pad_aiming">Controller e giroscopio durante la mira: %1$d%%</string>
+    <string name="pad_aiming_hint">La parte della rotazione che hanno lo stick destro e il giroscopio finché si tiene premuto Mira (il grilletto sinistro). Il dito ha la sua, qui sopra. Oltre 100 lo stick raggiunge la velocità massima con meno corsa, ma non gira più veloce.</string>
     <string name="tap_to_fire">Tocca l\'area della visuale per sparare</string>
     <string name="tap_to_fire_hint">Un tocco breve dove guardi spara un colpo, senza dover raggiungere il pulsante Fuoco.</string>
     <string name="aim_when_firing">Mira mentre spari (touch)</string>
@@ -583,6 +587,8 @@
     <string name="menu_degrees_per_cm">%1$d° per cm</string>
     <string name="menu_look_vertical">Su e giù</string>
     <string name="menu_look_aiming">Durante la mira</string>
+    <string name="menu_pad_aiming">Controller e giroscopio durante la mira</string>
+    <string name="menu_pad_dead_zone">Controller: zona morta degli stick</string>
     <string name="menu_gyro_sensitivity">Sensibilità giroscopio</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Trascina sulla metà destra dello schermo per guardarti intorno: la visuale ruota in base a quanto si sposta il dito. Tieni premuto Fuoco e trascina per mirare mentre spari. Ogni impostazione si avverte allo scorrimento successivo.</string>

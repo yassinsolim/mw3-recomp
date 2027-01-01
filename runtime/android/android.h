@@ -165,6 +165,9 @@ namespace android::input
     // aiming. Which way each axis turns is the app's (LookInvert.kt): the
     // degrees come here already signed.
     void SetLookSettings(float degreesX, float degreesY, float sightsFactor, int gyroMode);
+    // The share of its turn a right stick (a physical pad's or the on-screen one) and the gyroscope have
+    // while the left trigger is held, 0.25 to 1.5; 1 changes nothing. A finger's is sightsFactor above.
+    void SetAimShare(float share);
 
     // From a physical pad. `user` is 0..3, as the console numbers them.
     void SetHardwarePad(uint32_t user, const Pad& pad);

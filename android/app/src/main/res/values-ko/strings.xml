@@ -315,11 +315,15 @@
     <string name="invert_hint">각 항목은 시점 영역을 드래그하는 손가락과 자이로스코프 모두에 적용돼요.</string>
     <string name="invert_pad_horizontal">컨트롤러: 오른쪽 스틱 좌우 반전</string>
     <string name="invert_pad_hint">실제 컨트롤러의 오른쪽 스틱에만 적용되며 기본값은 꺼짐이에요. 게임에는 컨트롤러용 상하 반전 옵션(조작 옵션 안)이 따로 있고 좌우 반전은 없어요. 두 번 반전되지 않도록 상하 반전은 여기가 아니라 게임에서 설정하세요.</string>
+    <string name="pad_dead_zone">컨트롤러: 스틱 데드존: %1$s</string>
+    <string name="pad_dead_zone_hint">스틱을 중심에서 얼마나 움직여야 입력으로 보는지 정해요. 스틱을 만지지 않는데 시점이나 캐릭터가 움직이면 값을 올리세요. 끝까지 밀면 그대로 최대 입력이에요. 자동은 이전과 같아요. 게임 자체에도 작은 데드존이 있고, 여기서 없앨 수는 없어요.</string>
     <string name="touch_look">터치 시점 감도: 1센티미터당 %1$d°, 화면 너비 %2$.1f배에 반 바퀴</string>
     <string name="touch_look_hint">화면 오른쪽 절반을 드래그해서 주위를 둘러봐요. 시점은 손가락이 움직인 거리만큼 돌아가며, 움직이는 속도와 상관없이 모든 휴대폰에서 똑같아요. 그곳의 버튼(사격, 액션 버튼)을 누른 손가락을 버튼 밖으로 드래그해도 시점이 돌아가서, 사격하면서 계속 조준할 수 있어요.</string>
     <string name="touch_look_vertical">상하: 좌우 감도의 %1$d%% of sideways</string>
     <string name="touch_look_aiming">조준 중: 감도의 %1$d%% of the sensitivity</string>
     <string name="touch_look_aiming_hint">조준 버튼을 누르고 있는 동안 적용돼요. 게임이 컨트롤러 스틱을 느리게 하듯, 조준경 배율에 따라 회전도 더 느려져요.</string>
+    <string name="pad_aiming">조준 중 컨트롤러와 자이로스코프: %1$d%%</string>
+    <string name="pad_aiming_hint">조준(왼쪽 트리거)을 누르고 있는 동안 오른쪽 스틱과 자이로스코프가 회전하는 비율이에요. 손가락 비율은 위에 따로 있어요. 100을 넘으면 스틱을 덜 밀어도 최고 속도에 이르지만, 그보다 빨라지지는 않아요.</string>
     <string name="tap_to_fire">시점 영역을 탭하여 발사</string>
     <string name="tap_to_fire_hint">보고 있는 곳을 짧게 탭하면 사격 버튼에 손을 뻗지 않고도 한 발 쏴요.</string>
     <string name="aim_when_firing">사격 시 조준 (터치)</string>
@@ -581,6 +585,8 @@
     <string name="menu_degrees_per_cm">cm당 %1$d°</string>
     <string name="menu_look_vertical">상하</string>
     <string name="menu_look_aiming">조준 중</string>
+    <string name="menu_pad_aiming">조준 중 컨트롤러와 자이로스코프</string>
+    <string name="menu_pad_dead_zone">컨트롤러: 스틱 데드존</string>
     <string name="menu_gyro_sensitivity">자이로스코프 감도</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">화면 오른쪽 절반을 드래그해서 둘러보세요. 손가락을 움직인 거리만큼 시점이 돌아가요. 발사 버튼을 누른 채 드래그하면 쏘면서 조준할 수 있어요. 각 설정은 다음 스와이프부터 적용돼요.</string>

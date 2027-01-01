@@ -2263,6 +2263,8 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.lookInvert = prefs.lookInvert
         gyro.invert = prefs.gyroInvert
         pads.invertRightX = prefs.invertPadHorizontal
+        pads.deadZone = prefs.padDeadZone
+        NativeBridge.nativeAimShare(prefs.padAiming)
         gyro.sensitivity = prefs.gyroSensitivity
         gyro.listen(started && seen && prefs.gyroMode != Prefs.GYRO_OFF)
     }
@@ -2307,6 +2309,27 @@ class GameActivity : PadActivity(), NativeListener {
         // A controller's right stick: the title's own Invert option is for up and down.
         rows.add(GameMenu.Choice(getString(R.string.invert_pad_horizontal), onOff(), if (prefs.invertPadHorizontal) 1 else 0) {
             prefs.invertPadHorizontal = it == 1
+            applyLook()
+        })
+        // Its sticks' dead zone: the app's own, or the player's (StickDeadZone).
+        val deadZones = (StickDeadZone.AUTOMATIC..StickDeadZone.MAX).toList()
+        rows.add(GameMenu.Choice(
+            getString(R.string.menu_pad_dead_zone),
+            deadZones.map {
+                if (it == StickDeadZone.AUTOMATIC) getString(R.string.menu_auto) else getString(R.string.menu_percent, it)
+            },
+            nearest(deadZones, prefs.padDeadZone),
+        ) {
+            prefs.padDeadZone = deadZones[it]
+            applyLook()
+        })
+        // And the share of a right stick and the gyroscope while aiming; the finger's is above.
+        val padShares = (25..150 step 5).toList()
+        rows.add(GameMenu.Choice(
+            getString(R.string.menu_pad_aiming), padShares.map { getString(R.string.menu_percent, it) },
+            nearest(padShares, (prefs.padAiming * 100f).roundToInt()),
+        ) {
+            prefs.padAiming = padShares[it] / 100f
             applyLook()
         })
         // Read by the on-screen pad as each touch comes up.

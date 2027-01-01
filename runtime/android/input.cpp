@@ -83,7 +83,11 @@ namespace
     float g_degreesX = 0.03f, g_degreesY = 0.03f;   // degrees a pixel
     float g_sightsFactor = 1.0f;                    // of that, while aiming
     int g_gyroMode = 0;                             // 0 off, 1 always, 2 while aiming
-    // The left trigger at the last poll: the sights are up, or coming up.
+    std::atomic<float> g_aimShare{ 1.0f };          // of a right stick's turn and the gyroscope's, while aiming
+    // Past gpad_button_deadzone (0.13) the left trigger is pulled, and the
+    // sights are up or coming up.
+    constexpr uint8_t kAimTrigger = 33;
+    // The left trigger at the last poll: whether it was past that.
     std::atomic<bool> g_aiming{ false };
 
     // What the stick has still to turn, for a title not taking angles: the
@@ -295,6 +299,23 @@ namespace
         into.rightY = stronger(into.rightY, from.rightY);
     }
 
+    // The right stick of a player who is aiming, at `share` of the turn it asks for. The title takes
+    // kDeadZone off a stick as dead, so it is what lies beyond that which is scaled: a share of the whole
+    // deflection would put a light push under the dead zone and turn nothing by it. The direction stays
+    // as it is, a push inside the dead zone is left alone, and nothing goes past a full stick, so a share
+    // above 1 is a full turn for less of a push and never a faster one than the title's own.
+    void ScaleStick(int16_t& stickX, int16_t& stickY, float share)
+    {
+        if (share == 1.0f) return;
+        const float x = float(stickX) / 32767.0f, y = float(stickY) / 32767.0f;
+        const float length = std::hypot(x, y);
+        if (length <= kDeadZone) return;
+        const float beyond = (std::min(length, 1.0f) - kDeadZone) * share;
+        const float scale = std::min(kDeadZone + beyond, 1.0f) / length * 32767.0f;
+        stickX = int16_t(std::lround(x * scale));
+        stickY = int16_t(std::lround(y * scale));
+    }
+
     // Set by jni.cpp so a motor can reach the app.
     void (*g_rumble)(uint32_t user, uint16_t low, uint16_t high) = nullptr;
 }
@@ -325,11 +346,14 @@ void android::input::AddLook(float dx, float dy, long long when)
 
 void android::input::AddGyro(float right, float down, long long when)
 {
+    float share = 1.0f;
     {
         std::lock_guard lock(g_lookLock);
-        if (g_gyroMode == 0 || (g_gyroMode == 2 && !g_aiming.load(std::memory_order_relaxed))) return;
+        const bool aiming = g_aiming.load(std::memory_order_relaxed);
+        if (g_gyroMode == 0 || (g_gyroMode == 2 && !aiming)) return;
+        if (aiming) share = g_aimShare.load(std::memory_order_relaxed);
     }
-    Turn(right, down, when, true);
+    Turn(right * share, down * share, when, true);
 }
 
 void android::input::ClearLook()
@@ -347,6 +371,11 @@ void android::input::SetLookSettings(float degreesX, float degreesY, float sight
     g_degreesY = std::clamp(degreesY, 0.0f, 10.0f);
     g_sightsFactor = std::clamp(sightsFactor, 0.05f, 4.0f);
     g_gyroMode = std::clamp(gyroMode, 0, 2);
+}
+
+void android::input::SetAimShare(float share)
+{
+    g_aimShare.store(std::clamp(share, 0.25f, 1.5f), std::memory_order_relaxed);
 }
 
 void android::input::SetHardwarePad(uint32_t user, const Pad& pad)
@@ -414,14 +443,15 @@ bool android::input::Poll(uint32_t user, Pad& out)
             any = true;
         }
     }
+    // Before the finger's turn and the gyroscope's are put on the stick: each has its own share while aiming.
+    if (out.leftTrigger > kAimTrigger)
+        ScaleStick(out.rightX, out.rightY, g_aimShare.load(std::memory_order_relaxed));
     // User 0 always answers: the touch controls stand in for a pad, and a
     // title told "no controller" on user 0 stops at its "reconnect the
     // controller" screen.
     if (user == 0)
     {
-        // Past gpad_button_deadzone (0.13) the left trigger is pulled, and
-        // the sights are up or coming up.
-        g_aiming.store(out.leftTrigger > 33, std::memory_order_relaxed);
+        g_aiming.store(out.leftTrigger > kAimTrigger, std::memory_order_relaxed);
         // MW2_TRACE_LOOK: when the triggers were first seen pulled and let go, on the clock the
         // touch events' times are on (uptime), so tools/aim_fire.py can set them beside a touch.
         static const bool trace = diag::Flag("MW2_TRACE_LOOK");

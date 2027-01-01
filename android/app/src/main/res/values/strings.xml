@@ -347,11 +347,15 @@
     <string name="invert_hint">Each applies to a finger dragged on the look area and to the gyroscope.</string>
     <string name="invert_pad_horizontal">Controller: invert the right stick left and right</string>
     <string name="invert_pad_hint">For a physical controller\'s right stick only, and off by default. The games have their own invert option for looking up and down on a controller (in their controls options) and none for left and right, so turn up and down round there, not here, or it is inverted twice.</string>
+    <string name="pad_dead_zone">Controller: stick dead zone: %1$s</string>
+    <string name="pad_dead_zone_hint">How far a stick has to move from its centre before it counts. Turn it up if the view or the character drifts while nobody touches the stick; a full push is still a full push. Auto is as before. The games have a small dead zone of their own besides, which this cannot take away.</string>
     <string name="touch_look">Touch look sensitivity: %1$d° a centimetre, half a turn in %2$.1f screen widths</string>
     <string name="touch_look_hint">Drag on the right half of the screen to look. The view turns by how far the finger moves, the same however fast it moves and on every phone. A finger that pressed a button there (Fire, the face buttons) and is dragged off it turns the view too, so you can go on aiming while you fire.</string>
     <string name="touch_look_vertical">Up and down: %1$d%% of sideways</string>
     <string name="touch_look_aiming">While aiming: %1$d%% of the sensitivity</string>
     <string name="touch_look_aiming_hint">For as long as Aim is held. A sight\'s zoom slows the turn besides, as the game slows a controller\'s stick.</string>
+    <string name="pad_aiming">Controller and gyroscope while aiming: %1$d%%</string>
+    <string name="pad_aiming_hint">The share of their turn that the right stick and the gyroscope have for as long as Aim (the left trigger) is held. A finger has its own, above. Above 100 a stick gets to its full speed with less of a push and turns no faster than that.</string>
     <string name="tap_to_fire">Tap the look area to fire</string>
     <string name="tap_to_fire_hint">A short tap where you look fires a shot, without reaching for the Fire button.</string>
     <string name="aim_when_firing">Aim when firing (touch)</string>
@@ -634,6 +638,8 @@
     <string name="menu_degrees_per_cm">%1$d° a cm</string>
     <string name="menu_look_vertical">Up and down</string>
     <string name="menu_look_aiming">While aiming</string>
+    <string name="menu_pad_aiming">Controller and gyroscope while aiming</string>
+    <string name="menu_pad_dead_zone">Controller: stick dead zone</string>
     <string name="menu_gyro_sensitivity">Gyroscope sensitivity</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Drag on the right half of the screen to look: the view turns by how far the finger moves. Hold Fire and drag to aim while firing. Each setting is felt on the next swipe.</string>

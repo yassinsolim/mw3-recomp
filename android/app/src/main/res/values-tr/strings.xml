@@ -315,11 +315,15 @@
     <string name="invert_hint">Her biri, bakış alanında sürüklenen parmağa ve jiroskopa uygulanır.</string>
     <string name="invert_pad_horizontal">Kontrolcü: sağ çubuğu sola ve sağa ters çevir</string>
     <string name="invert_pad_hint">Yalnızca fiziksel bir kontrolcünün sağ çubuğu için ve varsayılan olarak kapalı. Oyunların kontrolcü için yukarı ve aşağı bakmayı ters çeviren kendi seçeneği (kontrol seçeneklerinde) var, sola ve sağa için yok: yukarı ve aşağıyı orada ters çevir, burada değil, yoksa eksen iki kez ters çevrilir.</string>
+    <string name="pad_dead_zone">Kontrolcü: çubuk ölü bölgesi: %1$s</string>
+    <string name="pad_dead_zone_hint">Bir çubuğun sayılması için merkezden ne kadar uzaklaşması gerektiği. Çubuğa kimse dokunmazken görüş ya da karakter kayıyorsa artır; sonuna kadar itmek yine tam itmektir. Otomatik, önceki gibidir. Oyunların ayrıca kendi küçük ölü bölgesi vardır ve buradan kaldırılamaz.</string>
     <string name="touch_look">Dokunarak bakış hassasiyeti: santimetre başına %1$d°, %2$.1f ekran genişliğinde yarım tur</string>
     <string name="touch_look_hint">Bakmak için ekranın sağ yarısında sürükle. Görüş, parmağın ne kadar hareket ettiğine göre döner; hızı fark etmez ve her telefonda aynıdır. Orada bir düğmeye (Ateş, yüz düğmeleri) basıp düğmeden dışarı sürüklenen parmak da görüşü döndürür, böylece ateş ederken nişan almaya devam edebilirsin.</string>
     <string name="touch_look_vertical">Yukarı ve aşağı: yatayın %1$d%% oranı</string>
     <string name="touch_look_aiming">Nişan alırken: hassasiyetin %1$d%% oranı</string>
     <string name="touch_look_aiming_hint">Nişan basılı tutulduğu sürece. Ayrıca oyunun kontrolcü çubuğunu yavaşlattığı gibi, nişangâh yakınlaştırması da dönüşü yavaşlatır.</string>
+    <string name="pad_aiming">Nişan alırken kontrolcü ve jiroskop: %1$d%%</string>
+    <string name="pad_aiming_hint">Nişan (sol tetik) basılı tutulduğu sürece sağ çubuğun ve jiroskobun dönüş oranı. Parmağın kendi oranı yukarıda. 100 üzerinde çubuk daha az itmeyle tam hızına ulaşır, ama daha hızlı dönmez.</string>
     <string name="tap_to_fire">Ateş etmek için bakış alanına dokun</string>
     <string name="tap_to_fire_hint">Baktığın yere kısa bir dokunuş, Ateş düğmesine uzanmadan atış yapar.</string>
     <string name="aim_when_firing">Ateş ederken nişan al (dokunmatik)</string>
@@ -582,6 +586,8 @@
     <string name="menu_degrees_per_cm">cm başına %1$d°</string>
     <string name="menu_look_vertical">Yukarı ve aşağı</string>
     <string name="menu_look_aiming">Nişan alırken</string>
+    <string name="menu_pad_aiming">Nişan alırken kontrolcü ve jiroskop</string>
+    <string name="menu_pad_dead_zone">Kontrolcü: çubuk ölü bölgesi</string>
     <string name="menu_gyro_sensitivity">Jiroskop hassasiyeti</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Etrafa bakmak için ekranın sağ yarısında parmağını sürükle: görüş, parmağın ne kadar hareket ederse o kadar döner. Ateş ederken nişan almak için Ateş\'e basılı tutup sürükle. Her ayar bir sonraki kaydırmada hissedilir.</string>
