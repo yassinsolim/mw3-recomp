@@ -239,6 +239,8 @@
     <string name="section_power_mode">Mode daya</string>
     <string name="power_balanced">Seimbang</string>
     <string name="power_balanced_line">60 frame per detik jika batas FPS Otomatis; menu digambar pada %1$d</string>
+    <string name="power_quiet_60">Senyap 60</string>
+    <string name="power_quiet_60_line">Maksimal %1$d FPS dengan adegan 3D %2$d%% dan HUD tajam agar tetap dingin dan senyap</string>
     <string name="power_saver">Hemat baterai</string>
     <string name="power_saver_line">Paling banyak %1$d frame per detik dan adegan 3D lebih kecil, agar bermain lebih lama dan tidak terlalu panas</string>
     <string name="power_performance">Performa</string>

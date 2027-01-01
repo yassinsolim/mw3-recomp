@@ -239,6 +239,8 @@
     <string name="section_power_mode">Modalità energetica</string>
     <string name="power_balanced">Bilanciata</string>
     <string name="power_balanced_line">60 fotogrammi al secondo se il limite FPS è su Auto; i menu a %1$d</string>
+    <string name="power_quiet_60">Silenzioso 60</string>
+    <string name="power_quiet_60_line">Al massimo %1$d FPS con scena 3D al %2$d%% e HUD nitido per meno calore e rumore</string>
     <string name="power_saver">Risparmio batteria</string>
     <string name="power_saver_line">Al massimo %1$d fotogrammi al secondo e una scena 3D più piccola, per giocare più a lungo con meno calore</string>
     <string name="power_performance">Prestazioni</string>
