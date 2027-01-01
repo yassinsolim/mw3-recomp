@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Deixa a imagem mais nítida ao ampliá-la para a tela, recuperando parte do detalhe que a ampliação borra; com 80 a 100% isso fica mais próximo de uma imagem desenhada no tamanho real da tela. O jogo passa a ser exibido na resolução total da tela, seja qual for a escala de resolução. Custa de um terço a meio milissegundo do chip gráfico por quadro: alguns quadros por segundo quando o chip já está no limite.</string>
     <string name="show_stats">Mostrar o contador de desempenho</string>
     <string name="show_stats_hint">Uma linha pequena no canto superior do jogo: quadros por segundo, o tempo de cada quadro e se é o limite de FPS, o chip gráfico ou o processador que está segurando o FPS. Toque nela para ver mais. Também pode ser ligada e desligada no menu do jogo.</string>
+    <string name="stats_extras">Temperatura da bateria e memória no contador</string>
+    <string name="stats_extras_hint">Adiciona a temperatura da bateria e a memória usada pelo app à linha do contador de desempenho.</string>
     <string name="stats_place">Posição do contador</string>
     <string name="stats_place_top_left">Canto superior esquerdo</string>
     <string name="stats_place_top_center">Parte superior central</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">Giroscópio: inverter olhar para cima e para baixo</string>
     <string name="invert_gyro_vertical_hint">Inverte só o cima e o baixo do giroscópio, além da chave de inverter o olhar para cima e para baixo acima (que vale junto para o dedo e para o giroscópio). Se a visão vai para o lado errado ao inclinar o celular, mas o deslize vai para o certo, ative esta. A opção de inverter do próprio jogo não chega nem ao giroscópio nem ao dedo. Desligado por padrão.</string>
     <string name="gyro_missing">Este aparelho não tem um giroscópio que o app consiga ler.</string>
-    <string name="edit_controls_where">Os controles na tela são editados no jogo: pause e escolha “Editar controles”.</string>
+    <string name="edit_controls_where">O mesmo editor está no jogo: pause e escolha “Editar controles”.</string>
     <string name="forget_install">Esquecer os arquivos instalados</string>
     <string name="forget_explained">Os arquivos continuam no celular; o app só deixa de usá-los, e a próxima instalação pode apontar para outro lugar.</string>
     <string name="section_storage">Armazenamento</string>
@@ -680,6 +682,12 @@
     <string name="edit_selected">%1$s — arraste para mover, faça pinça para redimensionar</string>
     <string name="edit_selected_fixed">%1$s — arraste para mover</string>
     <string name="edit_hint">Os controles ocultos aparecem esmaecidos aqui para que você possa reativá-los.</string>
+    <string name="edit_all">Sem nenhum selecionado, o tamanho e a opacidade mudam em todos.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Padrão</string>
+    <string name="preset_compact">Compacto</string>
+    <string name="preset_claw">Garra de 4 dedos</string>
+    <string name="edit_move_panel">Mover painel</string>
     <string name="size">Tamanho</string>
     <string name="opacity">Opacidade</string>
     <string name="shown">Visível</string>

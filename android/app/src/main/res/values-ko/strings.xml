@@ -276,6 +276,8 @@
     <string name="sharpening_hint">화면 크기로 확대할 때 이미지를 선명하게 해서, 확대로 흐려진 디테일을 어느 정도 되살려요. 추천 값은 80~100% i.e. 화면 원래 크기로 그린 이미지에 가장 가까운 값이에요. 이때 게임은 해상도 배율과 관계없이 화면의 최대 해상도로 표시돼요. 프레임마다 그래픽 칩 시간이 0.3~0.5ms 정도 들어서, 칩이 이미 한계인 곳에서는 초당 몇 프레임이 줄어요.</string>
     <string name="show_stats">성능 표시기 보기</string>
     <string name="show_stats_hint">게임 화면 위쪽 모서리에 작은 줄이 표시돼요. 초당 프레임 수, 프레임당 걸리는 시간, 그리고 프레임 속도를 막고 있는 게 프레임 제한인지, 그래픽 칩인지, 프로세서인지 보여줘요. 탭하면 더 자세히 볼 수 있어요. 게임 메뉴에서도 켜고 끌 수 있어요.</string>
+    <string name="stats_extras">표시기에 배터리 온도와 메모리 보기</string>
+    <string name="stats_extras_hint">성능 표시기 줄에 배터리 온도와 앱이 쓰는 메모리를 더해요.</string>
     <string name="stats_place">성능 표시기 위치</string>
     <string name="stats_place_top_left">왼쪽 위</string>
     <string name="stats_place_top_center">위 가운데</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">자이로: 상하 시점 반전</string>
     <string name="invert_gyro_vertical_hint">자이로의 상하만 반전합니다. 위의 상하 시점 반전(손가락과 자이로에 함께 적용됨)에 더해 적용됩니다. 기기를 기울일 때 시점이 반대로 움직이는데 스와이프는 맞게 움직이는 경우에 켜세요. 게임 자체의 반전 옵션은 자이로에도 손가락에도 적용되지 않습니다. 기본값은 꺼짐입니다.</string>
     <string name="gyro_missing">이 기기에는 앱이 읽을 수 있는 자이로스코프가 없어요.</string>
-    <string name="edit_controls_where">화면 패드는 게임 안에서 편집해요. 일시정지한 뒤 “컨트롤 편집”을 고르세요.</string>
+    <string name="edit_controls_where">같은 편집기가 게임 안에도 있어요. 일시정지한 뒤 “컨트롤 편집”을 고르세요.</string>
     <string name="forget_install">설치된 파일 정보 지우기</string>
     <string name="forget_explained">파일은 휴대폰에 그대로 남아요. 앱이 더 이상 사용하지 않을 뿐이며, 다음 설치 때 다른 위치를 지정할 수 있어요.</string>
     <string name="section_storage">저장공간</string>
@@ -678,6 +680,12 @@
     <string name="edit_selected">%1$s — 드래그로 이동, 핀치로 크기 조절</string>
     <string name="edit_selected_fixed">%1$s — 드래그로 이동</string>
     <string name="edit_hint">숨긴 버튼은 다시 켤 수 있도록 여기에 흐리게 표시돼요.</string>
+    <string name="edit_all">아무것도 선택하지 않으면 크기와 불투명도가 모두에 적용돼요.</string>
+    <string name="edit_presets">배치</string>
+    <string name="preset_default">기본</string>
+    <string name="preset_compact">작게</string>
+    <string name="preset_claw">네 손가락</string>
+    <string name="edit_move_panel">패널 옮기기</string>
     <string name="size">크기</string>
     <string name="opacity">불투명도</string>
     <string name="shown">표시</string>

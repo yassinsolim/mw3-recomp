@@ -49,6 +49,12 @@ class TouchOverlayView @JvmOverloads constructor(
     /** Told when a control was moved or resized, so the layout can be saved. */
     var onLayoutEdited: (() -> Unit)? = null
 
+    /** Told when a control starts to be dragged (true) and is let go of (false), for the editor's panel to get out of the way. */
+    var onDragging: ((Boolean) -> Unit)? = null
+
+    /** The screen's cut-outs in pixels: the editor puts no control under one. */
+    var cutout: StatsPlace.Insets = StatsPlace.Insets.NONE
+
     /** Which axes of a finger's look are turned round (Settings and the game's menu); read for each movement. */
     @Volatile
     var lookInvert: LookInvert = LookInvert.NONE
@@ -167,6 +173,7 @@ class TouchOverlayView @JvmOverloads constructor(
     private var dragOffsetX = 0f
     private var dragOffsetY = 0f
     private var dragMoved = false
+    private var dragFrom: Pair<Float, Float>? = null   // where the finger came down, until the drag is told of
     private var pinchStartDistance = 0f
     private var pinchStartSize = 0f
     private var pinching = false
@@ -624,6 +631,7 @@ class TouchOverlayView @JvmOverloads constructor(
                     dragOffsetX = centreX(element) - x
                     dragOffsetY = centreY(element) - y
                     dragMoved = false
+                    dragFrom = x to y
                 } else {
                     select(null)
                     dragElement = null
@@ -649,6 +657,7 @@ class TouchOverlayView @JvmOverloads constructor(
                     element.sizeDp = (pinchStartSize * scale)
                         .coerceIn(ControlLayout.MIN_SIZE_DP, ControlLayout.MAX_SIZE_DP)
                     dragMoved = true
+                    keepOnScreen(element)
                     onSelectionChanged?.invoke(element)
                     invalidate()
                     return true
@@ -662,12 +671,16 @@ class TouchOverlayView @JvmOverloads constructor(
                     x = (x / step).roundToInt() * step
                     y = (y / step).roundToInt() * step
                 }
-                // Kept on screen, with a margin so nothing hides under the
-                // gesture bar or a punch-hole camera.
-                val margin = 8f * density
-                element.xFrac = (x.coerceIn(margin, width - margin)) / max(1, width)
-                element.yFrac = (y.coerceIn(margin, height - margin)) / max(1, height)
+                element.xFrac = x / max(1, width)
+                element.yFrac = y / max(1, height)
+                keepOnScreen(element)
                 dragMoved = true
+                dragFrom?.let { (fromX, fromY) ->
+                    if (hypot(event.getX(index) - fromX, event.getY(index) - fromY) > TAP_SLOP_DP * density) {
+                        dragFrom = null
+                        onDragging?.invoke(true)
+                    }
+                }
                 invalidate()
             }
 
@@ -677,6 +690,8 @@ class TouchOverlayView @JvmOverloads constructor(
 
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 if (dragMoved) onLayoutEdited?.invoke()
+                onDragging?.invoke(false)
+                dragFrom = null
                 dragPointer = -1
                 dragElement = null
                 pinching = false
@@ -684,6 +699,24 @@ class TouchOverlayView @JvmOverloads constructor(
             }
         }
         return true
+    }
+
+    /**
+     * Moves [element], or every control for null, to where all of it is on the
+     * glass and clear of a cut-out. The look area is half the screen: only its
+     * centre is kept.
+     */
+    fun keepOnScreen(element: ControlElement?) {
+        if (width <= 0 || height <= 0) return
+        for (one in if (element != null) listOf(element) else layout.elements) {
+            val radius = if (one.adjustable) radius(one) else 0f
+            one.xFrac = ControlLayout.keepInside(
+                centreX(one), radius, cutout.left.toFloat(), (width - cutout.right).toFloat(),
+            ) / width
+            one.yFrac = ControlLayout.keepInside(
+                centreY(one), radius, cutout.top.toFloat(), (height - cutout.bottom).toFloat(),
+            ) / height
+        }
     }
 
     private fun spread(event: MotionEvent): Float {

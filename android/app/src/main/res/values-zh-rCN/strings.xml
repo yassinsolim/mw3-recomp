@@ -276,6 +276,8 @@
     <string name="sharpening_hint">在画面放大到屏幕尺寸时进行锐化，找回部分因放大而模糊的细节；设为 80 到 100% i.e. 最接近按屏幕原生尺寸绘制的画面。开启后，无论分辨率缩放设为多少，游戏都会以屏幕全分辨率显示。每帧会占用图形芯片约三分之一到半毫秒：芯片已满负荷时，每秒会少几帧。</string>
     <string name="show_stats">显示性能计数器</string>
     <string name="show_stats_hint">游戏顶部角落的一行小字：每秒帧数、每帧耗时，以及限制当前帧率的是帧率上限、图形芯片还是处理器。点按查看更多。也可以在游戏菜单中开关。</string>
+    <string name="stats_extras">在计数器中显示电池温度和内存</string>
+    <string name="stats_extras_hint">在性能计数器一行中加入电池温度和应用占用的内存。</string>
     <string name="stats_place">性能计数器位置</string>
     <string name="stats_place_top_left">左上</string>
     <string name="stats_place_top_center">上中</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">陀螺仪：反转上下视角</string>
     <string name="invert_gyro_vertical_hint">只反转陀螺仪的上下方向，作用在上面“反转上下视角”开关（同时作用于手指和陀螺仪）之上。如果倾斜手机时画面方向反了，而滑动方向是对的，就打开它。游戏自带的反转选项对陀螺仪和手指都不起作用。默认关闭。</string>
     <string name="gyro_missing">此设备没有可供应用读取的陀螺仪。</string>
-    <string name="edit_controls_where">屏幕按键需在游戏中编辑：暂停并选择“编辑操控”。</string>
+    <string name="edit_controls_where">游戏中也有同样的编辑器：暂停并选择“编辑操控”。</string>
     <string name="forget_install">忘记已安装的文件</string>
     <string name="forget_explained">文件仍保留在手机上；应用只是不再使用它们，下次安装时可以指向其他位置。</string>
     <string name="section_storage">存储</string>
@@ -678,6 +680,12 @@
     <string name="edit_selected">%1$s — 拖动可移动，双指缩放可调整大小</string>
     <string name="edit_selected_fixed">%1$s — 拖动可移动</string>
     <string name="edit_hint">已隐藏的按键会在这里半透明显示，方便你重新启用。</string>
+    <string name="edit_all">未选中任何按键时，大小和不透明度会应用到全部按键。</string>
+    <string name="edit_presets">布局</string>
+    <string name="preset_default">默认</string>
+    <string name="preset_compact">紧凑</string>
+    <string name="preset_claw">四指</string>
+    <string name="edit_move_panel">移动面板</string>
     <string name="size">大小</string>
     <string name="opacity">不透明度</string>
     <string name="shown">显示</string>

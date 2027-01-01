@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Schärft das Bild beim Hochskalieren auf den Bildschirm und holt so einen Teil der dabei verlorenen Details zurück; 80 bis 100% ist am nächsten an einem Bild in nativer Bildschirmgröße. Das Spiel wird dann unabhängig von der Auflösungsskalierung in voller Bildschirmauflösung angezeigt. Es kostet den Grafikchip pro Frame eine drittel bis halbe Millisekunde: ein paar Bilder pro Sekunde, wenn der Chip schon am Limit ist.</string>
     <string name="show_stats">Leistungsanzeige einblenden</string>
     <string name="show_stats_hint">Eine kleine Zeile in der oberen Ecke des Spiels: Bilder pro Sekunde, Zeit pro Frame und ob das Bildratenlimit, der Grafikchip oder der Prozessor die Bildrate begrenzt. Tippe darauf für mehr. Sie lässt sich auch im Menü des Spiels ein- und ausschalten.</string>
+    <string name="stats_extras">Akkutemperatur und Speicher in der Anzeige</string>
+    <string name="stats_extras_hint">Ergänzt die Zeile der Leistungsanzeige um die Akkutemperatur und den von der App belegten Speicher.</string>
     <string name="stats_place">Position der Leistungsanzeige</string>
     <string name="stats_place_top_left">Oben links</string>
     <string name="stats_place_top_center">Oben Mitte</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">Gyroskop: Blick nach oben/unten umkehren</string>
     <string name="invert_gyro_vertical_hint">Kehrt nur oben und unten beim Gyroskop um, zusätzlich zum Schalter „Blick nach oben/unten umkehren“ oben (der den Finger und das Gyroskop gemeinsam umkehrt). Wenn die Ansicht beim Kippen des Telefons in die falsche Richtung geht, ein Wischen aber in die richtige, schalte dies ein. Die eigene Invert-Option des Spiels wirkt weder auf das Gyroskop noch auf den Finger. Standardmäßig aus.</string>
     <string name="gyro_missing">Dieses Gerät hat kein Gyroskop, das die App auslesen kann.</string>
-    <string name="edit_controls_where">Das Bildschirm-Gamepad wird im Spiel bearbeitet: pausiere und wähle „Steuerung bearbeiten“.</string>
+    <string name="edit_controls_where">Denselben Editor gibt es im Spiel: pausiere und wähle „Steuerung bearbeiten“.</string>
     <string name="forget_install">Installierte Dateien vergessen</string>
     <string name="forget_explained">Die Dateien bleiben auf dem Handy; die App nutzt sie einfach nicht mehr, und die nächste Installation kann auf einen anderen Ort zeigen.</string>
     <string name="section_storage">Speicher</string>
@@ -679,6 +681,12 @@
     <string name="edit_selected">%1$s – ziehen zum Verschieben, zwei Finger zum Skalieren</string>
     <string name="edit_selected_fixed">%1$s – ziehen zum Verschieben</string>
     <string name="edit_hint">Ausgeblendete Steuerelemente werden hier blass angezeigt, damit du sie wieder einschalten kannst.</string>
+    <string name="edit_all">Ist nichts ausgewählt, gelten Größe und Deckkraft für alle.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Standard</string>
+    <string name="preset_compact">Kompakt</string>
+    <string name="preset_claw">4-Finger-Claw</string>
+    <string name="edit_move_panel">Leiste verschieben</string>
     <string name="size">Größe</string>
     <string name="opacity">Deckkraft</string>
     <string name="shown">Sichtbar</string>

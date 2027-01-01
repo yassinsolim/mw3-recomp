@@ -276,6 +276,8 @@
     <string name="sharpening_hint">Rende più nitida l\'immagine mentre viene ingrandita sullo schermo, recuperando parte dei dettagli che l\'ingrandimento sfoca; tra 80 e 100% il risultato è il più vicino a un\'immagine disegnata alla dimensione dello schermo. Il gioco viene poi mostrato alla piena risoluzione dello schermo, qualunque sia la scala di risoluzione. Costa da un terzo a mezzo millisecondo del chip grafico per fotogramma: qualche fotogramma al secondo se il chip è già al limite.</string>
     <string name="show_stats">Mostra il contatore prestazioni</string>
     <string name="show_stats_hint">Una piccola riga nell\'angolo in alto del gioco: fotogrammi al secondo, il tempo di un fotogramma e se a limitare il frame rate è il limite frame rate, il chip grafico o il processore. Toccala per altri dettagli. Si può attivare e disattivare anche dal menu del gioco.</string>
+    <string name="stats_extras">Temperatura della batteria e memoria nel contatore</string>
+    <string name="stats_extras_hint">Aggiunge la temperatura della batteria e la memoria usata dall’app alla riga del contatore delle prestazioni.</string>
     <string name="stats_place">Posizione del contatore</string>
     <string name="stats_place_top_left">In alto a sinistra</string>
     <string name="stats_place_top_center">In alto al centro</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">Giroscopio: inverti la visuale su e giù</string>
     <string name="invert_gyro_vertical_hint">Inverte solo l\'alto e il basso del giroscopio, oltre all\'interruttore per invertire la visuale su e giù qui sopra (che vale insieme per il dito e per il giroscopio). Se la visuale va al contrario quando inclini il telefono ma uno scorrimento va nel verso giusto, attivalo. L\'opzione Inverti del gioco stesso non arriva né al giroscopio né al dito. Disattivato per impostazione predefinita.</string>
     <string name="gyro_missing">Questo dispositivo non ha un giroscopio leggibile dall\'app.</string>
-    <string name="edit_controls_where">I comandi su schermo si modificano nel gioco: metti in pausa e scegli “Modifica comandi”.</string>
+    <string name="edit_controls_where">Lo stesso editor è nel gioco: metti in pausa e scegli “Modifica comandi”.</string>
     <string name="forget_install">Dimentica i file installati</string>
     <string name="forget_explained">I file restano sul telefono: l\'app smette solo di usarli e la prossima installazione potrà puntare altrove.</string>
     <string name="section_storage">Spazio di archiviazione</string>
@@ -680,6 +682,12 @@
     <string name="edit_selected">%1$s — trascina per spostare, pizzica per ridimensionare</string>
     <string name="edit_selected_fixed">%1$s — trascina per spostare</string>
     <string name="edit_hint">I comandi nascosti qui appaiono sbiaditi, così puoi riattivarli.</string>
+    <string name="edit_all">Se non ne scegli nessuno, dimensione e opacità valgono per tutti.</string>
+    <string name="edit_presets">Disposizioni</string>
+    <string name="preset_default">Predefinita</string>
+    <string name="preset_compact">Compatta</string>
+    <string name="preset_claw">Claw a 4 dita</string>
+    <string name="edit_move_panel">Sposta pannello</string>
     <string name="size">Dimensione</string>
     <string name="opacity">Opacità</string>
     <string name="shown">Visibile</string>

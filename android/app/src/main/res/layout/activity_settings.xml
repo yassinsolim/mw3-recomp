@@ -374,6 +374,19 @@
                     android:layout_height="wrap_content"
                     android:text="@string/show_stats_hint" />
 
+                <androidx.appcompat.widget.SwitchCompat
+                    android:id="@+id/stats_extras"
+                    style="@style/SettingSwitch"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/stats_extras" />
+
+                <TextView
+                    style="@style/SettingHint"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="@string/stats_extras_hint" />
+
                 <TextView
                     style="@style/SettingLabel"
                     android:layout_width="match_parent"
@@ -1083,6 +1096,13 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:text="@string/invert_gyro_vertical_hint" />
+
+                <Button
+                    android:id="@+id/edit_controls"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="10dp"
+                    android:text="@string/edit_controls" />
 
                 <TextView
                     style="@style/SettingHint"

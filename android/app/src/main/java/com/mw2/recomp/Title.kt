@@ -234,12 +234,13 @@ enum class Title(val library: String, val executable: String) {
         /**
          * Screen, Ultrawide (PictureShape, MW2_RENDER): the titles that can
          * be given a frame of another shape than the console's 16:9, so the
-         * picture has a wide screen's own shape. Modern Warfare 2 alone: its
-         * video configuration is written over (runtime/title.h,
-         * T_R_SetVidConfig); the others are given sizes of the console's
-         * shape only, or none (runtime/render_size.cpp, render::Frame).
+         * picture has a wide screen's own shape and its view is wider, not
+         * stretched. Modern Warfare 2 and 3: their video configuration is
+         * written over (runtime/title.h, T_R_SetVidConfig); the others are
+         * given sizes of the console's shape only, or none
+         * (runtime/render_size.cpp, render::Frame).
          */
-        val hasUltrawide: Boolean = isMw2
+        val hasUltrawide: Boolean = isMw2 || isMw3
 
         /**
          * Anti-aliasing, the multisampled stops (AntiAliasing, 2x and 4x):

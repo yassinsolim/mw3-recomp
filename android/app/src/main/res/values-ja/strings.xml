@@ -276,6 +276,8 @@
     <string name="sharpening_hint">画面サイズに拡大するときに映像をシャープにし、拡大でぼやけたディテールを一部取り戻します。目安は80〜100% ideal（画面本来のサイズで描画した映像に最も近い）です。解像度スケールの設定にかかわらず、ゲームは画面のフル解像度で表示されます。グラフィックチップの処理時間を1フレームあたり0.3〜0.5ミリ秒使います。チップがすでに限界の場合、毎秒数フレーム下がります。</string>
     <string name="show_stats">パフォーマンス表示を出す</string>
     <string name="show_stats_hint">ゲーム画面の上隅に小さな行を表示します：毎秒のフレーム数、1フレームにかかる時間、そしてフレームレートを抑えているのがフレームレート上限・グラフィックチップ・プロセッサのどれかを示します。タップで詳細を表示します。ゲームのメニューでもオン・オフできます。</string>
+    <string name="stats_extras">カウンターにバッテリー温度とメモリを表示</string>
+    <string name="stats_extras_hint">パフォーマンスカウンターの行に、バッテリーの温度とアプリが使用しているメモリを追加します。</string>
     <string name="stats_place">パフォーマンス表示の位置</string>
     <string name="stats_place_top_left">左上</string>
     <string name="stats_place_top_center">上中央</string>
@@ -345,7 +347,7 @@
     <string name="invert_gyro_vertical">ジャイロ：視点の上下を反転</string>
     <string name="invert_gyro_vertical_hint">ジャイロの上下だけを反転します。上の「視点の上下を反転」（指とジャイロの両方に効きます）に加えて働きます。端末を傾けたときに視点が逆に動くのに、スワイプでは正しく動く場合にオンにしてください。ゲーム自体の反転オプションは、ジャイロにも指にも効きません。初期設定はオフです。</string>
     <string name="gyro_missing">この端末には、アプリが読み取れるジャイロセンサーがありません。</string>
-    <string name="edit_controls_where">画面上のパッドはゲーム内で編集します。一時停止して「操作を編集」を選んでください。</string>
+    <string name="edit_controls_where">同じ編集画面はゲーム内にもあります。一時停止して「操作を編集」を選んでください。</string>
     <string name="forget_install">インストール済みファイルの登録を解除</string>
     <string name="forget_explained">ファイルは端末に残ります。アプリが使わなくなるだけで、次のインストールでは別の場所を指定できます。</string>
     <string name="section_storage">ストレージ</string>
@@ -678,6 +680,12 @@
     <string name="edit_selected">%1$s — ドラッグで移動、ピンチでサイズ変更</string>
     <string name="edit_selected_fixed">%1$s — ドラッグで移動</string>
     <string name="edit_hint">非表示のボタンはここでは薄く表示されるので、また表示に戻せます。</string>
+    <string name="edit_all">何も選択していないときは、サイズと不透明度がすべてに適用されます。</string>
+    <string name="edit_presets">配置</string>
+    <string name="preset_default">標準</string>
+    <string name="preset_compact">コンパクト</string>
+    <string name="preset_claw">4本指</string>
+    <string name="edit_move_panel">パネルを移動</string>
     <string name="size">サイズ</string>
     <string name="opacity">不透明度</string>
     <string name="shown">表示</string>

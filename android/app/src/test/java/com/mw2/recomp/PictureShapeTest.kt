@@ -56,8 +56,9 @@ class PictureShapeTest {
         assertEquals(1280 to 548, PictureShape.frame(2520, 1080, small = false))
         assertEquals(960 to 432, PictureShape.frame(2400, 1080, small = true))
         assertEquals(960 to 412, PictureShape.frame(2520, 1080, small = true))
-        // Never shorter than the runtime takes (render::FrameValid).
-        assertEquals(1280 to 360, PictureShape.frame(5120, 1080, small = false))
+        // No wider than 2.6:1, on any screen.
+        assertEquals(1280 to 496, PictureShape.frame(5120, 1080, small = false))
+        assertEquals(960 to 372, PictureShape.frame(5120, 1080, small = true))
         // The scene of the width the runtime draws at 16:9 on these chips, in the frame's shape.
         assertEquals(832 to 374, PictureShape.scene(1280 to 576, small = false, adreno6xx = true))
         assertEquals(832 to 356, PictureShape.scene(1280 to 548, small = false, adreno6xx = true))
@@ -73,6 +74,7 @@ class PictureShapeTest {
             val name = "${long}x1080 small=$small: ${wide}x$tall"
             // What render::FrameValid takes (runtime/render_size.cpp).
             assertTrue(name, wide % 16 == 0 && tall % 4 == 0 && tall in 360..800)
+            assertTrue(name, wide.toFloat() / tall <= PictureShape.WIDEST)
             assertTrue(name, wide == (if (small) 960 else 1280) && tall <= wide * 9 / 16)
             for (adreno6xx in listOf(false, true)) {
                 val (sceneWide, sceneTall) = PictureShape.scene(wide to tall, small, adreno6xx) ?: continue
@@ -152,15 +154,15 @@ class PictureShapeTest {
     }
 
     @Test
-    fun onlyTheTitleThatTakesAFrameOfAnotherShapeOffersUltrawide() {
+    fun onlyTheTitlesThatTakeAFrameOfAnotherShapeOfferUltrawide() {
         // render::Frame (runtime/render_size.cpp) gives a frame that is not 16:9 to a title with
-        // T_R_SetVidConfig alone: Modern Warfare 2's, in runtime/title.h. A title that gains the hook
+        // T_R_SetVidConfig alone: Modern Warfare 2's and 3's, in runtime/title.h. A title that gains the hook
         // can be offered Ultrawide once it has been looked at (Title.hasUltrawide).
         val headers = File("../../runtime").walkTopDown().filter { it.isFile && it.extension == "h" }.toList()
         assertTrue("the runtime's headers", headers.any { it.name == "title.h" })
         val hooked = headers.filter { file -> file.readLines().any { it.startsWith("#define T_R_SetVidConfig ") } }
         assertEquals(listOf("title.h"), hooked.map { it.name })
-        assertEquals("val hasUltrawide: Boolean = isMw2", only(File(sources, "Title.kt"), "val hasUltrawide").trim())
+        assertEquals("val hasUltrawide: Boolean = isMw2 || isMw3", only(File(sources, "Title.kt"), "val hasUltrawide").trim())
     }
 
     @Test

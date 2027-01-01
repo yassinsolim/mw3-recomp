@@ -928,12 +928,13 @@ the cheaper picture for a GPU that the scene's pixels hold back: both titles
 on an Adreno 6xx under Android start with 832x480
 ([android.md](android.md#adreno-6xx-snapdragon-865-class)). Modern Warfare 3
 takes the scene through the same function (`R_VideoSizes`, found in both its
-executables by its instructions); its frame keeps the console's size.
+executables by its instructions), and a frame of another shape through its own
+`R_SetVidConfig`, the same in both.
 
 **Pictures made for 16:9.** A cinematic is letterboxed by the title itself:
 `R_DrawCinematicLetterboxed` draws the 16:9 video whole, as wide as the frame,
 between black bars above and below. It has no bars for the sides, so over a
-frame wider than 16:9 (Modern Warfare 2's Ultrawide) it would pull the video
+frame wider than 16:9 (Modern Warfare 2's and 3's Ultrawide) it would pull the video
 out to the frame's edges, 1.25 times too wide at 20:9. There the hook on it
 (`T_R_Cinematic_DrawLetterboxed`, `render_size.cpp`) gives its three pictures
 other places: the video as tall as the frame, in its own shape, in the middle,
@@ -941,8 +942,8 @@ and a black bar of whole pixels at each side (`render::FilmPicture`; 128 at
 each side of the 1280x576 frame, `tests/film_place_test.cpp`). Every film goes
 through that one function: the logos, a mission's loading film, a cutscene, a
 film a level plays over the whole screen. Modern Warfare 2's campaign and the
-disc's multiplayer have the hook; the updated multiplayer executable was not
-at hand to find the function in, and stretches a film still. The same function
+disc's multiplayer and both of Modern Warfare 3's executables have the hook;
+Modern Warfare 2's updated multiplayer executable was not at hand to find the function in, and stretches a film still. The same function
 is called with no film (the low byte of its first argument clear) to fade the
 letterbox's two bars out over the scene after one; that call is left as the
 title draws it, bars of no height on such a frame, so no black fades over the

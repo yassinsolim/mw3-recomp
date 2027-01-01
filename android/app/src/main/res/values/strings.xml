@@ -307,6 +307,8 @@
     <string name="sharpening_hint">Sharpens the picture as it is enlarged to the screen, which gives back some of the detail the enlarging blurs; 80 to 100% is nearest a picture drawn at the screen\'s own size. The game is then shown at the screen\'s full resolution whatever the resolution scale says. It costs a third to half a millisecond of the graphics chip\'s time a frame: a few frames a second where the chip is already at its limit.</string>
     <string name="show_stats">Show the performance counter</string>
     <string name="show_stats_hint">A small line in the top corner of the game: frames a second, the time a frame takes, and whether the frame-rate limit, the graphics chip or the processor is what holds the frame rate where it is. Tap it for more. It can also be turned on and off in the game\'s menu.</string>
+    <string name="stats_extras">Battery temperature and memory in the counter</string>
+    <string name="stats_extras_hint">Adds the battery’s temperature and the memory the app uses to the performance counter’s line.</string>
     <string name="stats_place">Counter position</string>
     <string name="stats_place_top_left">Top left</string>
     <string name="stats_place_top_center">Top center</string>
@@ -377,7 +379,7 @@
     <string name="invert_gyro_vertical">Gyroscope: invert looking up and down</string>
     <string name="invert_gyro_vertical_hint">Turns only the gyroscope\'s up and down round, on top of Invert looking up and down above (which turns a finger and the gyroscope together). If the view goes the wrong way when you tip the phone but a swipe goes the right way, turn this on. The game\'s own Invert option reaches neither the gyroscope nor a finger. Off by default.</string>
     <string name="gyro_missing">This device has no gyroscope the app can read.</string>
-    <string name="edit_controls_where">The on-screen pad is edited in the game: pause and choose “Edit controls”.</string>
+    <string name="edit_controls_where">The same editor is in the game: pause and choose “Edit controls”.</string>
     <string name="forget_install">Forget the installed files</string>
     <string name="forget_explained">The files stay on the phone; the app simply stops using them, and the next install can point somewhere else.</string>
     <string name="section_storage">Storage</string>
@@ -751,6 +753,12 @@
     <string name="edit_selected">%1$s — drag to move, pinch to resize</string>
     <string name="edit_selected_fixed">%1$s — drag to move</string>
     <string name="edit_hint">Hidden controls are shown faintly here so they can be turned back on.</string>
+    <string name="edit_all">With none picked, size and opacity change them all.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Default</string>
+    <string name="preset_compact">Compact</string>
+    <string name="preset_claw">4-finger claw</string>
+    <string name="edit_move_panel">Move panel</string>
     <string name="size">Size</string>
     <string name="opacity">Opacity</string>
     <string name="shown">Shown</string>
