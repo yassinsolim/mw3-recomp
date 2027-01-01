@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Giroscópio: inverter olhar para cima e para baixo</string>
     <string name="invert_gyro_vertical_hint">Inverte só o cima e o baixo do giroscópio, além da chave de inverter o olhar para cima e para baixo acima (que vale junto para o dedo e para o giroscópio). Se a visão vai para o lado errado ao inclinar o celular, mas o deslize vai para o certo, ative esta. A opção de inverter do próprio jogo não chega nem ao giroscópio nem ao dedo. Desligado por padrão.</string>
     <string name="gyro_missing">Este aparelho não tem um giroscópio que o app consiga ler.</string>
-    <string name="edit_controls_where">Os controles na tela são editados no jogo: pause e escolha “Editar controles”.</string>
+    <string name="edit_controls_where">O mesmo editor está no jogo: pause e escolha “Editar controles”.</string>
     <string name="forget_install">Esquecer os arquivos instalados</string>
     <string name="forget_explained">Os arquivos continuam no celular; o app só deixa de usá-los, e a próxima instalação pode apontar para outro lugar.</string>
     <string name="section_storage">Armazenamento</string>
@@ -682,6 +682,12 @@
     <string name="edit_selected">%1$s — arraste para mover, faça pinça para redimensionar</string>
     <string name="edit_selected_fixed">%1$s — arraste para mover</string>
     <string name="edit_hint">Os controles ocultos aparecem esmaecidos aqui para que você possa reativá-los.</string>
+    <string name="edit_all">Sem nenhum selecionado, o tamanho e a opacidade mudam em todos.</string>
+    <string name="edit_presets">Layouts</string>
+    <string name="preset_default">Padrão</string>
+    <string name="preset_compact">Compacto</string>
+    <string name="preset_claw">Garra de 4 dedos</string>
+    <string name="edit_move_panel">Mover painel</string>
     <string name="size">Tamanho</string>
     <string name="opacity">Opacidade</string>
     <string name="shown">Visível</string>

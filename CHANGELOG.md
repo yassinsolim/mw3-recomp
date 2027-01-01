@@ -4,6 +4,9 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **The touch layout editor: one-tap layouts, every control at once, and a way in from Settings (all titles, Android).** Edit controls has three layouts, Default, Compact and 4-finger claw (aim, fire, A and B along the top), and with no control picked its size and opacity sliders change them all. It opens from Settings, Controls too, without the game; the panel goes out of the way of a drag and can sit at the top or the bottom, and a control is kept whole on the glass and clear of a camera cut-out. Saved layouts keep their format and places.
+  Tested: `ControlPresetTest`, `TouchEditorTest`, `ControlLayoutTest`. Retroid Pocket Flip 2, from Settings: each of Compact and 4-finger claw, a control dragged past the corner, every size and opacity at once, and the layout read back after Done.
+  Not tested: the editor inside a running game after this change; a screen with a camera cut-out.
 - **Battery temperature and memory in the performance counter (all titles, Android).** A switch in Settings, Graphics and in the game's menu, off until turned on, adds the battery's temperature and the memory the app uses to the counter's line.
   Tested: `StatsExtrasTest`; the switch in Settings on a Retroid Pocket Flip 2.
   Not tested: the counter's line in a running game.

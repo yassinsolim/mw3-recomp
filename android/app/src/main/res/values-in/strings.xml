@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Giroskop: balik arah lihat atas dan bawah</string>
     <string name="invert_gyro_vertical_hint">Hanya membalik atas dan bawah giroskop, di atas sakelar balik arah lihat atas dan bawah di atas (yang membalik jari dan giroskop sekaligus). Jika tampilan bergerak ke arah yang salah saat Anda memiringkan ponsel padahal usapan sudah benar, nyalakan ini. Opsi Invert bawaan game tidak menjangkau giroskop maupun jari. Nonaktif secara bawaan.</string>
     <string name="gyro_missing">Perangkat ini tidak memiliki giroskop yang dapat dibaca aplikasi.</string>
-    <string name="edit_controls_where">Kontrol di layar diubah di dalam game: jeda lalu pilih “Ubah kontrol”.</string>
+    <string name="edit_controls_where">Editor yang sama ada di dalam game: jeda lalu pilih “Ubah kontrol”.</string>
     <string name="forget_install">Lupakan file yang terpasang</string>
     <string name="forget_explained">File tetap ada di ponsel; aplikasi hanya berhenti menggunakannya, dan pemasangan berikutnya bisa mengarah ke tempat lain.</string>
     <string name="section_storage">Penyimpanan</string>
@@ -680,6 +680,12 @@
     <string name="edit_selected">%1$s — seret untuk memindahkan, cubit untuk mengubah ukuran</string>
     <string name="edit_selected_fixed">%1$s — seret untuk memindahkan</string>
     <string name="edit_hint">Kontrol yang disembunyikan ditampilkan samar di sini agar bisa diaktifkan lagi.</string>
+    <string name="edit_all">Jika tidak ada yang dipilih, ukuran dan opasitas berlaku untuk semuanya.</string>
+    <string name="edit_presets">Tata letak</string>
+    <string name="preset_default">Bawaan</string>
+    <string name="preset_compact">Ringkas</string>
+    <string name="preset_claw">Claw 4 jari</string>
+    <string name="edit_move_panel">Pindahkan panel</string>
     <string name="size">Ukuran</string>
     <string name="opacity">Opasitas</string>
     <string name="shown">Ditampilkan</string>

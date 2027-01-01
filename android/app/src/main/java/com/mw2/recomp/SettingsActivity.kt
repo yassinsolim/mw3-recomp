@@ -296,6 +296,9 @@ class SettingsActivity : PadActivity() {
 
         switch(R.id.stats, prefs.showStats) { prefs.showStats = it }
         switch(R.id.stats_extras, prefs.statsExtras) { prefs.statsExtras = it }
+        findViewById<Button>(R.id.edit_controls).setOnClickListener {
+            startActivity(Intent(this, TouchLayoutActivity::class.java))
+        }
         val statsPlaces = listOf(
             R.id.stats_place_top_left, R.id.stats_place_top_center, R.id.stats_place_top_right,
             R.id.stats_place_bottom_left, R.id.stats_place_bottom_center, R.id.stats_place_bottom_right,

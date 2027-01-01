@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">陀螺仪：反转上下视角</string>
     <string name="invert_gyro_vertical_hint">只反转陀螺仪的上下方向，作用在上面“反转上下视角”开关（同时作用于手指和陀螺仪）之上。如果倾斜手机时画面方向反了，而滑动方向是对的，就打开它。游戏自带的反转选项对陀螺仪和手指都不起作用。默认关闭。</string>
     <string name="gyro_missing">此设备没有可供应用读取的陀螺仪。</string>
-    <string name="edit_controls_where">屏幕按键需在游戏中编辑：暂停并选择“编辑操控”。</string>
+    <string name="edit_controls_where">游戏中也有同样的编辑器：暂停并选择“编辑操控”。</string>
     <string name="forget_install">忘记已安装的文件</string>
     <string name="forget_explained">文件仍保留在手机上；应用只是不再使用它们，下次安装时可以指向其他位置。</string>
     <string name="section_storage">存储</string>
@@ -680,6 +680,12 @@
     <string name="edit_selected">%1$s — 拖动可移动，双指缩放可调整大小</string>
     <string name="edit_selected_fixed">%1$s — 拖动可移动</string>
     <string name="edit_hint">已隐藏的按键会在这里半透明显示，方便你重新启用。</string>
+    <string name="edit_all">未选中任何按键时，大小和不透明度会应用到全部按键。</string>
+    <string name="edit_presets">布局</string>
+    <string name="preset_default">默认</string>
+    <string name="preset_compact">紧凑</string>
+    <string name="preset_claw">四指</string>
+    <string name="edit_move_panel">移动面板</string>
     <string name="size">大小</string>
     <string name="opacity">不透明度</string>
     <string name="shown">显示</string>

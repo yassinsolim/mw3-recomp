@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Gyroscope : inverser le regard haut/bas</string>
     <string name="invert_gyro_vertical_hint">N\'inverse que le haut et le bas du gyroscope, en plus du réglage d\'inversion haut/bas ci-dessus (qui s\'applique ensemble au doigt et au gyroscope). Si la vue part du mauvais côté quand vous inclinez le téléphone alors qu\'un glissement va dans le bon sens, activez-le. L\'option d\'inversion du jeu lui-même n\'agit ni sur le gyroscope ni sur le doigt. Désactivé par défaut.</string>
     <string name="gyro_missing">Cet appareil n\'a pas de gyroscope lisible par l\'app.</string>
-    <string name="edit_controls_where">Les commandes tactiles se modifient dans le jeu : mettez en pause et choisissez « Modifier les commandes ».</string>
+    <string name="edit_controls_where">Le même éditeur est dans le jeu : mettez en pause et choisissez « Modifier les commandes ».</string>
     <string name="forget_install">Oublier les fichiers installés</string>
     <string name="forget_explained">Les fichiers restent sur le téléphone ; l\'app cesse simplement de les utiliser, et la prochaine installation pourra pointer ailleurs.</string>
     <string name="section_storage">Stockage</string>
@@ -682,6 +682,12 @@
     <string name="edit_selected">%1$s — faites glisser pour déplacer, pincez pour redimensionner</string>
     <string name="edit_selected_fixed">%1$s — faites glisser pour déplacer</string>
     <string name="edit_hint">Les commandes masquées apparaissent en transparence ici pour pouvoir être réactivées.</string>
+    <string name="edit_all">Sans sélection, la taille et l’opacité s’appliquent à toutes.</string>
+    <string name="edit_presets">Dispositions</string>
+    <string name="preset_default">Par défaut</string>
+    <string name="preset_compact">Compacte</string>
+    <string name="preset_claw">Griffe à 4 doigts</string>
+    <string name="edit_move_panel">Déplacer le panneau</string>
     <string name="size">Taille</string>
     <string name="opacity">Opacité</string>
     <string name="shown">Affiché</string>

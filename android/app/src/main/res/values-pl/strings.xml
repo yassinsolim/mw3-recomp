@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Żyroskop: odwróć patrzenie w górę i w dół</string>
     <string name="invert_gyro_vertical_hint">Odwraca tylko górę i dół żyroskopu, oprócz powyższego przełącznika odwracania patrzenia w górę i w dół (który działa razem na palec i żyroskop). Jeśli widok idzie w złą stronę po przechyleniu telefonu, a przesunięcie palcem w dobrą, włącz to. Własna opcja odwracania w grze nie działa ani na żyroskop, ani na palec. Domyślnie wyłączone.</string>
     <string name="gyro_missing">To urządzenie nie ma żyroskopu, który aplikacja może odczytać.</string>
-    <string name="edit_controls_where">Ekranowy pad edytujesz w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
+    <string name="edit_controls_where">Ten sam edytor jest w grze: wstrzymaj ją i wybierz „Edytuj sterowanie”.</string>
     <string name="forget_install">Zapomnij zainstalowane pliki</string>
     <string name="forget_explained">Pliki zostają na telefonie – aplikacja po prostu przestaje z nich korzystać, a następna instalacja może wskazywać inne miejsce.</string>
     <string name="section_storage">Pamięć</string>
@@ -683,6 +683,12 @@
     <string name="edit_selected">%1$s — przeciągnij, aby przesunąć, zsuń palce, aby zmienić rozmiar</string>
     <string name="edit_selected_fixed">%1$s — przeciągnij, aby przesunąć</string>
     <string name="edit_hint">Ukryte elementy sterowania są tu słabo widoczne, żeby można było je ponownie włączyć.</string>
+    <string name="edit_all">Gdy nic nie jest wybrane, rozmiar i przezroczystość zmieniają się dla wszystkich.</string>
+    <string name="edit_presets">Układy</string>
+    <string name="preset_default">Domyślny</string>
+    <string name="preset_compact">Kompaktowy</string>
+    <string name="preset_claw">Na 4 palce</string>
+    <string name="edit_move_panel">Przenieś panel</string>
     <string name="size">Rozmiar</string>
     <string name="opacity">Przezroczystość</string>
     <string name="shown">Widoczny</string>

@@ -208,6 +208,16 @@
             android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen"
             tools:ignore="DiscouragedApi,LockedOrientationActivity" />
 
+        <!-- The on-screen pad's editor, from Settings (TouchLayoutActivity.kt). -->
+        <activity
+            android:name=".TouchLayoutActivity"
+            android:exported="false"
+            android:parentActivityName=".SettingsActivity"
+            android:resizeableActivity="false"
+            android:screenOrientation="sensorLandscape"
+            android:configChanges="orientation|screenSize|screenLayout|keyboardHidden|uiMode|density|navigation|keyboard|touchscreen|smallestScreenSize"
+            tools:ignore="DiscouragedApi,LockedOrientationActivity" />
+
         <!-- The guided setup: the disc image, the build and the map packs,
              a step to a screen (SetupActivity.kt). -->
         <activity

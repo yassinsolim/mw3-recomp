@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Jiroskop: yukarı ve aşağı bakmayı ters çevir</string>
     <string name="invert_gyro_vertical_hint">Yalnızca jiroskobun yukarısını ve aşağısını ters çevirir; yukarıdaki yukarı ve aşağı bakmayı ters çevir anahtarına ek olarak (o, parmağı ve jiroskobu birlikte çevirir). Telefonu eğince görüntü yanlış yöne gidiyor ama kaydırma doğru yöne gidiyorsa bunu aç. Oyunun kendi ters çevirme seçeneği ne jiroskoba ne de parmağa ulaşır. Varsayılan olarak kapalı.</string>
     <string name="gyro_missing">Bu cihazda uygulamanın okuyabileceği bir jiroskop yok.</string>
-    <string name="edit_controls_where">Ekrandaki tuş takımı oyunda düzenlenir: duraklat ve “Kontrolleri düzenle”yi seç.</string>
+    <string name="edit_controls_where">Aynı düzenleyici oyunda da var: duraklat ve “Kontrolleri düzenle”yi seç.</string>
     <string name="forget_install">Kurulu dosyaları unut</string>
     <string name="forget_explained">Dosyalar telefonda kalır; uygulama yalnızca onları kullanmayı bırakır ve bir sonraki kurulum başka bir yeri gösterebilir.</string>
     <string name="section_storage">Depolama</string>
@@ -681,6 +681,12 @@
     <string name="edit_selected">%1$s — taşımak için sürükle, boyutlandırmak için iki parmakla sıkıştır</string>
     <string name="edit_selected_fixed">%1$s — taşımak için sürükle</string>
     <string name="edit_hint">Gizli kontroller, yeniden açılabilmeleri için burada soluk gösterilir.</string>
+    <string name="edit_all">Hiçbiri seçili değilken boyut ve opaklık hepsini değiştirir.</string>
+    <string name="edit_presets">Düzenler</string>
+    <string name="preset_default">Varsayılan</string>
+    <string name="preset_compact">Kompakt</string>
+    <string name="preset_claw">4 parmak</string>
+    <string name="edit_move_panel">Paneli taşı</string>
     <string name="size">Boyut</string>
     <string name="opacity">Opaklık</string>
     <string name="shown">Görünür</string>

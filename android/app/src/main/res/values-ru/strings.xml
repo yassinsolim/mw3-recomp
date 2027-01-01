@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">Гироскоп: инвертировать обзор по вертикали</string>
     <string name="invert_gyro_vertical_hint">Инвертирует только вертикаль гироскопа, поверх переключателя инверсии обзора по вертикали выше (он действует вместе на палец и на гироскоп). Если обзор идёт не в ту сторону при наклоне телефона, а свайп — в нужную, включите это. Собственная опция инверсии в игре не действует ни на гироскоп, ни на палец. По умолчанию выключено.</string>
     <string name="gyro_missing">На этом устройстве нет гироскопа, доступного приложению.</string>
-    <string name="edit_controls_where">Экранные кнопки настраиваются в игре: поставьте паузу и выберите «Настроить управление».</string>
+    <string name="edit_controls_where">Тот же редактор есть в игре: поставьте паузу и выберите «Настроить управление».</string>
     <string name="forget_install">Забыть установленные файлы</string>
     <string name="forget_explained">Файлы останутся на телефоне: приложение просто перестанет их использовать, а следующую установку можно указать в другом месте.</string>
     <string name="section_storage">Хранилище</string>
@@ -683,6 +683,12 @@
     <string name="edit_selected">%1$s — перетащите, чтобы переместить, сведите пальцы, чтобы изменить размер</string>
     <string name="edit_selected_fixed">%1$s — перетащите, чтобы переместить</string>
     <string name="edit_hint">Скрытые элементы показаны здесь бледно, чтобы их можно было снова включить.</string>
+    <string name="edit_all">Если ничего не выбрано, размер и прозрачность меняются у всех.</string>
+    <string name="edit_presets">Раскладки</string>
+    <string name="preset_default">Стандартная</string>
+    <string name="preset_compact">Компактная</string>
+    <string name="preset_claw">4 пальца</string>
+    <string name="edit_move_panel">Переместить панель</string>
     <string name="size">Размер</string>
     <string name="opacity">Прозрачность</string>
     <string name="shown">Показывать</string>

@@ -43,11 +43,9 @@ import android.widget.HorizontalScrollView
 import android.widget.LinearLayout
 import android.widget.ProgressBar
 import android.widget.ScrollView
-import android.widget.SeekBar
 import android.widget.TextView
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AlertDialog
-import androidx.appcompat.widget.SwitchCompat
 import androidx.core.content.ContextCompat
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
@@ -154,7 +152,7 @@ class GameActivity : PadActivity(), NativeListener {
     private lateinit var bootText: TextView
     private lateinit var bootNote: TextView
     private lateinit var bootBar: ProgressBar
-    private var editPanel: EditPanel? = null
+    private var editPanel: ControlEditor? = null
 
     private val pads = GamepadInput()
     private val gyro: GyroInput by lazy { GyroInput(this) }
@@ -1256,7 +1254,6 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.layout.find("talk")?.visible = voiceChat && prefs.voicePushToTalk
         overlay.visibility = if (prefs.touchControls) View.VISIBLE else View.GONE
         overlay.onLayoutEdited = { overlay.layout.save(this); applyStatsPlace() }
-        overlay.onSelectionChanged = { editPanel?.show(it) }
         overlay.onMenuChord = { if (started && !overlay.editing && !menu.isOpen) showMenu() }
         root.addView(
             overlay,
@@ -1435,6 +1432,7 @@ class GameActivity : PadActivity(), NativeListener {
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets ->
             val cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout())
             cutout = StatsPlace.Insets(cut.left, cut.top, cut.right, cut.bottom)
+            overlay.cutout = cutout
             applyStatsPlace()
             insets
         }
@@ -2715,7 +2713,7 @@ class GameActivity : PadActivity(), NativeListener {
         overlay.editing = true
         overlay.select(null)
         applyMenuButton()
-        if (editPanel == null) editPanel = EditPanel()
+        if (editPanel == null) editPanel = newEditor()
         editPanel?.attach()
         syncAway()
     }
@@ -2730,136 +2728,8 @@ class GameActivity : PadActivity(), NativeListener {
         goFullscreen()
     }
 
-    /**
-     * The editor's own strip along the bottom. Everything on it acts on
-     * whichever control is selected; dragging and pinching happen on the
-     * control itself.
-     */
-    private inner class EditPanel {
-        private val view: View = layoutInflater.inflate(R.layout.edit_panel, root, false)
-        private val title: TextView = view.findViewById(R.id.edit_title)
-        private val sizeRow: View = view.findViewById(R.id.edit_size_row)
-        private val size: SeekBar = view.findViewById(R.id.edit_size)
-        private val opacity: SeekBar = view.findViewById(R.id.edit_opacity)
-        private val visible: SwitchCompat = view.findViewById(R.id.edit_visible)
-        private val toggle: SwitchCompat = view.findViewById(R.id.edit_toggle)
-        private val snap: SwitchCompat = view.findViewById(R.id.edit_snap)
-        private var current: ControlElement? = null
-        private var attached = false
-
-        init {
-            size.max = 100
-            opacity.max = 100
-            size.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    val element = current ?: return
-                    element.sizeDp = ControlLayout.MIN_SIZE_DP +
-                        (ControlLayout.MAX_SIZE_DP - ControlLayout.MIN_SIZE_DP) * (value / 100f)
-                    overlay.refresh()
-                }
-
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) {
-                    overlay.layout.save(this@GameActivity)
-                }
-            })
-            opacity.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
-                override fun onProgressChanged(bar: SeekBar, value: Int, fromUser: Boolean) {
-                    if (!fromUser) return
-                    val element = current ?: return
-                    element.alpha = (value / 100f).coerceIn(0.05f, 1f)
-                    overlay.refresh()
-                }
-
-                override fun onStartTrackingTouch(bar: SeekBar) = Unit
-                override fun onStopTrackingTouch(bar: SeekBar) {
-                    overlay.layout.save(this@GameActivity)
-                }
-            })
-            visible.setOnCheckedChangeListener { _, checked ->
-                val element = current ?: return@setOnCheckedChangeListener
-                element.visible = checked
-                overlay.refresh()
-                overlay.layout.save(this@GameActivity)
-            }
-            toggle.setOnCheckedChangeListener { _, checked ->
-                val element = current ?: return@setOnCheckedChangeListener
-                element.toggle = checked
-                overlay.layout.save(this@GameActivity)
-            }
-            snap.setOnCheckedChangeListener { _, checked -> overlay.snapToGrid = checked }
-            view.findViewById<Button>(R.id.edit_reset_one).setOnClickListener {
-                val element = current ?: return@setOnClickListener
-                overlay.layout.reset(element.id)
-                overlay.select(overlay.layout.find(element.id))
-                overlay.refresh()
-                overlay.layout.save(this@GameActivity)
-            }
-            view.findViewById<Button>(R.id.edit_reset_all).setOnClickListener {
-                PadScreens.dialog(this@GameActivity)
-                    .setTitle(R.string.reset_all)
-                    .setMessage(R.string.reset_all_explained)
-                    .setNegativeButton(R.string.cancel, null)
-                    .setPositiveButton(R.string.reset) { _, _ ->
-                        overlay.layout.resetAll()
-                        overlay.select(null)
-                        overlay.refresh()
-                        overlay.layout.save(this@GameActivity)
-                    }
-                    .show()
-            }
-            view.findViewById<Button>(R.id.edit_done).setOnClickListener { endEditing(save = true) }
-        }
-
-        fun attach() {
-            if (attached) return
-            root.addView(
-                view,
-                FrameLayout.LayoutParams(
-                    ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT,
-                    Gravity.BOTTOM,
-                )
-            )
-            attached = true
-            show(null)
-        }
-
-        fun detach() {
-            if (!attached) return
-            root.removeView(view)
-            attached = false
-        }
-
-        fun show(element: ControlElement?) {
-            current = element
-            if (element == null) {
-                title.setText(R.string.edit_pick_one)
-                sizeRow.visibility = View.VISIBLE
-                size.isEnabled = false
-                opacity.isEnabled = false
-                visible.isEnabled = false
-                toggle.isEnabled = false
-                return
-            }
-            // The look area has no size or opacity: it can be moved to the
-            // other half, or switched off.
-            val drawn = element.adjustable
-            title.text = getString(if (drawn) R.string.edit_selected else R.string.edit_selected_fixed, element.label)
-            sizeRow.visibility = if (drawn) View.VISIBLE else View.GONE
-            size.isEnabled = drawn
-            opacity.isEnabled = drawn
-            visible.isEnabled = true
-            toggle.isEnabled = element.kind == ControlKind.BUTTON || element.kind == ControlKind.TRIGGER
-            size.progress = (
-                (element.sizeDp - ControlLayout.MIN_SIZE_DP) /
-                    (ControlLayout.MAX_SIZE_DP - ControlLayout.MIN_SIZE_DP) * 100f
-                ).roundToInt().coerceIn(0, 100)
-            opacity.progress = (element.alpha * 100f).roundToInt().coerceIn(0, 100)
-            visible.isChecked = element.visible
-            toggle.isChecked = element.toggle
-        }
-    }
+    private fun newEditor() =
+        ControlEditor(this, root, overlay, save = { overlay.layout.save(this) }, done = { endEditing(save = true) })
 
     // ---- input ------------------------------------------------------------------------
 
@@ -2941,6 +2811,10 @@ class GameActivity : PadActivity(), NativeListener {
         inFront = true
         goFullscreen()
         if (!started) return
+        // Settings has the same editor, in the launcher's process: what it saved meanwhile is taken up.
+        val talk = overlay.layout.find("talk")?.visible ?: false
+        overlay.layout = ControlLayout.load(this).apply { find("talk")?.visible = talk }
+        if (overlay.editing) overlay.select(null)
         syncAway()
     }
 

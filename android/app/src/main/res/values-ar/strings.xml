@@ -347,7 +347,7 @@
     <string name="invert_gyro_vertical">الجيروسكوب: عكس النظر للأعلى والأسفل</string>
     <string name="invert_gyro_vertical_hint">يعكس أعلى الجيروسكوب وأسفله فقط، إضافةً إلى مفتاح «عكس النظر للأعلى والأسفل» أعلاه (الذي يعكس الإصبع والجيروسكوب معًا). إذا اتجه المنظر في الاتجاه الخاطئ عند إمالة الهاتف بينما اتجاه السحب بالإصبع صحيح، فشغّل هذا الخيار. خيار «عكس» الخاص باللعبة لا يؤثر في الجيروسكوب ولا في الإصبع. متوقف افتراضيًا.</string>
     <string name="gyro_missing">لا يحتوي هذا الجهاز على جيروسكوب يمكن للتطبيق قراءته.</string>
-    <string name="edit_controls_where">تُعدَّل لوحة التحكم على الشاشة داخل اللعبة: أوقف اللعبة مؤقتًا واختر «تعديل عناصر التحكم».</string>
+    <string name="edit_controls_where">المحرر نفسه متاح داخل اللعبة: أوقف اللعبة مؤقتًا واختر «تعديل عناصر التحكم».</string>
     <string name="forget_install">نسيان الملفات المثبّتة</string>
     <string name="forget_explained">تبقى الملفات على الهاتف، لكن التطبيق يتوقف عن استخدامها فقط، ويمكن توجيه التثبيت التالي إلى مكان آخر.</string>
     <string name="section_storage">التخزين</string>
@@ -685,6 +685,12 @@
     <string name="edit_selected">%1$s — اسحب للتحريك، وقرّب إصبعيك أو باعد بينهما لتغيير الحجم</string>
     <string name="edit_selected_fixed">%1$s — اسحب للتحريك</string>
     <string name="edit_hint">تظهر عناصر التحكم المخفية هنا بشكل باهت لتتمكن من إعادة تفعيلها.</string>
+    <string name="edit_all">إذا لم تحدد أي عنصر، يتغير حجم جميع العناصر وشفافيتها.</string>
+    <string name="edit_presets">التخطيطات</string>
+    <string name="preset_default">الافتراضي</string>
+    <string name="preset_compact">مضغوط</string>
+    <string name="preset_claw">أربعة أصابع</string>
+    <string name="edit_move_panel">نقل اللوحة</string>
     <string name="size">الحجم</string>
     <string name="opacity">الشفافية</string>
     <string name="shown">ظاهر</string>
