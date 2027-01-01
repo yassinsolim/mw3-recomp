@@ -475,7 +475,8 @@ app was stricter than the game here: the runtime checks the header's hash, the
 length and the file table at its start and never a block's hash
 (`ReadVolume::OpenPackage`), so it opens a pack Add DLC threw away (Black Ops II's
 Vengeance and Apocalypse, bo2-recomp#1; which check refused those players' files
-is not known, as v0.1.0 kept no record of it). The pack may be modified or
+is not known, as v0.1.0 kept no record of it; genuine copies of both pass all
+of them). The pack may be modified or
 broken: the game can crash with it or miss parts of it. It stays marked as
 damaged on the DLC screen, a whole copy added later takes its place, and
 `dlc.log` has `add: kept … though it is damaged or modified, as the player

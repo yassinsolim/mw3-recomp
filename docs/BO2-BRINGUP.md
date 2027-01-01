@@ -523,6 +523,10 @@ so every pack below but the Season Pass's marker is one it reads.
 | Premium Content 1 | 57 KB (one 21-byte file) | `mtx0.id` | none | none | a licence only; not tried |
 | Season Pass | 57 KB (one 11-byte file, `Season Pass 2012.txt`) | none of the executable's: it has no `seasonpass.id` | none | none | a licence only; not tried |
 
+The packages of Revolution, Uprising, Vengeance and Apocalypse are whole (1 January 2027): header hash and every block's hash agree (483,520,
+449,758, 506,397 and 516,601 blocks, none wrong, nothing after the last), Add DLC's own check takes all four, and the runtime opens each
+and reads every file to its end.
+
 **What each would need to be tried** (the way Revolution and Nuketown 2025 were: the package unpacked from its archive into the dlc folder, a map started
 from the console on the update's multiplayer, a bots match as `mp_hydro` was):
 - *Uprising, Vengeance, Apocalypse*: a copy of the single member into the dlc folder (7-Zip streams it: 1.8 to 2.1 GB each, 6 GB for the three, and D: has
