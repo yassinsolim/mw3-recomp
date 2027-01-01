@@ -315,11 +315,15 @@
     <string name="invert_hint">Masing-masing berlaku untuk geseran jari di area lihat dan untuk giroskop.</string>
     <string name="invert_pad_horizontal">Kontroler: balik stik kanan kiri dan kanan</string>
     <string name="invert_pad_hint">Hanya untuk stik kanan kontroler fisik, dan mati secara bawaan. Setiap gim punya opsi balik sendiri untuk lihat atas dan bawah di kontroler (di opsi kontrolnya) dan tidak ada untuk kiri dan kanan, jadi balik atas dan bawah di sana, bukan di sini, agar tidak terbalik dua kali.</string>
+    <string name="pad_dead_zone">Kontroler: zona mati stik: %1$s</string>
+    <string name="pad_dead_zone_hint">Seberapa jauh stik harus bergerak dari tengah sebelum dihitung. Naikkan jika pandangan atau karakter bergerak sendiri saat stik tidak disentuh; dorongan penuh tetap penuh. Otomatis sama seperti sebelumnya. Setiap gim juga punya zona mati kecil sendiri yang tidak bisa dihilangkan di sini.</string>
     <string name="touch_look">Sensitivitas bidik sentuh: %1$d° per sentimeter, setengah putaran dalam %2$.1f lebar layar</string>
     <string name="touch_look_hint">Geser di separuh kanan layar untuk melihat sekeliling. Pandangan berputar sesuai jarak gerakan jari, sama seberapa pun cepatnya dan di setiap ponsel. Jari yang menekan tombol di sana (Tembak, tombol aksi) lalu digeser keluar juga memutar pandangan, jadi Anda bisa terus membidik sambil menembak.</string>
     <string name="touch_look_vertical">Atas dan bawah: %1$d%% oleh sensitivitas samping</string>
     <string name="touch_look_aiming">Saat membidik: %1$d%% oleh sensitivitas</string>
     <string name="touch_look_aiming_hint">Selama Bidik ditahan. Zoom teropong juga memperlambat putaran, seperti game memperlambat stik controller.</string>
+    <string name="pad_aiming">Kontroler dan giroskop saat membidik: %1$d%%</string>
+    <string name="pad_aiming_hint">Bagian putaran yang dimiliki stik kanan dan giroskop selama Bidik (pelatuk kiri) ditahan. Jari punya nilainya sendiri, di atas. Di atas 100, stik mencapai kecepatan penuh dengan dorongan lebih kecil, tetapi tidak berputar lebih cepat.</string>
     <string name="tap_to_fire">Ketuk area lihat untuk menembak</string>
     <string name="tap_to_fire_hint">Ketukan singkat di area pandang menembakkan peluru, tanpa perlu menjangkau tombol Tembak.</string>
     <string name="aim_when_firing">Bidik saat menembak (sentuh)</string>
@@ -581,6 +585,8 @@
     <string name="menu_degrees_per_cm">%1$d° per cm</string>
     <string name="menu_look_vertical">Atas dan bawah</string>
     <string name="menu_look_aiming">Saat membidik</string>
+    <string name="menu_pad_aiming">Kontroler dan giroskop saat membidik</string>
+    <string name="menu_pad_dead_zone">Kontroler: zona mati stik</string>
     <string name="menu_gyro_sensitivity">Sensitivitas giroskop</string>
     <string name="menu_factor">%1$.2f×</string>
     <string name="menu_look_note">Geser di separuh kanan layar untuk melihat: pandangan berputar sejauh jari bergerak. Tahan Tembak dan geser untuk membidik sambil menembak. Tiap pengaturan terasa pada geseran berikutnya.</string>

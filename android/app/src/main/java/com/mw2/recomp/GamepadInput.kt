@@ -78,6 +78,16 @@ class GamepadInput {
     @Volatile
     var invertRightX = false
 
+    /** The player's dead zone for both sticks, a percentage or [StickDeadZone.AUTOMATIC]. */
+    @Volatile
+    var deadZone = StickDeadZone.AUTOMATIC
+
+    /** Player 1's controller sent a press or a stick off its centre, by its device id; on the main thread, as the next. */
+    var onUsed: (deviceId: Int) -> Unit = {}
+
+    /** A controller that had a slot is not there any more. */
+    var onGone: (deviceId: Int) -> Unit = {}
+
     fun setEnabled(value: Boolean) {
         if (enabled == value) return
         enabled = value
@@ -136,6 +146,7 @@ class GamepadInput {
     private fun gone(gone: PadSlots.Gone) {
         padAxes.remove(gone.device.id)
         log("pad: \"${gone.device.name}\" id ${gone.device.id} gone from slot ${gone.slot}")
+        onGone(gone.device.id)
         if (!gone.slotEmpty) return
         val slot = gone.slot
         held[slot].releaseAll()
@@ -189,6 +200,7 @@ class GamepadInput {
                 KeyEvent.ACTION_UP -> held[slot].triggers.key(side, false)
                 else -> return false
             }
+            if (slot == 0 && event.action == KeyEvent.ACTION_DOWN) onUsed(event.deviceId)
             push(slot)
             return true
         }
@@ -200,6 +212,7 @@ class GamepadInput {
             KeyEvent.ACTION_UP -> held[slot].buttons = held[slot].buttons and bit.inv()
             else -> return false
         }
+        if (slot == 0 && event.action == KeyEvent.ACTION_DOWN) onUsed(event.deviceId)
         push(slot)
         return true
     }
@@ -213,7 +226,7 @@ class GamepadInput {
         // pull it was told of (PadReplay).
         val layout = axesOf(event)
         val triggersWere = layout.triggersOn
-        val readings = PadReadings.of(event, layout)
+        val readings = PadReadings.of(event, layout, deadZone)
         val learnt = layout.triggersOn
         if (learnt != null && learnt != triggersWere) logTriggers(event, learnt)
 
@@ -231,6 +244,7 @@ class GamepadInput {
         sticks[2] = LookInvert.stickX(newest.rx, invertRightX)
         sticks[3] = -newest.ry
 
+        if (slot == 0 && readings.any { !it.atRest }) onUsed(event.deviceId)
         for (state in PadReplay.pushes(readings, held[slot].triggers, held[slot].buttons)) {
             held[slot].buttons = state.buttons
             push(slot, state)

@@ -74,6 +74,9 @@ class TouchOverlayView @JvmOverloads constructor(
     var onMenuChord: (() -> Unit)? = null
     private val menuChord = MenuChord()
 
+    /** Told as a finger comes down on the controls while playing: the phone is what the player holds. */
+    var onTouched: (() -> Unit)? = null
+
     var editing: Boolean = false
         set(value) {
             if (field == value) return
@@ -386,6 +389,7 @@ class TouchOverlayView @JvmOverloads constructor(
         var changed = false
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN, MotionEvent.ACTION_POINTER_DOWN -> {
+                onTouched?.invoke()
                 val index = event.actionIndex
                 changed = press(event.getPointerId(index), event.getX(index), event.getY(index), event.eventTime)
             }

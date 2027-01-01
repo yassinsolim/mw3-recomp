@@ -4,6 +4,13 @@ All notable changes to the Modern Warfare 2 Android native recompilation project
 
 ## [Unreleased]
 
+- **Rumble in the controller (all titles, Android 12 and later).** A Bluetooth or USB controller with motors of its own now rumbles itself, its heavy and its light motor each at the speed the game gives it; until now the phone did. Playing by touch, a controller Android knows no motor of (the handhelds' built-in ones) and older Android versions have the device's own motor as before, and the Vibration switch turns off both.
+  Tested: `RumbleRouteTest` (which of the two rumbles as controllers are used, go and come back), `RumbleMotorTest`.
+  Not tested: with a real controller that has motors.
+- **A dead zone for a controller's sticks, and a speed while aiming for the right stick and the gyroscope (all titles, Android).** Settings, Controls and the game's menu have both. The dead zone is Auto, which is as before, or 0 to 35% of the stick, and a full push stays one. While the left trigger is held the right stick and the gyroscope have 25 to 150% of their turn, 100% unless chosen; a finger keeps its own setting for that.
+  Tested: `StickDeadZoneTest`, `android_input_test`.
+  Not tested: in a game.
+- **The Windows launcher builds from a tree of any title again, and the root tests end on Windows.** The launcher lacked the block-compression source and its include path, and outside Modern Warfare 2's tree the update's hashes. `swap-wait-sleeping` slept a hundred thousand times, each up to 15.6 ms there, and was ended by its time limit; it now sleeps 300 times and still fails if a wait does not sleep.
 - **The touch layout editor: one-tap layouts, every control at once, and a way in from Settings (all titles, Android).** Edit controls has three layouts, Default, Compact and 4-finger claw (aim, fire, A and B along the top), and with no control picked its size and opacity sliders change them all. It opens from Settings, Controls too, without the game; the panel goes out of the way of a drag and can sit at the top or the bottom, and a control is kept whole on the glass and clear of a camera cut-out. Saved layouts keep their format and places.
   Tested: `ControlPresetTest`, `TouchEditorTest`, `ControlLayoutTest`. Retroid Pocket Flip 2, from Settings: each of Compact and 4-finger claw, a control dragged past the corner, every size and opacity at once, and the layout read back after Done.
   Not tested: the editor inside a running game after this change; a screen with a camera cut-out.

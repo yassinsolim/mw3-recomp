@@ -726,6 +726,11 @@ MW2_NATIVE(void, nativeLookSettings)(JNIEnv*, jobject, jfloat degreesX, jfloat d
     android::input::SetLookSettings(degreesX, degreesY, sightsFactor, gyroMode);
 }
 
+MW2_NATIVE(void, nativeAimShare)(JNIEnv*, jobject, jfloat share)
+{
+    android::input::SetAimShare(share);
+}
+
 MW2_NATIVE(void, nativePadState)(JNIEnv*, jobject, jint user, jint buttons, jint leftTrigger,
                                  jint rightTrigger, jfloat leftX, jfloat leftY, jfloat rightX,
                                  jfloat rightY)
