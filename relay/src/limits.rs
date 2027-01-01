@@ -20,6 +20,11 @@ impl Rate {
     pub const fn of(a_second: u32) -> Rate {
         Rate { a_second: a_second as f64, at_once: a_second as f64 * 2.0 }
     }
+
+    /// One of `parts` equal parts of it.
+    pub fn part(self, parts: f64) -> Rate {
+        Rate { a_second: self.a_second / parts, at_once: self.at_once / parts }
+    }
 }
 
 /// A token bucket: full at first, filled at the rate, emptied by what passes.

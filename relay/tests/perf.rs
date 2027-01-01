@@ -6,31 +6,36 @@
 use std::io::{Read, Write};
 use std::net::TcpStream;
 use std::process::{Child, Command, Stdio};
+use std::sync::atomic::{AtomicU16, Ordering};
 use std::thread;
 use std::time::{Duration, Instant};
 
 const FROM: &str = "203.0.113.50";
 
+static STARTED: AtomicU16 = AtomicU16::new(0);
+
 struct Relay {
     child: Child,
     perf: u16,
+    stats: u16,
     file: std::path::PathBuf,
 }
 
 impl Relay {
     fn start() -> Relay {
         // Above conformance.rs's ports, which share the machine.
-        let port = 33000 + (std::process::id() % 500) as u16 * 2;
-        let file = std::env::temp_dir().join(format!("mw2-relay-perf-{}.sqlite", std::process::id()));
+        let place = STARTED.fetch_add(1, Ordering::Relaxed);
+        let port = 33000 + (std::process::id() % 200) as u16 * 6 + place * 3;
+        let file = std::env::temp_dir().join(format!("mw2-relay-perf-{}-{place}.sqlite", std::process::id()));
         let _ = std::fs::remove_file(&file);
         let child = Command::new(env!("CARGO_BIN_EXE_mw2-relay"))
             .args(["--public", "--port", &port.to_string(), "--perf-port", &(port + 1).to_string()])
-            .args(["--perf-db", file.to_str().unwrap()])
+            .args(["--perf-db", file.to_str().unwrap(), "--stats-port", &(port + 2).to_string()])
             .env_remove("MW2_RELAY_PASSWORD")
             .stdout(Stdio::piped())
             .spawn()
             .unwrap();
-        let relay = Relay { child, perf: port + 1, file };
+        let relay = Relay { child, perf: port + 1, stats: port + 2, file };
         let started = Instant::now();
         while TcpStream::connect(("127.0.0.1", relay.perf)).is_err() {
             assert!(started.elapsed() < Duration::from_secs(10), "the relay does not take reports");
@@ -55,6 +60,22 @@ impl Relay {
         let _ = stream.read_to_string(&mut answer);
         let status = answer.split(' ').nth(1).and_then(|status| status.parse().ok()).unwrap_or(0);
         (status, answer.split_once("\r\n\r\n").map(|(_, body)| body.to_string()).unwrap_or_default())
+    }
+
+    /// A request that says it has a body and sends none of it.
+    fn stall(port: u16, method: &str, path: &str) -> TcpStream {
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        let head = format!("{method} {path} HTTP/1.1\r\nX-Forwarded-For: 203.0.113.66\r\nContent-Length: 2048\r\n\r\n");
+        stream.write_all(head.as_bytes()).unwrap();
+        stream
+    }
+}
+
+/// A test that fails leaves no relay running.
+impl Drop for Relay {
+    fn drop(&mut self) {
+        let _ = self.child.kill();
+        let _ = self.child.wait();
     }
 }
 
@@ -105,4 +126,44 @@ fn reports_are_taken_capped_and_limited_and_no_address_is_left() {
     }
     assert!(kept.windows(7).any(|window| window == b"trainer"), "the reports are in the file");
     assert!(!kept.windows(FROM.len()).any(|window| window == FROM.as_bytes()), "the file holds the address");
+}
+
+#[test]
+fn a_body_that_never_comes_holds_nobody_up() {
+    let mut relay = Relay::start();
+    // What needs no body waits for none.
+    let held: Vec<TcpStream> = (0..4)
+        .flat_map(|_| [Relay::stall(relay.stats, "GET", "/stats"), Relay::stall(relay.perf, "GET", "/perf/health")])
+        .collect();
+    for (port, path) in [(relay.stats, "/stats"), (relay.perf, "/perf/health")] {
+        let asked = Instant::now();
+        let mut stream = TcpStream::connect(("127.0.0.1", port)).unwrap();
+        stream.set_read_timeout(Some(Duration::from_secs(20))).unwrap();
+        stream.write_all(format!("GET {path} HTTP/1.1\r\nX-Forwarded-For: {FROM}\r\n\r\n").as_bytes()).unwrap();
+        let mut answer = String::new();
+        stream.read_to_string(&mut answer).unwrap();
+        assert!(answer.starts_with("HTTP/1.1 "), "{answer}");
+        assert!(asked.elapsed() < Duration::from_secs(2), "{path} waited {:?}", asked.elapsed());
+    }
+    drop(held);
+
+    // A report sent a byte at a time has one wait for all of it.
+    let mut slow = Relay::stall(relay.perf, "POST", "/perf");
+    let drip = thread::spawn(move || {
+        for _ in 0..16 {
+            if slow.write_all(b" ").is_err() {
+                break;
+            }
+            thread::sleep(Duration::from_millis(500));
+        }
+    });
+    thread::sleep(Duration::from_millis(100));
+    let asked = Instant::now();
+    assert_eq!(relay.ask("GET", "/perf/health", "").0, 200);
+    assert!(asked.elapsed() < Duration::from_secs(5), "waited {:?}", asked.elapsed());
+    drip.join().unwrap();
+
+    relay.child.kill().unwrap();
+    relay.child.wait().unwrap();
+    let _ = std::fs::remove_file(&relay.file);
 }
