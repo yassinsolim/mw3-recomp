@@ -44,6 +44,17 @@ class BotsMapTest {
     fun blackOpsIIsZombiesAreNoMatch() =
         assertFalse(BotsMap.asks(RunRequest(Title.MULTIPLAYER, Title.bo2ZombiesLaunchData), 6, BotsMap.BLACK_OPS_II, bo2 = true))
 
+    @Test
+    fun theCountOfBotsIsOnlyWhetherThereAreAny() {
+        // One bot asks as six do; nothing below one does not.
+        assertTrue(BotsMap.asks(multiplayer, 1, BotsMap.BLACK_OPS, bo2 = false))
+        assertFalse(BotsMap.asks(multiplayer, 0, BotsMap.BLACK_OPS, bo2 = false))
+        assertFalse(BotsMap.asks(multiplayer, -1, BotsMap.BLACK_OPS, bo2 = false))
+        // The Zombies' data does not decide for another game's app: that
+        // is the bo2 app's (its own test says so with bo2 = true).
+        assertTrue(BotsMap.asks(RunRequest(Title.MULTIPLAYER, Title.bo2ZombiesLaunchData), 6, BotsMap.BLACK_OPS, bo2 = false))
+    }
+
     /** Fourteen maps, no name or level twice, the runtime's own map first, and levels it takes into a console line. */
     private fun checkList(maps: List<Pair<String, String>>, runtimes: String) {
         assertEquals(14, maps.size)

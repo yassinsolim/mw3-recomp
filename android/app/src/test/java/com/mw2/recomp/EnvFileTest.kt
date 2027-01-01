@@ -66,6 +66,17 @@ class EnvFileTest {
     }
 
     @Test
+    fun aDirectoryIsNotAFileToRead() {
+        val folder = File(java.io.File(System.getProperty("java.io.tmpdir")), "env-folder-test")
+        try {
+            folder.mkdirs()
+            assertNull(EnvFile.value(folder, "MW2_SMALL_GPU"))
+        } finally {
+            folder.delete()
+        }
+    }
+
+    @Test
     fun theSettingIsBeforeTheEnvAndTheEnvBeforeTheChip() {
         // Settings 1 and 2 are the player's word whatever the .env and the chip say.
         for (env in listOf(null, "0", "1")) for (chip in listOf(false, true)) {

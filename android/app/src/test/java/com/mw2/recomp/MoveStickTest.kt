@@ -192,4 +192,26 @@ class MoveStickTest {
         assertTrue(AutoSprint.PUSH_AT > AutoSprint.RELEASE_AT)
         assertTrue(AutoSprint.PUSH_AT <= 1f)
     }
+
+    @Test
+    fun aSprintHeldOnIsAskedAgainAfterTheDelayOnceMore() {
+        // Still at the edge after the sprint began: it is pressed again only
+        // when the titles' own sprint would have run out (the view sends the
+        // pad's state at the time nextChangeAt gave it).
+        val s = AutoSprint(300)
+        s.update(1f, 0)
+        assertTrue(s.update(1f, 300))
+        assertEquals(AutoSprint.NOT_YET, s.nextChangeAt(600))
+        assertEquals(AutoSprint.NOT_YET, s.nextChangeAt(100_000))
+    }
+
+    @Test
+    fun aCountInThePastIsDueAtOnce() {
+        // The view was busy elsewhere: the answer is never before now, so the
+        // first frame after the delay is the one the sprint is pressed in.
+        val s = AutoSprint(300)
+        s.update(1f, 1000)
+        assertEquals(5000L, s.nextChangeAt(5000))
+        assertEquals(1300L, s.nextChangeAt(1300))
+    }
 }

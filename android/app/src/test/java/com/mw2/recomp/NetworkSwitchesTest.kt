@@ -89,4 +89,15 @@ class NetworkSwitchesTest {
             assertFalse(switches(mode, liveSignIn = live).containsKey("MW2_LIVE"))
         }
     }
+
+    @Test
+    fun thePasswordIsAlwaysEmptyAndTheChoicesAreTheThree() {
+        // No password is asked of any relay (a public one, docs/switches.md);
+        // it is written empty in every mode.
+        for (mode in Prefs.NETWORK_MODES) {
+            assertEquals("", switches(mode)["MW2_SERVER_PASSWORD"])
+        }
+        // And the three choices are what the settings hold.
+        assertEquals(setOf(Prefs.NETWORK_ONLINE, Prefs.NETWORK_LAN, Prefs.NETWORK_OFF), Prefs.NETWORK_MODES.toSet())
+    }
 }

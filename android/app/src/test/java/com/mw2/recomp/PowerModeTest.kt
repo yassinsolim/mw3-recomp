@@ -137,4 +137,22 @@ class PowerModeTest {
             assertEquals(prefs.fpsSteps.first(), prefs.runLimit)
         }
     }
+
+    @Test
+    fun theMenusAreUntouchedByTheModeButThePerformance() {
+        // MW2_MENU_FPS is the runtime's own rate for every mode's menus but
+        // the performance's, where nothing is bounded.
+        assertEquals(PowerMode.MENU_LIMIT, PowerMode.menuLimit(PowerMode.BALANCED))
+        assertEquals(PowerMode.MENU_LIMIT, PowerMode.menuLimit(PowerMode.SAVER))
+        assertEquals(0, PowerMode.menuLimit(PowerMode.PERFORMANCE))
+    }
+
+    @Test
+    fun theModeIsNamedForTheLog() {
+        assertEquals("balanced", PowerMode.name(PowerMode.BALANCED))
+        assertEquals("battery saver", PowerMode.name(PowerMode.SAVER))
+        assertEquals("performance", PowerMode.name(PowerMode.PERFORMANCE))
+        // Another mode is the balanced one's, as Prefs holds a number by it.
+        assertEquals("balanced", PowerMode.name(9))
+    }
 }
